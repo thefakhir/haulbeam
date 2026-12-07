@@ -180,6 +180,12 @@ export function openProfile(profile: ProfileLike<ProfileV1>, userId: number, dep
 	// Docked tows (slice 8): saves from before the counter get 0 from Reconcile; every bot so far
 	// came from a docked tow, so the bots minted are the tows docked.
 	profile.Data.towsDocked = math.max(profile.Data.towsDocked ?? 0, profile.Data.ledger?.botsMinted ?? 0);
+	// The guide's saved first-upgrade price: a value that is not a whole number of at least 1 is
+	// dropped, and the guide takes it again from the Scrap held (Tutorial upkeep).
+	const price = profile.Data.tutorialUpgradePrice;
+	if (price !== undefined && !(typeIs(price, "number") && price >= 1 && price % 1 === 0)) {
+		profile.Data.tutorialUpgradePrice = undefined;
+	}
 	profile.AddUserId(userId);
 	profile.Data.sessionNonce = deps.ids.next();
 	const lastSeenBefore = profile.Data.lastSeen;

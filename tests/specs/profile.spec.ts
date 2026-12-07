@@ -99,6 +99,26 @@ describe("profile load", (it) => {
 		expect(openProfile(p, 33, deps()).ok).toBe(true);
 		expect(p.Data.towsDocked).toBe(40);
 	});
+	it("keeps a saved guide price and drops a malformed one", () => {
+		const cases: Array<[unknown, number | undefined]> = [
+			[11, 11],
+			[0, undefined],
+			[2.5, undefined],
+			["11", undefined],
+			[0 / 0, undefined],
+		];
+		let n = 0;
+		for (const [saved, kept] of cases) {
+			n += 1;
+			const s = store();
+			const old = deepCopy(PROFILE_V1_FIXTURE) as unknown as Record<string, unknown>;
+			old.tutorialUpgradePrice = saved;
+			s.seed(`P_34_${n}`, old);
+			const p = s.StartSessionAsync(`P_34_${n}`)!;
+			expect(openProfile(p, 340 + n, deps()).ok).toBe(true);
+			expect(p.Data.tutorialUpgradePrice).toBe(kept);
+		}
+	});
 	it("starts the first-time guide for an older save with no bots yet", () => {
 		const s = store();
 		const old = deepCopy(PROFILE_V1_FIXTURE) as unknown as Record<string, unknown>;

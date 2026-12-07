@@ -29,7 +29,7 @@ import { validateDockClaim } from "shared/towserver/validation";
 import { RelayRejectReason, isSoftRelayReject, pickClaimTarget } from "shared/zones/relay";
 import { mayTowFrom } from "shared/zones/state";
 import { serverClock } from "../serverClock";
-import { logFunnel, logTowReject } from "./Analytics";
+import { logTowReject } from "./Analytics";
 import { padPivot } from "./Docks";
 import * as Fleet from "./Fleet";
 import * as Drive from "./Drive";
@@ -93,11 +93,10 @@ function flightTarget(player: Player, result: RebootResult | undefined): CFrame 
 function land(player: Player, tow: ActiveTow, wreckId: string, home: boolean): void {
 	removeWreck(wreckId);
 	print(`[Haulbeam] docked ${wreckId} for ${player.UserId}`);
-	// Funnel step 3 before the reveal's steps 4 and 6, which Fleet.onDocked logs.
-	logFunnel(player, "first_dock");
-	// Slice 8: count the tow (the 5th unseals the airlock) and take the guide's scripted catch
-	// before the guide's step moves past it. Before the reboot: once the bot exists, the guide's
-	// step already reads as done.
+	// Funnel step 3 (first_dock) before the reveal's steps 4 and 6, which Fleet.onDocked logs.
+	// Tutorial.onDock logs it (shared/tutorial/dock), counts the tow (the 5th unseals the airlock)
+	// and takes the guide's scripted catch before the guide's step moves past it. Before the
+	// reboot: once the bot exists, the guide's step already reads as done.
 	const scripted = Tutorial.onDock(player, wreckId);
 	Tutorial.advance(player, "docked", wreckId);
 	let result: RebootResult | undefined;
@@ -126,6 +125,12 @@ function handleClaim(player: Player, wreckId: string, recheck = false): void {
 	if (!mayTowFrom(Zone.stateOf(player), zoneOfWreck(wreckId))) {
 		pending.delete(player.UserId);
 		dropTow(player, "zone_locked");
+		return;
+	}
+	// The guide's Rare below its Beam Power wall never docks: the claim is ignored and the tow goes
+	// on until its forced overload (Tutorial.overloadAfter), which leads to the Capacitor beat.
+	if (Tutorial.holdsClaim(player, wreckId)) {
+		pending.delete(player.UserId);
 		return;
 	}
 	const { verdict, home } = checkClaim(player, tow);

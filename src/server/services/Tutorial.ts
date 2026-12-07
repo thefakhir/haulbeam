@@ -7,7 +7,8 @@
 //     reboots into the scripted Rare (catchAtDock). The odds viewer labels both.
 //   - rare: a Rare drifts in front of the player, held for them; below its Beam Power wall the
 //     beam overloads after a short tow (overloadAfter), and the guide points at the Capacitor.
-//   - upgrade: the first Tow Speed level costs exactly the Scrap held when the step starts.
+//   - upgrade: the first Tow Speed level costs exactly the Scrap held when the step starts; the
+//     price is saved in the profile (tutorialUpgradePrice), so a rejoin keeps it.
 //   - Every docked tow counts (towsDocked); the airlockTows-th unseals the airlock (funnel step
 //     daily_unsealed) for every player, guided or not.
 // Each step change logs a tutorial_step custom event.
@@ -17,10 +18,11 @@ import { ONBOARDING } from "shared/content/generatedOnboarding";
 import { BotRoll } from "shared/collection/roll";
 import { ProfileV1, botCount } from "shared/profile/schema";
 import { levelOf } from "shared/training/upgrades";
-import { FIRST_SESSION_ATTR, airlockState, decommissionBanner, unsealsNow } from "shared/tutorial/airlock";
-import { Pose, firstWreckPosition, rareDrift, spawnPose } from "shared/tutorial/layout";
-import { tutorialPrice, upgradeCost } from "shared/tutorial/price";
-import { scriptedCatchFor, scriptedRoll } from "shared/tutorial/scripted";
+import { FIRST_SESSION_ATTR, airlockState, decommissionBanner } from "shared/tutorial/airlock";
+import { Pose, firstWreckPosition, rareDriftClear, spawnPose } from "shared/tutorial/layout";
+import { keptGuidePrice, tutorialPrice, upgradeCost } from "shared/tutorial/price";
+import { dockBeat } from "shared/tutorial/dock";
+import { scriptedRoll } from "shared/tutorial/scripted";
 import {
 	TUTORIAL_ATTR,
 	TutorialContext,
@@ -30,6 +32,7 @@ import {
 	sessionTutorialStep,
 	settleTutorialStep,
 	stepTutorial,
+	wallHoldsClaim,
 	wantsRare,
 } from "shared/tutorial/steps";
 import { vec } from "shared/tow/vec";
@@ -45,8 +48,6 @@ interface GuideState {
 	firstWreck?: string;
 	/** The held Rare, while the guide is at the Rare. */
 	rareWreck?: string;
-	/** The first upgrade's price, snapshotted when the upgrade step starts. */
-	guidePrice?: number;
 	/** Bumped on every reset, so a pending reveal timer from before it does nothing. */
 	epoch: number;
 }
@@ -91,12 +92,11 @@ export function stepOf(player: Player): TutorialStep | undefined {
 export function publish(player: Player): void {
 	const data = dataOf(player);
 	if (!data) return;
-	const s = stateOf(player);
 	const step = currentStep(data);
 	player.SetAttribute(TUTORIAL_ATTR, step);
 	player.SetAttribute(FIRST_SESSION_ATTR.towsDocked, data.towsDocked ?? 0);
 	player.SetAttribute(FIRST_SESSION_ATTR.airlock, airlockState(data.towsDocked ?? 0, flag("daily.enabled")));
-	player.SetAttribute(FIRST_SESSION_ATTR.upgradeCost, step === "upgrade" ? s.guidePrice : undefined);
+	player.SetAttribute(FIRST_SESSION_ATTR.upgradeCost, step === "upgrade" ? data.tutorialUpgradePrice : undefined);
 	// Decommissions do not exist yet (week 1): every player is before their first.
 	player.SetAttribute(
 		FIRST_SESSION_ATTR.decommissionBanner,
@@ -129,9 +129,9 @@ function onEnter(player: Player, data: ProfileV1, before: TutorialStep, after: T
 	}
 	if (after === "upgrade") {
 		const id = ONBOARDING.firstUpgrade.upgrade;
-		s.guidePrice = tutorialPrice(data.scrap, UPGRADES[id].levels[0].cost);
+		data.tutorialUpgradePrice = tutorialPrice(data.scrap, UPGRADES[id].levels[0].cost);
 	} else {
-		s.guidePrice = undefined;
+		data.tutorialUpgradePrice = undefined;
 	}
 }
 
@@ -153,21 +153,22 @@ export function advance(player: Player, event: TutorialEvent, wreckId?: string):
 }
 
 /**
- * Called once per accepted dock, before the guide's step moves: counts the tow, logs funnel step
- * 9 (daily_unsealed) on the tow that unseals the airlock, and returns the guide's scripted roll
- * when this dock is a scripted catch (the first dock of a new player, or the guide's Rare).
+ * Called once per accepted dock, before the guide's step moves (shared/tutorial/dock): logs
+ * funnel step 3 (first_dock), counts the tow, logs funnel step 9 (daily_unsealed) on the tow that
+ * unseals the airlock, and returns the guide's scripted roll when this dock is a scripted catch
+ * (the first dock of a new player, or the guide's Rare).
  */
 export function onDock(player: Player, wreckId: string): BotRoll | undefined {
 	const data = dataOf(player);
-	if (!data) return undefined;
+	if (!data) {
+		logFunnel(player, "first_dock");
+		return undefined;
+	}
 	const s = stateOf(player);
-	const step = currentStep(data);
-	const kind = scriptedCatchFor(step, wreckId === s.rareWreck);
-	const before = data.towsDocked ?? 0;
-	data.towsDocked = before + 1;
-	if (unsealsNow(before, data.towsDocked)) logFunnel(player, "daily_unsealed");
+	const beat = dockBeat(currentStep(data), wreckId === s.rareWreck, data.towsDocked ?? 0, (name) => logFunnel(player, name));
+	data.towsDocked = beat.towsDocked;
 	// The held ids stay until the step moves on (advance reads them to know the Rare docked).
-	return kind !== undefined ? scriptedRoll(kind, math.random(0, 2147483646)) : undefined;
+	return beat.scripted !== undefined ? scriptedRoll(beat.scripted, math.random(0, 2147483646)) : undefined;
 }
 
 /**
@@ -175,10 +176,19 @@ export function onDock(player: Player, wreckId: string): BotRoll | undefined {
  * Power wall. Undefined for every other tow.
  */
 export function overloadAfter(player: Player, wreckId: string): number | undefined {
+	return holdsClaim(player, wreckId) ? ONBOARDING.rare.overloadAfterSeconds : undefined;
+}
+
+/**
+ * True while a dock claim on this wreck must wait: it is the guide's Rare and the player is below
+ * its Beam Power wall. Dock ignores the claim and the tow goes on until its forced overload, so
+ * the Rare never docks before the Capacitor beat, even when it drifts or is dragged into a bay.
+ */
+export function holdsClaim(player: Player, wreckId: string): boolean {
 	const data = dataOf(player);
 	const s = states.get(player.UserId);
-	if (!data || !s || wreckId !== s.rareWreck) return undefined;
-	return data.beamPower < ONBOARDING.rare.minBeamPower ? ONBOARDING.rare.overloadAfterSeconds : undefined;
+	if (!data || !s || wreckId !== s.rareWreck) return false;
+	return wallHoldsClaim(true, data.beamPower);
 }
 
 /** The price of the next level of an upgrade for this player (the guide's price, or content's). */
@@ -188,8 +198,7 @@ export function costOf(player: Player, id: UpgradeId): number | undefined {
 	const level = levelOf(data, id);
 	const upcoming = UPGRADES[id].levels[level];
 	if (upcoming === undefined) return undefined;
-	const s = states.get(player.UserId);
-	return upgradeCost(id, level, upcoming.cost, currentStep(data) === "upgrade" ? s?.guidePrice : undefined);
+	return upgradeCost(id, level, upcoming.cost, currentStep(data) === "upgrade" ? data.tutorialUpgradePrice : undefined);
 }
 
 function poseOf(root: BasePart): Pose {
@@ -216,7 +225,7 @@ function spawnFirst(player: Player, pose: Pose): void {
 
 function spawnRare(player: Player, pose: Pose): void {
 	stateOf(player).rareWreck = Spawn.spawnScripted(
-		rareDrift(pose),
+		rareDriftClear(pose),
 		ONBOARDING.rare.wreckType,
 		ONBOARDING.rare.lifetimeSeconds,
 		player.UserId,
@@ -258,11 +267,10 @@ function upkeep(player: Player): void {
 		onEnter(player, data, before, step);
 		logTutorialStep(player, step);
 	}
-	// After a rejoin into the upgrade step, the price is taken again from the Scrap held now.
-	if (step === "upgrade" && s.guidePrice === undefined) {
-		const id = ONBOARDING.firstUpgrade.upgrade;
-		s.guidePrice = tutorialPrice(data.scrap, UPGRADES[id].levels[0].cost);
-	}
+	// The price is saved when the upgrade step starts and kept over a rejoin, so spending Scrap
+	// elsewhere and rejoining cannot lower it. Only a save in this step without one takes it now.
+	const listPrice = UPGRADES[ONBOARDING.firstUpgrade.upgrade].levels[0].cost;
+	data.tutorialUpgradePrice = keptGuidePrice(step, data.tutorialUpgradePrice, data.scrap, listPrice);
 	const root = rootOf(player);
 	if (isBeforeFirstDock(step)) {
 		if (root && (s.firstWreck === undefined || !Spawn.exists(s.firstWreck))) spawnFirst(player, poseOf(root));

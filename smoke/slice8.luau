@@ -196,6 +196,10 @@ section("spawn points", function()
 		local wv = Vector3.new(w.x, w.y, w.z)
 		check(not anyBay(wv), string.format("plot %d first wreck spot is outside every bay", i))
 		check((wv - p).Magnitude <= 7, string.format("plot %d first wreck is about 6 studs ahead", i))
+		local drift = layout.rareDriftClear(pose)
+		local rest = Vector3.new(drift.to.x, drift.to.y, drift.to.z)
+		local from = Vector3.new(drift.from.x, drift.from.y, drift.from.z)
+		check(not anyBay(rest) and not anyBay(from), string.format("plot %d Rare drift stays outside every bay", i))
 	end
 end)
 

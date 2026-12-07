@@ -101,6 +101,14 @@ export function settleTutorialStep(step: TutorialStep, ctx: TutorialContext): Tu
 	return step;
 }
 
+/**
+ * True while a dock claim on the guide's Rare must wait: it is towed below its Beam Power wall,
+ * so the tow has to overload first (the guide's Capacitor beat), wherever the wreck is.
+ */
+export function wallHoldsClaim(isGuideRare: boolean, beamPower: number): boolean {
+	return isGuideRare && !(beamPower >= ONBOARDING.rare.minBeamPower);
+}
+
 /** The step the Rare's wall leads to: the Capacitor while below it, the tow once past it. */
 function rareWall(ctx: TutorialContext): TutorialStep {
 	return ctx.beamPower >= ONBOARDING.rare.minBeamPower ? "rare_tow" : "capacitor";

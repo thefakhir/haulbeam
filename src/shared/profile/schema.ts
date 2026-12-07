@@ -102,6 +102,11 @@ export interface ProfileV1 {
 	 * airlock (shared/tutorial/airlock). Saves from before it are seeded from ledger.botsMinted.
 	 */
 	towsDocked: number;
+	/**
+	 * The guide's first-upgrade price (shared/tutorial/price), saved when the guide's upgrade step
+	 * starts and cleared when it ends, so a rejoin keeps it. Absent outside that step.
+	 */
+	tutorialUpgradePrice?: number;
 	/** Seconds played over all sessions (slice 10: KZ-4 trades after 15 minutes of play). */
 	playSeconds: number;
 	/** KZ-4 Exchange caps (slice 10), kept in the save so a rejoin cannot reset them. */

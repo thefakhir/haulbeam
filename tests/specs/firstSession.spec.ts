@@ -16,7 +16,7 @@ import { plotOrigin, plotSize } from "shared/fleet/layout";
 import { CountingIds } from "shared/ids";
 import { botCount, newProfile } from "shared/profile/schema";
 import { CENTRAL_BAY, plotBay } from "shared/tow/bay";
-import { distance } from "shared/tow/vec";
+import { distance, vec } from "shared/tow/vec";
 import { buyUpgrade, maxPadCount } from "shared/training/upgrades";
 import { beamPowerGain, towSpeedFor } from "shared/training/weight";
 import { insideBay, validateTowLock } from "shared/towserver/validation";
@@ -29,10 +29,12 @@ import {
 	decommissionThreshold,
 	unsealsNow,
 } from "shared/tutorial/airlock";
-import { firstWreckPosition, rareDrift, spawnPose } from "shared/tutorial/layout";
-import { tutorialPrice, upgradeCost } from "shared/tutorial/price";
+import { rollBot } from "shared/collection/roll";
+import { dockBeat } from "shared/tutorial/dock";
+import { RARE_BAY_CLEARANCE, allBays, clearOfBays, driftClear, firstWreckPosition, rareDrift, rareDriftClear, spawnPose } from "shared/tutorial/layout";
+import { keptGuidePrice, tutorialPrice, upgradeCost } from "shared/tutorial/price";
 import { TUTORIAL_BONUS, scriptedCatchFor, scriptedRoll, scriptedTables, tutorialOdds } from "shared/tutorial/scripted";
-import { TutorialContext, TutorialEvent, TutorialStep, stepTutorial } from "shared/tutorial/steps";
+import { TutorialContext, TutorialEvent, TutorialStep, stepTutorial, wallHoldsClaim } from "shared/tutorial/steps";
 import { describe, expect } from "./harness";
 
 const PLOTS = DOCK.plotCount;
@@ -85,6 +87,41 @@ describe("spawn point and the first wreck", (it) => {
 		expect(path.to.z).toBe(pose.position.z - ONBOARDING.rare.aheadStuds);
 		expect(math.abs(distance(path.from, path.to) - ONBOARDING.rare.sideStuds) < 1e-9).toBe(true);
 		expect(distance(pose.position, path.to) <= TOW.beamLengthStuds).toBe(true);
+	});
+	it("keeps the Rare's rest point and drift out of every bay, in beam reach of the spawn point", () => {
+		const bays = allBays();
+		for (let i = 0; i < PLOTS; i++) {
+			const pose = spawnPose(i);
+			const path = rareDriftClear(pose, bays);
+			expect(driftClear(path, bays, RARE_BAY_CLEARANCE)).toBe(true);
+			for (const bay of bays) {
+				expect(insideBay(path.to, bay)).toBe(false);
+				expect(insideBay(path.from, bay)).toBe(false);
+			}
+			expect(distance(pose.position, path.to) <= TOW.beamLengthStuds).toBe(true);
+			expect(
+				validateTowLock({ wreckPosition: path.to, wreckClaimed: false, playerAlreadyTowing: false, characterPosition: pose.position }, TOW).ok,
+			).toBe(true);
+		}
+	});
+	it("keeps the Rare out of every bay wherever the reveal ends, even facing or inside a bay", () => {
+		const bays = allBays();
+		const facings = [vec(0, 0, -1), vec(1, 0, 0), vec(0, 0, 1), vec(-1, 0, 0), vec(0.6, 0, -0.8)];
+		const check = (x: number, z: number) => {
+			for (const facing of facings) {
+				const path = rareDriftClear({ position: vec(x, 3, z), facing }, bays);
+				expect(driftClear(path, bays, RARE_BAY_CLEARANCE)).toBe(true);
+			}
+		};
+		// Standing in (or just beside) each bay after a dock, and a grid over the deck between the rows.
+		for (const bay of bays) {
+			check(bay.centre.x, bay.centre.z);
+			check(bay.centre.x, bay.centre.z + bay.halfSize.z + 1);
+			check(bay.centre.x, bay.centre.z - bay.halfSize.z - 1);
+		}
+		for (let x = -70; x <= 70; x += 10) for (let z = -70; z <= 170; z += 10) check(x, z);
+		// The point helper agrees with the bay boxes.
+		for (const bay of bays) expect(clearOfBays(bay.centre, bays, 0)).toBe(false);
 	});
 	it("a wreck held for one player cannot be locked by another", () => {
 		const pose = spawnPose(0);
@@ -166,6 +203,13 @@ describe("Tutorial bonus in the odds viewer", (it) => {
 });
 
 describe("the Rare's Beam Power wall", (it) => {
+	it("holds a dock claim on the guide's Rare below the wall, wherever the wreck is", () => {
+		expect(wallHoldsClaim(true, 1)).toBe(true);
+		expect(wallHoldsClaim(true, ONBOARDING.rare.minBeamPower - 1)).toBe(true);
+		expect(wallHoldsClaim(true, 0 / 0)).toBe(true);
+		expect(wallHoldsClaim(true, ONBOARDING.rare.minBeamPower)).toBe(false);
+		expect(wallHoldsClaim(false, 1)).toBe(false);
+	});
 	const firstMass = WRECK_TYPES[ONBOARDING.firstWreck.wreckType].mass;
 	const rareMass = WRECK_TYPES[ONBOARDING.rare.wreckType].mass;
 	const afterFirst = beamPowerGain(firstMass, TRAINING);
@@ -197,6 +241,16 @@ describe("the guide's first-upgrade price", (it) => {
 		expect(upgradeCost(id, 1, UPGRADES[id].levels[1].cost, 7)).toBe(UPGRADES[id].levels[1].cost);
 		expect(upgradeCost("beam_length", 0, UPGRADES.beam_length.levels[0].cost, 7)).toBe(UPGRADES.beam_length.levels[0].cost);
 		expect(upgradeCost(id, 0, list, undefined)).toBe(list);
+	});
+	it("keeps the saved price over a rejoin, even after Scrap is spent elsewhere", () => {
+		// Entering the step with 20 Scrap saves 20; spending down to 2 and rejoining keeps 20.
+		const saved = keptGuidePrice("upgrade", undefined, 20, list);
+		expect(saved).toBe(20);
+		expect(keptGuidePrice("upgrade", saved, 2, list)).toBe(20);
+		// A save in the step with no price takes it from the Scrap held; other steps keep none.
+		expect(keptGuidePrice("upgrade", undefined, 2, list)).toBe(2);
+		expect(keptGuidePrice("tows", 20, 2, list)).toBe(undefined);
+		expect(keptGuidePrice("rare_tow", undefined, 2, list)).toBe(undefined);
 	});
 	it("burns exactly that price through the ledger's upgrade sink", () => {
 		const data = newProfile();
@@ -243,11 +297,14 @@ describe("airlock and Decommission banner", (it) => {
 });
 
 /**
- * A fresh profile played through every beat, with the same pure pieces the server uses, and the
- * onboarding funnel recorded where the services log it: spawn at the character, first_lock on a
- * lock, first_dock and reveal_seen on a dock (rare_docked for Rare or better), capacitor_used on
- * a charge, first_upgrade on a purchase, daily_unsealed on the tow that unseals the airlock.
- * registry_open is simulated where the Registry slice will log it, after the first upgrade.
+ * A fresh profile played through every beat, with the same pure pieces the server uses. Each
+ * dock goes through dockBeat, the function the server's Tutorial.onDock runs, so first_dock and
+ * daily_unsealed come out in the server's order; an unscripted dock rolls the zone's own tables.
+ * The rest of the funnel is a model of where the other services log it, not a test of them:
+ * spawn at the character, first_lock on a lock (Tow), reveal_seen and rare_docked after the dock
+ * (Fleet.onDocked), capacitor_used on a charge and first_upgrade on a purchase (Training), and
+ * registry_open where the Registry slice will log it, after the first upgrade. The recorder keeps
+ * the first of each name, as the server's logFunnel does.
  */
 describe("a fresh profile through the first session", (it) => {
 	it("hits every beat in order and fires funnel steps 1 to 9 in order", () => {
@@ -258,6 +315,7 @@ describe("a fresh profile through the first session", (it) => {
 		const data = newProfile();
 		const ids = new CountingIds("bot");
 		const caps = { padCount: DOCK.padCount, storageCap: DOCK.storageCap };
+		const list = UPGRADES[ONBOARDING.firstUpgrade.upgrade].levels[0].cost;
 		let step: TutorialStep = data.tutorialStep as TutorialStep;
 		const steps: TutorialStep[] = [step];
 		const ctx = (rare: boolean): TutorialContext => ({
@@ -270,14 +328,15 @@ describe("a fresh profile through the first session", (it) => {
 			const after = stepTutorial(step, event, ctx(rare));
 			if (after !== step) steps.push(after);
 			step = after;
+			// As the server does on entering a step (Tutorial.onEnter, then upkeep).
+			data.tutorialUpgradePrice = keptGuidePrice(step, data.tutorialUpgradePrice, data.scrap, list);
 		};
+		let seed = 5;
 		const dock = (rare: boolean, mass: number) => {
-			const kind = scriptedCatchFor(step, rare);
-			const roll = kind !== undefined ? scriptedRoll(kind, 5) : scriptedRoll("first", 5);
-			const before = data.towsDocked;
-			data.towsDocked += 1;
-			if (unsealsNow(before, data.towsDocked)) log("daily_unsealed");
-			log("first_dock");
+			const beat = dockBeat(step, rare, data.towsDocked, log);
+			data.towsDocked = beat.towsDocked;
+			seed += 1;
+			const roll = beat.scripted !== undefined ? scriptedRoll(beat.scripted, seed) : rollBot(seed, baseTables("dock_ring"));
 			go("docked", rare);
 			expect(rebootBot(data, rolledBot(toBotFields(roll)), ids, caps, beamPowerGain(mass, TRAINING)).ok).toBe(true);
 			log("reveal_seen");
@@ -295,28 +354,38 @@ describe("a fresh profile through the first session", (it) => {
 		expect(first.model).toBe(ONBOARDING.firstCatch.model);
 		expect(step).toBe("first_catch");
 		go("revealed");
-		// Beat 3: the Rare overloads below its wall; one perfect charge clears it.
+		// Beat 3: the Rare overloads below its wall (its dock claim is held until then); one
+		// perfect charge clears it.
 		go("locked", true);
+		expect(wallHoldsClaim(true, data.beamPower)).toBe(true);
 		go("overloaded", true);
 		expect(step).toBe("capacitor");
 		data.beamPower += CAPACITOR.perfectGain;
 		log("capacitor_used");
 		go("charged");
 		expect(step).toBe("rare_tow");
+		expect(wallHoldsClaim(true, data.beamPower)).toBe(false);
 		go("locked", true);
+		// The first bot has earned some Scrap by the time the Rare docks.
+		mintScrap(data, SOURCE_INCOME, 11);
 		const rare = dock(true, rareMass);
 		expect(rare.rarity).toBe("R");
 		expect(step).toBe("upgrade");
-		// Beat 4: the bots earned some Scrap; the first Tow Speed level costs exactly that.
-		mintScrap(data, SOURCE_INCOME, 11);
+		// Beat 4: the price is the Scrap held when the step started; income after it does not move it.
+		expect(data.tutorialUpgradePrice).toBe(11);
+		mintScrap(data, SOURCE_INCOME, 6);
+		go("revealed");
+		expect(data.tutorialUpgradePrice).toBe(11);
 		const id = ONBOARDING.firstUpgrade.upgrade;
-		const price = upgradeCost(id, 0, UPGRADES[id].levels[0].cost, tutorialPrice(data.scrap, UPGRADES[id].levels[0].cost));
+		const price = upgradeCost(id, 0, list, data.tutorialUpgradePrice);
 		expect(price).toBe(11);
 		expect(buyUpgrade(data, id, price).ok).toBe(true);
+		expect(data.scrap).toBe(6);
 		log("first_upgrade");
 		go("upgraded");
 		log("registry_open");
 		expect(step).toBe("tows");
+		expect(data.tutorialUpgradePrice).toBe(undefined);
 		// Beat 5: tow until the airlock unseals.
 		while (step !== "done") {
 			go("locked");
@@ -330,5 +399,17 @@ describe("a fresh profile through the first session", (it) => {
 			"spawn,first_lock,first_dock,reveal_seen,capacitor_used,rare_docked,first_upgrade,registry_open,daily_unsealed",
 		);
 		expect(audit(data, botCount(data)).ok).toBe(true);
+	});
+	it("logs first_dock before daily_unsealed on the tow that unseals the airlock", () => {
+		const names = new Array<string>();
+		const beat = dockBeat("tows", false, ONBOARDING.airlockTows - 1, (n) => names.push(n));
+		expect(names.join(",")).toBe("first_dock,daily_unsealed");
+		expect(beat.towsDocked).toBe(ONBOARDING.airlockTows);
+		expect(beat.scripted).toBe(undefined);
+		const later = new Array<string>();
+		dockBeat("done", false, ONBOARDING.airlockTows, (n) => later.push(n));
+		expect(later.join(",")).toBe("first_dock");
+		expect(dockBeat("grab", false, 0, () => undefined).scripted).toBe("first");
+		expect(dockBeat("rare_tow", true, 1, () => undefined).scripted).toBe("rare");
 	});
 });

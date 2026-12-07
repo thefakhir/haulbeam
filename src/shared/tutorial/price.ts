@@ -5,6 +5,7 @@
 // price burned. Pure.
 import { UpgradeId } from "shared/content/generated";
 import { ONBOARDING } from "shared/content/generatedOnboarding";
+import { TutorialStep } from "./steps";
 
 /** The guide's price for a first level that lists at `contentCost`, for a player holding `scrap`. */
 export function tutorialPrice(scrap: number, contentCost: number): number {
@@ -19,4 +20,14 @@ export function tutorialPrice(scrap: number, contentCost: number): number {
 export function upgradeCost(id: UpgradeId, ownedLevel: number, contentCost: number, guidePrice: number | undefined): number {
 	if (guidePrice === undefined || id !== ONBOARDING.firstUpgrade.upgrade || ownedLevel !== 0) return contentCost;
 	return math.clamp(guidePrice, 1, contentCost);
+}
+
+/**
+ * The guide price to keep for a player at `step`: the saved one while in the upgrade step (taken
+ * from the Scrap held only when none is saved, so a rejoin after spending Scrap elsewhere cannot
+ * lower it), and none in any other step.
+ */
+export function keptGuidePrice(step: TutorialStep, saved: number | undefined, scrap: number, contentCost: number): number | undefined {
+	if (step !== "upgrade") return undefined;
+	return saved ?? tutorialPrice(scrap, contentCost);
 }
