@@ -4,7 +4,8 @@
 import type { WeatherBarItem, WeatherBarView } from "shared/weather/bar";
 import { COLORS, GLASS_TRANSPARENCY, corner, stroke, uiFont } from "./theme";
 
-const WIDTH = 300;
+/** Wide enough for the longest line, "SOLAR FLARE · Solar-Flared x3 · 3:00 left", at 16 px. */
+const WIDTH = 360;
 const ROW = 22;
 const PAD = 10;
 
@@ -23,7 +24,9 @@ function label(parent: Instance, name: string, order: number, size: number, weig
 	l.FontFace = uiFont(weight);
 	l.TextSize = size;
 	l.TextXAlignment = Enum.TextXAlignment.Left;
-	l.TextTruncate = Enum.TextTruncate.AtEnd;
+	l.TextScaled = false;
+	l.TextWrapped = true;
+	l.AutomaticSize = Enum.AutomaticSize.Y;
 	l.TextColor3 = COLORS.textPrimary;
 	l.Parent = parent;
 	return l;
@@ -51,7 +54,7 @@ export function createWeatherBar(parent: Instance): WeatherBar {
 	layout.Padding = new UDim(0, 2);
 	layout.Parent = frame;
 
-	const current = label(frame, "Current", 1, 17, Enum.FontWeight.Bold);
+	const current = label(frame, "Current", 1, 16, Enum.FontWeight.Bold);
 	const nextRows = [2, 3, 4].map((i) => label(frame, `Next${i - 1}`, i, 15, Enum.FontWeight.SemiBold));
 
 	const paint = (l: TextLabel, item: WeatherBarItem | undefined, empty: string) => {
