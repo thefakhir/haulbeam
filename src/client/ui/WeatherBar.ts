@@ -3,7 +3,14 @@
 // On narrow screens (landscape phones) it collapses to one weather on two short lines, sized to
 // the space left of the Scrap counter, so it never covers the top-centre HUD (weatherBarLayout).
 // Takes WeatherBarView (shared/weather/bar.ts) as data; it computes nothing itself.
-import { WeatherBarItem, WeatherBarLayout, WeatherBarView, compactBarText, weatherBarLayout } from "shared/weather/bar";
+import {
+	BAR_FULL_HEIGHT,
+	WeatherBarItem,
+	WeatherBarLayout,
+	WeatherBarView,
+	compactBarText,
+	weatherBarLayout,
+} from "shared/weather/bar";
 import { COLORS, GLASS_TRANSPARENCY, corner, stroke, uiFont } from "./theme";
 
 const ROW = 22;
@@ -42,11 +49,12 @@ export function createWeatherBar(gui: ScreenGui): WeatherBar {
 	corner(12, frame);
 	const edge = stroke(COLORS.stroke, frame, 1);
 
-	// Full mode: four rows in a list.
+	// Full mode: four rows in a list. The bar grows if a row ever wraps (an hour-long countdown).
 	const rows = new Instance("Frame");
 	rows.Name = "Rows";
 	rows.BackgroundTransparency = 1;
-	rows.Size = UDim2.fromScale(1, 1);
+	rows.Size = new UDim2(1, 0, 0, BAR_FULL_HEIGHT);
+	rows.AutomaticSize = Enum.AutomaticSize.Y;
 	rows.Parent = frame;
 	const pad = new Instance("UIPadding");
 	pad.PaddingTop = new UDim(0, PAD);
@@ -81,6 +89,8 @@ export function createWeatherBar(gui: ScreenGui): WeatherBar {
 	const place = (l: WeatherBarLayout) => {
 		frame.Position = UDim2.fromOffset(l.x, l.y);
 		frame.Size = UDim2.fromOffset(l.width, l.height);
+		// Compact text scales to a fixed box, so only the full bar may grow.
+		frame.AutomaticSize = l.mode === "full" ? Enum.AutomaticSize.Y : Enum.AutomaticSize.None;
 		rows.Visible = l.mode === "full";
 		compact.Visible = l.mode === "compact";
 	};

@@ -365,6 +365,16 @@ section("mutation look", function()
 	-- mutation shell is cloned, sized and removed.
 	local rarities = { "E", "C" }
 	local shellsSeen = 0
+	-- Hundreds of checks here: print only failures, then one summary line, so the log stays well
+	-- inside what smoke-test.sh reads back.
+	local passed = 0
+	local function quietCheck(ok: boolean, message: string)
+		if ok then
+			passed += 1
+		else
+			fail(message)
+		end
+	end
 	for _, row in collection.BOT_MODELS do
 		for _, mode in { "mesh", "fallback" } do
 			for _, rarity in rarities do
@@ -397,21 +407,21 @@ section("mutation look", function()
 						worst = math.max(worst, total)
 						local tag =
 							string.format("%s (%s, %s, %s, lite %s)", row.id, mode, rarity, combo, tostring(lite))
-						check(total <= MAX_BOT_OBJECTS, tag .. " is within 12 objects with every shell counted")
-						check(particlesOf(model) <= MAX_PARTICLES + 1e-6, tag .. " has at most 12 aura particles")
+						quietCheck(total <= MAX_BOT_OBJECTS, tag .. " is within 12 objects with every shell counted")
+						quietCheck(particlesOf(model) <= MAX_PARTICLES + 1e-6, tag .. " has at most 12 aura particles")
 						local shells = shellsOf(model)
 						local expectShell = not lite
 							and wantsShell(combo)
 							and rarityExtras == 0
 							and primaries > 0
 							and #own + 1 <= MAX_BOT_OBJECTS
-						check(
+						quietCheck(
 							shells == (if expectShell then 1 else 0),
 							string.format("%s has %d mutation shell(s)", tag, if expectShell then 1 else 0)
 						)
 						shellsSeen += shells
 						if lite then
-							check(
+							quietCheck(
 								#partsOf(model) == #own and particlesOf(model) == 0 and lightsOf(model) == 0,
 								tag .. " adds no part, particle or light in Lite"
 							)
@@ -421,7 +431,7 @@ section("mutation look", function()
 						for i, p in own do
 							restored = restored and p.Color == paints[i].color and p.Material == paints[i].material
 						end
-						check(restored, tag .. " removes its shell and puts every part's colour and material back")
+						quietCheck(restored, tag .. " removes its shell and puts every part's colour and material back")
 					end
 				end
 				print(
@@ -437,6 +447,7 @@ section("mutation look", function()
 			end
 		end
 	end
+	print(string.format("ok: %d mutation look checks passed (only failures are printed)", passed))
 	check(shellsSeen > 0, "the mutation shell was built at least once (not a vacuous pass)")
 	check(budget:inUse() == 0, "every pulse slot was given back")
 end)
