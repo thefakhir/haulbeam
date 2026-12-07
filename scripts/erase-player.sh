@@ -6,7 +6,8 @@
 #   With no --yes it is a dry run: no network call; it prints the keys it would delete and the
 #   requests (key shown as <redacted>). Use it to check the user id first.
 #   --yes   act: read each key, refuse while a game server holds the profile, ask you to type the
-#           user id, delete, then read again to show the data is gone.
+#           user id, check the session again, delete, then read again to show the data is gone.
+#   --dry-run  force the dry run, even with --yes.
 #   --prod  the PROD experience (default: TEST). The typed confirmation then also names PROD and
 #           the universe; type it only after the user has approved this erasure in the session.
 #
@@ -36,13 +37,14 @@ usage() {
 }
 
 ACT=0
+DRYFLAG=0
 PROD=0
 USER_ARG=""
 while (($#)); do
   case "$1" in
     --yes) ACT=1 ;;
     --prod) PROD=1 ;;
-    --dry-run) ACT=0 ;;
+    --dry-run) DRYFLAG=1 ;;
     -h | --help) usage ;;
     -*) echo "unknown option: $1" >&2; usage ;;
     *) [[ -z "$USER_ARG" ]] || usage; USER_ARG="$1" ;;
@@ -50,6 +52,8 @@ while (($#)); do
   shift
 done
 [[ -n "$USER_ARG" ]] || usage
+# --dry-run wins over --yes, in either order.
+((!DRYFLAG)) || ACT=0
 
 need_node_deps
 need_tool tsx "Run scripts/bootstrap.sh."
@@ -90,6 +94,7 @@ if ((!ACT)); then
   done
   echo "then refuse if a game server holds the profile (MetaData.ActiveSession saved in the last 10 minutes)"
   echo "then ask for the typed confirmation: $(confirm_text)"
+  echo "then GET each key again and check the session once more"
   for t in "${TARGETS[@]}"; do
     IFS=$'\t' read -r store scope key <<<"$t"
     echo "DELETE $(entry_url "$u" "$store" "$scope" "$key")   (only if the GET found it)"
@@ -130,23 +135,32 @@ read_state() {
   fi
 }
 
+# check_session STORE : after read_state found the entry, stop if a game server holds the profile.
+# ProfileStore 1.0.3 (read in its source): a holder saves at least every 300 s and sets
+# MetaData.LastUpdate on each save; after a delete its saves fail on the missing entry, so the
+# player would keep playing on data that is no longer saved, and the next join starts a new profile.
+check_session() {
+  [[ "$1" == "Profiles_v1" ]] || return 0
+  local session
+  jq '.value | if type == "string" then (fromjson? // .) else . end' "$TMP/get.json" >"$TMP/value.json"
+  session="$(tsx tools/erasure.ts session --now "$(date -u +%s)" <"$TMP/value.json")"
+  rm -f "$TMP/value.json"
+  case "$session" in
+    active) die "a game server holds this profile right now (saved in the last 10 minutes). Ask the player to leave the game, wait 10 minutes and run again. Nothing more was deleted." ;;
+    stale) echo "note: the profile is marked as held by a server that has not saved for over 10 minutes; treating it as closed." >&2 ;;
+  esac
+}
+
 present=()
 for t in "${TARGETS[@]}"; do
   IFS=$'\t' read -r store scope key <<<"$t"
   state="$(read_state "$store" "$scope" "$key")"
   echo "$TARGET $store/$scope/$key: $state" >&2
   [[ "$state" == "present" ]] || continue
-  if [[ "$store" == "Profiles_v1" ]]; then
-    jq '.value | if type == "string" then (fromjson? // .) else . end' "$TMP/get.json" >"$TMP/value.json"
-    session="$(tsx tools/erasure.ts session --now "$(date -u +%s)" <"$TMP/value.json")"
-    case "$session" in
-      active) die "a game server holds this profile right now (saved in the last 10 minutes), and would write it back after a delete. Ask the player to leave the game, wait 10 minutes and run again. Nothing was deleted." ;;
-      stale) echo "note: the profile is marked as held by a server that has not saved for over 10 minutes; treating it as closed." >&2 ;;
-    esac
-  fi
+  check_session "$store"
   present+=("$t")
 done
-rm -f "$TMP/get.json" "$TMP/value.json"
+rm -f "$TMP/get.json"
 
 if ((${#present[@]} == 0)); then
   echo "nothing to erase: no data for user $USER_ID in $TARGET."
@@ -160,6 +174,10 @@ IFS= read -r typed </dev/tty || typed=""
 
 for t in "${present[@]}"; do
   IFS=$'\t' read -r store scope key <<<"$t"
+  # The prompt may have waited a while: read again right before deleting.
+  if [[ "$(read_state "$store" "$scope" "$key")" == "present" ]]; then
+    check_session "$store"
+  fi
   # A delete is safe to retry (deleting a deleted entry changes nothing), so 5xx is retried.
   if ! code="$(cloud_request "$KEY" "$TMP/del.json" -X DELETE -- "$(entry_url "$UNIVERSE" "$store" "$scope" "$key")")"; then
     if [[ "$code" == "403" ]]; then

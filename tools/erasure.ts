@@ -47,8 +47,9 @@ function isRecord(v: unknown): v is Record<string, unknown> {
 }
 
 /**
- * Whether a game server holds the profile (MetaData.ActiveSession). A live server would write the
- * profile back after the delete, so the script refuses while the session is active.
+ * Whether a game server holds the profile (MetaData.ActiveSession). After a delete, the holder's
+ * saves fail on the missing entry (ProfileStore 1.0.3 source) while the player keeps playing on
+ * unsaved data, so the script refuses while the session is active.
  * A session with no LastUpdate, or one in the future, counts as active (fail closed).
  */
 export function sessionState(value: unknown, now: number): SessionState {
