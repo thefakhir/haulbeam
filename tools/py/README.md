@@ -1,6 +1,7 @@
 # tools/py
 
-Python reference scripts, run with `python3 -I` (standard library only).
+Python scripts, run with `python3 -I`. `ref_rng.py` uses the standard library only;
+`thumbnail_compose.py` also needs Pillow, like the image scripts in `art/src/ui/`.
 
 ## ref_rng.py
 
@@ -37,3 +38,23 @@ them is not wired yet.
 python3 -I tools/py/econ_weekly.py                 # TEST, the newest report's week
 python3 -I tools/py/econ_weekly.py --target PROD --week 2026-W51 --stdout
 ```
+
+## thumbnail_compose.py
+
+Turns the Blender hero renders (`art/src/hero/hero_frame.py`, bible 8) into the two store
+thumbnails (1920x1080) and the 512x512 icon, and, given a PhotoStage capture, the third, in-game
+thumbnail. It adds the text layer (the Michroma wordmark, the "HAUL IT IN" ribbon in Titillium
+Web Black, the weekly badge) and checks the bible 8 readability rules on each thumbnail scaled
+down to 480x270: wordmark contrast of at least 4.5:1, three value groups (dark space, mid-tone
+figures, bright beam), and an avatar and a Strider that are big enough and stand apart. It exits 1
+if a check fails. Everything it writes goes to the git-ignored `art/renders/thumbnails/`; the
+thumbnails are uploaded by hand in Creator Hub at launch.
+
+```sh
+scripts/thumbnails.sh                     # render the hero frames in Blender, then compose and check
+python3 -I tools/py/thumbnail_compose.py  # compose and check from renders already made
+python3 -I tools/py/thumbnail_compose.py --ingame capture.png   # adds thumbnail_c.png
+```
+
+The checks are pure functions with specs in `tests/py/test_thumbnail_compose.py`, which draw
+their own frames and need no render.

@@ -12,6 +12,10 @@
     // The rare-catch feed (slice 13): Epic-or-better reboots shown in every server. A kill switch:
     // off stops both sending and showing lines.
     "rareFeed.enabled": true,
+    // PhotoStage (slice 11b): the fixed thumbnail scene, opened with launch data {"photo": 1}. It
+    // also needs a TEST universe listed below and the experience's owner, so it never opens in
+    // PROD. On by default because live overrides arrive with slice 9a; this is the kill switch.
+    photoStage: true,
   },
   // Universe ids where debug commands may run: the TEST experience only, never PROD. This id is
   // the same public value as HB_TEST_UNIVERSE_ID in .envrc; it is not a secret.

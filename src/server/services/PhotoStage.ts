@@ -1,0 +1,230 @@
+// PhotoStage (slice 11b, TEST only, flag photoStage): the fixed scene for the in-game store
+// thumbnail. When the experience's owner joins the TEST experience with launch data
+// {"photo": 1}, the server builds the hero frame's scene for that player alone, far from every
+// zone (shared/photo/stage.ts), and stands their avatar on its mark. The client
+// (client/controllers/PhotoStage.ts) then holds the fixed camera, shows the beam and hides the HUD.
+//
+// It never runs anywhere else: start() does nothing outside the TEST universe, and each join is
+// checked by photoStageAllowed (flag, TEST universe, owner, launch data). It starts only after the
+// player is Ready (profile loaded, character spawned), so the boot order holds. Nothing here
+// touches Scrap, bots in the fleet, rolls or the ledger; the staged bots are props.
+import { HttpService, Players, Workspace } from "@rbxts/services";
+import { DEBUG_UNIVERSE_IDS } from "shared/content/generated";
+import { isModelId } from "shared/collection/catalog";
+import { BOT_ATTR } from "shared/fleet/contract";
+import { ArtModelKey } from "shared/generated/art";
+import {
+	PHOTO_ATTR,
+	PHOTO_GRIP,
+	PHOTO_LAYOUT,
+	PHOTO_STAGE_PREFIX,
+	STAGE_ORIGIN,
+	StagePiece,
+	avatarYaw,
+	gripPoint,
+	photoStageAllowed,
+	rootHeightAboveFeet,
+} from "shared/photo/stage";
+import { Vec3 } from "shared/tow/vec";
+import { ATTR_READY } from "shared/tow/contract";
+import { spawnArt, waitReady } from "./AssetLoader";
+import { botGlowHex, cloneTemplate, setEyeColor } from "./BotBuilder";
+import { flag } from "./Flags";
+
+const GOLD = Color3.fromHex("#FFC23D");
+const CYAN = Color3.fromHex("#3FF0FF");
+const DECK_FALLBACK = Color3.fromHex("#343A4E");
+
+const stages = new Map<Player, Model>();
+
+function v3(p: Vec3): Vector3 {
+	return new Vector3(p.x, p.y, p.z);
+}
+
+function world(p: Vec3): Vector3 {
+	return v3(p).add(v3(STAGE_ORIGIN));
+}
+
+/** CFrame of a piece: base centre at its position, its Euler angles, then the half turn that
+ *  makes a -Z-facing template face +Z (toward the camera), like the hero frame. */
+function pieceFrame(piece: StagePiece): CFrame {
+	return new CFrame(world(piece.position))
+		.mul(CFrame.Angles(piece.rotation.x, piece.rotation.y, piece.rotation.z))
+		.mul(CFrame.Angles(0, math.pi, 0));
+}
+
+function anchorAll(model: Instance): void {
+	for (const d of model.GetDescendants()) {
+		if (!d.IsA("BasePart")) continue;
+		d.Anchored = true;
+		d.CanCollide = false;
+		d.CanQuery = false;
+		d.CanTouch = false;
+	}
+}
+
+function fitHeight(model: Model, height: number): void {
+	const [, size] = model.GetBoundingBox();
+	if (size.Y > 0) model.ScaleTo((model.GetScale() * height) / size.Y);
+}
+
+function placeBot(piece: StagePiece, parent: Instance): Model | undefined {
+	if (!isModelId(piece.asset)) return undefined;
+	const [ok, built] = pcall(() => cloneTemplate(piece.asset));
+	if (!ok) {
+		warn(`[Haulbeam] photo stage: no template for ${piece.asset}`);
+		return undefined;
+	}
+	const model = built.model;
+	model.Name = piece.asset;
+	const rarity = piece.rarity ?? "C";
+	setEyeColor(model, Color3.fromHex(botGlowHex(rarity)));
+	model.SetAttribute(BOT_ATTR.model, piece.asset);
+	model.SetAttribute(BOT_ATTR.rarity, rarity);
+	model.SetAttribute(BOT_ATTR.source, built.source);
+	fitHeight(model, piece.height);
+	model.PivotTo(pieceFrame(piece));
+	anchorAll(model);
+	model.Parent = parent;
+	return model;
+}
+
+function placeArt(key: ArtModelKey, at: CFrame, height: number, parent: Instance): Model | undefined {
+	const m = spawnArt(key, at, parent);
+	if (m === undefined) return undefined;
+	fitHeight(m, height);
+	m.PivotTo(at);
+	anchorAll(m);
+	return m;
+}
+
+function lightAt(name: string, p: Vec3, color: Color3, brightness: number, range: number, parent: Instance): void {
+	const holder = new Instance("Part");
+	holder.Name = name;
+	holder.Anchored = true;
+	holder.CanCollide = false;
+	holder.CanQuery = false;
+	holder.CanTouch = false;
+	holder.Transparency = 1;
+	holder.Size = new Vector3(0.2, 0.2, 0.2);
+	holder.Position = world(p);
+	const light = new Instance("PointLight");
+	light.Color = color;
+	light.Brightness = brightness;
+	light.Range = range;
+	light.Shadows = false;
+	light.Parent = holder;
+	holder.Parent = parent;
+}
+
+/** Builds the stage for one player. Exported for the smoke test, which has no real Player. */
+export function buildStage(name: string): Model {
+	const stage = new Instance("Model");
+	stage.Name = name;
+	const L = PHOTO_LAYOUT;
+
+	// the dock strip: dock_platform tiles with their top at y = 0
+	for (const c of L.deckTiles) {
+		const at = new CFrame(world({ x: c.x, y: -L.deckTileSize.y, z: c.z }));
+		if (placeArt("dock_platform", at, L.deckTileSize.y, stage) === undefined) {
+			const slab = new Instance("Part");
+			slab.Anchored = true;
+			slab.Size = v3(L.deckTileSize);
+			slab.Position = world(c);
+			slab.Color = DECK_FALLBACK;
+			slab.Parent = stage;
+		}
+	}
+	for (const pad of L.pads) placeArt("pad_dock", pieceFrame(pad), pad.height, stage);
+	for (const piece of L.docked) placeBot(piece, stage);
+	for (const piece of L.background) placeBot(piece, stage);
+
+	const strider = placeBot(L.strider, stage);
+	const grip = new Instance("Attachment");
+	grip.Name = PHOTO_GRIP;
+	const host = strider?.PrimaryPart ?? strider?.FindFirstChildWhichIsA("BasePart", true);
+	if (host !== undefined) {
+		grip.Parent = host;
+		grip.WorldPosition = world(gripPoint());
+	}
+
+	lightAt("GoldBounce", L.goldLight, GOLD, 2, 22, stage);
+	lightAt("BeamRim", L.rimLight, CYAN, 1.5, 11, stage);
+	anchorAll(stage);
+	// Stream the stage to this player whatever their distance; other players never get it.
+	stage.ModelStreamingMode = Enum.ModelStreamingMode.PersistentPerPlayer;
+	stage.Parent = Workspace;
+	return stage;
+}
+
+/** Stands the character on the avatar mark, facing three-quarter back, and anchors it there. */
+export function poseCharacter(character: Model): boolean {
+	const root = character.FindFirstChild("HumanoidRootPart");
+	const humanoid = character.FindFirstChildOfClass("Humanoid");
+	if (root === undefined || !root.IsA("BasePart") || humanoid === undefined) return false;
+	const up = rootHeightAboveFeet(humanoid.RigType === Enum.HumanoidRigType.R15, humanoid.HipHeight, root.Size.Y);
+	const feet = world(PHOTO_LAYOUT.avatarFeet);
+	root.Anchored = true;
+	character.PivotTo(new CFrame(feet.add(new Vector3(0, up, 0))).mul(CFrame.Angles(0, avatarYaw(), 0)));
+	return true;
+}
+
+function launchDataOf(player: Player): unknown {
+	const [ok, data] = pcall(() => player.GetJoinData().LaunchData);
+	if (!ok || !typeIs(data, "string") || data.size() === 0 || data.size() > 200) return undefined;
+	const [decoded, value] = pcall(() => HttpService.JSONDecode(data));
+	return decoded ? value : undefined;
+}
+
+function allowed(player: Player): boolean {
+	return photoStageAllowed({
+		flagOn: flag("photoStage"),
+		universeId: game.GameId,
+		testUniverseIds: DEBUG_UNIVERSE_IDS,
+		creatorIsUser: game.CreatorType === Enum.CreatorType.User,
+		creatorId: game.CreatorId,
+		userId: player.UserId,
+		launchData: launchDataOf(player),
+	});
+}
+
+function stageFor(player: Player): void {
+	if (stages.has(player) || !allowed(player)) return;
+	// Use the meshes when they load; every piece has a fallback if they do not.
+	waitReady();
+	if (player.Parent !== Players) return;
+	const stage = buildStage(`${PHOTO_STAGE_PREFIX}${player.UserId}`);
+	stage.AddPersistentPlayer(player);
+	stages.set(player, stage);
+	const pose = (character: Model) => {
+		task.defer(() => {
+			if (poseCharacter(character)) player.SetAttribute(PHOTO_ATTR, true);
+		});
+	};
+	player.CharacterAdded.Connect(pose);
+	if (player.Character) pose(player.Character);
+	print(`[Haulbeam] photo stage built for ${player.UserId}`);
+}
+
+function watch(player: Player): void {
+	if (player.GetAttribute(ATTR_READY) === true) {
+		task.spawn(stageFor, player);
+		return;
+	}
+	const conn = player.GetAttributeChangedSignal(ATTR_READY).Connect(() => {
+		if (player.GetAttribute(ATTR_READY) !== true) return;
+		conn.Disconnect();
+		task.spawn(stageFor, player);
+	});
+}
+
+export function start(): void {
+	// Not even listening outside the TEST universe (saves the work in PROD).
+	if (!DEBUG_UNIVERSE_IDS.includes(game.GameId)) return;
+	Players.PlayerAdded.Connect(watch);
+	for (const player of Players.GetPlayers()) watch(player);
+	Players.PlayerRemoving.Connect((player) => {
+		stages.get(player)?.Destroy();
+		stages.delete(player);
+	});
+}

@@ -19,6 +19,7 @@ import * as Exchange from "./Exchange";
 import * as Fleet from "./Fleet";
 import * as Flags from "./Flags";
 import * as Income from "./Income";
+import * as PhotoStage from "./PhotoStage";
 import * as Profile from "./Profile";
 import * as Registry from "./Registry";
 import { buildRegistryTerminal } from "./RegistryTerminal";
@@ -168,6 +169,7 @@ export function boot(): void {
 	Drive.start();
 	PolicyGate.start();
 	RareFeed.start();
+	PhotoStage.start();
 
 	Players.PlayerAdded.Connect(onPlayer);
 	Players.PlayerRemoving.Connect((player) => {
