@@ -39,6 +39,7 @@ import { CellRect, CourseGrid, courseGrid, staticBlocks } from "shared/daily/lay
 import { DailyRun } from "shared/daily/run";
 import { DailyCell } from "shared/net/remotes";
 import { debugAllowed } from "shared/fleet/debugGate";
+import { ATTR_READY } from "shared/tow/contract";
 import { FALLBACK_COURSE_JSON } from "../daily/fallbackCourse";
 import { logChunkFail, logChunkQuit, logDailyStage, logFunnel } from "./Analytics";
 import { CHARACTER_GROUP, WRECK_GROUP } from "./World";
@@ -81,6 +82,8 @@ interface Runner {
 }
 
 const courses = new Map<string, Course>();
+/** Players between the first check of enter() and becoming a runner (enter yields). */
+const entering = new Set<Player>();
 const building = new Map<string, boolean>();
 const runners = new Map<Player, Runner>();
 let eventRemote: RemoteEvent | undefined;
@@ -195,6 +198,8 @@ function courseFor(date: string): Course | undefined {
 	while (building.get(date) === true) RunService.Heartbeat.Wait();
 	const existing = courses.get(date);
 	if (existing) return existing;
+	// A course left over from an earlier date with nobody on it gives its slot up first.
+	sweepCourses(date);
 	const slot = freeSlot();
 	if (slot === undefined) return undefined;
 	building.set(date, true);
@@ -330,17 +335,29 @@ function debugOk(player: Player): boolean {
  * /daily command with viaDebug true. Yields (spec read, build, character load). Returns why not.
  */
 export function enter(player: Player, viaDebug: boolean): string | undefined {
-	if (runners.has(player)) return "already_running";
+	if (runners.has(player) || entering.has(player)) return "already_running";
+	// Boot order: nothing before the profile is loaded and Ready is set.
+	if (player.GetAttribute(ATTR_READY) !== true) return "not_ready";
 	if (!flag("daily.enabled") && !(viaDebug && debugOk(player))) return "daily_off";
+	entering.add(player);
+	const [ok, result] = pcall(() => enterSteps(player));
+	entering.delete(player);
+	if (!ok) {
+		warn(`[Haulbeam] daily: enter failed for ${player.UserId}: ${tostring(result)}`);
+		return "error";
+	}
+	return result;
+}
+
+function enterSteps(player: Player): string | undefined {
 	const date = utcDateKey(os.time());
 	const course = courseFor(date);
 	if (!course) return "no_course";
-	if (player.Parent !== Players || runners.has(player)) return "left";
+	if (player.Parent !== Players) return "left";
 	Tow.dropTow(player);
 	const start = course.spec.chunks[0];
 	const entryX = start.x0 + (start.rows[0].find("E")[0] ?? 1) - 1;
 	const entryWorld = cellWorld(course.slot, entryX, start.y0);
-	pcall(() => player.RequestStreamAroundAsync(entryWorld, 10));
 	const desc = suitDescription(player);
 	const [loaded, err] = pcall(() => player.LoadCharacterWithHumanoidDescription(desc));
 	if (!loaded) {
@@ -349,6 +366,9 @@ export function enter(player: Player, viaDebug: boolean): string | undefined {
 	const character = player.Character;
 	const humanoid = character?.FindFirstChildOfClass("Humanoid");
 	if (!character || !humanoid || player.Parent !== Players) return "no_character";
+	// Stream the course in around the first checkpoint just before the teleport.
+	pcall(() => player.RequestStreamAroundAsync(entryWorld, 10));
+	if (player.Character !== character || player.Parent !== Players) return "no_character";
 	humanoid.UseJumpPower = false;
 	humanoid.JumpHeight = 0;
 	humanoid.WalkSpeed = 16;
@@ -431,7 +451,14 @@ function handleCell(player: Player, kind: DailyIntent, x: number, y: number): vo
 		if (out.effect === "finished") onFinished(player, r);
 		return;
 	}
-	if (out.reset === true) onFail(player, r, chunkBefore);
+	if (out.reset === true) {
+		onFail(player, r, chunkBefore);
+	} else if (kind === "move" && (out.reason === "blocked" || out.reason === "mechanic_missing" || out.reason === "outside_chunk")) {
+		// The character is somewhere the rules do not allow (a race with a gate, or a barrier
+		// the client lost): put it back on its cell so the two never disagree for long.
+		const here = r.run.cell();
+		teleportTo(player, r.course, here.x, here.y);
+	}
 	fire(player, "state", r.run.snapshot());
 }
 
@@ -503,6 +530,7 @@ export function start(): void {
 	eventRemote = remoteEvent(DAILY_EVENT_REMOTE);
 	onClientRemote(DailyCell, (player, [kind, x, y]) => handleCell(player, kind, x, y));
 	Players.PlayerRemoving.Connect((player) => {
+		entering.delete(player);
 		if (runners.has(player)) endRun(player, true, false);
 	});
 	let acc = 0;

@@ -25,6 +25,8 @@ export function startDailyInput(net: DailyNet, world: DailyLocalWorld): DailyInp
 	/** The cell the server last confirmed, then the cells we have asked for since. */
 	let cell: { x: number; y: number } | undefined;
 	let tracked: { x: number; y: number } | undefined;
+	/** A tracked cell the server just refused: not asked for again until the runner moves on. */
+	let refused: { x: number; y: number } | undefined;
 	let conn: RBXScriptConnection | undefined;
 
 	const root = (): BasePart | undefined => {
@@ -49,6 +51,10 @@ export function startDailyInput(net: DailyNet, world: DailyLocalWorld): DailyInp
 		const f = worldToCell(slot, r.Position.X, r.Position.Z);
 		tracked = trackCell(tracked ?? cell, f.x, f.y);
 		if (tracked.x === cell.x && tracked.y === cell.y) return;
+		if (refused !== undefined) {
+			if (tracked.x === refused.x && tracked.y === refused.y) return;
+			refused = undefined;
+		}
 		let steps = orthogonalSteps(cell, tracked);
 		if (steps.size() > 1 && !canWalk(steps[0].x, steps[0].y)) steps = orthogonalSteps(cell, tracked, true);
 		for (let i = 0; i < math.min(steps.size(), MAX_STEPS_PER_FRAME); i++) {
@@ -117,6 +123,9 @@ export function startDailyInput(net: DailyNet, world: DailyLocalWorld): DailyInp
 			conn = RunService.Heartbeat.Connect(frame);
 		},
 		apply(s) {
+			// After a refusal, remember where the character was heading so it is not re-sent each
+			// round trip (the server puts the character back on its cell).
+			refused = s.last !== "" && tracked !== undefined ? tracked : undefined;
 			cell = { x: s.x, y: s.y };
 			tracked = cell;
 			const holding = s.objects.some((o) => o.held);

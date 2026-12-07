@@ -3,10 +3,14 @@
 // sees them, so nobody can take your crate, wall you in or bridge a gap for you. The server owns
 // the state (shared/daily/run); every "state" snapshot redraws the current room. Lasers animate
 // from the room's start time on the shared server clock, the same timing the server checks.
-// Lite mode: lasers drop their glow light and towables fall back to boxes when the mesh is missing.
+// Lite mode (Settings): gates and lasers use plain materials (no ForceField or Neon), towables are
+// primitive boxes, the rooms ahead show no towables, and the shared ribcage is hidden locally.
+// A resting towable gets an invisible cell-sized collider, so the character is stopped where the
+// rules stop it (a held one collides with nothing).
 import { Players, ReplicatedStorage, RunService, Workspace } from "@rbxts/services";
 import { Board, CourseSpec, HELD, RuleOptions, STEP_SECONDS, channelOpen, chunkGrid, laserOn, makeBoard } from "@haulbeam/seeded-chunk-grid";
 import { BARRIER_HEIGHT, RunSnapshot, WALL_HEIGHT, cellCentre } from "shared/daily/contract";
+import { isLite } from "client/settings/lite";
 
 const ART_FOLDER = "HaulbeamArt";
 const COLORS = {
@@ -45,7 +49,7 @@ function part(name: string, size: Vector3, at: Vector3, color: Color3, parent: I
 function towable(kind: string, parent: Instance): Model {
 	const key = kind === "crate" ? "crate_tow" : "battery_tow";
 	const t = ReplicatedStorage.FindFirstChild(ART_FOLDER)?.FindFirstChild(key);
-	if (t !== undefined && t.IsA("Model") && t.GetAttribute("Fallback") !== true) {
+	if (!isLite() && t !== undefined && t.IsA("Model") && t.GetAttribute("Fallback") !== true) {
 		const m = t.Clone();
 		m.Parent = parent;
 		return m;
@@ -109,11 +113,11 @@ export function createDailyLocalWorld(): DailyLocalWorld {
 				const kind = b.kinds[i];
 				if (kind === "gate") {
 					const door = part("Gate", new Vector3(4, WALL_HEIGHT, 4), at.add(new Vector3(0, WALL_HEIGHT / 2, 0)), COLORS.gate, folder!);
-					door.Material = Enum.Material.ForceField;
+					door.Material = isLite() ? Enum.Material.SmoothPlastic : Enum.Material.ForceField;
 					gates.set(`${k}:${i}`, door);
 				} else if (kind === "laser") {
 					const beam = part("Laser", new Vector3(3.8, 0.4, 0.4), at.add(new Vector3(0, 2.5, 0)), COLORS.laser, folder!);
-					beam.Material = Enum.Material.Neon;
+					beam.Material = isLite() ? Enum.Material.SmoothPlastic : Enum.Material.Neon;
 					beam.CanCollide = false;
 					beam.CanQuery = false;
 					lasers.push({ part: beam, chunk: k, cell: i });
@@ -126,6 +130,14 @@ export function createDailyLocalWorld(): DailyLocalWorld {
 				}
 			}
 		});
+		// Lite hides the shared ribcage on this client only.
+		if (isLite()) {
+			for (const d of Workspace.GetDescendants()) {
+				if (d.IsA("BasePart") && d.FindFirstAncestor("Ribcage") !== undefined && d.FindFirstAncestorWhichIsA("Folder")?.Name.sub(1, 13) === "DerelictHull_") {
+					d.LocalTransparencyModifier = 1;
+				}
+			}
+		}
 		laserConn = RunService.RenderStepped.Connect(() => {
 			if (!spec || !snapshot) return;
 			const tick = math.floor((Workspace.GetServerTimeNow() - snapshot.chunkStartedAt) / STEP_SECONDS);
@@ -184,13 +196,20 @@ export function createDailyLocalWorld(): DailyLocalWorld {
 			const m = towable(kind, roomFolder!);
 			const at = centre(x, y);
 			m.PivotTo(new CFrame(at.X, at.Y + (fixed && kind === "crate" ? -3.4 : 0), at.Z));
+			// A resting object blocks its cell, as the rules say (a bridge is walked on instead).
+			if (!(fixed && kind === "crate")) {
+				const collider = part("Blocker", new Vector3(4, WALL_HEIGHT, 4), at.add(new Vector3(0, WALL_HEIGHT / 2, 0)), COLORS.bridge, roomFolder!);
+				collider.Transparency = 1;
+				collider.CanQuery = false;
+			}
 			return m;
 		};
 		for (const o of s.objects) {
 			if (o.held) heldModel = towable(o.kind, roomFolder);
 			else draw(o.kind, o.x, o.y, o.fixed);
 		}
-		for (let k = s.chunk + 1; k < spec.chunks.size(); k++) {
+		const ahead = isLite() ? 0 : spec.chunks.size();
+		for (let k = s.chunk + 1; k < ahead; k++) {
 			const ch = spec.chunks[k];
 			for (const o of ch.objects) draw(o.kind, ch.x0 + (o.cell % ch.w), ch.y0 + math.floor(o.cell / ch.w), false);
 		}

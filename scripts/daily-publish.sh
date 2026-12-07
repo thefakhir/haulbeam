@@ -25,11 +25,14 @@
 #
 # Request shapes (Open Cloud v2, https://create.roblox.com/docs/cloud/reference/features/storage):
 #   [DOC] GET  /cloud/v2/universes/{u}/data-stores/DailyCourses_v1/entries/{yyyymmdd}
-#              scope universe-datastores.objects:read; 404 when absent
-#   [DOC] POST /cloud/v2/universes/{u}/data-stores/DailyCourses_v1/entries?id={yyyymmdd}
-#              body {"value": "<spec JSON as a string>"}; scope universe-datastores.objects:create
-#   The create call fails if the entry already exists (UNVERIFIED: the exact status code; any
-#   non-2xx is reported and the date is left as it was).
+#              scope universe-datastores.objects:read (as ops-config.sh uses it); 404 when absent
+#   [DOC] POST /cloud/v2/universes/{u}/data-stores/DailyCourses_v1/entries (path checked on the
+#              storage reference page on 2026-12-07)
+#   UNVERIFIED: the "id" query parameter naming the entry, the {"value": ...} body, the
+#              universe-datastores.objects:create scope, and that a create of an existing entry
+#              fails. The GET above runs first, so an existing date is skipped either way; any
+#              non-2xx on the create is reported and the date is left as it was. Check these on
+#              the first real run against TEST.
 source "$(dirname "$0")/toolchain.sh"
 source "$HB_ROOT/scripts/lib-cloud.sh"
 

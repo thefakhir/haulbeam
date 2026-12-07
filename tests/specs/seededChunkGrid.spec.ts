@@ -259,11 +259,11 @@ describe("rules", (it) => {
 		const closed = step(board, { player: 3 * 7 + 3, objects: [1 * 7 + 1], tick: 0 }, { kind: "move", dir: "N" }, opts);
 		expect(closed.ok).toBe(false);
 	});
-	it("refuses a crate in a socket and a battery in a gap", () => {
+	it("refuses a crate in a socket but takes a battery there", () => {
 		const t = tpl(TWO);
 		const board = makeBoard(t.grid);
 		const opts = { laserMargin: false };
-		// Start state with the crate held, standing below the socket at (2,2)... (2,1) is floor.
+		// Holding the crate, standing on floor at (2,1) below the socket at (2,2).
 		const held = { player: 1 * 7 + 2, objects: [-1, 1 * 7 + 5], tick: 0 };
 		const r = step(board, held, { kind: "place", dir: "N" }, opts); // (2,2) is the socket
 		expect(r.ok).toBe(false);

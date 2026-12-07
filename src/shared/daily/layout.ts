@@ -101,4 +101,4 @@ export function staticPartCount(blocks: Record<StaticClass, Array<CellRect>>): n
 }
 
 /** Most Parts the static course may use (checked by the smoke test and specs). */
-export const COURSE_PART_BUDGET = 900;
+export const COURSE_PART_BUDGET = 400;

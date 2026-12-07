@@ -36,6 +36,7 @@ local FALLBACK_FILE = "src/server/daily/fallbackCourse.ts"
 local CHUNK_DIR = "content/chunks"
 local PACKAGE = "out/packages/seeded-chunk-grid/src/init.luau"
 local RNG = "out/packages/rng/src/init.luau"
+local LAYOUT = "out/src/shared/daily/layout.luau"
 
 local argv = {}
 for _, a in process.args do
@@ -57,6 +58,12 @@ end
 local shim = Shim.new({ projectFile = "default.project.json" })
 local Grid = shim.requireFile("./" .. PACKAGE)
 local Rng = shim.requireFile("./" .. RNG)
+local Layout = shim.requireFile("./" .. LAYOUT)
+
+-- Static Parts the server builds for a course (walls with barriers, floors, plates, sockets).
+local function partCount(spec: any): number
+	return Layout.staticPartCount(Layout.staticBlocks(Layout.courseGrid(spec, Grid.COURSE_WIDTH)))
+end
 
 -- Templates, in file-name order (a fixed order: the pool and so every course depend on it).
 local function loadTemplates(): ({ any }, { string })
@@ -303,6 +310,7 @@ elseif mode == "proof" then
 	local parHist, coverage, chunkUse = {}, {}, {}
 	local rerolls = 0
 	local runs = 0
+	local maxParts = 0
 	local started = os.clock()
 	local function runOne(label: string, seed: number, date: string)
 		runs += 1
@@ -320,6 +328,7 @@ elseif mode == "proof" then
 			return
 		end
 		rerolls += res.reroll
+		maxParts = math.max(maxParts, partCount(raw))
 		local key = bucket(raw.par * 0.25, 15)
 		parHist[key] = (parHist[key] or 0) + 1
 		local tags = {}
@@ -366,7 +375,21 @@ elseif mode == "proof" then
 		print(`FAIL the JSON in {FALLBACK_FILE} does not decode`)
 		failures += 1
 	end
+	local fallbackParts = partCount(fallback)
+	maxParts = math.max(maxParts, fallbackParts)
+	if maxParts > Layout.COURSE_PART_BUDGET then
+		print(`FAIL a course needs {maxParts} static parts; the budget is {Layout.COURSE_PART_BUDGET}`)
+		failures += 1
+	end
 	print(string.format("templates: %d; pool built in %.2fs", #templates, poolSeconds))
+	print(
+		string.format(
+			"static parts: fallback %d, largest course %d (budget %d)",
+			fallbackParts,
+			maxParts,
+			Layout.COURSE_PART_BUDGET
+		)
+	)
 	print(
 		string.format(
 			"courses: %d (%d dates, %d seeds) in %.2fs; rerolls used: %d",
