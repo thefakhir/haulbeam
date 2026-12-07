@@ -1,6 +1,6 @@
 // @haulbeam/utc-schedule: UTC calendar helpers, version lookup, slot boundaries, rules (fixed and
 // re-pick), the look-ahead across a version switch, and golden picks from the independent
-// Python reference (tools/py/ref_rng.py hash32 and pick_index over the same tables).
+// Python reference (tools/py/ref_rng.py weather_pick, over the same weights as BASE / PRIME / RULES).
 import {
 	ScheduleVersion,
 	inWindow,
@@ -14,6 +14,7 @@ import {
 	versionIndexAt,
 } from "@haulbeam/utc-schedule";
 import { describe, expect } from "./harness";
+import { WEATHER_GOLDEN } from "./weather-golden";
 
 type Id = "clear" | "cryo" | "ion" | "meteor" | "solar" | "eclipse";
 
@@ -100,19 +101,16 @@ describe("slotAt", (it) => {
 		expect(inWindow(s, MONDAY + 240)).toBe(false);
 	});
 	it("matches the Python reference for ten fixed slots", () => {
-		// [unix time, slot, roll, pick] from tools/py/ref_rng.py over BASE / PRIME / RULES.
-		const golden: Array<[number, number, number, Id]> = [
-			[1796637780, 2994396, 1258, "clear"],
-			[1796638380, 2994397, 8877, "solar"],
-			[1796638980, 2994398, 1888, "clear"],
-			[1796639580, 2994399, 9507, "solar"],
-			[1796640180, 2994400, 6180, "ion"],
-			[1796652000, 2994420, 3222, "ion"],
-			[1796691600, 2994486, 8966, "solar"],
-			[1797084000, 2995140, 4922, "eclipse"],
-			[1797123900, 2995206, 1989, "eclipse"],
-			[1797084600, 2995141, 2541, "clear"],
-		];
+		// The Python reference's picks (tests/specs/weather-golden.ts), with this spec's short ids.
+		const shortId: Record<string, Id> = {
+			clear: "clear",
+			cryo_drift: "cryo",
+			ion_storm: "ion",
+			meteor_shower: "meteor",
+			solar_flare: "solar",
+			void_eclipse: "eclipse",
+		};
+		const golden = WEATHER_GOLDEN.map(([t, slot, roll, weather]) => [t, slot, roll, shortId[weather]] as const);
 		for (const [t, slot, roll, id] of golden) {
 			const s = slotAt([TEN], t, "wx:");
 			expect(s.slot).toBe(slot);

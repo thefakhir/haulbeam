@@ -3,7 +3,8 @@
 -- modules directly and calls them without a Player:
 --   1. The place boots (the server script, or boot() called here).
 --   2. The weather pick for 10 fixed slots matches the golden values from the independent Python
---      reference (tools/py/ref_rng.py): hash32("wx:" + slot) % 10000 over the launch-week table,
+--      reference (tools/py/ref_rng.py weather_pick, copied below from tests/specs/weather-golden.ts):
+--      hash32("wx:" + slot) % 10000 over the launch-week table,
 --      with the prime-time and weekend rules. Checked through the shared schedule and through
 --      @haulbeam/utc-schedule directly, so the engine's string and integer handling is covered.
 --   3. The Weather service mirrors the weather in force on Workspace (WeatherId), and it agrees
@@ -16,9 +17,11 @@
 --   6. Income: no mutations earns as before; Frosted is +25%; three big mutations cap at +300%.
 --   7. A docked bot with mutations gets the Mutations attribute clients read for its look.
 --   8. The client's mutation look (required here from StarterPlayerScripts) keeps every model,
---      from its uploaded mesh and from the primitive fallback, within 12 objects with the Epic
---      shell and three mutations, at most 12 aura particles, and puts every part back on remove;
---      in Lite it adds no part, particle or light.
+--      from its uploaded mesh and from the primitive fallback, at Epic (with the rarity shell) and
+--      at Common (where the mutation shell is built), within 12 objects with three mutations and
+--      at most 12 aura particles. Void-Touched and Frosted full looks get exactly one mutation
+--      shell when the bot has room and none beside the Epic shell; remove() takes the shell away
+--      and puts every part's colour and material back. In Lite it adds no part, particle or light.
 -- Prints "SMOKE PASS" or one "SMOKE FAIL: ..." line per failed check, and returns true only when
 -- every check passed.
 
@@ -128,7 +131,8 @@ local Docks = load(serverTs, { "services", "Docks" })
 local builder = load(serverTs, { "services", "BotBuilder" })
 local MutationLook = load(clientTs, { "controllers", "MutationLook" })
 
--- 2. Golden weather picks: { unix time, slot, roll, weather }.
+-- 2. Golden weather picks: { unix time, slot, roll, weather }, copied from tests/specs/weather-golden.ts
+-- (written by tools/py/ref_rng.py); keep the two in step.
 local GOLDEN = {
 	{ 1796637780, 2994396, 1258, "clear" },
 	{ 1796638380, 2994397, 8877, "solar_flare" },
@@ -332,6 +336,21 @@ local function lightsOf(model: Model): number
 	return n
 end
 
+-- A full look with one of these mutations has an overlay shell, if the bot has room for it.
+local function wantsShell(combo: string): boolean
+	return string.find(combo, "void_touched", 1, true) ~= nil or string.find(combo, "frosted", 1, true) ~= nil
+end
+
+local function shellsOf(model: Model): number
+	local n = 0
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") and d.Name == "MutationShell" then
+			n += 1
+		end
+	end
+	return n
+end
+
 section("mutation look", function()
 	if not (MutationLook and builder and collection and looks) then
 		return
@@ -342,56 +361,83 @@ section("mutation look", function()
 	end)
 	local budget = looks.PulseBudget.new()
 	local combos = { "void_touched,frosted,ionized", "frosted,rusted_gold,solar_flared", "ionized" }
+	-- Epic has a rarity shell, so the mutation shell is left out; Common has none, so the
+	-- mutation shell is cloned, sized and removed.
+	local rarities = { "E", "C" }
+	local shellsSeen = 0
 	for _, row in collection.BOT_MODELS do
 		for _, mode in { "mesh", "fallback" } do
-			local sources = if mode == "fallback" then {} else nil
-			local ok, built = pcall(builder.buildBot, row.id, "E", 10000, "standard", sources)
-			if not ok then
-				fail(string.format("%s (%s) builds: %s", row.id, mode, tostring(built)))
-				continue
-			end
-			local model = built.model
-			model.Parent = Workspace
-			local own = partsOf(model)
-			local primaries = 0
-			for _, p in own do
-				if p:GetAttribute("Slot") == "primary" then
-					primaries += 1
+			for _, rarity in rarities do
+				local sources = if mode == "fallback" then {} else nil
+				local ok, built = pcall(builder.buildBot, row.id, rarity, 10000, "standard", sources)
+				if not ok then
+					fail(string.format("%s (%s, %s) builds: %s", row.id, mode, rarity, tostring(built)))
+					continue
 				end
-			end
-			local rarityExtras = looks.lookExtraObjects("E", primaries)
-			local colours = {}
-			for i, p in own do
-				colours[i] = p.Color
-			end
-			local worst = 0
-			for _, combo in combos do
-				for _, lite in { false, true } do
-					model:SetAttribute("Mutations", combo)
-					local applied = MutationLook.applyMutationLook(model, own, lite, budget, rarityExtras)
-					local total = #partsOf(model) + rarityExtras
-					worst = math.max(worst, total)
-					local tag = string.format("%s (%s, %s, lite %s)", row.id, mode, combo, tostring(lite))
-					check(total <= MAX_BOT_OBJECTS, tag .. " is within 12 objects with the Epic shell")
-					check(particlesOf(model) <= MAX_PARTICLES + 1e-6, tag .. " has at most 12 aura particles")
-					if lite then
+				local model = built.model
+				model.Parent = Workspace
+				local own = partsOf(model)
+				local primaries = 0
+				for _, p in own do
+					if p:GetAttribute("Slot") == "primary" then
+						primaries += 1
+					end
+				end
+				local rarityExtras = looks.lookExtraObjects(rarity, primaries)
+				local paints = {}
+				for i, p in own do
+					paints[i] = { color = p.Color, material = p.Material }
+				end
+				local worst = 0
+				for _, combo in combos do
+					for _, lite in { false, true } do
+						model:SetAttribute("Mutations", combo)
+						local applied = MutationLook.applyMutationLook(model, own, lite, budget, rarityExtras)
+						local total = #partsOf(model) + rarityExtras
+						worst = math.max(worst, total)
+						local tag =
+							string.format("%s (%s, %s, %s, lite %s)", row.id, mode, rarity, combo, tostring(lite))
+						check(total <= MAX_BOT_OBJECTS, tag .. " is within 12 objects with every shell counted")
+						check(particlesOf(model) <= MAX_PARTICLES + 1e-6, tag .. " has at most 12 aura particles")
+						local shells = shellsOf(model)
+						local expectShell = not lite
+							and wantsShell(combo)
+							and rarityExtras == 0
+							and primaries > 0
+							and #own + 1 <= MAX_BOT_OBJECTS
 						check(
-							#partsOf(model) == #own and particlesOf(model) == 0 and lightsOf(model) == 0,
-							tag .. " adds no part, particle or light in Lite"
+							shells == (if expectShell then 1 else 0),
+							string.format("%s has %d mutation shell(s)", tag, if expectShell then 1 else 0)
 						)
+						shellsSeen += shells
+						if lite then
+							check(
+								#partsOf(model) == #own and particlesOf(model) == 0 and lightsOf(model) == 0,
+								tag .. " adds no part, particle or light in Lite"
+							)
+						end
+						applied.remove()
+						local restored = #partsOf(model) == #own and shellsOf(model) == 0
+						for i, p in own do
+							restored = restored and p.Color == paints[i].color and p.Material == paints[i].material
+						end
+						check(restored, tag .. " removes its shell and puts every part's colour and material back")
 					end
-					applied.remove()
-					local restored = #partsOf(model) == #own
-					for i, p in own do
-						restored = restored and p.Color == colours[i]
-					end
-					check(restored, tag .. " puts every part back on remove")
 				end
+				print(
+					string.format(
+						"info: %s (%s, %s) worst objects with a mutation look %d",
+						row.id,
+						mode,
+						rarity,
+						worst
+					)
+				)
+				model:Destroy()
 			end
-			print(string.format("info: %s (%s) worst objects with a mutation look %d", row.id, mode, worst))
-			model:Destroy()
 		end
 	end
+	check(shellsSeen > 0, "the mutation shell was built at least once (not a vacuous pass)")
 	check(budget:inUse() == 0, "every pulse slot was given back")
 end)
 

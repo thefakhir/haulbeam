@@ -7,6 +7,7 @@ import { oddsViewerData } from "shared/collection/odds";
 import { REVEAL_REMOTE_NAME, parseRevealPayload, revealCardView } from "shared/collection/reveal";
 import { weatherOddsSections } from "shared/weather/odds";
 import { weatherRollTableSource } from "shared/weather/rollSource";
+import { activeWeatherAt } from "shared/weather/schedule";
 import { ART_IMAGES, ArtImageKey } from "shared/generated/art";
 import { ATTR_READY, REMOTES_FOLDER } from "shared/tow/contract";
 import { ZONE_ATTR } from "shared/zones/contract";
@@ -17,6 +18,9 @@ import { COLORS, GLASS_TRANSPARENCY, uiFont } from "./ui/theme";
 
 /** The card slides up with the bot's name, 1.6 s into the reboot (bible 6.6). */
 const CARD_AT = 1.6;
+
+/** How often an open odds viewer checks whether the weather or the zone changed under it. */
+const ODDS_WATCH_SECONDS = 1;
 
 /** The family emblem in the card's portrait slot, when the family has one. */
 function emblem(family: string): ((slot: Frame) => void) | undefined {
@@ -65,11 +69,17 @@ export function startCollectionClient(): void {
 
 		// The odds the server rolls with now in the zone the player stands in (the Dock Ring
 		// between zones), with the mutation table of the weather holding now, then the weather
-		// tables and every boosted mutation table (slice 6); read again each time the viewer opens.
-		const currentOdds = () => {
+		// tables and every boosted mutation table (slice 6); read again each time the viewer opens,
+		// and redrawn while it is open whenever the weather or the zone changes.
+		const zoneNow = () => {
 			const here = player.GetAttribute(ZONE_ATTR.current);
-			const zone = isZoneId(here) ? here : "dock_ring";
+			return isZoneId(here) ? here : "dock_ring";
+		};
+		let shownKey = "";
+		const currentOdds = () => {
+			const zone = zoneNow();
 			const now = Workspace.GetServerTimeNow();
+			shownKey = `${zone}|${activeWeatherAt(now)}`;
 			const data = oddsViewerData(weatherRollTableSource.tablesFor({ zone, now }));
 			return { label: data.label, sections: [...data.sections, ...weatherOddsSections(now)] };
 		};
@@ -78,6 +88,16 @@ export function startCollectionClient(): void {
 		oddsButton(gui, () => {
 			viewer.update(currentOdds());
 			viewer.setVisible(true);
+		});
+		task.spawn(() => {
+			for (;;) {
+				task.wait(ODDS_WATCH_SECONDS);
+				if (!viewer.frame.Visible) continue;
+				const key = `${zoneNow()}|${activeWeatherAt(Workspace.GetServerTimeNow())}`;
+				if (key === shownKey) continue;
+				const [ok, err] = pcall(() => viewer.update(currentOdds()));
+				if (!ok) warn(`[Haulbeam] odds refresh failed: ${tostring(err)}`);
+			}
 		});
 
 		let card: RevealCard | undefined;

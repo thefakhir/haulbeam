@@ -14,11 +14,21 @@ import {
 	WeatherVersion,
 } from "shared/content/generatedWeather";
 import { ZONE_COLOURS, ZoneId, zoneLook } from "shared/look/zoneLook";
-import { formatCountdown, weatherBarView } from "shared/weather/bar";
+import {
+	BAR_FULL_WIDTH,
+	BAR_MARGIN,
+	HudRect,
+	centreHudRects,
+	compactBarText,
+	formatCountdown,
+	weatherBarLayout,
+	weatherBarView,
+} from "shared/weather/bar";
 import { mutationTableFor } from "shared/weather/mutations";
 import { CLEAR, activeWeatherAt, nextWeathers, weatherAt, windowKey } from "shared/weather/schedule";
 import { MAX_KEY_CHANGE, withWeather } from "shared/weather/weatherLook";
 import { describe, expect } from "./harness";
+import { WEATHER_GOLDEN } from "./weather-golden";
 
 // 2026-12-07 00:00:00 UTC, a Monday.
 const MONDAY = 1796601600;
@@ -78,20 +88,9 @@ describe("weather and mutation tables", (it) => {
 
 describe("weatherAt", (it) => {
 	it("matches the Python reference for ten fixed slots", () => {
-		// [unix time, slot, roll, pick], from tools/py/ref_rng.py over content/weathers.json5's
-		// launch_week table (hash32("wx:" + slot) % 10000, prime time and weekend rules).
-		const golden: Array<[number, number, number, WeatherId]> = [
-			[1796637780, 2994396, 1258, "clear"],
-			[1796638380, 2994397, 8877, "solar_flare"],
-			[1796638980, 2994398, 1888, "clear"],
-			[1796639580, 2994399, 9507, "solar_flare"],
-			[1796640180, 2994400, 6180, "ion_storm"],
-			[1796652000, 2994420, 3222, "ion_storm"],
-			[1796691600, 2994486, 8966, "solar_flare"],
-			[1797084000, 2995140, 4922, "void_eclipse"],
-			[1797123900, 2995206, 1989, "void_eclipse"],
-			[1797084600, 2995141, 2541, "clear"],
-		];
+		// [unix time, slot, roll, pick], written by tools/py/ref_rng.py (weather_pick) from its own
+		// copy of the launch_week table (hash32("wx:" + slot) % 10000, prime time and weekend rules).
+		const golden = WEATHER_GOLDEN;
 		for (const [t, slot, roll, id] of golden) {
 			const now = weatherAt(t);
 			expect(now.slot.slot).toBe(slot);
@@ -233,6 +232,44 @@ describe("weather bar", (it) => {
 		expect(view.current).toBe(undefined);
 		const upcoming = nextWeathers(t, 3);
 		view.next.forEach((item, i) => expect(item.id).toBe(upcoming[i].id));
+	});
+	it("writes the compact text as the weather now, else the next one, on two lines", () => {
+		const during = 1796638200 + 60;
+		expect(compactBarText(weatherBarView(during))).toBe("SOLAR FLARE · Solar-Flared x3\n3:00 left");
+		const between = 1796638200 + 400;
+		const upcoming = weatherBarView(between).next[0];
+		expect(compactBarText(weatherBarView(between))).toBe(`${upcoming.name} · ${upcoming.boost}\nin ${formatCountdown(upcoming.seconds)}`);
+		expect(compactBarText({ next: [] })).toBe(undefined);
+	});
+});
+
+function overlaps(a: HudRect, b: HudRect): boolean {
+	return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+}
+
+describe("weather bar layout", (it) => {
+	it("never covers the Scrap counter or the tension bar, from a small phone to a desktop", () => {
+		for (const w of [568, 667, 740, 844, 932, 1011, 1012, 1280, 1920, 2560]) {
+			const bar = weatherBarLayout(w);
+			for (const panel of centreHudRects(w)) expect(overlaps(bar, panel)).toBe(false);
+			expect(bar.x).toBe(BAR_MARGIN);
+			expect(bar.width <= BAR_FULL_WIDTH).toBe(true);
+		}
+	});
+	it("uses the compact bar on landscape phones and ends it above the tension bar", () => {
+		for (const w of [667, 844, 932]) {
+			const bar = weatherBarLayout(w);
+			expect(bar.mode).toBe("compact");
+			expect(bar.y + bar.height <= 80).toBe(true);
+		}
+		expect(weatherBarLayout(667).width).toBe(202);
+		expect(weatherBarLayout(844).width).toBe(291);
+	});
+	it("uses the full 360 px bar with four rows on a desktop", () => {
+		const bar = weatherBarLayout(1920);
+		expect(bar.mode).toBe("full");
+		expect(bar.width).toBe(360);
+		expect(bar.height).toBe(114);
 	});
 });
 

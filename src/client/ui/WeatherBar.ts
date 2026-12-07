@@ -1,13 +1,14 @@
 // The weather bar (slice 6): top left, a glass strip with the weather holding now (in its colour,
 // with the boosted mutation and the time left) and the next three weathers with their countdowns.
+// On narrow screens (landscape phones) it collapses to one weather on two short lines, sized to
+// the space left of the Scrap counter, so it never covers the top-centre HUD (weatherBarLayout).
 // Takes WeatherBarView (shared/weather/bar.ts) as data; it computes nothing itself.
-import type { WeatherBarItem, WeatherBarView } from "shared/weather/bar";
+import { WeatherBarItem, WeatherBarLayout, WeatherBarView, compactBarText, weatherBarLayout } from "shared/weather/bar";
 import { COLORS, GLASS_TRANSPARENCY, corner, stroke, uiFont } from "./theme";
 
-/** Wide enough for the longest line, "SOLAR FLARE · Solar-Flared x3 · 3:00 left", at 16 px. */
-const WIDTH = 360;
 const ROW = 22;
 const PAD = 10;
+const COMPACT_PAD = 8;
 
 export interface WeatherBar {
 	readonly frame: Frame;
@@ -32,30 +33,60 @@ function label(parent: Instance, name: string, order: number, size: number, weig
 	return l;
 }
 
-export function createWeatherBar(parent: Instance): WeatherBar {
+export function createWeatherBar(gui: ScreenGui): WeatherBar {
 	const frame = new Instance("Frame");
 	frame.Name = "WeatherBar";
-	frame.Position = UDim2.fromOffset(8, 8);
-	frame.Size = UDim2.fromOffset(WIDTH, PAD * 2 + ROW * 4 + 6);
-	frame.AutomaticSize = Enum.AutomaticSize.Y;
 	frame.BackgroundColor3 = COLORS.glassTint;
 	frame.BackgroundTransparency = GLASS_TRANSPARENCY;
 	frame.BorderSizePixel = 0;
 	corner(12, frame);
 	const edge = stroke(COLORS.stroke, frame, 1);
+
+	// Full mode: four rows in a list.
+	const rows = new Instance("Frame");
+	rows.Name = "Rows";
+	rows.BackgroundTransparency = 1;
+	rows.Size = UDim2.fromScale(1, 1);
+	rows.Parent = frame;
 	const pad = new Instance("UIPadding");
 	pad.PaddingTop = new UDim(0, PAD);
 	pad.PaddingBottom = new UDim(0, PAD);
 	pad.PaddingLeft = new UDim(0, PAD + 2);
 	pad.PaddingRight = new UDim(0, PAD);
-	pad.Parent = frame;
+	pad.Parent = rows;
 	const layout = new Instance("UIListLayout");
 	layout.SortOrder = Enum.SortOrder.LayoutOrder;
 	layout.Padding = new UDim(0, 2);
-	layout.Parent = frame;
+	layout.Parent = rows;
+	const current = label(rows, "Current", 1, 16, Enum.FontWeight.Bold);
+	const nextRows = [2, 3, 4].map((i) => label(rows, `Next${i - 1}`, i, 15, Enum.FontWeight.SemiBold));
 
-	const current = label(frame, "Current", 1, 16, Enum.FontWeight.Bold);
-	const nextRows = [2, 3, 4].map((i) => label(frame, `Next${i - 1}`, i, 15, Enum.FontWeight.SemiBold));
+	// Compact mode: one label, fixed size, text scaled down to fit (never grows the bar).
+	const compact = new Instance("TextLabel");
+	compact.Name = "Compact";
+	compact.BackgroundTransparency = 1;
+	compact.Position = UDim2.fromOffset(COMPACT_PAD + 2, COMPACT_PAD);
+	compact.Size = new UDim2(1, -(COMPACT_PAD * 2 + 2), 1, -COMPACT_PAD * 2);
+	compact.FontFace = uiFont(Enum.FontWeight.Bold);
+	compact.TextXAlignment = Enum.TextXAlignment.Left;
+	compact.TextYAlignment = Enum.TextYAlignment.Center;
+	compact.TextWrapped = false;
+	compact.TextScaled = true;
+	const sizeLimit = new Instance("UITextSizeConstraint");
+	sizeLimit.MaxTextSize = 15;
+	sizeLimit.MinTextSize = 9;
+	sizeLimit.Parent = compact;
+	compact.Parent = frame;
+
+	const place = (l: WeatherBarLayout) => {
+		frame.Position = UDim2.fromOffset(l.x, l.y);
+		frame.Size = UDim2.fromOffset(l.width, l.height);
+		rows.Visible = l.mode === "full";
+		compact.Visible = l.mode === "compact";
+	};
+	const relayout = () => place(weatherBarLayout(gui.AbsoluteSize.X));
+	relayout();
+	const sizeConn = gui.GetPropertyChangedSignal("AbsoluteSize").Connect(relayout);
 
 	const paint = (l: TextLabel, item: WeatherBarItem | undefined, empty: string) => {
 		if (item === undefined) {
@@ -75,7 +106,17 @@ export function createWeatherBar(parent: Instance): WeatherBar {
 			row.Visible = item !== undefined;
 			if (item !== undefined) paint(row, item, "");
 		});
+		const shown = view.current ?? view.next[0];
+		compact.Text = compactBarText(view) ?? "CLEAR SKIES";
+		compact.TextColor3 = shown !== undefined ? Color3.fromHex(shown.colorHex) : COLORS.textSecondary;
 	};
-	frame.Parent = parent;
-	return { frame, update, destroy: () => frame.Destroy() };
+	frame.Parent = gui;
+	return {
+		frame,
+		update,
+		destroy: () => {
+			sizeConn.Disconnect();
+			frame.Destroy();
+		},
+	};
 }
