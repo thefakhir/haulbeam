@@ -31,7 +31,7 @@ import {
 } from "shared/tutorial/airlock";
 import { rollBot } from "shared/collection/roll";
 import { dockBeat } from "shared/tutorial/dock";
-import { RARE_BAY_CLEARANCE, allBays, clearOfBays, driftClear, firstWreckPosition, rareDrift, rareDriftClear, spawnPose } from "shared/tutorial/layout";
+import { RARE_BAY_CLEARANCE, allBays, clearOfBays, driftClear, plotAreas, firstWreckPosition, rareDrift, rareDriftClear, spawnPose } from "shared/tutorial/layout";
 import { keptGuidePrice, tutorialPrice, upgradeCost } from "shared/tutorial/price";
 import { TUTORIAL_BONUS, scriptedCatchFor, scriptedRoll, scriptedTables, tutorialOdds } from "shared/tutorial/scripted";
 import { TutorialContext, TutorialEvent, TutorialStep, stepTutorial, wallHoldsClaim } from "shared/tutorial/steps";
@@ -94,6 +94,8 @@ describe("spawn point and the first wreck", (it) => {
 			const pose = spawnPose(i);
 			const path = rareDriftClear(pose, bays);
 			expect(driftClear(path, bays, RARE_BAY_CLEARANCE)).toBe(true);
+			// From the spawn point it rests and drifts over the walkway, not over a dock plot.
+			expect(driftClear(path, plotAreas(), RARE_BAY_CLEARANCE)).toBe(true);
 			for (const bay of bays) {
 				expect(insideBay(path.to, bay)).toBe(false);
 				expect(insideBay(path.from, bay)).toBe(false);

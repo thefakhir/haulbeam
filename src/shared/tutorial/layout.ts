@@ -3,7 +3,9 @@
 // APIs, so Lune specs and the smoke test can check the numbers.
 import { ONBOARDING } from "shared/content/generatedOnboarding";
 import { DOCK } from "shared/content/generated";
+import { plotOrigin, plotSize } from "shared/fleet/layout";
 import { CENTRAL_BAY, plotBay } from "shared/tow/bay";
+import { maxPadCount } from "shared/training/upgrades";
 import { BayVolume } from "shared/towserver/rules";
 import { Vec3, add, vec } from "shared/tow/vec";
 
@@ -88,6 +90,17 @@ export function allBays(): ReadonlyArray<BayVolume> {
 	return bays;
 }
 
+/**
+ * Every dock plot's deck area as a box (the height does not matter: only X and Z are checked).
+ * The Rare prefers to stay off them, so it hovers over the walkway, not over someone's bots.
+ */
+export function plotAreas(): ReadonlyArray<BayVolume> {
+	const size = plotSize(maxPadCount(DOCK), DOCK.padSpacingStuds);
+	const areas = new Array<BayVolume>();
+	for (let i = 0; i < DOCK.plotCount; i++) areas.push({ centre: plotOrigin(i), halfSize: vec(size.x / 2, 1, size.z / 2) });
+	return areas;
+}
+
 /** True when `p` is at least `margin` studs outside every bay on X or Z (bays are tall boxes). */
 export function clearOfBays(p: Vec3, bays: ReadonlyArray<BayVolume>, margin: number): boolean {
 	for (const bay of bays) {
@@ -116,17 +129,8 @@ export function driftClear(path: DriftPath, bays: ReadonlyArray<BayVolume>, marg
 	return true;
 }
 
-/**
- * The Rare's drift for a pose, kept out of every bay: straight ahead when that is clear (the
- * rareDrift shape), otherwise the nearest direction round the character, alternating right and
- * left, whose rest point and drift are clear, entering from the right or else the left. Where the
- * deck is crowded (between the central bay and the first rows) it tries a few rest distances,
- * then shorter drifts. The player usually stands at or facing their own bay here (the spawn point
- * faces it, and the reveal ends just after a dock), so straight ahead is often inside it. Falls
- * back to rareDrift when nothing is clear; the server also never docks the Rare below its wall
- * (wallHoldsClaim).
- */
-export function rareDriftClear(pose: Pose, bays: ReadonlyArray<BayVolume> = allBays()): DriftPath {
+/** The first drift round the character that is clear of `boxes`, or undefined. */
+function searchDrift(pose: Pose, boxes: ReadonlyArray<BayVolume>): DriftPath | undefined {
 	const r = ONBOARDING.rare;
 	const f = flatFacing(pose.facing);
 	const step = (2 * math.pi) / DIRECTIONS;
@@ -145,10 +149,29 @@ export function rareDriftClear(pose: Pose, bays: ReadonlyArray<BayVolume> = allB
 				for (const side of [1, -1]) {
 					const from = add(rest, vec(right.x * sideStuds * side, 0, right.z * sideStuds * side));
 					const path = { from, to: rest, travelSeconds: r.travelSeconds };
-					if (driftClear(path, bays, RARE_BAY_CLEARANCE)) return path;
+					if (driftClear(path, boxes, RARE_BAY_CLEARANCE)) return path;
 				}
 			}
 		}
 	}
-	return rareDrift(pose);
+	return undefined;
+}
+
+/**
+ * The Rare's drift for a pose, kept out of every bay: straight ahead when that is clear (the
+ * rareDrift shape), otherwise the nearest direction round the character, alternating right and
+ * left, whose rest point and drift are clear, entering from the right or else the left. Where the
+ * deck is crowded (between the central bay and the first rows) it tries a few rest distances,
+ * then shorter drifts. It first keeps off the dock plots as well, then only off the bays. The
+ * player usually stands at or facing their own bay here (the spawn point faces it, and the reveal
+ * ends just after a dock), so straight ahead is often inside it. Falls back to rareDrift when
+ * nothing is clear; the server also never docks the Rare below its wall (wallHoldsClaim).
+ */
+export function rareDriftClear(
+	pose: Pose,
+	bays: ReadonlyArray<BayVolume> = allBays(),
+	plots: ReadonlyArray<BayVolume> = plotAreas(),
+): DriftPath {
+	const both = [...bays, ...plots];
+	return searchDrift(pose, both) ?? searchDrift(pose, bays) ?? rareDrift(pose);
 }
