@@ -142,9 +142,9 @@ cloud_error_summary() {
 
 # ----- Build record -----
 # publish-test.sh writes build/releases/<commit>.json (git-ignored) after a TEST publish:
-#   {commit, dirty, place, placeSha256, testPlaceId, testVersion, publishedAt, smoke: []}
+#   {commit, dirty, place, placeSha256, testPlaceId, testVersion, publishedAt, smoke: [], stamped}
 # smoke-test.sh appends one entry to "smoke" per run against that version:
-#   {script, result: "pass" | "fail", state, at}
+#   {script, result: "pass" | "fail", state, at, blob}
 
 BUILD_RECORD_DIR="$HB_ROOT/build/releases"
 
@@ -161,18 +161,25 @@ file_sha256() {
 
 utc_now() { date -u +%Y-%m-%dT%H:%M:%SZ; }
 
-# build_record_write PLACE_FILE PLACE_ID VERSION : writes the record for HEAD; prints its path.
+# build_record_write PLACE_FILE PLACE_ID VERSION [DIRTY STAMPED] : writes the record for HEAD;
+# prints its path. DIRTY and STAMPED (true/false) come from build.sh's stamp; without them the
+# checkout is looked at now and the record is marked unstamped.
 build_record_write() {
-  local place="$1" place_id="$2" version="$3" commit dirty=false sha out
+  local place="$1" place_id="$2" version="$3" dirty="${4:-}" stamped="${5:-false}" commit sha out
   commit="$(git -C "$HB_ROOT" rev-parse HEAD)" || die "not a git checkout; cannot write a build record."
-  [[ -z "$(git -C "$HB_ROOT" status --porcelain --untracked-files=no)" ]] || dirty=true
+  if [[ "$dirty" != "true" && "$dirty" != "false" ]]; then
+    dirty=false
+    [[ -z "$(git -C "$HB_ROOT" status --porcelain --untracked-files=no)" ]] || dirty=true
+  fi
+  [[ "$stamped" == "true" ]] || stamped=false
   sha="$(file_sha256 "$place")"
   mkdir -p "$BUILD_RECORD_DIR"
   out="$BUILD_RECORD_DIR/$commit.json"
   jq -n --arg commit "$commit" --argjson dirty "$dirty" --arg place "$(basename "$place")" \
     --arg sha "$sha" --argjson placeId "$place_id" --argjson version "$version" --arg at "$(utc_now)" \
+    --argjson stamped "$stamped" \
     '{commit: $commit, dirty: $dirty, place: $place, placeSha256: $sha, testPlaceId: $placeId,
-      testVersion: $version, publishedAt: $at, smoke: []}' >"$out.tmp"
+      testVersion: $version, publishedAt: $at, smoke: [], stamped: $stamped}' >"$out.tmp"
   mv "$out.tmp" "$out"
   printf '%s\n' "$out"
 }
@@ -191,10 +198,13 @@ build_record_find() {
   return 0
 }
 
-# build_record_add_smoke RECORD SCRIPT RESULT STATE : appends a smoke result to RECORD.
+# build_record_add_smoke RECORD SCRIPT RESULT STATE [BLOB] : appends a smoke result to RECORD.
+# BLOB is the git blob hash of the script file that ran (git hash-object), so the PROD gate can
+# tell the committed script from a locally edited one.
 build_record_add_smoke() {
-  local rec="$1" script="$2" result="$3" state="$4"
+  local rec="$1" script="$2" result="$3" state="$4" blob="${5:-}"
   jq --arg script "$script" --arg result "$result" --arg state "$state" --arg at "$(utc_now)" \
-    '.smoke += [{script: $script, result: $result, state: $state, at: $at}]' "$rec" >"$rec.tmp"
+    --arg blob "$blob" \
+    '.smoke += [{script: $script, result: $result, state: $state, at: $at} + (if $blob == "" then {} else {blob: $blob} end)]' "$rec" >"$rec.tmp"
   mv "$rec.tmp" "$rec"
 }

@@ -220,7 +220,8 @@ fi
 if [[ -n "$VERSION" ]]; then
   record="$(build_record_find "$HB_TEST_PLACE_ID" "$VERSION")"
   if [[ -n "$record" ]]; then
-    build_record_add_smoke "$record" "$(basename "$FILE")" "$(if ((fail)); then echo fail; else echo pass; fi)" "$state"
+    build_record_add_smoke "$record" "$(basename "$FILE")" "$(if ((fail)); then echo fail; else echo pass; fi)" "$state" \
+      "$(git hash-object -- "$FILE" 2>/dev/null || true)"
     info "smoke result added to ${record#"$HB_ROOT"/}"
   else
     info "no build record for TEST version $VERSION; the result was not recorded"

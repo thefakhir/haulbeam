@@ -28,6 +28,14 @@ export interface SmokeEntry {
 	result: string;
 	state?: string;
 	at?: string;
+	/** git blob hash of the script file that ran (smoke-test.sh records it). */
+	blob?: string;
+}
+
+/** A smoke script the release needs: its base name and its git blob hash at the commit. */
+export interface RequiredSmoke {
+	name: string;
+	blob: string;
 }
 
 /** build/releases/<commit>.json, as publish-test.sh writes it (scripts/lib-cloud.sh). */
@@ -40,6 +48,8 @@ export interface BuildRecord {
 	testVersion: number;
 	publishedAt: string;
 	smoke: Array<SmokeEntry>;
+	/** True when commit and dirty came from build.sh's stamp, not from the checkout at publish time. */
+	stamped?: boolean;
 }
 
 /** build/specs/<commit>.json, as test-file.sh --record writes it (scripts/lib-release.sh). */
@@ -88,10 +98,10 @@ export function pendingSpecs(
 	return { missing, red };
 }
 
-/** The last result per smoke script name, in record order. */
-function lastSmokeResults(smoke: ReadonlyArray<SmokeEntry>): Map<string, string> {
-	const last = new Map<string, string>();
-	for (const entry of smoke) last.set(entry.script, entry.result);
+/** The last run per smoke script name, in record order. */
+function lastSmokeRuns(smoke: ReadonlyArray<SmokeEntry>): Map<string, SmokeEntry> {
+	const last = new Map<string, SmokeEntry>();
+	for (const entry of smoke) last.set(entry.script, entry);
 	return last;
 }
 
@@ -106,8 +116,8 @@ export interface GateInput {
 	specRecord: SpecRecord | undefined;
 	/** Every spec file in the commit. */
 	specFiles: ReadonlyArray<string>;
-	/** Base names of the smoke scripts the release needs (optional ones left out). */
-	requiredSmoke: ReadonlyArray<string>;
+	/** The smoke scripts the release needs (optional ones left out), with their blob hashes. */
+	requiredSmoke: ReadonlyArray<RequiredSmoke>;
 	/** HB_TEST_PLACE_ID, when set: the record must be for that place. */
 	testPlaceId?: number;
 }
@@ -124,8 +134,13 @@ export function gateReasons(input: GateInput): Array<string> {
 		if (rec.commit !== input.commit) {
 			reasons.push(`the build record is for commit ${String(rec.commit).slice(0, 12)}, not ${input.commit.slice(0, 12)}`);
 		}
+		if (rec.stamped !== true) {
+			reasons.push(
+				"the build record has no build stamp, so the commit the place file was built from is unknown: build with build.sh, then publish-test.sh",
+			);
+		}
 		if (rec.dirty !== false) {
-			reasons.push("the TEST build was made from a checkout with uncommitted changes");
+			reasons.push("the TEST build was made from a checkout with uncommitted changes or untracked files");
 		}
 		if (rec.placeSha256 !== input.placeSha256) {
 			reasons.push("this place file is not the one published to TEST (sha256 differs); publish the file that passed in TEST");
@@ -137,11 +152,18 @@ export function gateReasons(input: GateInput): Array<string> {
 		if (input.requiredSmoke.length === 0) {
 			reasons.push("the commit has no required smoke scripts, so there is nothing to show the TEST build works");
 		}
-		const last = lastSmokeResults(smoke);
-		for (const script of [...input.requiredSmoke].sort()) {
-			const result = last.get(script);
-			if (result === undefined) reasons.push(`smoke ${script} has not run against TEST version ${rec.testVersion}`);
-			else if (result !== "pass") reasons.push(`smoke ${script} last ran ${result} against TEST version ${rec.testVersion}`);
+		const last = lastSmokeRuns(smoke);
+		const required = [...input.requiredSmoke].sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+		for (const { name, blob } of required) {
+			const run = last.get(name);
+			if (run === undefined) reasons.push(`smoke ${name} has not run against TEST version ${rec.testVersion}`);
+			else if (run.blob !== blob) {
+				reasons.push(
+					`smoke ${name} last ran from a file that is not smoke/${name} as committed at ${input.commit.slice(0, 12)}; run the committed script again`,
+				);
+			} else if (run.result !== "pass") {
+				reasons.push(`smoke ${name} last ran ${run.result} against TEST version ${rec.testVersion}`);
+			}
 		}
 	}
 	const pending = pendingSpecs(input.specFiles, input.specRecord);
@@ -176,11 +198,12 @@ function readJson<T>(path: string): T | undefined {
 	return JSON.parse(readFileSync(path, "utf8")) as T;
 }
 
-function requiredSmokeAt(commit: string, files: ReadonlyArray<string>): Array<string> {
-	const out: Array<string> = [];
+function requiredSmokeAt(commit: string, files: ReadonlyArray<string>): Array<RequiredSmoke> {
+	const out: Array<RequiredSmoke> = [];
 	for (const path of files.filter(isSmokeScript)) {
 		const source = git(["show", `${commit}:${path}`]);
-		if (!isOptionalSmoke(source)) out.push(path.slice("smoke/".length));
+		if (isOptionalSmoke(source)) continue;
+		out.push({ name: path.slice("smoke/".length), blob: git(["rev-parse", `${commit}:${path}`]).trim() });
 	}
 	return out;
 }
@@ -227,7 +250,9 @@ function main(argv: ReadonlyArray<string>): number {
 		for (const r of reasons) console.log(`refuse: ${r}`);
 		if (reasons.length > 0) return 1;
 		console.log(`ok: build record for ${commit.slice(0, 12)} matches the place file's sha256`);
-		console.log(`ok: smoke green for ${requiredSmoke.length} required scripts (${requiredSmoke.join(", ")})`);
+		console.log(
+			`ok: smoke green for ${requiredSmoke.length} required scripts (${requiredSmoke.map((s) => s.name).join(", ")})`,
+		);
 		console.log(`ok: release spec run green for ${specFiles.length} spec files`);
 		return 0;
 	}

@@ -3,7 +3,7 @@
 // Run: scripts/test-file.sh tests/node/release.test.ts
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { describe, it } from "node:test";
@@ -20,6 +20,10 @@ import {
 
 const COMMIT = "a".repeat(40);
 const SHA = "b".repeat(64);
+/** Blob hashes of the committed smoke scripts in these cases. */
+const HELLO = "1".repeat(40);
+const SLICE2 = "2".repeat(40);
+const EDITED = "e".repeat(40);
 
 function record(over: Partial<BuildRecord> = {}): BuildRecord {
 	return {
@@ -31,9 +35,10 @@ function record(over: Partial<BuildRecord> = {}): BuildRecord {
 		testVersion: 7,
 		publishedAt: "2026-12-07T00:00:00Z",
 		smoke: [
-			{ script: "hello.luau", result: "pass" },
-			{ script: "slice2.luau", result: "pass" },
+			{ script: "hello.luau", result: "pass", blob: HELLO },
+			{ script: "slice2.luau", result: "pass", blob: SLICE2 },
 		],
+		stamped: true,
 		...over,
 	};
 }
@@ -51,7 +56,10 @@ function input(over: Partial<GateInput> = {}): GateInput {
 		buildRecord: record(),
 		specRecord: specs({ "tests/specs/a.spec.ts": ["pass"], "tests/node/b.test.ts": ["fail", "pass"] }),
 		specFiles: ["tests/specs/a.spec.ts", "tests/node/b.test.ts"],
-		requiredSmoke: ["hello.luau", "slice2.luau"],
+		requiredSmoke: [
+			{ name: "hello.luau", blob: HELLO },
+			{ name: "slice2.luau", blob: SLICE2 },
+		],
 		testPlaceId: 111,
 		...over,
 	};
@@ -87,23 +95,54 @@ describe("gateReasons", () => {
 	});
 	it("refuses when a required smoke script's latest run failed, even after an earlier pass", () => {
 		const smoke = [
-			{ script: "hello.luau", result: "pass" },
-			{ script: "slice2.luau", result: "pass" },
-			{ script: "slice2.luau", result: "fail" },
+			{ script: "hello.luau", result: "pass", blob: HELLO },
+			{ script: "slice2.luau", result: "pass", blob: SLICE2 },
+			{ script: "slice2.luau", result: "fail", blob: SLICE2 },
 		];
 		const r = gateReasons(input({ buildRecord: record({ smoke }) }));
 		assert.deepEqual(r, ["smoke slice2.luau last ran fail against TEST version 7"]);
 	});
 	it("accepts a smoke script that failed and then passed", () => {
 		const smoke = [
-			{ script: "hello.luau", result: "pass" },
-			{ script: "slice2.luau", result: "fail" },
-			{ script: "slice2.luau", result: "pass" },
+			{ script: "hello.luau", result: "pass", blob: HELLO },
+			{ script: "slice2.luau", result: "fail", blob: EDITED },
+			{ script: "slice2.luau", result: "pass", blob: SLICE2 },
 		];
 		assert.deepEqual(gateReasons(input({ buildRecord: record({ smoke }) })), []);
 	});
+	it("refuses a smoke pass from a file that differs from the committed script", () => {
+		const smoke = [
+			{ script: "hello.luau", result: "pass", blob: HELLO },
+			{ script: "slice2.luau", result: "pass", blob: SLICE2 },
+			{ script: "slice2.luau", result: "pass", blob: EDITED },
+		];
+		const r = gateReasons(input({ buildRecord: record({ smoke }) }));
+		assert.equal(r.length, 1);
+		assert.match(r[0] ?? "", /smoke slice2\.luau last ran from a file that is not smoke\/slice2\.luau as committed/);
+	});
+	it("refuses a smoke pass recorded without a blob hash (an older record)", () => {
+		const smoke = [
+			{ script: "hello.luau", result: "pass", blob: HELLO },
+			{ script: "slice2.luau", result: "pass" },
+		];
+		assert.match(gateReasons(input({ buildRecord: record({ smoke }) })).join("\n"), /slice2\.luau last ran from a file/);
+	});
+	it("refuses a build record without a build stamp (an older record, or a file not built by build.sh)", () => {
+		const r = gateReasons(input({ buildRecord: record({ stamped: undefined }) }));
+		assert.equal(r.length, 1);
+		assert.match(r[0] ?? "", /no build stamp/);
+		assert.match(gateReasons(input({ buildRecord: record({ stamped: false }) })).join("\n"), /no build stamp/);
+	});
 	it("refuses when a required smoke script never ran, while ignoring extra ones", () => {
-		const r = gateReasons(input({ requiredSmoke: ["hello.luau", "slice2.luau", "slice5.luau"] }));
+		const r = gateReasons(
+			input({
+				requiredSmoke: [
+					{ name: "slice5.luau", blob: "5".repeat(40) },
+					{ name: "hello.luau", blob: HELLO },
+					{ name: "slice2.luau", blob: SLICE2 },
+				],
+			}),
+		);
 		assert.deepEqual(r, ["smoke slice5.luau has not run against TEST version 7"]);
 	});
 	it("refuses while the release spec run is incomplete", () => {
@@ -190,9 +229,11 @@ describe("tools/release.ts CLI on this checkout", () => {
 
 			const specRecord: SpecRecord = { commit: head, results: {} };
 			for (const f of files.filter(isSpecFile)) specRecord.results[f] = [{ result: "pass" }];
-			const smoke = files
-				.filter(isSmokeScript)
-				.map((f) => ({ script: f.slice("smoke/".length), result: "pass" }));
+			const smoke = files.filter(isSmokeScript).map((f) => ({
+				script: f.slice("smoke/".length),
+				result: "pass",
+				blob: execFileSync("git", ["-C", root, "rev-parse", `${head}:${f}`], { encoding: "utf8" }).trim(),
+			}));
 			const build: BuildRecord = { ...record(), commit: head, smoke };
 			writeFileSync(join(dir, "specs.json"), JSON.stringify(specRecord));
 			writeFileSync(join(dir, "build.json"), JSON.stringify(build));
@@ -213,5 +254,89 @@ describe("tools/release.ts CLI on this checkout", () => {
 	});
 	it("rejects a short commit id", () => {
 		assert.equal(run(["specs", "--commit", "HEAD", "--spec-record", "/nonexistent"]).status, 2);
+	});
+});
+
+describe("build stamp and dirty check (scripts/lib.sh, scripts/lib-release.sh)", () => {
+	const root = resolve(__dirname, "../..");
+	const scripts = join(root, "scripts");
+	/** Runs bash with the release helpers sourced and HB_ROOT pointed at the temp repo. */
+	function sh(repo: string, body: string): { status: number | null; out: string; err: string } {
+		const prelude = `source "${scripts}/lib.sh"; source "${scripts}/lib-cloud.sh"; source "${scripts}/lib-release.sh"; HB_ROOT="$1"; cd "$1"`;
+		const r = spawnSync("bash", ["-c", `${prelude}\n${body}`, "bash", repo], { encoding: "utf8" });
+		return { status: r.status, out: r.stdout.trim(), err: r.stderr };
+	}
+	function git(repo: string, ...args: Array<string>): string {
+		return execFileSync("git", ["-C", repo, "-c", "user.name=spec", "-c", "user.email=spec@example.invalid", ...args], {
+			encoding: "utf8",
+		}).trim();
+	}
+	const dirty = (repo: string) => sh(repo, "if git_tree_dirty; then echo dirty; else echo clean; fi").out;
+
+	it("counts tracked edits and untracked files as dirty, but not ignored files", () => {
+		const repo = mkdtempSync(join(tmpdir(), "haulbeam-stamp-"));
+		try {
+			git(repo, "init", "-q");
+			writeFileSync(join(repo, ".gitignore"), "/build/\n");
+			writeFileSync(join(repo, "a.ts"), "export const a = 1;\n");
+			git(repo, "add", ".");
+			git(repo, "commit", "-q", "-m", "a");
+			assert.equal(dirty(repo), "clean");
+			mkdirSync(join(repo, "build"));
+			writeFileSync(join(repo, "build", "out.txt"), "x");
+			assert.equal(dirty(repo), "clean");
+			writeFileSync(join(repo, "new.ts"), "export const b = 2;\n");
+			assert.equal(dirty(repo), "dirty");
+			rmSync(join(repo, "new.ts"));
+			writeFileSync(join(repo, "a.ts"), "export const a = 3;\n");
+			assert.equal(dirty(repo), "dirty");
+		} finally {
+			rmSync(repo, { recursive: true, force: true });
+		}
+	});
+
+	it("ties the place file to the commit it was built from", () => {
+		const repo = mkdtempSync(join(tmpdir(), "haulbeam-stamp-"));
+		try {
+			git(repo, "init", "-q");
+			writeFileSync(join(repo, ".gitignore"), "/build/\n");
+			writeFileSync(join(repo, "a.ts"), "export const a = 1;\n");
+			git(repo, "add", ".");
+			git(repo, "commit", "-q", "-m", "a");
+			const commitA = git(repo, "rev-parse", "HEAD");
+			mkdirSync(join(repo, "build"));
+			const place = join(repo, "build", "p.rbxl");
+			const status = () => sh(repo, `build_stamp_status "${place}"`).out;
+
+			writeFileSync(place, "bytes A");
+			assert.match(status(), /^unstamped no p\.rbxl\.stamp/);
+			assert.equal(sh(repo, `build_stamp_write "${place}" "${commitA}" false`).status, 0);
+			assert.equal(status(), "ok false");
+
+			// Scenario A: built at A, then the checkout moves to B before publishing.
+			writeFileSync(join(repo, "a.ts"), "export const a = 2;\n");
+			git(repo, "commit", "-q", "-am", "b");
+			assert.equal(status(), `other-commit ${commitA}`);
+
+			// Scenario B: an untracked source file is compiled in; the stamp says dirty.
+			const commitB = git(repo, "rev-parse", "HEAD");
+			writeFileSync(join(repo, "new.ts"), "export const n = 1;\n");
+			writeFileSync(place, "bytes B");
+			sh(repo, `build_stamp_write "${place}" "${commitB}" false`);
+			assert.equal(status(), "ok true");
+			rmSync(join(repo, "new.ts"));
+
+			// HEAD moved while building: dirty.
+			sh(repo, `build_stamp_write "${place}" "${commitA}" false`);
+			assert.equal(status(), `other-commit ${commitA}`);
+
+			// The file changed after the build: the stamp is for other bytes.
+			sh(repo, `build_stamp_write "${place}" "${commitB}" false`);
+			assert.equal(status(), "ok false");
+			writeFileSync(place, "bytes C");
+			assert.match(status(), /^unstamped p\.rbxl\.stamp is for other bytes/);
+		} finally {
+			rmSync(repo, { recursive: true, force: true });
+		}
 	});
 });

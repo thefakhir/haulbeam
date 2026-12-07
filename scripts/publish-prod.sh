@@ -4,10 +4,12 @@
 # Usage: publish-prod.sh [--dry-run] <place.rbxl|place.rbxlx>
 #
 # It refuses (exit 1) unless all of these hold for the checkout's HEAD commit:
-#   - build/releases/<commit>.json exists (publish-test.sh wrote it), was built from a clean
-#     checkout, is for HB_TEST_PLACE_ID, and its placeSha256 is this file's sha256;
+#   - build/releases/<commit>.json exists (publish-test.sh wrote it), carries build.sh's stamp
+#     (so its commit is the one the bytes were built from), was built from a clean checkout
+#     (untracked files count), is for HB_TEST_PLACE_ID, and its placeSha256 is this file's sha256;
 #   - every required smoke script of the commit (smoke/*.luau, except those with a
-#     "-- release: optional" line near the top) last ran "pass" against that TEST version;
+#     "-- release: optional" line near the top) last ran "pass" against that TEST version, from
+#     the file as committed (its git blob hash matches);
 #   - the release spec run is complete and green: release-specs.sh lists nothing.
 # The checks live in tools/release.ts and also run with --dry-run, so a refusal shows without
 # any key.
@@ -15,6 +17,8 @@
 # Then it prints the PROD universe and place, the commit and the TEST version, and asks you to
 # type a confirmation. That confirmation stands for the user's approval: type it only after the
 # user has approved this release in the session, never on your own judgement. There is no --yes.
+# The confirmation is read from /dev/tty, so the real run needs a real terminal (the user's, or a
+# tmux pane); from a shell without one it stops before any request.
 #
 # Needs: HB_PROD_UNIVERSE_ID, HB_PROD_PLACE_ID, HB_TEST_PLACE_ID (in .envrc) and PROD_PUBLISH
 # (in .envrc.secrets; see .envrc.secrets.example for its scope). On success it prints only the
@@ -131,7 +135,7 @@ echo "  place         $HB_PROD_PLACE_ID" >&2
 echo "  commit        $COMMIT" >&2
 echo "  TEST version  $TEST_VERSION (place $HB_TEST_PLACE_ID)" >&2
 echo "  file          $(basename "$FILE"), sha256 $SHA" >&2
-[[ -r /dev/tty ]] || die "PROD needs a typed confirmation from a terminal; nothing was sent."
+have_terminal || die "PROD needs a typed confirmation from a terminal, and /dev/tty cannot be opened here (an agent's shell has none). Run it in the user's terminal or a tmux pane; nothing was sent."
 expected="PROD $HB_PROD_PLACE_ID ${COMMIT:0:12}"
 printf 'Type only after the user approved this release in the session. Type "%s" to publish: ' "$expected" >/dev/tty
 IFS= read -r typed </dev/tty || typed=""
