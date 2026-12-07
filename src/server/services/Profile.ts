@@ -26,6 +26,13 @@ export function nowUnix(): number {
 	return os.time();
 }
 
+const freezeHandlers = new Array<(player: Player) => void>();
+
+/** Calls `handler` after an audit freezes a player's profile (and may have restored older data). */
+export function onFreeze(handler: (player: Player) => void): void {
+	freezeHandlers.push(handler);
+}
+
 export function sessionOf(player: Player): ProfileSession | undefined {
 	return sessions.get(player.UserId);
 }
@@ -65,6 +72,9 @@ export function load(player: Player): { session: ProfileSession; lastSeenBefore:
 		onViolation: (response) => {
 			logLedgerViolation(player, response);
 			publishAttributes(player);
+			// A freeze may have put back an older copy (fewer bots, another rate): let the dock
+			// redraw from it, after the save that triggered the audit.
+			if (response === "freeze") for (const handler of freezeHandlers) task.defer(handler, player);
 		},
 	});
 	if (!opened.ok) {
@@ -84,7 +94,8 @@ export function load(player: Player): { session: ProfileSession; lastSeenBefore:
 	return { session: opened.session, lastSeenBefore: opened.lastSeenBefore };
 }
 
-function release(player: Player): void {
+/** Ends the player's session (it saves first). Safe for a player who has none. */
+export function release(player: Player): void {
 	const session = sessions.get(player.UserId);
 	if (!session) return;
 	sessions.delete(player.UserId);

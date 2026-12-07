@@ -203,6 +203,49 @@ describe("profile audit on save", (it) => {
 		expect(opened.session.frozen()).toBe(true);
 		expect(p.Data.bots.dupe === undefined).toBe(true);
 	});
+	it("a save broken at load is frozen once and not rolled back on every later save", () => {
+		const s = store();
+		const broken = deepCopy(PROFILE_V1_FIXTURE);
+		broken.scrap += 5_000_000; // Scrap the ledger never minted (an outside edit)
+		broken.bots.extra = placeholderBot(PLACEHOLDER_ROLLS); // and a bot it never minted
+		s.seed("P_16", broken);
+		const p = s.StartSessionAsync("P_16")!;
+		const seen = new Array<string>();
+		const opened = openProfile(p, 16, deps(seen));
+		if (!opened.ok) error("did not open");
+		expect(seen.size()).toBe(1);
+		expect(seen[0]).toBe("freeze");
+		expect(opened.session.frozen()).toBe(true);
+		expect(p.Data.scrap).toBe(broken.scrap);
+		// Progress after the load is kept: the next saves pass the audit and nothing is restored.
+		p.Data.beamPower += 7;
+		p.Data.settings.lite = "on";
+		p.Save();
+		p.Save();
+		expect(seen.size()).toBe(1);
+		expect(s.saved("P_16")!.beamPower).toBe(broken.beamPower + 7);
+		expect(s.saved("P_16")!.settings.lite).toBe("on");
+		expect(s.saved("P_16")!.frozenReason).toBe(FREEZE_REASON);
+	});
+	it("a save broken at load still freezes again on a new gap", () => {
+		const s = store();
+		const broken = deepCopy(PROFILE_V1_FIXTURE);
+		broken.scrap += 5_000_000;
+		s.seed("P_17", broken);
+		const p = s.StartSessionAsync("P_17")!;
+		const seen = new Array<string>();
+		const opened = openProfile(p, 17, deps(seen));
+		if (!opened.ok) error("did not open");
+		p.Data.beamPower += 3;
+		p.Save();
+		const before = p.Data.scrap;
+		p.Data.scrap += 2_000_000;
+		p.Save();
+		expect(seen.size()).toBe(2);
+		expect(seen[1]).toBe("freeze");
+		expect(p.Data.scrap).toBe(before);
+		expect(s.saved("P_17")!.scrap).toBe(before);
+	});
 	it("the debug reset gives a fresh, consistent profile that saves cleanly", () => {
 		const s = store();
 		const p = s.StartSessionAsync("P_15")!;

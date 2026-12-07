@@ -397,7 +397,10 @@ section("debug", function()
 	)
 	local TextChatService = game:GetService("TextChatService")
 	local cmd = TextChatService:FindFirstChild("HaulbeamGrant")
-	check((cmd ~= nil) == listed, "the debug commands exist only where the universe is listed")
+	-- The smoke test runs only in the TEST experience, which must be listed: an empty list would
+	-- make the commands dead and the old "exists only where listed" check pass with nothing.
+	check(listed, "this (TEST) universe is listed in DEBUG_UNIVERSE_IDS")
+	check(cmd ~= nil, "the debug commands exist in the TEST universe")
 end)
 
 if #failures == 0 then

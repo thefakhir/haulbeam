@@ -3,6 +3,7 @@
 // many strikes kicks), then the handler inside pcall.
 import { Players, ReplicatedStorage } from "@rbxts/services";
 import { RemoteGuardState } from "shared/net/guard";
+import { dispatchRemote } from "shared/net/dispatch";
 import { EconomyMutex } from "shared/net/mutex";
 import { CLIENT_REMOTES, ClientRemoteSpec, Precondition, SERVER_EVENT_NAMES } from "shared/net/remotes";
 import { ATTR_READY, REMOTES_FOLDER, TOW_REMOTES, TowEventKind } from "shared/tow/contract";
@@ -86,17 +87,21 @@ export function onClientRemote<A extends ReadonlyArray<unknown>>(
 			logRemoteReject(player, spec.name);
 			return;
 		}
-		for (const condition of spec.preconditions) {
-			if (!meets(player, condition)) {
-				logRemoteReject(player, spec.name);
-				return;
-			}
-		}
-		const run = () => handler(player, result.args);
-		// Economy remotes run one at a time per player; a call while one is running is dropped.
-		const [ok, err] = pcall(() => (spec.economy === true ? mutex.run(player.UserId, run) : run()));
+		// Preconditions, then the handler; economy remotes run one at a time per player, and a
+		// call while one is running is dropped (shared/net/dispatch).
+		const [ok, outcome] = pcall(() =>
+			dispatchRemote(
+				spec,
+				player.UserId,
+				(condition) => meets(player, condition),
+				mutex,
+				() => handler(player, result.args),
+			),
+		);
 		if (!ok) {
-			warn(`[Haulbeam] ${spec.name} handler failed: ${tostring(err)}`);
+			warn(`[Haulbeam] ${spec.name} handler failed: ${tostring(outcome)}`);
+		} else if (outcome === "precondition") {
+			logRemoteReject(player, spec.name);
 		}
 	});
 }

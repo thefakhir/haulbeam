@@ -1,12 +1,14 @@
 // The slice-2 remotes through RemoteGuard: ClaimOffline, SetLite and PerfReport payloads, floods
 // (dropped silently, no strikes), the economy mutex (one economy operation at a time per player,
-// released after errors) and a double claim.
+// released after errors), a double claim while the first is suspended, and the server dispatch
+// (preconditions, then the mutex) that RemoteGuard uses.
 // Run: scripts/test-file.sh tests/specs/fleetRemotes.spec.ts
 import { PLACEHOLDER_ROLLS, ECONOMY } from "shared/content/generated";
 import { applyOffline, claimOffline, dockRateBp } from "shared/economy/income";
 import { placeholderBot, rebootBot } from "shared/fleet/fleet";
 import { CountingIds } from "shared/ids";
 import { RemoteGuardState } from "shared/net/guard";
+import { dispatchRemote } from "shared/net/dispatch";
 import { EconomyMutex } from "shared/net/mutex";
 import { CLIENT_REMOTES, ClaimOffline, DockClaim, PerfReport, SetLite } from "shared/net/remotes";
 import { newProfile } from "shared/profile/schema";
@@ -113,17 +115,68 @@ describe("economy mutex", (it) => {
 		expect(ok).toBe(false);
 		expect(mutex.isHeld(USER)).toBe(false);
 	});
-	it("a double ClaimOffline pays once", () => {
+	it("a double ClaimOffline pays once: the second arrives while the first is suspended", () => {
 		const mutex = new EconomyMutex();
 		const data = newProfile();
 		const ids = new CountingIds("b");
 		for (let i = 0; i < 3; i++) rebootBot(data, placeholderBot(PLACEHOLDER_ROLLS), ids, { padCount: 6, storageCap: 300 });
 		applyOffline(data, 1000, 1000 + 3600, dockRateBp(data, ECONOMY), ECONOMY);
 		const pending = data.offlinePending;
-		const first = mutex.run(USER, () => claimOffline(data));
-		const second = mutex.run(USER, () => claimOffline(data));
-		expect(first.ran && first.value).toBe(pending);
-		expect(second.ran && second.value).toBe(0);
+		expect(pending > 0).toBe(true);
+		let started = 0;
+		// A handler that yields before it pays (as a handler waiting on a save or a DataStore
+		// call would). Without the mutex both calls would start and read the same pending amount.
+		const handler = () => {
+			started += 1;
+			const amount = data.offlinePending;
+			coroutine.yield();
+			if (amount > 0) claimOffline(data);
+		};
+		const always = () => true;
+		const first = coroutine.create(() => dispatchRemote(ClaimOffline, USER, always, mutex, handler));
+		coroutine.resume(first);
+		expect(dispatchRemote(ClaimOffline, USER, always, mutex, handler)).toBe("busy");
+		const [resumed, outcome] = coroutine.resume(first);
+		expect(resumed).toBe(true);
+		expect(outcome).toBe("ran");
+		expect(started).toBe(1);
 		expect(data.scrap).toBe(pending);
+		expect(data.offlinePending).toBe(0);
+	});
+});
+
+describe("remote dispatch (the server wiring in RemoteGuard)", (it) => {
+	it("a frozen player's ClaimOffline is refused before the handler runs", () => {
+		const mutex = new EconomyMutex();
+		let ran = false;
+		const frozen = (c: string) => c !== "notFrozen";
+		expect(dispatchRemote(ClaimOffline, USER, frozen, mutex, () => (ran = true))).toBe("precondition");
+		expect(ran).toBe(false);
+		expect(mutex.isHeld(USER)).toBe(false);
+	});
+	it("checks every precondition before an economy handler takes the mutex", () => {
+		const mutex = new EconomyMutex();
+		const seen = new Array<string>();
+		const meets = (c: string) => {
+			seen.push(c);
+			return c !== "profileLoaded";
+		};
+		expect(dispatchRemote(DockClaim, USER, meets, mutex, () => error("must not run"))).toBe("precondition");
+		expect(seen.includes("profileLoaded")).toBe(true);
+	});
+	it("runs a non-economy remote without the mutex, even while the player holds it", () => {
+		const mutex = new EconomyMutex();
+		let ran = 0;
+		const co = coroutine.create(() => mutex.run(USER, () => coroutine.yield()));
+		coroutine.resume(co);
+		expect(dispatchRemote(SetLite, USER, () => true, mutex, () => (ran += 1))).toBe("ran");
+		expect(ran).toBe(1);
+		coroutine.resume(co);
+	});
+	it("releases the mutex when an economy handler throws, and re-raises", () => {
+		const mutex = new EconomyMutex();
+		const [ok] = pcall(() => dispatchRemote(ClaimOffline, USER, () => true, mutex, () => error("boom")));
+		expect(ok).toBe(false);
+		expect(mutex.isHeld(USER)).toBe(false);
 	});
 });
