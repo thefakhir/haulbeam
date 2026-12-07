@@ -33,6 +33,23 @@ export const WRECK_ATTR = {
 	colorHex: "ColorHex",
 	/** UserId of the player towing it, or 0 when it is free. */
 	towedBy: "TowedBy",
+	/** Wreck type id (content/wrecks.json5). Slice 3. */
+	type: "WreckType",
+} as const;
+
+/**
+ * Attributes on a physical (towed) wreck, set by the server at lock (slice 3), so the client
+ * computes the same tension as the server (shared/tow/tension).
+ */
+export const TOW_ATTR = {
+	/** Rope length in studs. */
+	rope: "TowRope",
+	/** Tension tolerance in studs, with the Tension Tolerance upgrade. */
+	tolerance: "TowTolerance",
+	/** This tow's speed in studs per second. */
+	speed: "TowSpeed",
+	/** Mass band id (light, medium, heavy). */
+	band: "MassBand",
 } as const;
 
 /** ReplicatedStorage folder holding the tow remotes. */
@@ -50,11 +67,16 @@ export const TOW_REMOTES = {
 	towEvent: "TowEvent",
 } as const;
 
-/** Kinds the server sends on the TowEvent remote. */
-export type TowEventKind = "locked" | "rejected" | "dropped" | "docked";
+/**
+ * Kinds the server sends on the TowEvent remote. "overloaded" (slice 3) is a drop because the
+ * beam overloaded; the client plays the bzzt.
+ */
+export type TowEventKind = "locked" | "rejected" | "dropped" | "docked" | "overloaded";
 
 export function isTowEventKind(value: unknown): value is TowEventKind {
-	return value === "locked" || value === "rejected" || value === "dropped" || value === "docked";
+	return (
+		value === "locked" || value === "rejected" || value === "dropped" || value === "docked" || value === "overloaded"
+	);
 }
 
 /** Player attribute the server sets to true once the world and profile are ready. */
@@ -72,7 +94,13 @@ function fromVector3(v: Vector3): Vec3 {
 }
 
 /** Server side: write a logical wreck's drift spec onto its WreckFeed entry. */
-export function writeWreckSpec(entry: Instance, spec: DriftSpec, size: Vector3, colorHex: string): void {
+export function writeWreckSpec(
+	entry: Instance,
+	spec: DriftSpec,
+	size: Vector3,
+	colorHex: string,
+	typeId?: string,
+): void {
 	entry.SetAttribute(WRECK_ATTR.seed, spec.seed);
 	entry.SetAttribute(WRECK_ATTR.spawnTime, spec.spawnTime);
 	entry.SetAttribute(WRECK_ATTR.from, toVector3(spec.from));
@@ -83,6 +111,7 @@ export function writeWreckSpec(entry: Instance, spec: DriftSpec, size: Vector3, 
 	entry.SetAttribute(WRECK_ATTR.size, size);
 	entry.SetAttribute(WRECK_ATTR.colorHex, colorHex);
 	entry.SetAttribute(WRECK_ATTR.towedBy, 0);
+	if (typeId !== undefined) entry.SetAttribute(WRECK_ATTR.type, typeId);
 }
 
 /** Client side: read a WreckFeed entry's drift spec, or undefined if it is incomplete. */

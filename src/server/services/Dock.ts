@@ -4,7 +4,10 @@
 // the bay yet, character a step too far): the tow goes on and the client may claim again.
 // Refused otherwise: the wreck resets to its drift path. Every refusal logs tow_reject.
 // Slice 2: an accepted wreck reboots into a bot (Fleet.onDocked); a full fleet refuses the claim.
-import { TOW } from "shared/content/generated";
+// Slice 3: the checks use the tow's own speed (set by mass against Beam Power at lock), and the
+// tow adds the Beam Power of the wreck's mass band.
+import { TRAINING } from "shared/content/generated";
+import { beamPowerGain } from "shared/training/weight";
 import { DockClaim } from "shared/net/remotes";
 import { isSoftReject, validateDockClaim } from "shared/towserver/validation";
 import { serverClock } from "../serverClock";
@@ -29,7 +32,7 @@ function handleClaim(player: Player, wreckId: string): void {
 			bay: DOCK_BAY,
 			now: serverClock.now(),
 		},
-		TOW,
+		tow.rules,
 	);
 	if (!verdict.ok) {
 		if (isSoftReject(verdict.reason)) {
@@ -45,7 +48,7 @@ function handleClaim(player: Player, wreckId: string): void {
 	}
 	finishTow(player);
 	removeWreck(wreckId);
-	Fleet.onDocked(player);
+	Fleet.onDocked(player, beamPowerGain(tow.params.mass, TRAINING));
 	logFunnel(player, "first_dock");
 }
 

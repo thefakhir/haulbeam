@@ -1,6 +1,9 @@
 // The tow beam's look (bible 2.3 and 4.3; plan 1.10): colours, widths, the scrolling chevrons, the
 // strain colours and the motes, with the Lite form. Pure data; BeamFx (client) applies it.
-// Slice 1 has no tension yet (slice 3 adds it), so callers pass 0; the colour shift is ready.
+// Slice 3 passes the tow's tension (shared/tow/tension): amber from tow.strainTension, red above
+// tow.overloadTension with the halo and the emitter's prongs flickering (the warning before the
+// overload drop). Lite keeps the colours but drops the jitter and the flicker.
+import { TOW } from "shared/content/generated";
 
 export const BEAM_HEX = {
 	core: "#E8FEFF",
@@ -15,9 +18,9 @@ export const BEAM_HEX = {
 export const CHEVRON_TILES_PER_SECOND = 2;
 /** Plan 1.10: at most 30 motes per second in the beam, none in Lite. */
 export const MAX_MOTES_PER_SECOND = 30;
-/** Tension from which the beam turns amber, and above which it turns red (bible 4.3). */
-export const STRAIN_FROM = 0.7;
-export const OVERLOAD_ABOVE = 1;
+/** Tension from which the beam turns amber, and above which it turns red (bible 4.3; content/tow.json5). */
+export const STRAIN_FROM = TOW.strainTension;
+export const OVERLOAD_ABOVE = TOW.overloadTension;
 
 export interface BeamStyle {
 	readonly coreHex: string;
@@ -38,15 +41,18 @@ export interface BeamStyle {
 	 */
 	readonly textureSpeed: number;
 	readonly motesPerSecond: number;
-	/** Width jitter as a share (bible: +-15% when strained); 0 when calm. */
+	/** Width jitter as a share (bible: +-15% when strained); 0 when calm and in Lite. */
 	readonly widthJitter: number;
+	/** Above overload the halo and the emitter's prongs flicker; never in Lite. */
+	readonly flicker: boolean;
 }
 
 export function beamStyle(tension: number, lite: boolean): BeamStyle {
 	let main: string = BEAM_HEX.main;
 	let halo: string = BEAM_HEX.glow;
 	let jitter = 0;
-	if (tension > OVERLOAD_ABOVE) {
+	const overloaded = tension > OVERLOAD_ABOVE;
+	if (overloaded) {
 		main = BEAM_HEX.overload;
 		halo = BEAM_HEX.overload;
 		jitter = 0.15;
@@ -69,6 +75,7 @@ export function beamStyle(tension: number, lite: boolean): BeamStyle {
 		// TextureSpeed is in texture lengths per second: 2 tiles per second toward the player.
 		textureSpeed: -CHEVRON_TILES_PER_SECOND,
 		motesPerSecond: lite ? 0 : MAX_MOTES_PER_SECOND,
-		widthJitter: jitter,
+		widthJitter: lite ? 0 : jitter,
+		flicker: overloaded && !lite,
 	};
 }

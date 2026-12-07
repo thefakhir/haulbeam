@@ -1,4 +1,5 @@
-// Hold-to-tow state machine: press, release, server replies and the "+1" toast.
+// Hold-to-tow state machine: press, release, server replies, the "+1" toast and (slice 3) the
+// overload bzzt.
 import { HoldEffect, HoldEvent, HoldState, IDLE, stepHold } from "shared/tow/hold";
 import { describe, expect } from "./harness";
 
@@ -58,7 +59,26 @@ describe("stepHold", (it) => {
 		expect(r.state.kind).toBe("idle");
 		expect(r.effects[1]).toBe("hideBeam");
 	});
-	it("a server drop (overload, reset) ends the tow", () => {
+	it("an overload ends the tow, hides the beam and plays the bzzt", () => {
+		const r = run([
+			{ kind: "press", targetId: "w1" },
+			{ kind: "locked", wreckId: "w1" },
+			{ kind: "overloaded", wreckId: "w1" },
+		]);
+		expect(r.state.kind).toBe("idle");
+		expect(r.effects[2]).toBe("hideBeam,bzzt");
+	});
+	it("an overload confirmed just after release still plays the bzzt", () => {
+		const r = run([
+			{ kind: "press", targetId: "w1" },
+			{ kind: "locked", wreckId: "w1" },
+			{ kind: "release" },
+			{ kind: "overloaded", wreckId: "w1" },
+		]);
+		expect(r.state.kind).toBe("idle");
+		expect(r.effects[3]).toBe("bzzt");
+	});
+	it("a server drop (reset) ends the tow", () => {
 		const r = run([
 			{ kind: "press", targetId: "w1" },
 			{ kind: "locked", wreckId: "w1" },

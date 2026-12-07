@@ -1,0 +1,58 @@
+// Beam and dock upgrades, bought with Scrap at the upgrades shop (slice 3). Each upgrade has
+// levels bought in order; level 0 is the start. A level's cost is whole Scrap, spent through the
+// ledger (sink "upgrade"), and its value is the upgrade's total effect at that level:
+//   beam_length        studs added to the beam (lock range and auto-target cone)
+//   tow_speed          basis points added to the tow speed (1000 = +10%)
+//   tension_tolerance  studs added to the tension tolerance
+//   pad_slots          the number of dock pads (dock.json5 padCount at level 0)
+// Costs are placeholders. The first Tow Speed level costs about what the first minute earns
+// (PLAN 1.4); feel check A tunes the rest.
+{
+  upgrades: [
+    {
+      id: "beam_length",
+      displayName: "Beam Length",
+      levels: [
+        { cost: 40, value: 3 },
+        { cost: 150, value: 6 },
+        { cost: 500, value: 9 },
+        { cost: 1500, value: 12 },
+        { cost: 4500, value: 15 },
+      ],
+    },
+    {
+      id: "tow_speed",
+      displayName: "Tow Speed",
+      levels: [
+        { cost: 25, value: 1000 },
+        { cost: 120, value: 2000 },
+        { cost: 400, value: 3000 },
+        { cost: 1200, value: 4000 },
+        { cost: 3600, value: 5000 },
+      ],
+    },
+    {
+      id: "tension_tolerance",
+      displayName: "Tension Tolerance",
+      levels: [
+        { cost: 30, value: 2 },
+        { cost: 130, value: 4 },
+        { cost: 450, value: 6 },
+        { cost: 1400, value: 8 },
+        { cost: 4200, value: 10 },
+      ],
+    },
+    {
+      id: "pad_slots",
+      displayName: "Dock Pads",
+      levels: [
+        { cost: 200, value: 7 },
+        { cost: 600, value: 8 },
+        { cost: 1800, value: 9 },
+        { cost: 5400, value: 10 },
+        { cost: 16000, value: 11 },
+        { cost: 48000, value: 12 },
+      ],
+    },
+  ],
+}

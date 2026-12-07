@@ -5,13 +5,14 @@
 import { Players } from "@rbxts/services";
 import { ATTR_READY } from "shared/tow/contract";
 import { startFleetView } from "./controllers/FleetView";
-import { startLiteMode } from "./controllers/LiteMode";
+import { LiteMode, startLiteMode } from "./controllers/LiteMode";
 import { createFleetNet } from "./net/fleetNet";
 import { createLiteToggle } from "./ui/LiteToggle";
 import { createOfflineClaim } from "./ui/OfflineClaim";
 import { createScrapCounter } from "./ui/ScrapCounter";
 
-export function startFleetClient(): void {
+/** Starts the slice-2 client and returns Lite mode, which later slices' visuals follow. */
+export function startFleetClient(): LiteMode {
 	const player = Players.LocalPlayer;
 	const net = createFleetNet();
 	const lite = startLiteMode(net);
@@ -28,4 +29,5 @@ export function startFleetClient(): void {
 		createOfflineClaim(gui, net.claimOffline);
 		createLiteToggle(net.setLite);
 	});
+	return lite;
 }

@@ -1,6 +1,14 @@
 // The restyled beam (shared/look/beamStyle.ts): bible colours and widths, chevrons toward the
 // player, the motes cap and the Lite form.
-import { BEAM_HEX, beamStyle, CHEVRON_TILES_PER_SECOND, MAX_MOTES_PER_SECOND } from "shared/look/beamStyle";
+import { TOW } from "shared/content/generated";
+import {
+	BEAM_HEX,
+	beamStyle,
+	CHEVRON_TILES_PER_SECOND,
+	MAX_MOTES_PER_SECOND,
+	OVERLOAD_ABOVE,
+	STRAIN_FROM,
+} from "shared/look/beamStyle";
 import { describe, expect } from "./harness";
 
 describe("beamStyle", (it) => {
@@ -34,5 +42,17 @@ describe("beamStyle", (it) => {
 		expect(beamStyle(1.01, false).mainHex).toBe(BEAM_HEX.overload);
 		expect(beamStyle(0.8, false).widthJitter).toBe(0.15);
 		expect(calm.widthJitter).toBe(0);
+	});
+	it("takes its tension thresholds from content/tow.json5", () => {
+		expect(STRAIN_FROM).toBe(TOW.strainTension);
+		expect(OVERLOAD_ABOVE).toBe(TOW.overloadTension);
+	});
+	it("flickers only above overload, and Lite drops the flicker and the jitter but keeps the colour", () => {
+		expect(beamStyle(1, false).flicker).toBe(false);
+		expect(beamStyle(1.2, false).flicker).toBe(true);
+		const lite = beamStyle(1.2, true);
+		expect(lite.flicker).toBe(false);
+		expect(lite.widthJitter).toBe(0);
+		expect(lite.mainHex).toBe(BEAM_HEX.overload);
 	});
 });

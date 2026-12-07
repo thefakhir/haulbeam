@@ -9,6 +9,8 @@ const FUNNEL_STEPS = {
 	spawn: 1,
 	first_lock: 2,
 	first_dock: 3,
+	capacitor_used: 5,
+	first_upgrade: 7,
 } as const;
 export type FunnelStep = keyof typeof FUNNEL_STEPS;
 
@@ -58,6 +60,13 @@ export function logLedgerViolation(player: Player, kind: "small" | "freeze"): vo
 export function logPerfBucket(player: Player, fpsBucket: string, device: string): void {
 	safely("perf_bucket", () =>
 		AnalyticsService.LogCustomEvent(player, "perf_bucket", 1, { [FIELD_1]: fpsBucket, [FIELD_2]: device }),
+	);
+}
+
+/** The beam overloaded and dropped a wreck: zone id and mass band id. */
+export function logTowOverload(player: Player, zone: string, massBand: string): void {
+	safely("tow_overload", () =>
+		AnalyticsService.LogCustomEvent(player, "tow_overload", 1, { [FIELD_1]: zone, [FIELD_2]: massBand }),
 	);
 }
 

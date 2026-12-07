@@ -9,6 +9,7 @@ import { Players, RunService, UserInputService, Workspace } from "@rbxts/service
 import { DOCK_BAY_PART } from "shared/tow/contract";
 import { HoldEffect, HoldEvent, HoldState, IDLE, stepHold } from "shared/tow/hold";
 import { DEFAULT_CONE, pickTarget } from "shared/tow/target";
+import { TRAINING_ATTR } from "shared/training/contract";
 import { BeamFx } from "./BeamFx";
 import { WreckDriftController } from "./WreckDrift";
 import { TowNet } from "client/net/towNet";
@@ -21,6 +22,10 @@ export interface TowInputDeps {
 	readonly beam: BeamFx;
 	readonly net: TowNet;
 	readonly onDocked: () => void;
+	/** The server dropped the wreck because the beam overloaded (slice 3: the bzzt). */
+	readonly onOverload?: () => void;
+	/** Every frame: the wreck being towed, or undefined when not towing (slice 3: tension FX). */
+	readonly onTowFrame?: (wreckId: string | undefined) => void;
 }
 
 export interface TowInput {
@@ -67,6 +72,9 @@ export function startTowInput(deps: TowInputDeps): TowInput {
 				case "toast":
 					deps.onDocked();
 					break;
+				case "bzzt":
+					deps.onOverload?.();
+					break;
 			}
 		}
 	}
@@ -83,12 +91,10 @@ export function startTowInput(deps: TowInputDeps): TowInput {
 		const camera = Workspace.CurrentCamera;
 		const look = camera !== undefined ? camera.CFrame.LookVector : root.CFrame.LookVector;
 		const p = root.Position;
-		return pickTarget(
-			{ x: p.X, y: p.Y, z: p.Z },
-			{ x: look.X, y: look.Y, z: look.Z },
-			deps.drift.getTargets(),
-			DEFAULT_CONE,
-		);
+		// The cone is as long as the player's beam (slice 3: the Beam Length upgrade).
+		const range = Players.LocalPlayer.GetAttribute(TRAINING_ATTR.beamLength);
+		const cone = typeIs(range, "number") && range > 0 ? { ...DEFAULT_CONE, range } : DEFAULT_CONE;
+		return pickTarget({ x: p.X, y: p.Y, z: p.Z }, { x: look.X, y: look.Y, z: look.Z }, deps.drift.getTargets(), cone);
 	}
 
 	function down(source: string) {
@@ -121,6 +127,7 @@ export function startTowInput(deps: TowInputDeps): TowInput {
 	deps.net.onEvent((kind, wreckId) => dispatch({ kind, wreckId }));
 
 	RunService.Heartbeat.Connect(() => {
+		deps.onTowFrame?.(state.kind === "towing" ? state.wreckId : undefined);
 		if (state.kind !== "towing") {
 			if (lastClaim.size() > 0) lastClaim = new Map();
 			return;

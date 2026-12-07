@@ -5,20 +5,27 @@
 // and 0.8 at the wreck. All emit light and ignore scene lighting, so Bloom picks them up. The main
 // and core ribbons carry the chevron texture, scrolling toward the player at 2 tiles per second.
 // A ParticleEmitter at the wreck end sends at most 30 motes per second toward the player; Lite
-// mode turns the motes off. Values come from shared/look/beamStyle.ts. Tension colours (amber,
-// red) are ready there and used from slice 3.
+// mode turns the motes off. Values come from shared/look/beamStyle.ts.
+//
+// Slice 3: tension. From tow.strainTension the beam turns strain amber (#FFB02E) and its width
+// jitters by up to 15%; above tow.overloadTension it turns overload red (#FF4A5C) and the halo and
+// the emitter's prongs (the claws) flicker, the warning before an overload drop. Lite keeps the
+// colours and drops the jitter and the flicker.
 //
 // The beam starts at the held emitter's glow_beam_attach part (the server welds the emitter to the
 // right hand) or, without it, at a fixed offset from the root part.
 import { Workspace } from "@rbxts/services";
 import { imageUri } from "shared/art/loadPlan";
 import { ART_IMAGES } from "shared/generated/art";
-import { BeamStyle, beamStyle } from "shared/look/beamStyle";
+import { BEAM_HEX, BeamStyle, beamStyle } from "shared/look/beamStyle";
 import { isLite, onLiteChanged } from "client/settings/lite";
 
 const EMITTER_ATTACHMENT = "HaulbeamBeamEmitter";
 const EMITTER_MODEL = "HaulbeamEmitter";
 const EMITTER_BEAM_PART = "glow_beam_attach";
+/** The emitter's three prongs (trim slot in ship_beam_emitter.glb): they flicker before overload. */
+const EMITTER_CLAWS_PART = "trim_prongs";
+const OVERLOAD_COLOR = Color3.fromHex(BEAM_HEX.overload);
 /** Emitter position relative to the HumanoidRootPart when no emitter model is held. */
 const EMITTER_OFFSET = new Vector3(1, 0.5, -1);
 
@@ -76,6 +83,16 @@ export interface BeamFx {
 	/** Show the beam from the character to the given attachment. */
 	show(target: Attachment): void;
 	hide(): void;
+	/**
+	 * Colour and width for a tension (0 = slack). Called every frame while towing. lite defaults to
+	 * the client's Lite flag.
+	 */
+	setTension(tension: number, lite?: boolean): void;
+}
+
+/** Which look the beam is in; the full style is re-applied only when this changes. */
+function stageOf(style: BeamStyle, lite: boolean): string {
+	return `${style.mainHex}|${lite}`;
 }
 
 export function createBeamFx(getCharacterRoot: () => BasePart | undefined): BeamFx {
@@ -97,7 +114,9 @@ export function createBeamFx(getCharacterRoot: () => BasePart | undefined): Beam
 	const motes = makeMotes();
 	const chevron = imageUri(ART_IMAGES.beam_chevron.assetId);
 	applyStyle(ribbons, motes, style0, chevron);
-	onLiteChanged((lite) => applyStyle(ribbons, motes, beamStyle(0, lite), chevron));
+	let stage = stageOf(style0, isLite());
+	let lastTension = 0;
+	onLiteChanged((lite) => setTension(lastTension, lite));
 
 	function emitter(): Attachment | undefined {
 		const root = getCharacterRoot();
@@ -112,6 +131,50 @@ export function createBeamFx(getCharacterRoot: () => BasePart | undefined): Beam
 		if (host === root) a.Position = EMITTER_OFFSET;
 		a.Parent = host;
 		return a;
+	}
+
+	/** The held emitter's prongs, if the character holds the emitter model. */
+	function claws(): BasePart | undefined {
+		const c = getCharacterRoot()?.Parent?.FindFirstChild(EMITTER_MODEL)?.FindFirstChild(EMITTER_CLAWS_PART, true);
+		return c !== undefined && c.IsA("BasePart") ? c : undefined;
+	}
+
+	let clawLit = false;
+	let clawColor: Color3 | undefined;
+	let clawMaterial: Enum.Material | undefined;
+	function setClaws(lit: boolean): void {
+		if (lit === clawLit) return;
+		const part = claws();
+		if (part === undefined) return;
+		clawLit = lit;
+		if (lit) {
+			clawColor = part.Color;
+			clawMaterial = part.Material;
+			part.Color = OVERLOAD_COLOR;
+			part.Material = Enum.Material.Neon;
+		} else {
+			if (clawColor) part.Color = clawColor;
+			if (clawMaterial) part.Material = clawMaterial;
+		}
+	}
+
+	function setTension(tension: number, lite: boolean = isLite()): void {
+		lastTension = tension;
+		const style = beamStyle(tension, lite);
+		const nextStage = stageOf(style, lite);
+		if (nextStage !== stage) {
+			stage = nextStage;
+			applyStyle(ribbons, motes, style, chevron);
+			if (motes.Parent !== undefined) motes.Enabled = ribbons[0].beam.Enabled && motes.Rate > 0;
+		}
+		const jitter = 1 + (math.random() * 2 - 1) * style.widthJitter;
+		for (const r of ribbons) {
+			r.beam.Width0 = style.widthEmitter * r.widthScale * jitter;
+			r.beam.Width1 = style.widthWreck * r.widthScale * jitter;
+		}
+		const flickerOff = style.flicker && math.random() < 0.5;
+		ribbons[0].beam.Transparency = new NumberSequence(flickerOff ? 1 : style.haloTransparency);
+		setClaws(style.flicker && !flickerOff);
 	}
 
 	return {
@@ -141,6 +204,10 @@ export function createBeamFx(getCharacterRoot: () => BasePart | undefined): Beam
 			}
 			motes.Enabled = false;
 			motes.Parent = undefined;
+			setTension(0);
+		},
+		setTension(tension, lite) {
+			setTension(tension, lite);
 		},
 	};
 }

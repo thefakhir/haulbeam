@@ -6,6 +6,7 @@ import { Players } from "@rbxts/services";
 import { ATTR_READY } from "shared/tow/contract";
 import { flushAssetFallbacks, forgetPlayer, logFunnel } from "./Analytics";
 import { loadAll } from "./AssetLoader";
+import { CAPACITOR_RIG_ASSET, hasSourceTemplate } from "./BotBuilder";
 import * as Debug from "./Debug";
 import { dressDockRing, dressSurfaces } from "./DockRingArt";
 import { attachEmitter } from "./Emitter";
@@ -17,7 +18,8 @@ import * as Profile from "./Profile";
 import { createRemotes } from "./RemoteGuard";
 import * as Spawn from "./Spawn";
 import * as Tow from "./Tow";
-import { CHARACTER_GROUP, buildWorld } from "./World";
+import * as Training from "./Training";
+import { CHARACTER_GROUP, buildCapacitorRig, buildWorld } from "./World";
 
 const RESPAWN_DELAY = 3;
 const JOIN_FAILED_MESSAGE = "Something went wrong while joining. Please rejoin.";
@@ -95,6 +97,7 @@ export function startArt(): void {
 		// Plots and bots built while the art was loading switch to the meshes now.
 		Docks.refreshPads();
 		Fleet.refreshAll();
+		if (hasSourceTemplate(CAPACITOR_RIG_ASSET)) buildCapacitorRig();
 		for (const player of Players.GetPlayers()) flushAssetFallbacks(player);
 	});
 }
@@ -110,6 +113,7 @@ export function boot(): void {
 	Spawn.start();
 	Tow.start();
 	Dock.start();
+	Training.start();
 
 	Players.PlayerAdded.Connect(onPlayer);
 	Players.PlayerRemoving.Connect(forgetPlayer);

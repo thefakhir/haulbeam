@@ -1,14 +1,24 @@
-// The saved profile, as far as slice 2 uses it (PLAN 2.2 shows the end state). Fields are added
+// The saved profile, as far as slices 2 and 3 use it (PLAN 2.2 shows the end state). Fields are added
 // to this template by the slice that first uses them; ProfileStore's Reconcile fills the defaults
 // into older saves, so adding a field needs no schema bump before launch.
 // Pure: no Roblox services, so Lune specs can use it.
 import { LedgerBook, emptyBook } from "@haulbeam/ledger";
-import { RarityId } from "shared/content/generated";
+import { RarityId, UPGRADE_IDS, UpgradeId } from "shared/content/generated";
 
 /** The newest schema this build understands. A save with a higher one is refused. */
 export const LATEST_SCHEMA = 1;
 
 export type LiteSetting = "auto" | "on" | "off";
+
+/** Upgrade id -> level bought (0 = none). Slice 3. */
+export type UpgradeLevels = { [K in UpgradeId]: number };
+
+/** Every upgrade at level 0. */
+export function noUpgrades(): UpgradeLevels {
+	const out = {} as Record<UpgradeId, number>;
+	for (const id of UPGRADE_IDS) out[id] = 0;
+	return out;
+}
 
 /** One robot. Rolls are made on the server (fixed placeholder rolls until slice 4). */
 export interface Bot {
@@ -39,6 +49,13 @@ export interface ProfileV1 {
 	/** Set when the ledger check froze the economy remotes. Absent when not frozen. */
 	frozenReason?: string;
 	beamPower: number;
+	/** Levels of the beam and dock upgrades (slice 3). */
+	upgrades: UpgradeLevels;
+	/**
+	 * The Capacitor gains of the last minute, in wall-clock Unix seconds, so the per-minute cap
+	 * holds across a rejoin or a server hop (slice 3).
+	 */
+	capacitor: { gains: Array<{ at: number; amount: number }> };
 	/** Bot uid (a GUID) -> bot. At most dock.storageCap entries. */
 	bots: Record<string, Bot>;
 	/** Uids of the bots on dock pads, in pad order. The rest are in storage. */
@@ -59,6 +76,8 @@ export function newProfile(): ProfileV1 {
 		scrap: 0,
 		ledger: emptyBook(),
 		beamPower: 0,
+		upgrades: noUpgrades(),
+		capacitor: { gains: [] },
 		bots: {},
 		docked: [],
 		offlinePending: 0,

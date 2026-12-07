@@ -21,7 +21,9 @@ export type TowRejectReason =
 	| "path_jump"
 	| "overspeed"
 	// Slice 2: the claim was good but the fleet has no room (dock.storageCap bots).
-	| "storage_full";
+	| "storage_full"
+	// Slice 3: the beam overloaded (also logged as tow_overload).
+	| "overload";
 
 export type Verdict = { readonly ok: true } | { readonly ok: false; readonly reason: TowRejectReason };
 

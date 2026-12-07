@@ -1,5 +1,6 @@
 // Placing art: facing fix, scale to a hitbox, centring and the wreck look pick (shared/art/fit.ts).
 import { boundsCentre, fitScale, IMPORT_FACING_FIX_DEGREES, pickLook } from "shared/art/fit";
+import { WRECK_TYPE_IDS } from "shared/content/generated";
 import { ART_MODELS, WRECK_LOOKS } from "shared/generated/art";
 import { describe, expect } from "./harness";
 
@@ -58,6 +59,12 @@ describe("pickLook", (it) => {
 		const seen = new Set<string>();
 		for (let i = 0; i < 50; i++) seen.add(pickLook(`wreck-${i}`, looks) ?? "");
 		expect(seen.size() > 1).toBe(true);
+	});
+	it("gives every wreck type at least one look (slice 3's typed wrecks)", () => {
+		for (const id of WRECK_TYPE_IDS) {
+			const l = WRECK_LOOKS[id];
+			expect(l !== undefined && l.size() >= 1).toBe(true);
+		}
 	});
 	it("returns undefined with no looks", () => {
 		expect(pickLook("w1", [])).toBe(undefined);

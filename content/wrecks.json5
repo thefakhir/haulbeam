@@ -1,4 +1,8 @@
-// Wreck types that drift into the Dock Ring. Slice 1 has one; slice 4 adds the model set.
+// Wreck types that drift into the Dock Ring. Slice 3 adds a medium and a heavy wreck; slice 4
+// adds the model set. Each spawn picks a type from spawnWeightBp (basis points; the weights sum
+// to exactly 10000), from the wreck's own seed, so the server and every client agree.
+// A wreck's mass sets its mass band (training.json5): how much Beam Power a tow earns and how
+// fast the beam can pull it.
 {
   wrecks: [
     {
@@ -12,6 +16,27 @@
       driftAmplitudeStuds: 3,
       driftPeriodSeconds: 12,
       colorHex: "#8A94A6",
+      spawnWeightBp: 6000,
+    },
+    {
+      id: "debris_pipe_elbow",
+      displayName: "Pipe Elbow",
+      sizeStuds: { x: 5, y: 3, z: 4 },
+      mass: 14, // placeholder
+      driftAmplitudeStuds: 2.5,
+      driftPeriodSeconds: 14,
+      colorHex: "#5C6680",
+      spawnWeightBp: 2800,
+    },
+    {
+      id: "debris_tank_cracked",
+      displayName: "Cracked Tank",
+      sizeStuds: { x: 6, y: 5, z: 6 },
+      mass: 35, // placeholder
+      driftAmplitudeStuds: 2,
+      driftPeriodSeconds: 16,
+      colorHex: "#343A4E",
+      spawnWeightBp: 1200,
     },
   ],
 }

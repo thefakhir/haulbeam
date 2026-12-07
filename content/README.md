@@ -1,19 +1,21 @@
 # content
 
-Hand-authored game data (json5 and txt): tow constants, wreck types, bots, economy, docks and
-flags; later zones, weather and the rest.
+Hand-authored game data (json5 and txt): tow constants, wreck types, bots, economy, docks, flags,
+weight and training, and upgrades; later zones, weather and the rest.
 
 | File | What it holds |
 |---|---|
-| `tow.json5` | Tow constants: beam length, lock tolerances, tow speed, dock radius and distance, the minimum tow time factor, the path smoothness factor, and the server's speed and mass clamps. |
-| `wrecks.json5` | Wreck types. Slice 1 has one, `hull_fragment`. |
+| `tow.json5` | Tow constants: beam length, lock tolerances, base tow speed, dock radius and distance, the minimum tow time factor, the path smoothness factor, the server's speed and mass clamps, and (slice 3) tension: rope length, tolerance, smoothing, the overload and release lines, the overload time and window, and the strain line. |
+| `wrecks.json5` | Wreck types with their mass and spawn weight in basis points: `hull_fragment` (light), `debris_pipe_elbow` (medium) and `debris_tank_cracked` (heavy). |
+| `training.json5` | Mass bands and the Beam Power a tow of each earns, the tow speed curve (pull = (basePower + Beam Power) / mass), and the Capacitor Rig: target hold, perfect and good windows, gains, cooldown, longest hold, per-minute cap and range. |
+| `upgrades.json5` | Beam Length, Tow Speed, Tension Tolerance and Dock Pads (6 to 12): each level's cost in Scrap and the upgrade's total effect. |
 | `bots.json5` | Rarity tiers with their colours, bot models (the data row the primitive grammar builds from, and the mesh asset name) and the fixed placeholder rolls used until slice 4. |
 | `economy.json5` | Scrap per second by rarity, the offline share and cap, and the bounds the economy simulation uses for terms later slices add. |
 | `dock.json5` | Pads, storage cap, plot count, pad size, the server part budget for 8 full docks, and the client's idle, Lite and perf-report numbers. |
 | `flags.json5` | Feature flag defaults (`debug.resetme`, `debug.grant`), the universes where debug commands may run (empty: nowhere) and the `/grant` limit. |
 | `art.json5` | Art to upload and use: each model (`.glb` under `art/out/`) and image (`.png`) by key, the account uploads go to, and which models each wreck type can look like. |
 | `generated/credits.json` | Written by `art/src/assets_manifest.py` from `art/assets.json`; the attribution list the Settings > Credits page shows. Do not edit by hand. |
-| `validate.ts` | Loads the files and validates them: shapes with the zod schemas in `tools/schema/`, then rules across fields and files (mass clamp order, wreck mass inside the clamp, unique ids, model and rarity references, the 12-part budget, pad and storage bounds) and the economy simulation, which fails if the largest reachable rate, balance, offline claim or any intermediate product reaches 2^53. |
+| `validate.ts` | Loads the files and validates them: shapes with the zod schemas in `tools/schema/`, then rules across fields and files (mass clamp order, wreck mass inside the clamp, unique ids, model and rarity references, the 12-part budget, pad and storage bounds; slice 3: wreck spawn weights sum to exactly 10000, mass bands rise and cover the mass clamp, the speed curve starts at pull 0 and never falls, the fastest tow stays under the overspeed clamp, the hysteresis release sits below the overload line, the Capacitor windows and cap fit together, upgrade costs and values rise, all costs stay below 2^53, and Dock Pads stays within the simulated pad count) and the economy simulation, which fails if the largest reachable rate, balance, offline claim or any intermediate product reaches 2^53. |
 
 `scripts/content.sh` validates everything and writes `src/shared/content/generated.ts`
 (`tools/codegen.ts`), which the game imports as `shared/content/generated`. Commit the generated

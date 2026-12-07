@@ -24,6 +24,12 @@ interface RawContent {
 	economy: { baseByRarity: Record<string, unknown>; sim: Record<string, unknown> } & Record<string, unknown>;
 	dock: Record<string, unknown>;
 	flags: { flags: Record<string, unknown> } & Record<string, unknown>;
+	training: {
+		massBands: Array<Record<string, unknown>>;
+		speedCurve: Array<Record<string, unknown>>;
+		capacitor: Record<string, unknown>;
+	} & Record<string, unknown>;
+	upgrades: { upgrades: Array<{ id: string; levels: Array<{ cost: number; value: number }> } & Record<string, unknown>> };
 }
 
 /** A deep copy of the committed content as plain JSON, for specs to break. */
@@ -46,7 +52,7 @@ function expectErrors(raw: unknown, ...fragments: string[]): void {
 describe("content validation passes", () => {
 	it("accepts the committed content", () => {
 		const content = committedContent();
-		assert.equal(content.wrecks.wrecks.length, 1);
+		assert.equal(content.wrecks.wrecks.length, 3);
 		assert.equal(content.wrecks.wrecks[0]?.id, "hull_fragment");
 	});
 });
@@ -196,6 +202,88 @@ describe("fleet and economy content", () => {
 		const test = idOf("HB_TEST_UNIVERSE_ID");
 		if (prod !== undefined) assert.ok(!ids.includes(prod), "the PROD universe must never allow debug commands");
 		if (test !== undefined) assert.deepEqual(ids, [test]);
+	});
+});
+
+describe("weight and training content (slice 3)", () => {
+	it("fails when wreck spawn weights do not sum to 10000", () => {
+		const raw = rawCopy();
+		const wreck = raw.wrecks.wrecks[0];
+		assert.ok(wreck);
+		wreck.spawnWeightBp = 5999;
+		expectErrors(raw, "spawnWeightBp: weights sum to 9999, not 10000");
+	});
+	it("fails on a fractional spawn weight", () => {
+		const raw = rawCopy();
+		const wreck = raw.wrecks.wrecks[1];
+		assert.ok(wreck);
+		wreck.spawnWeightBp = 2800.5;
+		expectErrors(raw, "wrecks.wrecks.1.spawnWeightBp");
+	});
+	it("fails when mass bands do not rise or stop short of the mass clamp", () => {
+		const raw = rawCopy();
+		const band = raw.training.massBands[1];
+		assert.ok(band);
+		band.maxMass = 4;
+		expectErrors(raw, "maxMass must be above the band before it");
+		const raw2 = rawCopy();
+		const last = raw2.training.massBands[2];
+		assert.ok(last);
+		last.maxMass = 30;
+		expectErrors(raw2, "below tow.maxWreckMass");
+	});
+	it("fails when the speed curve falls or skips pull 0", () => {
+		const raw = rawCopy();
+		const point = raw.training.speedCurve[2];
+		assert.ok(point);
+		point.factorBp = 1000;
+		expectErrors(raw, "factorBp must not fall");
+		const raw2 = rawCopy();
+		const first = raw2.training.speedCurve[0];
+		assert.ok(first);
+		first.pull = 0.1;
+		expectErrors(raw2, "the first point must be at pull 0");
+	});
+	it("fails when the fastest tow would trip the overspeed clamp", () => {
+		const raw = rawCopy();
+		raw.tow.maxWreckSpeedStudsPerSecond = 20;
+		expectErrors(raw, "the fastest tow");
+	});
+	it("fails when the hysteresis release is not below the overload line", () => {
+		const raw = rawCopy();
+		raw.tow.overloadReleaseTension = 1.2;
+		expectErrors(raw, "overloadReleaseTension must be below");
+	});
+	it("fails when the Capacitor cap is below one perfect charge", () => {
+		const raw = rawCopy();
+		raw.training.capacitor.perMinuteCap = 3;
+		expectErrors(raw, "perMinuteCap is below perfectGain");
+	});
+	it("fails when upgrade costs or values do not rise", () => {
+		const raw = rawCopy();
+		const speed = raw.upgrades.upgrades.find((u) => u.id === "tow_speed");
+		assert.ok(speed && speed.levels[1]);
+		speed.levels[1].cost = 10;
+		expectErrors(raw, "upgrades.tow_speed.levels.1: cost must rise");
+	});
+	it("fails when Dock Pads goes past the simulated pad count", () => {
+		const raw = rawCopy();
+		const pads = raw.upgrades.upgrades.find((u) => u.id === "pad_slots");
+		assert.ok(pads);
+		pads.levels.push({ cost: 100000, value: 13 });
+		expectErrors(raw, "above economy.sim.maxPads");
+	});
+	it("fails on an upgrade cost that is not whole", () => {
+		const raw = rawCopy();
+		const first = raw.upgrades.upgrades[0];
+		assert.ok(first && first.levels[0]);
+		first.levels[0].cost = 0.5;
+		expectErrors(raw, "upgrades.upgrades.0.levels.0.cost");
+	});
+	it("fails on a missing upgrade", () => {
+		const raw = rawCopy();
+		raw.upgrades.upgrades.pop();
+		expectErrors(raw, "upgrades.upgrades");
 	});
 });
 

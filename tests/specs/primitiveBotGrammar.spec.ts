@@ -7,6 +7,8 @@ import {
 	FIXED_BOT_PARTS,
 	MAX_BOT_PARTS,
 	buildBotSpec,
+	buildCapacitorRigSpec,
+	buildPowerCellSpec,
 	buildScrapClusterSpec,
 	partsInSlot,
 	specHeight,
@@ -78,5 +80,22 @@ describe("primitive bot grammar", (it) => {
 		const spec = buildScrapClusterSpec();
 		expect(spec.size() >= 2 && spec.size() <= 4).toBe(true);
 		expect(partsInSlot(spec, "glow").size()).toBe(1);
+	});
+	it("builds the Capacitor Rig with two coils and one glowing ring (slice 3)", () => {
+		const spec = buildCapacitorRigSpec();
+		expect(spec.size() <= MAX_BOT_PARTS).toBe(true);
+		const glow = partsInSlot(spec, "glow");
+		expect(glow.size()).toBe(1);
+		expect(glow[0].name).toBe("Ring");
+		expect(spec.filter((p) => string.match(p.name, "^Coil")[0] !== undefined).size()).toBe(2);
+		for (const p of spec) expect(SLOTS.has(p.slot)).toBe(true);
+		expect(specHeight(spec) > 5).toBe(true);
+	});
+	it("builds the power cell with one cyan charge band (slice 3)", () => {
+		const spec = buildPowerCellSpec();
+		expect(spec.size() <= 4).toBe(true);
+		expect(partsInSlot(spec, "glow").size()).toBe(1);
+		// specHeight bounds rotated parts loosely, so allow a little over the 1.5-stud cell.
+		expect(specHeight(spec) <= 2).toBe(true);
 	});
 });

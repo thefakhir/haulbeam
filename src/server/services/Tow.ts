@@ -4,30 +4,49 @@
 // samples it SERVER_TOW_RULES.sampleHz times a second for the dock claim, and resets it if it
 // moves too fast. On drop the server takes physics back, removes the part and the wreck
 // drifts on along its path.
+// Slice 3: each wreck has a mass. At lock the player's Beam Power and upgrades against that
+// mass fix the tow's speed (AlignPosition MaxVelocity and force), beam length and tension
+// tolerance; the dock checks use the same numbers. Each sample also feeds the tension monitor,
+// and an overload drops the wreck (tow_overload).
 import { Players, RunService, Workspace } from "@rbxts/services";
-import { TOW, WRECK_TYPES } from "shared/content/generated";
+import { TOW, TRAINING, TowConstants, WreckType } from "shared/content/generated";
 import { TowDrop, TowLock } from "shared/net/remotes";
-import { ATTR_WRECK_ID, PHYSICAL_WRECKS_FOLDER } from "shared/tow/contract";
-import { Vec3, length, vec } from "shared/tow/vec";
+import { newProfile } from "shared/profile/schema";
+import { ATTR_WRECK_ID, PHYSICAL_WRECKS_FOLDER, TOW_ATTR } from "shared/tow/contract";
+import { ReelRope, tensionOf } from "shared/tow/tension";
+import { Vec3, distance, length, vec } from "shared/tow/vec";
+import { TowParams, towParamsFor, towRulesFor } from "shared/training/upgrades";
+import { towMaxForce } from "shared/training/weight";
 import { SERVER_TOW_RULES } from "shared/towserver/rules";
+import { TensionMonitor } from "shared/towserver/tension";
 import { TowRejectReason, TowTrack, isFiniteVec, validateTowLock } from "shared/towserver/validation";
 import { serverClock } from "../serverClock";
-import { logFunnel, logTowReject } from "./Analytics";
+import { logFunnel, logTowOverload, logTowReject } from "./Analytics";
+import * as Profile from "./Profile";
 import { fireTowEvent, onClientRemote } from "./RemoteGuard";
-import { setTowedBy, wrecks } from "./Spawn";
+import { setTowedBy, typeOf, wrecks } from "./Spawn";
 import { WRECK_GROUP } from "./World";
 import { LOOK_NAME, attachLook, isFallback } from "shared/art/attach";
 import { pickLook } from "shared/art/fit";
 import { WRECK_LOOKS } from "shared/generated/art";
 import { isReady as artReady, template, waitReady as waitArtReady } from "./AssetLoader";
 
+/** The zone id for tow_overload until slice 5 adds zones. */
+const ZONE_ID = "dock_ring";
+
 export interface ActiveTow {
 	readonly wreckId: string;
 	readonly part: Part;
 	readonly track: TowTrack;
+	/** What this tow runs on (speed, beam length, tolerance), fixed at lock. */
+	readonly params: TowParams;
+	/** The tow constants with this tow's speed and beam length, for the dock checks. */
+	readonly rules: TowConstants;
+	readonly tension: TensionMonitor;
+	/** The rope reels in from the lock distance (shared/tow/tension). */
+	readonly rope: ReelRope;
 }
 
-const WRECK_TYPE = WRECK_TYPES.hull_fragment;
 const TOW_POINT = "HaulbeamTowPoint";
 /** userId -> current tow. */
 const active = new Map<number, ActiveTow>();
@@ -53,21 +72,37 @@ export function activeTow(player: Player): ActiveTow | undefined {
 	return active.get(player.UserId);
 }
 
-/** The mass clamp: the wreck's mass is its content mass, held inside the content limits. */
-function clampMass(p: Part): void {
-	const mass = math.clamp(WRECK_TYPE.mass, TOW.minWreckMass, TOW.maxWreckMass);
+/** The mass clamp: a wreck's mass is its content mass, held inside the content limits. */
+export function clampedMass(wreckType: WreckType): number {
+	return math.clamp(wreckType.mass, TOW.minWreckMass, TOW.maxWreckMass);
+}
+
+function setMass(p: Part, mass: number): void {
 	const volume = p.Size.X * p.Size.Y * p.Size.Z;
 	p.CustomPhysicalProperties = new PhysicalProperties(mass / volume, 0.3, 0.2);
 	p.Massless = false;
+}
+
+/** The tow parameters for a player and a wreck mass. A player with no profile tows as new. */
+export function paramsFor(player: Player, mass: number): TowParams {
+	const data = Profile.sessionOf(player)?.data() ?? newProfile();
+	return towParamsFor(data, mass, TOW, TRAINING);
 }
 
 /**
  * Builds the towed part and the tow point on the character. Returns undefined, with nothing left
  * behind, if any step throws.
  */
-function createPhysicalWreck(player: Player, wreckId: string, at: Vec3, root: BasePart): Part | undefined {
+function createPhysicalWreck(
+	player: Player,
+	wreckId: string,
+	wreckType: WreckType,
+	params: TowParams,
+	at: Vec3,
+	root: BasePart,
+): Part | undefined {
 	const p = new Instance("Part");
-	const [ok, err] = pcall(() => buildPhysicalWreck(p, player, wreckId, at, root));
+	const [ok, err] = pcall(() => buildPhysicalWreck(p, player, wreckId, wreckType, params, at, root));
 	if (ok) return p;
 	warn(`[Haulbeam] could not create the towed wreck ${wreckId}: ${tostring(err)}`);
 	p.Destroy();
@@ -82,20 +117,20 @@ function createPhysicalWreck(player: Player, wreckId: string, at: Vec3, root: Ba
  * While the art is still loading it never yields here (this runs in the lock path): a separate
  * thread waits for the art and dresses the part then, if it still exists and has no look yet.
  */
-function dressWreck(p: Part, wreckId: string): void {
+function dressWreck(p: Part, wreckId: string, wreckType: WreckType): void {
 	if (!artReady()) {
 		task.spawn(() => {
 			if (!waitArtReady() || p.Parent === undefined || p.FindFirstChild(LOOK_NAME) !== undefined) return;
-			dressWreckNow(p, wreckId);
+			dressWreckNow(p, wreckId, wreckType);
 		});
 		return;
 	}
-	dressWreckNow(p, wreckId);
+	dressWreckNow(p, wreckId, wreckType);
 }
 
-function dressWreckNow(p: Part, wreckId: string): void {
+function dressWreckNow(p: Part, wreckId: string, wreckType: WreckType): void {
 	const [ok, err] = pcall(() => {
-		const key = pickLook(wreckId, WRECK_LOOKS[WRECK_TYPE.id] ?? []);
+		const key = pickLook(wreckId, WRECK_LOOKS[wreckType.id] ?? []);
 		if (key === undefined) return;
 		const t = template(key);
 		if (t === undefined || isFallback(t)) return;
@@ -105,17 +140,30 @@ function dressWreckNow(p: Part, wreckId: string): void {
 	if (!ok) warn(`[Haulbeam] wreck look for ${wreckId} failed: ${tostring(err)}`);
 }
 
-function buildPhysicalWreck(p: Part, player: Player, wreckId: string, at: Vec3, root: BasePart): void {
-	const s = WRECK_TYPE.sizeStuds;
+function buildPhysicalWreck(
+	p: Part,
+	player: Player,
+	wreckId: string,
+	wreckType: WreckType,
+	params: TowParams,
+	at: Vec3,
+	root: BasePart,
+): void {
+	const s = wreckType.sizeStuds;
 	p.Name = wreckId;
 	p.Size = new Vector3(s.x, s.y, s.z);
 	p.Position = new Vector3(at.x, at.y, at.z);
-	p.Color = Color3.fromHex(WRECK_TYPE.colorHex);
+	p.Color = Color3.fromHex(wreckType.colorHex);
 	p.CollisionGroup = WRECK_GROUP;
 	p.Anchored = false;
 	p.SetAttribute(ATTR_WRECK_ID, wreckId);
-	clampMass(p);
-	dressWreck(p, wreckId);
+	// The client computes the same tension from these (shared/tow/tension).
+	p.SetAttribute(TOW_ATTR.rope, params.ropeLength);
+	p.SetAttribute(TOW_ATTR.tolerance, params.tolerance);
+	p.SetAttribute(TOW_ATTR.speed, params.speed);
+	p.SetAttribute(TOW_ATTR.band, params.band);
+	setMass(p, params.mass);
+	dressWreck(p, wreckId, wreckType);
 
 	const a0 = new Instance("Attachment");
 	a0.Parent = p;
@@ -129,10 +177,11 @@ function buildPhysicalWreck(p: Part, player: Player, wreckId: string, at: Vec3, 
 	align.Mode = Enum.PositionAlignmentMode.TwoAttachment;
 	align.Attachment0 = a0;
 	align.Attachment1 = a1;
-	align.MaxVelocity = TOW.towSpeedStudsPerSecond;
+	// Mass against Beam Power sets both limits: the tow speed, and the force to hold the clamped
+	// mass up and accelerate it to that speed; never more.
+	align.MaxVelocity = params.speed;
 	align.ForceLimitMode = Enum.ForceLimitMode.Magnitude;
-	// Enough to hold the clamped mass up against gravity and accelerate it; never more.
-	align.MaxForce = p.GetMass() * (Workspace.Gravity + 2 * TOW.towSpeedStudsPerSecond);
+	align.MaxForce = towMaxForce(p.GetMass(), params.speed, Workspace.Gravity);
 	align.Responsiveness = 25;
 	align.Parent = p;
 
@@ -155,14 +204,16 @@ function release(player: Player): ActiveTow | undefined {
 
 /**
  * Ends a tow without a dock: the wreck goes back on its drift path and the client is told
- * "dropped". With a reason (the server ended it), tow_reject is logged too.
+ * "dropped" ("overloaded" for an overload). With a reason (the server ended it), tow_reject is
+ * logged too.
  */
 export function dropTow(player: Player, reason?: TowRejectReason): void {
 	const tow = release(player);
 	if (!tow) return;
 	setTowedBy(tow.wreckId, undefined);
 	if (reason !== undefined) logTowReject(player, reason);
-	if (player.Parent === Players) fireTowEvent(player, "dropped", tow.wreckId);
+	if (reason === "overload") logTowOverload(player, ZONE_ID, tow.params.band);
+	if (player.Parent === Players) fireTowEvent(player, reason === "overload" ? "overloaded" : "dropped", tow.wreckId);
 }
 
 /** Ends a tow because the wreck docked. The caller removes the wreck from the table. */
@@ -175,6 +226,9 @@ function handleLock(player: Player, wreckId: string): void {
 	const entry = wrecks().get(wreckId);
 	const at = entry ? wrecks().positionOf(entry) : undefined;
 	const root = rootPart(player);
+	const wreckType = entry ? typeOf(entry) : undefined;
+	const params = paramsFor(player, wreckType ? clampedMass(wreckType) : TOW.minWreckMass);
+	const rules = towRulesFor(params, TOW);
 	const verdict = validateTowLock(
 		{
 			wreckPosition: at,
@@ -182,16 +236,16 @@ function handleLock(player: Player, wreckId: string): void {
 			playerAlreadyTowing: active.has(player.UserId),
 			characterPosition: root ? toVec(root.Position) : undefined,
 		},
-		TOW,
+		rules,
 	);
-	if (!verdict.ok || !at || !root) {
+	if (!verdict.ok || !at || !root || !wreckType) {
 		logTowReject(player, verdict.ok ? "no_character" : verdict.reason);
 		fireTowEvent(player, "rejected", wreckId);
 		return;
 	}
 	// Build the part before claiming the wreck, so a failure cannot leave it claimed with no
 	// active tow to release it.
-	const part = createPhysicalWreck(player, wreckId, at, root);
+	const part = createPhysicalWreck(player, wreckId, wreckType, params, at, root);
 	if (!part) {
 		fireTowEvent(player, "rejected", wreckId);
 		return;
@@ -200,7 +254,11 @@ function handleLock(player: Player, wreckId: string): void {
 	active.set(player.UserId, {
 		wreckId,
 		part,
-		track: new TowTrack(serverClock.now(), at, TOW, SERVER_TOW_RULES),
+		track: new TowTrack(serverClock.now(), at, rules, SERVER_TOW_RULES),
+		params,
+		rules,
+		tension: new TensionMonitor(TOW),
+		rope: new ReelRope(params.ropeLength),
 	});
 	fireTowEvent(player, "locked", wreckId);
 	logFunnel(player, "first_lock");
@@ -229,6 +287,11 @@ function sampleAll(): void {
 			continue;
 		}
 		tow.track.add(position, now);
+		const root = rootPosition(player);
+		if (root === undefined) continue;
+		const d = distance(root, position);
+		const raw = tensionOf(d, tow.rope.update(d), tow.params.tolerance);
+		if (tow.tension.add(raw, now)) dropTow(player, "overload");
 	}
 }
 
