@@ -1,0 +1,118 @@
+// Zones and Relay Pads (slice 5). Distances in studs, times in seconds, money in whole Scrap,
+// odds in basis points (every spawn table sums to exactly 10,000).
+//
+// Every position inside `layout` is local to the zone's `origin`; the game adds the origin.
+// Dock Ring's layout repeats slice 1's spawn numbers so the switch to per-zone spawners
+// changes nothing there (tests/specs/zoneSpawn.spec.ts checks this).
+//
+// Numbers marked "placeholder" are not tuned yet: gates, fees and relay prices wait for the
+// economy sim (slice 2) and the Beam Power gains (slice 3); mass ranges wait for slice 3's
+// mass bands. See INTEGRATION-slice5.md.
+{
+  // The five v1 bot families. Sentinels arrive with a later zone.
+  families: ["scuttler", "walker", "orbiter", "hauler", "driftling"],
+
+  zones: [
+    {
+      id: "dock_ring",
+      displayName: "Dock Ring",
+      // The starting zone: open to everyone, no fee, no gate volume.
+      gate: { requires: null, beamPower: 0, fee: 0 },
+      relayPadPrice: 750, // placeholder
+      // Mass of wrecks that spawn here; must sit inside tow.json5's minWreckMass..maxWreckMass.
+      massBand: { id: "light", min: 2, max: 8 }, // placeholder
+      spawnTable: [
+        { family: "scuttler", weight: 5500 },
+        { family: "walker", weight: 4500 },
+      ],
+      spawner: { targetWrecks: 4, intervalSeconds: 6 },
+      layout: {
+        origin: { x: 0, y: 0, z: 0 },
+        bounds: { x: 260, y: 120, z: 260 },
+        arrival: { x: 0, y: 6, z: -20 },
+        spawn: {
+          entryCentre: { x: 0, y: 8, z: 140 },
+          entrySpread: 40,
+          restCentre: { x: 0, y: 6, z: 40 },
+          restSpread: 30,
+          minTravelSeconds: 25,
+          maxTravelSeconds: 45,
+          lifetime: 150,
+        },
+        relayPad: { centre: { x: 60, y: 6, z: 90 }, halfSize: { x: 6, y: 6, z: 6 } },
+        landmark: { x: 0, y: 40, z: 220 },
+      },
+    },
+    {
+      id: "ice_belt",
+      displayName: "Ice Belt",
+      gate: {
+        requires: "dock_ring",
+        beamPower: 60, // placeholder
+        fee: 2500, // placeholder
+        // Where the gate stands, in this zone's frame: a locked gate blocks this box.
+        volume: { centre: { x: 0, y: 8, z: -230 }, halfSize: { x: 20, y: 12, z: 4 } },
+      },
+      relayPadPrice: 6000, // placeholder
+      massBand: { id: "medium", min: 6, max: 20 }, // placeholder
+      spawnTable: [
+        { family: "orbiter", weight: 5000 },
+        { family: "scuttler", weight: 2600 },
+        { family: "walker", weight: 2400 },
+      ],
+      spawner: { targetWrecks: 5, intervalSeconds: 6 },
+      layout: {
+        origin: { x: 800, y: 0, z: 0 },
+        bounds: { x: 260, y: 120, z: 260 },
+        arrival: { x: 0, y: 6, z: -200 },
+        spawn: {
+          entryCentre: { x: 0, y: 8, z: 150 },
+          entrySpread: 50,
+          restCentre: { x: 0, y: 6, z: 30 },
+          restSpread: 40,
+          minTravelSeconds: 25,
+          maxTravelSeconds: 45,
+          lifetime: 150,
+        },
+        relayPad: { centre: { x: 30, y: 6, z: -170 }, halfSize: { x: 6, y: 6, z: 6 } },
+        landmark: { x: -60, y: 50, z: 210 },
+      },
+    },
+    {
+      id: "rust_moon",
+      displayName: "Rust Moon",
+      gate: {
+        requires: "ice_belt",
+        beamPower: 250, // placeholder
+        fee: 30000, // placeholder
+        volume: { centre: { x: 0, y: 8, z: -230 }, halfSize: { x: 20, y: 12, z: 4 } },
+      },
+      relayPadPrice: 45000, // placeholder
+      massBand: { id: "heavy", min: 15, max: 45 }, // placeholder
+      spawnTable: [
+        { family: "hauler", weight: 3500 },
+        { family: "driftling", weight: 3500 },
+        { family: "orbiter", weight: 1500 },
+        { family: "scuttler", weight: 800 },
+        { family: "walker", weight: 700 },
+      ],
+      spawner: { targetWrecks: 5, intervalSeconds: 7 },
+      layout: {
+        origin: { x: -800, y: 0, z: 0 },
+        bounds: { x: 260, y: 120, z: 260 },
+        arrival: { x: 0, y: 6, z: -200 },
+        spawn: {
+          entryCentre: { x: 0, y: 8, z: 150 },
+          entrySpread: 50,
+          restCentre: { x: 0, y: 6, z: 30 },
+          restSpread: 40,
+          minTravelSeconds: 30,
+          maxTravelSeconds: 50,
+          lifetime: 160,
+        },
+        relayPad: { centre: { x: -30, y: 6, z: -170 }, halfSize: { x: 6, y: 6, z: 6 } },
+        landmark: { x: 40, y: 20, z: 200 },
+      },
+    },
+  ],
+}
