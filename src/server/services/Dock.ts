@@ -27,6 +27,7 @@ import * as Fleet from "./Fleet";
 import { onClientRemote } from "./RemoteGuard";
 import { removeWreck, zoneOfWreck } from "./Spawn";
 import { ActiveTow, activeTow, dropTow, finishTow, rootPosition, toVec } from "./Tow";
+import * as Tutorial from "./Tutorial";
 import * as Zone from "./Zone";
 
 type ClaimVerdict = { readonly ok: true } | { readonly ok: false; readonly reason: RelayRejectReason };
@@ -91,6 +92,8 @@ function handleClaim(player: Player, wreckId: string): void {
 	print(`[Haulbeam] docked ${wreckId} for ${player.UserId}`);
 	// Funnel step 3 before the reveal's steps 4 and 6, which Fleet.onDocked logs.
 	logFunnel(player, "first_dock");
+	// Before the reboot: once the bot exists, the guide's step already reads as done.
+	Tutorial.advance(player, "docked");
 	Fleet.onDocked(player, wreckId, beamPowerGain(tow.params.mass, TRAINING));
 }
 

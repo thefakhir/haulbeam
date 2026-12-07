@@ -27,6 +27,7 @@ import { mayTowFrom } from "shared/zones/state";
 import { serverClock } from "../serverClock";
 import { logFunnel, logTowOverload, logTowReject } from "./Analytics";
 import * as Profile from "./Profile";
+import * as Tutorial from "./Tutorial";
 import { fireTowEvent, onClientRemote } from "./RemoteGuard";
 import { rehomeWreck, setTowedBy, typeOf, wrecks, zoneOfWreck } from "./Spawn";
 import * as Zone from "./Zone";
@@ -224,7 +225,10 @@ export function dropTow(player: Player, reason?: RelayRejectReason): void {
 	if (reason !== undefined) logTowReject(player, reason);
 	// The zone the wreck drifts in (it may have been towed out of it).
 	if (reason === "overload") logTowOverload(player, zoneOfWreck(tow.wreckId) ?? "dock_ring", tow.params.band);
-	if (player.Parent === Players) fireTowEvent(player, reason === "overload" ? "overloaded" : "dropped", tow.wreckId);
+	if (player.Parent === Players) {
+		fireTowEvent(player, reason === "overload" ? "overloaded" : "dropped", tow.wreckId);
+		Tutorial.advance(player, "dropped");
+	}
 }
 
 /** Ends a tow because the wreck docked. The caller removes the wreck from the table. */
@@ -279,6 +283,7 @@ function handleLock(player: Player, wreckId: string): void {
 	});
 	fireTowEvent(player, "locked", wreckId);
 	logFunnel(player, "first_lock");
+	Tutorial.advance(player, "locked");
 }
 
 function handleDrop(player: Player, wreckId: string): void {

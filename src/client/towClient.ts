@@ -1,6 +1,6 @@
 // Wires the slice-1 client together: drifting wrecks, the BEAM toggle, the beam, the "+1"
-// toast and (slice 1b) the Settings screen. Slice 3 adds tension: each frame of a tow the client
-// computes the same tension as the server, tints the beam and passes it to the tension bar.
+// toast, (slice 1b) the Settings screen and the first-time guide. Slice 3 adds tension: each
+// frame of a tow the client computes the same tension as the server, tints the beam and passes it to the tension bar.
 // Nothing that takes input or shows UI starts before the server marks the player
 // Ready (world built, profile loaded, character spawned).
 
@@ -15,6 +15,7 @@ import { createTowNet } from "./net/towNet";
 import { BeamButton, createBeamButton } from "./ui/BeamButton";
 import { createDockToast } from "./ui/DockToast";
 import { createSettings } from "./ui/Settings";
+import { startTutorialGuide } from "./ui/TutorialGuide";
 
 /** Slice 3 hooks: the tension view and the overload bzzt (see trainingClient). */
 export interface TowHooks {
@@ -87,5 +88,6 @@ export function startTowClient(hooks?: TowHooks): void {
 		if (UserInputService.TouchEnabled) {
 			button = createBeamButton(gui, input.press);
 		}
+		startTutorialGuide(gui, { target: input.target, localPart: (id) => drift.getLocalPart(id) });
 	});
 }
