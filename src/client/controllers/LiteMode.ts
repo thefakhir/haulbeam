@@ -1,13 +1,15 @@
 // Lite mode on the client: the saved setting (auto, on, off) from the server, plus the
 // auto-detect that turns Lite on when the frame rate stays below dock.liteAutoFps. Also sends
 // the perf_bucket report every dock.perfReportSeconds. Other controllers ask isLite() and
-// listen with onChange(). Slice 1b's ZoneLook reads the same state.
+// listen with onChange(). The result is also copied into client/settings/lite, which slice 1b's
+// ZoneLook and BeamFx read.
 import { GuiService, Players, RunService, UserInputService, Workspace } from "@rbxts/services";
 import { DOCK } from "shared/content/generated";
 import { PLAYER_ATTR } from "shared/fleet/contract";
 import { LiteDetector, deviceClass, fpsBucket, liteActive } from "shared/fleet/perf";
 import { LiteSetting, isLiteSetting } from "shared/profile/schema";
 import { FleetNet } from "../net/fleetNet";
+import { setLite } from "../settings/lite";
 
 export interface LiteMode {
 	readonly isLite: () => boolean;
@@ -29,6 +31,7 @@ export function startLiteMode(net: FleetNet): LiteMode {
 		const lite = liteActive(saved(), detector.autoLite());
 		if (lite === current) return;
 		current = lite;
+		setLite(lite);
 		for (const h of handlers) task.spawn(h, lite);
 	};
 	player.GetAttributeChangedSignal(PLAYER_ATTR.lite).Connect(update);

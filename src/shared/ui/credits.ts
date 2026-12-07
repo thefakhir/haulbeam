@@ -20,7 +20,10 @@ export function creditRows(sections: ReadonlyArray<CreditSection>): CreditRow[] 
 	return rows;
 }
 
-/** Settings pages. Slice 1b ships Credits; slice 2 adds the Lite toggle page. */
-export type SettingsPage = "credits";
-export const SETTINGS_PAGES: ReadonlyArray<SettingsPage> = ["credits"];
-export const SETTINGS_PAGE_TITLES: { readonly [K in SettingsPage]: string } = { credits: "Credits" };
+/** Settings pages. Slice 1b ships Credits; slice 2 adds Display (the Lite setting). */
+export type SettingsPage = "credits" | "display";
+export const SETTINGS_PAGES: ReadonlyArray<SettingsPage> = ["credits", "display"];
+export const SETTINGS_PAGE_TITLES: { readonly [K in SettingsPage]: string } = {
+	credits: "Credits",
+	display: "Display",
+};

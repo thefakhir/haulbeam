@@ -117,6 +117,15 @@ export function cloneTemplate(assetName: string, sources: ReadonlyArray<Template
 	return { model: fallback.Clone(), source: primitiveTemplates.name };
 }
 
+/** True when a source before the primitive fallback has a template ready for this asset. */
+export function hasSourceTemplate(assetName: string, sources: ReadonlyArray<TemplateSource> = TEMPLATE_SOURCES): boolean {
+	for (const source of sources) {
+		const [ok, template] = pcall(() => source.get(assetName));
+		if (ok && template !== undefined) return true;
+	}
+	return false;
+}
+
 /** Sets the colour of every glow-slot part (the eyes) on a built bot. */
 export function setEyeColor(model: Model, color: Color3): void {
 	for (const d of model.GetDescendants()) {

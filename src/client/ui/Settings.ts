@@ -1,6 +1,7 @@
 // The Settings screen shell (slice 1b) with its first page, Credits. A "Settings" button in the
 // top-right corner opens a glass panel with a tab row and the page; Close or the button again
-// hides it. Pages are registered by name, so slice 2 can add the Lite toggle page with addPage.
+// hides it. Pages are registered by name with addPage; code that starts before the screen exists
+// (slice 2's Lite setting) uses whenSettings.
 // Credits shows every source (CC-BY lines first, in full) from the generated credits.
 import { TweenService } from "@rbxts/services";
 import { CREDITS } from "shared/generated/art";
@@ -41,6 +42,15 @@ function buildCredits(content: ScrollingFrame): void {
 		l.Name = `${row.kind}${order}`;
 		l.LayoutOrder = order;
 	}
+}
+
+let screen: SettingsScreen | undefined;
+const waiting = new Array<(s: SettingsScreen) => void>();
+
+/** Calls fn with the Settings screen once it exists (at once if it already does). */
+export function whenSettings(fn: (s: SettingsScreen) => void): void {
+	if (screen) fn(screen);
+	else waiting.push(fn);
 }
 
 export function createSettings(gui: ScreenGui): SettingsScreen {
@@ -154,7 +164,7 @@ export function createSettings(gui: ScreenGui): SettingsScreen {
 	close.Activated.Connect(() => setOpen(false));
 	addPage("credits", SETTINGS_PAGE_TITLES.credits, buildCredits);
 
-	return {
+	const created: SettingsScreen = {
 		open() {
 			setOpen(true);
 		},
@@ -168,4 +178,8 @@ export function createSettings(gui: ScreenGui): SettingsScreen {
 			addPage(id, pageTitle, build);
 		},
 	};
+	screen = created;
+	for (const fn of waiting) fn(created);
+	waiting.clear();
+	return created;
 }

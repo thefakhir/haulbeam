@@ -1,5 +1,5 @@
 // Dresses the Dock Ring with the restyled art (slice 1b): the sky faces, the deck surfaces, the
-// dock platform under the dock bay, six dock pads, a parked salvage tug and the set pieces
+// dock platform under the dock bay, a parked salvage tug and the set pieces
 // (station chunks, asteroids, the ring station overhead and the ringed planet). Runs on the
 // server after World.buildWorld and AssetLoader.loadAll; every piece uses the template from
 // AssetLoader, which is the mesh or its primitive fallback.
@@ -12,10 +12,8 @@ import { ART_IMAGES, ArtModelKey } from "shared/generated/art";
 import { DOCK_BAY_CENTRE } from "shared/towserver/rules";
 import { spawnArt } from "./AssetLoader";
 
-/** Workspace folder for the dressing; slice 2 owns the gameplay pads and can reuse DockPads. */
+/** Workspace folder for the dressing. The dock pads are on the players' plots (Docks.ts). */
 export const DOCK_RING_ART_FOLDER = "DockRingArt";
-export const DOCK_PADS_FOLDER = "DockPads";
-export const PAD_COUNT = 6;
 
 const DECK_TOP = 0;
 
@@ -143,13 +141,4 @@ export function dressDockRing(): void {
 	folder.Name = DOCK_RING_ART_FOLDER;
 	folder.Parent = Workspace;
 	for (const p of SET_PIECES) place(p, folder);
-
-	// Six pads in a row beside the dock bay, 10 studs apart (pads are 6 across, bible 4.3).
-	const pads = new Instance("Folder");
-	pads.Name = DOCK_PADS_FOLDER;
-	pads.Parent = folder;
-	for (let i = 0; i < PAD_COUNT; i++) {
-		const x = (i - (PAD_COUNT - 1) / 2) * 10;
-		place({ key: "pad_dock", name: `Pad${i + 1}`, at: new CFrame(x, DECK_TOP, DOCK_BAY_CENTRE.z - 22) }, pads);
-	}
 }

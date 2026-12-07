@@ -1,6 +1,7 @@
 // Wires the slice-2 client: the dock look (reboot reveal, idles, impostors), Lite mode, the
-// Scrap counter, the offline claim screen and the Lite button. UI waits for Ready, like the
-// slice-1 client; the dock look starts at once because docks are part of the world.
+// Scrap counter, the offline claim screen and the Lite setting (on the Settings screen's Display
+// page). UI waits for Ready, like the slice-1 client; the dock look starts at once because docks
+// are part of the world.
 import { Players } from "@rbxts/services";
 import { ATTR_READY } from "shared/tow/contract";
 import { startFleetView } from "./controllers/FleetView";
@@ -25,6 +26,6 @@ export function startFleetClient(): void {
 		gui.Parent = player.WaitForChild("PlayerGui");
 		createScrapCounter(gui);
 		createOfflineClaim(gui, net.claimOffline);
-		createLiteToggle(gui, net.setLite);
+		createLiteToggle(net.setLite);
 	});
 }

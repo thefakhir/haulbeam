@@ -1,40 +1,52 @@
-// A small Lite button (top right) that cycles the saved setting: AUTO -> ON -> OFF. It stands in
-// until slice 1b's Settings screen exists; moving it there is a one-line change in fleetClient.
+// The Lite setting on the Settings screen's Display page: one button that cycles the saved
+// setting AUTO -> ON -> OFF, and a line saying what Lite does. AUTO turns Lite on by itself when
+// the frame rate stays low (controllers/LiteMode.ts).
 import { Players } from "@rbxts/services";
 import { PLAYER_ATTR } from "shared/fleet/contract";
 import { nextLiteSetting } from "shared/fleet/perf";
 import { LiteSetting, isLiteSetting } from "shared/profile/schema";
-import { COLORS, GLASS_TRANSPARENCY, uiFont } from "./theme";
+import { SETTINGS_PAGE_TITLES } from "shared/ui/credits";
+import { whenSettings } from "./Settings";
+import { button, COLORS, TYPE_SIZE, uiFont } from "./theme";
 
-export function createLiteToggle(gui: ScreenGui, save: (mode: LiteSetting) => void): void {
+function buildDisplayPage(content: ScrollingFrame, save: (mode: LiteSetting) => void): void {
 	const player = Players.LocalPlayer;
-	const button = new Instance("TextButton");
-	button.Name = "LiteToggle";
-	button.AnchorPoint = new Vector2(1, 0);
-	button.Position = new UDim2(1, -8, 0, 8);
-	button.Size = UDim2.fromOffset(120, 34);
-	button.BackgroundColor3 = COLORS.glassTint;
-	button.BackgroundTransparency = GLASS_TRANSPARENCY;
-	button.TextColor3 = COLORS.textPrimary;
-	button.FontFace = uiFont(Enum.FontWeight.SemiBold);
-	button.TextSize = 16;
-	const corner = new Instance("UICorner");
-	corner.CornerRadius = new UDim(0, 8);
-	corner.Parent = button;
-	button.Parent = gui;
+	const toggle = button("LiteToggle", "", "secondary", content);
+	toggle.Size = UDim2.fromOffset(220, 48);
+	toggle.TextSize = TYPE_SIZE.body;
+	toggle.LayoutOrder = 1;
+
+	const note = new Instance("TextLabel");
+	note.Name = "LiteNote";
+	note.BackgroundTransparency = 1;
+	note.Text = "Lite turns off bloom, glass, beam motes and some effects so the game runs faster. AUTO turns it on when the frame rate stays low.";
+	note.TextSize = TYPE_SIZE.label;
+	note.FontFace = uiFont(Enum.FontWeight.Regular);
+	note.TextColor3 = COLORS.textSecondary;
+	note.TextWrapped = true;
+	note.TextXAlignment = Enum.TextXAlignment.Left;
+	note.AutomaticSize = Enum.AutomaticSize.Y;
+	note.Size = new UDim2(1, 0, 0, 0);
+	note.LayoutOrder = 2;
+	note.Parent = content;
 
 	const current = (): LiteSetting => {
 		const v = player.GetAttribute(PLAYER_ATTR.lite);
 		return isLiteSetting(v) ? v : "auto";
 	};
-	const label = () => {
-		button.Text = `LITE: ${current().upper()}`;
+	const label = (mode: LiteSetting) => {
+		toggle.Text = `LITE: ${mode.upper()}`;
 	};
-	button.Activated.Connect(() => {
+	toggle.Activated.Connect(() => {
 		const mode = nextLiteSetting(current());
 		save(mode);
-		button.Text = `LITE: ${mode.upper()}`;
+		label(mode);
 	});
-	player.GetAttributeChangedSignal(PLAYER_ATTR.lite).Connect(label);
-	label();
+	player.GetAttributeChangedSignal(PLAYER_ATTR.lite).Connect(() => label(current()));
+	label(current());
+}
+
+/** Adds the Display page with the Lite button to the Settings screen once it exists. */
+export function createLiteToggle(save: (mode: LiteSetting) => void): void {
+	whenSettings((s) => s.addPage("display", SETTINGS_PAGE_TITLES.display, (content) => buildDisplayPage(content, save)));
 }

@@ -42,6 +42,11 @@ export function refresh(player: Player, rebootUid?: string): void {
 	Profile.publishAttributes(player);
 }
 
+/** Re-renders every attached player's dock (after the art loads, primitive bots become meshes). */
+export function refreshAll(): void {
+	for (const player of Players.GetPlayers()) if (plots.has(player.UserId)) refresh(player);
+}
+
 /**
  * After the profile loads: give the player a plot, add the income earned while away to the
  * pending claim, and show their bots. Returns false (and kicks) when every plot is taken, which
