@@ -89,7 +89,9 @@ rotates, a 32x32 multiply split into 16-bit halves, and FNV-1a over three string
 
 Lune 0.11.2: 23 passed, 0 failed (`scripts/test.sh tests/lune/bit32-golden.luau`).
 Roblox: pending keys. Once the TEST experience and its key exist, the slice-1 smoke runner sends
-this file as a Luau Execution task and compares its log lines.
+this file as a Luau Execution task. The file prints a "SMOKE FAIL: ..." line for each wrong
+vector and "SMOKE PASS" when all match, and returns true only then; the runner passes the task
+only if it sees "SMOKE PASS", no "SMOKE FAIL" and a return value of true.
 
 ## 5–9. Pending
 

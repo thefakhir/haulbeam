@@ -4,7 +4,7 @@ Tow dead space robots home on one bright beam. Reboot them. Dock them. Watch the
 
 Haulbeam is an original Roblox game: an incremental collect-and-upgrade loop, a seeded **Daily Derelict** challenge with a ghost rival, and a robot market. It is written in TypeScript ([roblox-ts](https://roblox-ts.com/)) and synced with [Rojo](https://rojo.space/).
 
-The whole game is built code-first on Linux, with no Roblox Studio work: worlds and robots come from code and from open-source models restyled by scripts, tests run headless, and CI publishes the place.
+The whole game is built code-first on Linux, with no Roblox Studio work: worlds and robots come from code and from open-source models restyled by scripts, tests run headless, and local scripts build, check and publish the place.
 
 ## Status
 

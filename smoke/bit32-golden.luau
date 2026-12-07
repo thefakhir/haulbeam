@@ -8,7 +8,10 @@
 -- shifts of 32 or more, negative shift amounts, arshift sign fill, rotates, and the 16-bit
 -- split multiply that FNV-1a needs (a 32x32 multiply is not exact in a double).
 --
--- Returns { passed = number, failed = number, lines = { string } } and prints one line per vector.
+-- Prints one line per vector, then "SMOKE PASS" if every vector matched. A wrong vector prints a
+-- "SMOKE FAIL: ..." line. Returns two values: true when every vector matched, then a report
+-- { passed = number, failed = number, lines = { string } }. scripts/smoke-test.sh (slice 1)
+-- passes a task only on a "SMOKE PASS" line, no "SMOKE FAIL" line and a first return value of true.
 
 local TWO32 = 4294967296
 
@@ -65,10 +68,13 @@ for _, v in vectors do
 	else
 		failed += 1
 	end
-	local line = string.format("%s %-16s got 0x%08X want 0x%08X", if ok then "ok  " else "FAIL", name, got, want)
+	local line = string.format("%s %-16s got 0x%08X want 0x%08X", if ok then "ok  " else "SMOKE FAIL:", name, got, want)
 	table.insert(lines, line)
 	print(line)
 end
 print(string.format("bit32 golden: %d passed, %d failed", passed, failed))
+if failed == 0 then
+	print("SMOKE PASS")
+end
 
-return { passed = passed, failed = failed, lines = lines }
+return failed == 0, { passed = passed, failed = failed, lines = lines }

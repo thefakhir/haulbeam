@@ -24,6 +24,7 @@ Install [Rokit](https://github.com/rojo-rbx/rokit) for your user, and Node.js 20
 | `bootstrap.sh` | Installs the pinned tools (`rokit install`) and node packages (`pnpm install --frozen-lockfile`). |
 | `build.sh` | Compiles with roblox-ts and builds `build/haulbeam.rbxl` with Rojo. `--xml` writes a readable `.rbxlx` instead. |
 | `lint.sh [path...]` | tsc and eslint for TypeScript; selene and `stylua --check` for hand-written Luau. With no path, lints files changed on this branch. |
+| `check.sh` | The pre-PR gate: `build.sh`, then `lint.sh` on the files changed on this branch against `main`. Ends with a pass/fail table to paste into the PR body. Needs no keys. Spec files run separately with `test.sh`. |
 | `test.sh <spec...>` | Compiles the specs and runs only the named files in Lune (`tests/specs/*.spec.ts` or `tests/lune/*.luau`). Refuses to run with no file. |
 
 More scripts arrive with each slice (build, test, publish to TEST, upload assets, publish to PROD).
