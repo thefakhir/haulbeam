@@ -157,7 +157,8 @@ describe("relay claim rejects (slice 1 dock rules on the pad)", (it) => {
 				track: c.track,
 				wreckPosition: c.pad,
 				characterPosition: c.character,
-				now: c.t * TOW.minElapsedTimeFactor * 0.5,
+				// Far below the minimum even at the effective speed (tow + walk speed).
+				now: c.t * TOW.minElapsedTimeFactor * 0.2,
 				zone: "dock_ring",
 				player: OWNS_DOCK_RING,
 			},

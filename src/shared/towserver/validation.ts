@@ -204,13 +204,15 @@ export function insideBay(position: Vec3, bay: BayVolume): boolean {
 }
 
 /**
- * The speed the path checks allow for a tow: its own speed, but never below the character's
- * walk speed, which an honest wreck keeps up with (ServerTowRules.characterSpeed). Without the
- * floor, a medium or heavy wreck walked to the bay at walk speed failed with path_jump
- * (TEST v30 play test).
+ * The speed the path checks allow for a tow: its own speed plus the character's walk speed.
+ * The tow point moves with the character and AlignPosition limits the wreck's speed toward that
+ * point, not its world speed, so an honest wreck moves at up to the character's speed plus the
+ * tow speed (ServerTowRules.characterSpeed). With only the tow speed, a medium or heavy wreck
+ * walked to the bay failed with path_jump (TEST v30 play test), and with max(tow, walk) a light
+ * wreck swung through sharp turns and jumps still did (v32).
  */
 export function effectiveTowSpeed(tow: TowConstants, rules: ServerTowRules = SERVER_TOW_RULES): number {
-	return math.max(tow.towSpeedStudsPerSecond, rules.characterSpeed);
+	return tow.towSpeedStudsPerSecond + rules.characterSpeed;
 }
 
 /** Minimum tow time for a path: pathLength / effective tow speed x minElapsedTimeFactor. */

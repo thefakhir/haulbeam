@@ -30,7 +30,7 @@ export interface ServerTowRules {
 	 * The speed (studs per second) an honest towed wreck can always move at: the character's
 	 * walk speed. The tow point moves with the character and AlignPosition's MaxVelocity limits
 	 * the wreck's speed toward that point, not its world speed, so a slow (heavy) tow still keeps
-	 * up with a walking character. The path checks use max(tow speed, this).
+	 * up with a walking character. The path checks allow tow speed + this.
 	 */
 	readonly characterSpeed: number;
 }

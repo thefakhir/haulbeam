@@ -5,6 +5,7 @@ import {
 	OverspeedMonitor,
 	TowTrack,
 	dropPosition,
+	effectiveTowSpeed,
 	isSoftReject,
 	maxLockDistance,
 	validateDockClaim,
@@ -126,13 +127,15 @@ describe("dock claim rejects", (it) => {
 		expect(reasonOf(v)).toBe("no_character");
 	});
 	it("a tow that arrived too soon for its path", () => {
-		// 100 studs at top speed takes 5 s; the minimum is 4.5 s. Claim at 4 s.
+		// 100 studs at the effective speed (tow + walk, 36) takes 2.8 s; the minimum is 2.5 s.
+		// Covered in 2 s (inside the path window's allowance), claimed at 2 s.
+		expect(effectiveTowSpeed(RULES)).toBe(RULES.towSpeedStudsPerSecond + SERVER_TOW_RULES.characterSpeed);
 		const track = new TowTrack(0, START, RULES, SERVER_TOW_RULES);
-		for (let i = 1; i <= 40; i++) {
-			track.add(vec(0, 6, 40 - 2.5 * i), i / 10);
+		for (let i = 1; i <= 20; i++) {
+			track.add(vec(0, 6, 40 - 5 * i), i / 10);
 		}
 		const v = validateDockClaim(
-			{ track, wreckPosition: IN_BAY, characterPosition: NEAR_BAY, bay: BAY, now: 4 },
+			{ track, wreckPosition: IN_BAY, characterPosition: NEAR_BAY, bay: BAY, now: 2 },
 			RULES,
 		);
 		expect(reasonOf(v)).toBe("too_fast");
@@ -148,7 +151,7 @@ describe("dock claim rejects", (it) => {
 		expect(reasonOf(v)).toBe("path_jump");
 	});
 	it("a last-moment teleport into the bay at claim time", () => {
-		const outside = vec(0, 6, -30);
+		const outside = vec(0, 6, 20);
 		const [track, t] = straightTow(START, outside, SPEED);
 		const v = validateDockClaim(
 			{ track, wreckPosition: IN_BAY, characterPosition: NEAR_BAY, bay: BAY, now: t + 0.1 },
@@ -261,8 +264,8 @@ describe("sliding speed window (content tow constants)", (it) => {
 		return [track, t];
 	}
 
-	it("rejects idle time spent on a sprint (3 s still, then about 2x tow speed)", () => {
-		const [track, t] = idleThenTow(TOW.towSpeedStudsPerSecond * 2.1, 3);
+	it("rejects idle time spent on a sprint (3 s still, then about 2x the effective speed)", () => {
+		const [track, t] = idleThenTow(effectiveTowSpeed(TOW) * 2.1, 3);
 		const v = validateDockClaim(
 			{ track, wreckPosition: bayCentre, characterPosition: nearBay, bay: realBay, now: t + 0.05 },
 			TOW,
@@ -270,7 +273,7 @@ describe("sliding speed window (content tow constants)", (it) => {
 		expect(reasonOf(v)).toBe("path_jump");
 	});
 	it("still rejects the sprint after waiting in the bay for more than a window", () => {
-		const [track, t] = idleThenTow(TOW.towSpeedStudsPerSecond * 2.1, 3);
+		const [track, t] = idleThenTow(effectiveTowSpeed(TOW) * 2.1, 3);
 		for (let i = 1; i <= 20; i++) track.add(bayCentre, t + i * 0.1);
 		const v = validateDockClaim(
 			{ track, wreckPosition: bayCentre, characterPosition: nearBay, bay: realBay, now: t + 2.05 },
@@ -332,10 +335,10 @@ describe("per-tow rules (slice 3: mass against Beam Power)", (it) => {
 		const params = towParamsFor(newProfile(), WRECK_TYPES.debris_tank_cracked.mass, TOW, TRAINING);
 		expect(towAt(towRulesFor(params, TOW), params.speed)).toBe("ok");
 	});
-	it("a heavy wreck may keep up with a walking character, but not move at twice walk speed", () => {
-		const heavy = towParamsFor(newProfile(), WRECK_TYPES.debris_tank_cracked.mass, TOW, TRAINING);
-		expect(towAt(towRulesFor(heavy, TOW), SERVER_TOW_RULES.characterSpeed)).toBe("ok");
-		expect(towAt(towRulesFor(heavy, TOW), SERVER_TOW_RULES.characterSpeed * 2)).toBe("path_jump");
+	it("a heavy wreck may keep up with a walking character, but not move at twice its effective speed", () => {
+		const heavy = towRulesFor(towParamsFor(newProfile(), WRECK_TYPES.debris_tank_cracked.mass, TOW, TRAINING), TOW);
+		expect(towAt(heavy, SERVER_TOW_RULES.characterSpeed)).toBe("ok");
+		expect(towAt(heavy, effectiveTowSpeed(heavy) * 2)).toBe("path_jump");
 	});
 	it("a light wreck with the top Tow Speed level docks at its full speed", () => {
 		const data = newProfile();
@@ -343,8 +346,8 @@ describe("per-tow rules (slice 3: mass against Beam Power)", (it) => {
 		const params = towParamsFor(data, WRECK_TYPES.hull_fragment.mass, TOW, TRAINING);
 		expect(params.speed > TOW.towSpeedStudsPerSecond * TOW.maxPathStepFactor).toBe(true);
 		expect(towAt(towRulesFor(params, TOW), params.speed)).toBe("ok");
-		// Under the base content speed the same honest tow would be thrown out.
-		expect(towAt(TOW, params.speed)).toBe("path_jump");
+		// Twice its own effective speed is still a jump.
+		expect(towAt(towRulesFor(params, TOW), effectiveTowSpeed(towRulesFor(params, TOW)) * 2)).toBe("path_jump");
 	});
 	it("Beam Length widens the lock reach for that tow only", () => {
 		const data = newProfile();
@@ -442,14 +445,14 @@ describe("slow tows keep up with a walking character", (it) => {
 		);
 		expect(reasonOf(v)).toBe("ok");
 	});
-	it("still rejects a slow tow sprinted at twice walk speed", () => {
+	it("still rejects a slow tow sprinted at twice its effective speed", () => {
 		const from = vec(bayCentre.x, bayCentre.y, bayCentre.z + 100);
 		const track = new TowTrack(0, from, slow, SERVER_TOW_RULES);
 		let t = 0;
 		let z = from.z;
 		while (z > bayCentre.z) {
 			t += 0.1;
-			z = math.max(bayCentre.z, z - SERVER_TOW_RULES.characterSpeed * 2 * 0.1);
+			z = math.max(bayCentre.z, z - effectiveTowSpeed(slow) * 2 * 0.1);
 			track.add(vec(from.x, from.y, z), t);
 		}
 		const v = validateDockClaim(
