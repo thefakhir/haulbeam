@@ -1,0 +1,44 @@
+{
+	"Data": {
+		"schema": 1,
+		"sessionNonce": "",
+		"saveSeq": 4,
+		"scrap": 0,
+		"ledger": {
+			"minted": [],
+			"burned": [],
+			"xferIn": 0,
+			"xferOut": 0,
+			"escrow": 0,
+			"drift": 0,
+			"botsMinted": 0,
+			"botsBurned": 0,
+			"botsIn": 0,
+			"botsOut": 0
+		},
+		"beamPower": 0,
+		"bots": [],
+		"docked": [],
+		"zones": [],
+		"relays": [],
+		"offlinePending": 0,
+		"settings": {
+			"lite": "auto"
+		},
+		"lastSeen": 1796600000
+	},
+	"MetaData": {
+		"ProfileCreateTime": 1796000000,
+		"SessionLoadCount": 3,
+		"LastUpdate": 1796600000,
+		"MetaTags": {}
+	},
+	"RobloxMetaData": [],
+	"UserIds": [
+		1
+	],
+	"GlobalUpdates": [
+		0,
+		[]
+	]
+}
