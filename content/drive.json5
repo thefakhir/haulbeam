@@ -1,0 +1,38 @@
+// Salvage Drive (slice 12): a server-wide meter that every docked tow fills. When it is full,
+// everyone in the server gets a Bonus Storm (mutation odds x2) and the names of the players who
+// towed for it scroll on the beacon. The meter, the contributions and the storm live on the
+// server only; clients read them from attributes and never send a contribution.
+{
+  // How many docked tows fill the meter for one player. A solo tow cycle (walk out about 80 studs,
+  // lock, tow back, reboot) takes about 20 s, so 24 tows is about 8 minutes (ASSUMED; feel check
+  // tunes it).
+  soloTargetTows: 24,
+  // Each extra player in the server adds this share of the solo target (basis points). Below
+  // 10000 the target grows slower than the player count, so a second player makes the meter fill
+  // faster: 2 players need 39 tows at twice the rate, about 6.4 minutes.
+  extraPlayerTargetBp: 6000,
+  // Meter points one docked tow adds. Every tow counts the same, whatever its mass.
+  pointsPerTow: 1,
+  // The solo tow rate the fill-time spec assumes, in tows per minute (soloTargetTows / 8 min).
+  assumedTowsPerMinute: 3,
+
+  storm: {
+    // How long a Bonus Storm lasts, in seconds.
+    durationSeconds: 300,
+    // Mutation odds multiplier during the storm, in basis points (20000 = x2). Applied to every
+    // mutation row of the roll table in use (base or weather-boosted); "none" gives up the
+    // difference so the table still sums to 10,000.
+    mutationOddsBp: 20000,
+  },
+
+  // Scrap each contributor still in the server gets when the meter fills (ledger source "drive"):
+  // rewardDockSeconds of their own dock income, and never less than rewardMinScrap.
+  rewardDockSeconds: 60,
+  rewardMinScrap: 25,
+
+  // The beacon shows at most this many contributor names, most tows first.
+  maxBeaconNames: 12,
+  // Where the beacon mast stands on the Dock Ring deck (base centre): left of the spawn, clear of
+  // the Capacitor Rig, the dock bay, the plots and the wreck rest area.
+  beaconPosition: { x: -24, y: 0, z: -16 },
+}
