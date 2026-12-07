@@ -20,3 +20,7 @@ include/
 *.rbxmx
 .env
 .env.*
+
+# Local secrets loaded by direnv (.envrc itself is committed)
+.envrc.secrets
+.envrc.local
