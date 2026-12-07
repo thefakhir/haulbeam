@@ -6,17 +6,23 @@
 #   With no --yes it is a dry run: no network call; it prints the keys it would delete and the
 #   requests (key shown as <redacted>). Use it to check the user id first.
 #   --yes   act: read each key, refuse while a game server holds the profile, ask you to type the
-#           user id, check the session again, delete, then read again to show the data is gone.
+#           user id, target and universe, read each key again and check the session again, delete
+#           only what is still there, then read again to show the data is gone.
 #   --dry-run  force the dry run, even with --yes.
-#   --prod  the PROD experience (default: TEST). The typed confirmation then also names PROD and
-#           the universe; type it only after the user has approved this erasure in the session.
+#   --prod  the PROD experience (default: TEST). The typed confirmation names the target (TEST or
+#           PROD) and its universe; type it only after the user has approved this erasure in the
+#           session.
+#
+# The real run needs a real terminal (the user's, or a tmux pane): the confirmation is read from
+# /dev/tty, and from a shell without one (an agent's shell) it stops before any request.
 #
 # What it deletes comes from tools/erasure.ts (today Profiles_v1/global/P_<userId>; a slice that
 # adds a store holding a user id adds its keys there). MemoryStore entries expire by themselves
 # within about 30 hours. Keys are exact; nothing is deleted by prefix.
 #
-# Needs: HB_TEST_UNIVERSE_ID (or HB_PROD_UNIVERSE_ID with --prod) in .envrc and OPS in
-# .envrc.secrets with the read and delete scopes listed in .envrc.secrets.example.
+# Needs: HB_TEST_UNIVERSE_ID and HB_PROD_UNIVERSE_ID in .envrc (both, for either target: the run
+# stops when they are equal, since OPS covers both universes) and OPS in .envrc.secrets with the
+# read and delete scopes listed in .envrc.secrets.example.
 #
 # Request shapes (Open Cloud v2, https://create.roblox.com/docs/cloud/reference/features/storage):
 #   [DOC] GET    /cloud/v2/universes/{u}/data-stores/{store}/scopes/{scope}/entries/{entry}
@@ -73,9 +79,10 @@ UNIVERSE="${!UVAR:-}"
 
 entry_url() { printf '%s/cloud/v2/universes/%s/data-stores/%s/scopes/%s/entries/%s' "$CLOUD_BASE" "$1" "$2" "$3" "$4"; }
 
-confirm_text() {
-  if ((PROD)); then echo "erase $USER_ID PROD $UNIVERSE"; else echo "erase $USER_ID"; fi
-}
+confirm_text() { echo "erase $USER_ID $TARGET ${UNIVERSE:-{$UVAR\}}"; }
+
+# How long after its last save a held session counts as live (tools/erasure.ts).
+WINDOW_MIN="$(($(tsx tools/erasure.ts window) / 60))"
 
 # ----- Dry run (the default): no key, no network -----
 if ((!ACT)); then
@@ -92,17 +99,17 @@ if ((!ACT)); then
     echo "GET $(entry_url "$u" "$store" "$scope" "$key")"
     echo "  header  x-api-key: $(redact_key)"
   done
-  echo "then refuse if a game server holds the profile (MetaData.ActiveSession saved in the last 10 minutes)"
+  echo "then refuse if a game server holds the profile (MetaData.ActiveSession saved in the last $WINDOW_MIN minutes)"
   echo "then ask for the typed confirmation: $(confirm_text)"
-  echo "then GET each key again and check the session once more"
+  echo "then GET each key again and check the session once more; stop if that GET fails"
   for t in "${TARGETS[@]}"; do
     IFS=$'\t' read -r store scope key <<<"$t"
-    echo "DELETE $(entry_url "$u" "$store" "$scope" "$key")   (only if the GET found it)"
+    echo "DELETE $(entry_url "$u" "$store" "$scope" "$key")   (only if both GETs found it)"
     echo "  header  x-api-key: $(redact_key)"
   done
   echo "then GET each key again and report it gone (404 or state DELETED)"
   missing=()
-  for v in "$UVAR" OPS; do [[ -n "${!v:-}" ]] || missing+=("$v"); done
+  for v in HB_TEST_UNIVERSE_ID HB_PROD_UNIVERSE_ID OPS; do [[ -n "${!v:-}" ]] || missing+=("$v"); done
   if ((${#missing[@]})); then
     echo "pending: ${missing[*]} not set (needed for a real run)."
   else
@@ -116,8 +123,12 @@ guard_secrets_ignored
 if [[ -z "${OPS:-}" ]]; then
   die "OPS is not set. Create an Open Cloud API key with the scopes listed for erase-player.sh in .envrc.secrets.example, put it in .envrc.secrets as OPS, run 'direnv allow', then check with check-env.sh. Until then run without --yes. Nothing was deleted."
 fi
-require_vars "$UVAR" OPS
-[[ -r /dev/tty ]] || die "erasure needs a typed confirmation from a terminal; nothing was deleted."
+require_vars HB_TEST_UNIVERSE_ID HB_PROD_UNIVERSE_ID OPS
+is_uint "$HB_TEST_UNIVERSE_ID" || die "HB_TEST_UNIVERSE_ID must be digits only."
+is_uint "$HB_PROD_UNIVERSE_ID" || die "HB_PROD_UNIVERSE_ID must be digits only."
+# OPS reaches both universes, so a wrong id here would erase in the other experience.
+[[ "$HB_TEST_UNIVERSE_ID" != "$HB_PROD_UNIVERSE_ID" ]] || die "HB_TEST_UNIVERSE_ID equals HB_PROD_UNIVERSE_ID; check .envrc. Nothing was read or deleted."
+have_terminal || die "erasure needs a typed confirmation, and /dev/tty cannot be opened here (an agent's shell has none). Run it in the user's terminal or a tmux pane; nothing was read or deleted."
 
 cloud_init
 KEY="$(cloud_key_file OPS)"
@@ -142,19 +153,22 @@ read_state() {
 check_session() {
   [[ "$1" == "Profiles_v1" ]] || return 0
   local session
-  jq '.value | if type == "string" then (fromjson? // .) else . end' "$TMP/get.json" >"$TMP/value.json"
-  session="$(tsx tools/erasure.ts session --now "$(date -u +%s)" <"$TMP/value.json")"
+  jq '.value | if type == "string" then (fromjson? // .) else . end' "$TMP/get.json" >"$TMP/value.json" \
+    || die "could not read the entry value of $1; nothing more was deleted."
+  session="$(tsx tools/erasure.ts session --now "$(date -u +%s)" <"$TMP/value.json")" \
+    || die "could not tell whether a game server holds the profile; nothing more was deleted."
   rm -f "$TMP/value.json"
   case "$session" in
-    active) die "a game server holds this profile right now (saved in the last 10 minutes). Ask the player to leave the game, wait 10 minutes and run again. Nothing more was deleted." ;;
-    stale) echo "note: the profile is marked as held by a server that has not saved for over 10 minutes; treating it as closed." >&2 ;;
+    none) ;;
+    stale) echo "note: the profile is marked as held by a server that has not saved for over $WINDOW_MIN minutes; treating it as closed." >&2 ;;
+    *) die "a game server holds this profile right now (saved in the last $WINDOW_MIN minutes). Ask the player to leave the game, wait $WINDOW_MIN minutes and run again. Nothing more was deleted." ;;
   esac
 }
 
 present=()
 for t in "${TARGETS[@]}"; do
   IFS=$'\t' read -r store scope key <<<"$t"
-  state="$(read_state "$store" "$scope" "$key")"
+  state="$(read_state "$store" "$scope" "$key")" || exit 1
   echo "$TARGET $store/$scope/$key: $state" >&2
   [[ "$state" == "present" ]] || continue
   check_session "$store"
@@ -168,16 +182,21 @@ if ((${#present[@]} == 0)); then
 fi
 
 expected="$(confirm_text)"
-printf 'This deletes %s key(s) for user %s in %s. Type "%s" to continue: ' "${#present[@]}" "$USER_ID" "$TARGET" "$expected" >/dev/tty
+printf 'This deletes %s key(s) for user %s in %s (universe %s). Type "%s" to continue: ' "${#present[@]}" "$USER_ID" "$TARGET" "$UNIVERSE" "$expected" >/dev/tty
 IFS= read -r typed </dev/tty || typed=""
 [[ "$typed" == "$expected" ]] || die "confirmation did not match; nothing was deleted."
 
 for t in "${present[@]}"; do
   IFS=$'\t' read -r store scope key <<<"$t"
-  # The prompt may have waited a while: read again right before deleting.
-  if [[ "$(read_state "$store" "$scope" "$key")" == "present" ]]; then
-    check_session "$store"
+  # The prompt may have waited a while: read again right before deleting. A failed read stops
+  # the run (read_state's die only leaves the $(...) subshell, hence the explicit exit), and a
+  # key that is no longer there is not deleted.
+  state="$(read_state "$store" "$scope" "$key")" || exit 1
+  if [[ "$state" != "present" ]]; then
+    echo "$store/$scope/$key is now $state; not deleting it." >&2
+    continue
   fi
+  check_session "$store"
   # A delete is safe to retry (deleting a deleted entry changes nothing), so 5xx is retried.
   if ! code="$(cloud_request "$KEY" "$TMP/del.json" -X DELETE -- "$(entry_url "$UNIVERSE" "$store" "$scope" "$key")")"; then
     if [[ "$code" == "403" ]]; then
@@ -191,7 +210,7 @@ done
 failed=0
 for t in "${TARGETS[@]}"; do
   IFS=$'\t' read -r store scope key <<<"$t"
-  state="$(read_state "$store" "$scope" "$key")"
+  state="$(read_state "$store" "$scope" "$key")" || exit 1
   if [[ "$state" == "present" ]]; then
     echo "STILL PRESENT: $store/$scope/$key" >&2
     failed=1

@@ -6,6 +6,7 @@
 //   tsx tools/erasure.ts targets <userId>          one "store<TAB>scope<TAB>key" line per target
 //   tsx tools/erasure.ts session --now <unixSeconds> entry value JSON on stdin; prints
 //                                                   none | stale | active
+//   tsx tools/erasure.ts window                     ACTIVE_WINDOW_SECONDS, for the script's messages
 //
 // Today a player's data is one entry: Profiles_v1, scope global, key P_<userId>. MemoryStore
 // entries (boards) expire by themselves within about 30 hours. A slice that adds a store holding
@@ -37,8 +38,11 @@ export function erasureTargets(userId: number): Array<Target> {
 /**
  * ProfileStore saves at least every 300 s while a server holds the profile, and MetaData.LastUpdate
  * is the time of the last save. A held session saved within this window is treated as live.
+ * ProfileStore 1.0.3 itself treats a session as dead only after ASSUME_DEAD = 630 s without a
+ * save, so the window must be at least that; 900 s leaves room for clock skew between the game
+ * servers and this machine.
  */
-export const ACTIVE_WINDOW_SECONDS = 600;
+export const ACTIVE_WINDOW_SECONDS = 900;
 
 export type SessionState = "none" | "stale" | "active";
 
@@ -98,7 +102,11 @@ function main(argv: ReadonlyArray<string>): number {
 		console.log(sessionState(text.length > 0 ? (JSON.parse(text) as unknown) : null, now));
 		return 0;
 	}
-	throw new Error(`unknown command: ${cmd ?? "(none)"} (expected targets or session)`);
+	if (cmd === "window") {
+		console.log(ACTIVE_WINDOW_SECONDS);
+		return 0;
+	}
+	throw new Error(`unknown command: ${cmd ?? "(none)"} (expected targets, session or window)`);
 }
 
 if (process.argv[1] !== undefined && /erasure\.ts$/.test(process.argv[1])) {
