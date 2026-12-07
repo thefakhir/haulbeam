@@ -8,17 +8,19 @@
 // tow adds the Beam Power of the wreck's mass band.
 // Slice 5: a claim may also be aimed at a Relay Pad the player owns. The pad runs the same
 // dock-claim checks against its own bay (Zone.checkRelayClaim), and an accepted relay dock ends
-// exactly like a home dock.
+// exactly like a home dock. A claim for a wreck from a zone the player has not unlocked is
+// refused and the tow dropped (zone_locked), wherever it is aimed.
 import { TRAINING } from "shared/content/generated";
 import { beamPowerGain } from "shared/training/weight";
 import { DockClaim } from "shared/net/remotes";
 import { validateDockClaim } from "shared/towserver/validation";
 import { RelayRejectReason, isSoftRelayReject, pickClaimTarget } from "shared/zones/relay";
+import { mayTowFrom } from "shared/zones/state";
 import { serverClock } from "../serverClock";
 import { logFunnel, logTowReject } from "./Analytics";
 import * as Fleet from "./Fleet";
 import { onClientRemote } from "./RemoteGuard";
-import { removeWreck } from "./Spawn";
+import { removeWreck, zoneOfWreck } from "./Spawn";
 import { ActiveTow, activeTow, dropTow, finishTow, rootPosition, toVec } from "./Tow";
 import { DOCK_BAY } from "./World";
 import * as Zone from "./Zone";
@@ -45,6 +47,11 @@ function handleClaim(player: Player, wreckId: string): void {
 	const tow = activeTow(player);
 	if (!tow || tow.wreckId !== wreckId) {
 		logTowReject(player, "not_towing");
+		return;
+	}
+	// Second line behind the lock check (Tow.ts): never dock a wreck of a zone the player lacks.
+	if (!mayTowFrom(Zone.stateOf(player), zoneOfWreck(wreckId))) {
+		dropTow(player, "zone_locked");
 		return;
 	}
 	const verdict = checkClaim(player, tow);

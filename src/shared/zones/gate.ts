@@ -31,7 +31,10 @@ export function checkGate(state: ZonePlayerState, zone: ZoneId): GateVerdict {
 	return { ok: true };
 }
 
-/** What unlocking `zone` would take. A zone with no fee still goes through the charge step. */
+/**
+ * What unlocking `zone` would take. A zone with no fee still goes through the charge step; the
+ * charge (chargeSink in service.ts) treats 0 Scrap as paid without calling the ledger.
+ */
 export function planUnlock(state: ZonePlayerState, zone: ZoneId): UnlockPlan {
 	if (!isZoneId(zone)) return { kind: "rejected", reason: "unknown_zone" };
 	if (hasZone(state, zone)) return { kind: "already" };

@@ -27,6 +27,22 @@ export interface ZoneServiceDeps {
 	readonly analytics: ZoneAnalyticsPort;
 }
 
+/**
+ * Spends a sink request through the ledger and logs it. A request for 0 Scrap (a gate tuned to
+ * Beam Power only) counts as spent without a ledger call or an economy event: the real ledger
+ * refuses a burn of 0, which would otherwise leave a free gate shut with "not enough Scrap".
+ */
+export function chargeSink(
+	deps: Pick<ZoneServiceDeps, "ledger" | "analytics">,
+	userId: number,
+	request: SinkRequest,
+): SpendResult {
+	if (request.amount === 0) return "spent";
+	const spent = deps.ledger.spend(userId, request);
+	if (spent === "spent") deps.analytics.scrapSpent(userId, request);
+	return spent;
+}
+
 export class ZoneLogic {
 	constructor(private readonly deps: ZoneServiceDeps) {}
 
@@ -69,8 +85,6 @@ export class ZoneLogic {
 	}
 
 	private charge(userId: number, request: SinkRequest): SpendResult {
-		const spent = this.deps.ledger.spend(userId, request);
-		if (spent === "spent") this.deps.analytics.scrapSpent(userId, request);
-		return spent;
+		return chargeSink(this.deps, userId, request);
 	}
 }

@@ -16,7 +16,18 @@ export interface ProfileAccess {
 	changed(userId: number): void;
 }
 
-/** Reads and writes the zone fields of the loaded profile. */
+/**
+ * The stored list with every id of `ids` it lacks added at the end. Entries this build does not
+ * know (a zone from a newer release, bought on a newer server) stay, so a purchase here never
+ * erases them; reads normalize to known ids instead.
+ */
+export function keepAndAdd(stored: ReadonlyArray<string>, ids: ReadonlyArray<string>): Array<string> {
+	const out = [...stored];
+	for (const id of ids) if (!out.includes(id)) out.push(id);
+	return out;
+}
+
+/** Reads and writes the zone fields of the loaded profile. Writes only ever add ids. */
 export function profileZonePort(access: ProfileAccess): ZoneProfilePort {
 	return {
 		read(userId) {
@@ -32,13 +43,13 @@ export function profileZonePort(access: ProfileAccess): ZoneProfilePort {
 		writeZones(userId, zones) {
 			const data = access.dataOf(userId);
 			if (!data) return;
-			data.zones = [...zones];
+			data.zones = keepAndAdd(data.zones ?? [], zones);
 			access.changed(userId);
 		},
 		writeRelays(userId, relays) {
 			const data = access.dataOf(userId);
 			if (!data) return;
-			data.relays = [...relays];
+			data.relays = keepAndAdd(data.relays ?? [], relays);
 			access.changed(userId);
 		},
 	};

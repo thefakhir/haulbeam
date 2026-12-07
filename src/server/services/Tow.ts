@@ -21,11 +21,13 @@ import { SERVER_TOW_RULES } from "shared/towserver/rules";
 import { TensionMonitor } from "shared/towserver/tension";
 import { TowTrack, isFiniteVec, validateTowLock } from "shared/towserver/validation";
 import { RelayRejectReason } from "shared/zones/relay";
+import { mayTowFrom } from "shared/zones/state";
 import { serverClock } from "../serverClock";
 import { logFunnel, logTowOverload, logTowReject } from "./Analytics";
 import * as Profile from "./Profile";
 import { fireTowEvent, onClientRemote } from "./RemoteGuard";
 import { setTowedBy, typeOf, wrecks, zoneOfWreck } from "./Spawn";
+import * as Zone from "./Zone";
 import { WRECK_GROUP } from "./World";
 import { LOOK_NAME, attachLook, isFallback } from "shared/art/attach";
 import { pickLook } from "shared/art/fit";
@@ -239,6 +241,12 @@ function handleLock(player: Player, wreckId: string): void {
 	);
 	if (!verdict.ok || !at || !root || !wreckType) {
 		logTowReject(player, verdict.ok ? "no_character" : verdict.reason);
+		fireTowEvent(player, "rejected", wreckId);
+		return;
+	}
+	// A wreck of a zone the player has not unlocked is refused wherever the character stands.
+	if (!mayTowFrom(Zone.stateOf(player), zoneOfWreck(wreckId))) {
+		logTowReject(player, "zone_locked");
 		fireTowEvent(player, "rejected", wreckId);
 		return;
 	}

@@ -94,7 +94,8 @@ export class InMemoryScrapLedger implements ScrapSinkPort {
 		const state = this.profiles.read(userId);
 		if (!state) return "no_profile";
 		if (this.frozen.has(userId)) return "frozen";
-		if (!(request.amount >= 0) || request.amount % 1 !== 0) return "insufficient";
+		// Like the real ledger (burnScrap): only a whole amount above 0 is spent.
+		if (!(request.amount > 0) || request.amount % 1 !== 0) return "insufficient";
 		if (!(state.scrap >= request.amount)) return "insufficient";
 		this.profiles.adjustScrap(userId, -request.amount);
 		this.burned[request.sink] += request.amount;

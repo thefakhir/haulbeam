@@ -42,6 +42,18 @@ export function hasZone(state: Pick<ZonePlayerState, "zones">, zone: ZoneId): bo
 	return zone === START_ZONE || state.zones.includes(zone);
 }
 
+/**
+ * True if the player may lock onto, or dock, a wreck that spawned in `zone`: the zone must be one
+ * they have. The access check only sees where the character stands, and the space outside every
+ * zone box counts as "between zones", so without this a character placed just past a zone's far
+ * edge could tow that zone's wrecks without its gate. With no loaded state only the starting
+ * zone's wrecks pass; a wreck with no known zone counts as the starting zone's.
+ */
+export function mayTowFrom(state: Pick<ZonePlayerState, "zones"> | undefined, zone: ZoneId | undefined): boolean {
+	if (zone === undefined || zone === START_ZONE) return true;
+	return state !== undefined && hasZone(state, zone);
+}
+
 /** True if the player owns the zone's Relay Pad. */
 export function hasRelay(state: Pick<ZonePlayerState, "relays">, zone: ZoneId): boolean {
 	return state.relays.includes(zone);

@@ -2,6 +2,8 @@
 import { ZONE_IDS, ZONES } from "shared/content/generatedZones";
 import { ART_IMAGES } from "shared/generated/art";
 import { BLOOM_THRESHOLD, mixHex, scaleHex, SKY_FACES, skyFaceKeys, ZONE_COLOURS, zoneLook } from "shared/look/zoneLook";
+import { lookForZoneAttribute, zoneAttributeAt } from "shared/zones/contract";
+import { arrivalPoint, canEnter } from "shared/zones/layout";
 import { describe, expect } from "./harness";
 
 describe("ZONE_COLOURS", (it) => {
@@ -106,5 +108,35 @@ describe("hex helpers", (it) => {
 		expect(mixHex("#000000", "#FFFFFF", 0.5)).toBe("#808080");
 		expect(mixHex("#2A1D5E", "#3FF0FF", 0)).toBe("#2A1D5E");
 		expect(mixHex("#2A1D5E", "#3FF0FF", 1)).toBe("#3FF0FF");
+	});
+});
+
+describe("zone look swap (Zone attribute, server to client)", (it) => {
+	it("sets the attribute to the zone a character stands in, and the client shows its look", () => {
+		for (const id of ZONE_IDS) {
+			const value = zoneAttributeAt(arrivalPoint(id));
+			expect(value).toBe(id);
+			expect(lookForZoneAttribute(value)).toBe(ZONES[id].look);
+		}
+	});
+	it("gives each zone its own look through the attribute", () => {
+		const seen = new Set<string>();
+		for (const id of ZONE_IDS) {
+			const look = lookForZoneAttribute(zoneAttributeAt(arrivalPoint(id)));
+			expect(look !== undefined && !seen.has(look)).toBe(true);
+			if (look !== undefined) seen.add(look);
+		}
+	});
+	it("keeps the current look between zones and for an unknown value", () => {
+		expect(zoneAttributeAt({ x: 0, y: 0, z: 5000 })).toBe("");
+		expect(lookForZoneAttribute("")).toBe(undefined);
+		expect(lookForZoneAttribute("future_zone")).toBe(undefined);
+		expect(lookForZoneAttribute(undefined)).toBe(undefined);
+		expect(lookForZoneAttribute(3)).toBe(undefined);
+	});
+	it("shows the zone a refused player is sent back to", () => {
+		const back = canEnter((zone) => zone === "dock_ring", arrivalPoint("ice_belt"));
+		expect(back.ok).toBe(false);
+		if (!back.ok) expect(lookForZoneAttribute(zoneAttributeAt(back.sendTo))).toBe(ZONES.dock_ring.look);
 	});
 });

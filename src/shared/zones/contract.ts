@@ -1,7 +1,9 @@
 // Names shared by the server and client for zones and Relay Pads: the player attributes the
 // server replicates and the result event. Pure: no Roblox services.
-import { ZoneId } from "shared/content/generatedZones";
-import { normalizeRelayList, normalizeZoneList } from "./state";
+import { ZONES, ZoneId, ZoneLookId } from "shared/content/generatedZones";
+import { Vec3 } from "shared/tow/vec";
+import { zoneAt } from "./layout";
+import { isZoneId, normalizeRelayList, normalizeZoneList } from "./state";
 
 /** Player attributes, set by the server from the profile (comma-separated zone ids). */
 export const ZONE_ATTR = {
@@ -38,4 +40,17 @@ export function decodeZoneList(value: unknown): Array<ZoneId> {
 export function decodeRelayList(value: unknown): Array<ZoneId> {
 	if (!typeIs(value, "string") || value === "") return [];
 	return normalizeRelayList(value.split(","));
+}
+
+/** The Zone attribute value for a character at `position`: the zone's id, or "" between zones. */
+export function zoneAttributeAt(position: Vec3): string {
+	return zoneAt(position) ?? "";
+}
+
+/**
+ * The look the client shows for a Zone attribute value, or undefined (between zones, or an id
+ * this build does not know) to keep the look already on screen.
+ */
+export function lookForZoneAttribute(value: unknown): ZoneLookId | undefined {
+	return isZoneId(value) ? ZONES[value].look : undefined;
 }

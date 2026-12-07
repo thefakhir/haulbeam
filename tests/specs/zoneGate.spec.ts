@@ -5,7 +5,7 @@ import { checkGate, planUnlock } from "shared/zones/gate";
 import { arrivalPoint, canEnter, deckBox, gateOutside, gateVolume, zoneAt } from "shared/zones/layout";
 import { InMemoryScrapLedger, InMemoryZoneProfiles, RecordingZoneAnalytics } from "shared/zones/seams";
 import { ZoneLogic } from "shared/zones/service";
-import { ZonePlayerState } from "shared/zones/state";
+import { ZonePlayerState, mayTowFrom } from "shared/zones/state";
 import { describe, expect } from "./harness";
 
 const ICE = ZONES.ice_belt.gate;
@@ -185,5 +185,31 @@ describe("zone access (the server sends players back)", (it) => {
 			const bStart = b.centre.z - b.halfSize.z;
 			expect(math.abs(aEnd - bStart) < 1e-9).toBe(true);
 		}
+	});
+});
+
+describe("wreck zone check (tow lock and dock claim)", (it) => {
+	it("lets anyone tow the starting zone's wrecks, even before the profile loads", () => {
+		expect(mayTowFrom(player(0, 0), START_ZONE)).toBe(true);
+		expect(mayTowFrom(undefined, START_ZONE)).toBe(true);
+		expect(mayTowFrom(undefined, undefined)).toBe(true);
+	});
+	it("refuses a locked zone's wrecks and allows them once the zone is unlocked", () => {
+		expect(mayTowFrom(player(0, 0), "ice_belt")).toBe(false);
+		expect(mayTowFrom(player(0, 0, ["ice_belt"]), "ice_belt")).toBe(true);
+		expect(mayTowFrom(player(0, 0, ["ice_belt"]), "rust_moon")).toBe(false);
+		expect(mayTowFrom(player(0, 0, ["ice_belt", "rust_moon"]), "rust_moon")).toBe(true);
+	});
+	it("refuses every gated zone's wrecks with no loaded profile", () => {
+		for (let i = 1; i < ZONE_IDS.size(); i++) expect(mayTowFrom(undefined, ZONE_IDS[i])).toBe(false);
+	});
+	it("refuses a Rust Moon wreck to a character standing past the zone's far edge", () => {
+		// Past the far edge is "between zones", so the access check lets the character stand
+		// there; the wreck's own zone is what refuses the tow.
+		const box = ZONES.rust_moon.layout;
+		const past = { x: box.origin.x, y: box.origin.y, z: box.origin.z + box.bounds.z + 1 };
+		expect(zoneAt(past)).toBe(undefined);
+		expect(canEnter((zone) => zone === "dock_ring" || zone === "ice_belt", past).ok).toBe(true);
+		expect(mayTowFrom(player(0, 0, ["ice_belt"]), "rust_moon")).toBe(false);
 	});
 });

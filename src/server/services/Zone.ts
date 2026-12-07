@@ -12,8 +12,8 @@ import { TowConstants } from "shared/content/generated";
 import { ZONE_IDS, ZoneId } from "shared/content/generatedZones";
 import { BuyRelayPad, UnlockZone } from "shared/net/remotes";
 import { ProfileV1 } from "shared/profile/schema";
-import { ZONE_ATTR, ZONE_RESULT_EVENT, ZoneRequestKind } from "shared/zones/contract";
-import { canEnter, zoneAt } from "shared/zones/layout";
+import { ZONE_ATTR, ZONE_RESULT_EVENT, ZoneRequestKind, zoneAttributeAt } from "shared/zones/contract";
+import { canEnter } from "shared/zones/layout";
 import { RelayClaimInput, RelayVerdict } from "shared/zones/relay";
 import { ProfileAccess, profileScrapSink, profileZonePort } from "shared/zones/profilePorts";
 import { ZoneAnalyticsPort } from "shared/zones/seams";
@@ -113,10 +113,10 @@ function checkAccess(player: Player): void {
 		onSentBack?.(player);
 		const to = verdict.sendTo;
 		player.Character?.PivotTo(new CFrame(to.x, to.y, to.z));
-		player.SetAttribute(ZONE_ATTR.current, zoneAt({ x: to.x, y: to.y, z: to.z }) ?? "");
+		player.SetAttribute(ZONE_ATTR.current, zoneAttributeAt(to));
 		return;
 	}
-	player.SetAttribute(ZONE_ATTR.current, zoneAt(position) ?? "");
+	player.SetAttribute(ZONE_ATTR.current, zoneAttributeAt(position));
 }
 
 export function start(): void {

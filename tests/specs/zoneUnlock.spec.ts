@@ -4,11 +4,11 @@ import { START_ZONE, ZONES, ZoneId } from "shared/content/generatedZones";
 import { applyUnlock } from "shared/zones/gate";
 import { applyRelayPurchase } from "shared/zones/relay";
 import { InMemoryScrapLedger, InMemoryZoneProfiles, RecordingZoneAnalytics } from "shared/zones/seams";
-import { ZoneLogic } from "shared/zones/service";
+import { ZoneLogic, chargeSink } from "shared/zones/service";
 import { normalizeRelayList, normalizeZoneList } from "shared/zones/state";
 import { audit, mintScrap } from "@haulbeam/ledger";
 import { newProfile } from "shared/profile/schema";
-import { ProfileAccess, profileScrapSink, profileZonePort } from "shared/zones/profilePorts";
+import { ProfileAccess, keepAndAdd, profileScrapSink, profileZonePort } from "shared/zones/profilePorts";
 import { describe, expect } from "./harness";
 
 const ICE = ZONES.ice_belt;
@@ -182,5 +182,66 @@ describe("zone purchases on a real profile (shared/zones/profilePorts)", (it) =>
 		expect(data.scrap).toBe(ICE.gate.fee - 1);
 		expect(data.zones.size()).toBe(0);
 		expect(audit(data, 0).ok).toBe(true);
+	});
+});
+
+describe("zone lists from a newer build (shared/zones/profilePorts)", (it) => {
+	it("keeps zone and relay ids this build does not know when it writes a purchase", () => {
+		const data = newProfile();
+		expect(mintScrap(data, "tow_income", ICE.gate.fee + ICE.relayPadPrice)).toBe(true);
+		data.beamPower = ICE.gate.beamPower;
+		data.zones = ["future_zone"];
+		data.relays = ["future_zone"];
+		const access: ProfileAccess = {
+			dataOf() {
+				return data;
+			},
+			isFrozen() {
+				return false;
+			},
+			changed() {},
+		};
+		const profiles = profileZonePort(access);
+		// Reads see known ids only.
+		expect(joined(profiles.read(7)?.zones ?? [])).toBe("dock_ring");
+		expect(joined(profiles.read(7)?.relays ?? [])).toBe("");
+		const logic = new ZoneLogic({ profiles, ledger: profileScrapSink(access), analytics: new RecordingZoneAnalytics() });
+		expect(logic.unlock(7, "ice_belt").ok).toBe(true);
+		expect(logic.buyRelay(7, "ice_belt").ok).toBe(true);
+		expect(data.zones.includes("future_zone")).toBe(true);
+		expect(data.zones.includes("ice_belt")).toBe(true);
+		expect(joined(data.relays)).toBe("future_zone,ice_belt");
+		expect(audit(data, 0).ok).toBe(true);
+	});
+	it("adds each id once and never removes one", () => {
+		expect(joined(keepAndAdd(["a", "b"], ["b", "c"]))).toBe("a,b,c");
+		expect(joined(keepAndAdd([], []))).toBe("");
+	});
+});
+
+describe("zero-Scrap charges", (it) => {
+	it("are refused by the in-memory ledger, like the real one", () => {
+		const { ledger } = setup(100);
+		expect(ledger.spend(7, { sink: "zone_fee", amount: 0, ref: "ice_belt" })).toBe("insufficient");
+		const data = newProfile();
+		const real = profileScrapSink({
+			dataOf() {
+				return data;
+			},
+			isFrozen() {
+				return false;
+			},
+			changed() {},
+		});
+		expect(real.spend(7, { sink: "zone_fee", amount: 0, ref: "ice_belt" })).toBe("insufficient");
+	});
+	it("count as paid without a ledger call or an economy event, so a free gate can open", () => {
+		const { ledger, analytics } = setup(100);
+		expect(chargeSink({ ledger, analytics }, 7, { sink: "zone_fee", amount: 0, ref: "ice_belt" })).toBe("spent");
+		expect(ledger.history.size()).toBe(0);
+		expect(analytics.spends.size()).toBe(0);
+		expect(chargeSink({ ledger, analytics }, 7, { sink: "zone_fee", amount: 40, ref: "ice_belt" })).toBe("spent");
+		expect(ledger.history.size()).toBe(1);
+		expect(analytics.spends.size()).toBe(1);
 	});
 });

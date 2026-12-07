@@ -15,7 +15,8 @@
 --      a wreck on a pad to the relay check; the access check sends a player without the zone
 --      back to the zone before it.
 --   5. The zone looks differ per zone (key, rim, fog) and every zone's six sky faces have
---      uploaded ids; the Dock Ring look is still slice 1b's.
+--      uploaded ids; the Dock Ring look is still slice 1b's. Standing at each zone's arrival
+--      point sets that zone's Zone attribute, and the client maps it to that zone's look.
 --   6. After AssetLoader is Ready (0 fallbacks), BotBuilder builds all 25 models from their
 --      uploaded meshes and from the primitive fallback alone, each within 12 objects with the
 --      largest rarity look of any tier, with a PrimaryPart and eyes in the glow slot.
@@ -123,6 +124,7 @@ local relay = load(shared, { "zones", "relay" })
 local seams = load(shared, { "zones", "seams" })
 local service = load(shared, { "zones", "service" })
 local zoneLook = load(shared, { "look", "zoneLook" })
+local zonesContract = load(shared, { "zones", "contract" })
 local art = load(shared, { "generated", "art" })
 local rules = load(shared, { "towserver", "rules" })
 local validation = load(shared, { "towserver", "validation" })
@@ -414,6 +416,19 @@ section("zone looks", function()
 		rust.bloom.enabled == false and rust.atmosphere.colorHex == "#3A1A14",
 		"the Rust Moon Lite look keeps its fog and drops Bloom"
 	)
+	-- The swap: the Zone attribute the server's access check sets for a character at each zone's
+	-- arrival point, and the look the client maps that value to.
+	if zonesContract and layout then
+		for _, zone in zonesContent.ZONE_IDS do
+			local value = zonesContract.zoneAttributeAt(layout.arrivalPoint(zone))
+			check(value == zone, zone .. " arrival sets the Zone attribute to " .. tostring(value))
+			check(
+				zonesContract.lookForZoneAttribute(value) == zonesContent.ZONES[zone].look,
+				zone .. " attribute shows the " .. zonesContent.ZONES[zone].look .. " look"
+			)
+		end
+		check(zonesContract.lookForZoneAttribute("") == nil, "between zones the look stays as it is")
+	end
 end)
 
 local function slotParts(model: Model, slot: string): { BasePart }
