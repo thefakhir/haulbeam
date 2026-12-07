@@ -16,10 +16,10 @@ import { logFunnel, logTowReject } from "./Analytics";
 import { fireTowEvent, onClientRemote } from "./RemoteGuard";
 import { setTowedBy, wrecks } from "./Spawn";
 import { WRECK_GROUP } from "./World";
-import { attachLook, isFallback } from "shared/art/attach";
+import { LOOK_NAME, attachLook, isFallback } from "shared/art/attach";
 import { pickLook } from "shared/art/fit";
 import { WRECK_LOOKS } from "shared/generated/art";
-import { template } from "./AssetLoader";
+import { isReady as artReady, template, waitReady as waitArtReady } from "./AssetLoader";
 
 export interface ActiveTow {
 	readonly wreckId: string;
@@ -79,8 +79,21 @@ function createPhysicalWreck(player: Player, wreckId: string, at: Vec3, root: Ba
  * Welds the wreck's mesh look onto the towed part (slice 1b): the same look the client drew while
  * it drifted, picked from the wreck id. The part stays the hitbox and keeps its mass; the look is
  * massless and non-colliding. Without a loaded mesh the part itself is the look (fallback).
+ * While the art is still loading it never yields here (this runs in the lock path): a separate
+ * thread waits for the art and dresses the part then, if it still exists and has no look yet.
  */
 function dressWreck(p: Part, wreckId: string): void {
+	if (!artReady()) {
+		task.spawn(() => {
+			if (!waitArtReady() || p.Parent === undefined || p.FindFirstChild(LOOK_NAME) !== undefined) return;
+			dressWreckNow(p, wreckId);
+		});
+		return;
+	}
+	dressWreckNow(p, wreckId);
+}
+
+function dressWreckNow(p: Part, wreckId: string): void {
 	const [ok, err] = pcall(() => {
 		const key = pickLook(wreckId, WRECK_LOOKS[WRECK_TYPE.id] ?? []);
 		if (key === undefined) return;

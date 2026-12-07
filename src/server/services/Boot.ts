@@ -6,7 +6,7 @@ import { Players } from "@rbxts/services";
 import { ATTR_READY } from "shared/tow/contract";
 import { flushAssetFallbacks, forgetPlayer, logFunnel } from "./Analytics";
 import { loadAll } from "./AssetLoader";
-import { dressDockRing } from "./DockRingArt";
+import { dressDockRing, dressSurfaces } from "./DockRingArt";
 import { attachEmitter } from "./Emitter";
 import * as Dock from "./Dock";
 import { createRemotes } from "./RemoteGuard";
@@ -64,6 +64,7 @@ export function startArt(): void {
 	if (artStarted) return;
 	artStarted = true;
 	task.spawn(() => {
+		dressSurfaces();
 		loadAll();
 		dressDockRing();
 		for (const player of Players.GetPlayers()) flushAssetFallbacks(player);
