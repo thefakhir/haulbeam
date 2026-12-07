@@ -95,7 +95,7 @@ check settles them on its own: each depends on how the real account and keys beh
 - **5.** Create `Haulbeam-TEST` (private) and `Haulbeam` on the Creator Hub website; if that
   fails, publish once from Studio on Windows. Then fill the IDs into `.envrc`.
 - **6.** First real publish to TEST with a user-owned key scoped to `universe:publish` and
-  restricted to the TEST experience. The publish script has a `--dry-run` for now.
+  restricted to the TEST experience.
 - **7.** Run a Luau Execution task that checks for a marker a server script would set.
 - **8.** Read the DataStore scope list in the key creation page, and try a create-if-absent
   write on a scratch entry in TEST.
