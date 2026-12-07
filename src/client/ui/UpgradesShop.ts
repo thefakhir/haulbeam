@@ -1,0 +1,147 @@
+// The upgrades shop (slice 3): an UPGRADES button (left) opens a glass panel with one row per
+// upgrade: its level, what the next level gives, its cost in Scrap and a BUY button. Buying
+// sends only the upgrade id; the server reads the cost, spends it through the ledger and answers
+// with UpgradeResult. Levels and Scrap come from player attributes, so the panel never trusts
+// its own numbers.
+import { Players } from "@rbxts/services";
+import { DOCK, TOW, UPGRADES, UPGRADE_IDS, UpgradeId } from "shared/content/generated";
+import { PLAYER_ATTR } from "shared/fleet/contract";
+import { upgradeAttr } from "shared/training/contract";
+import { TrainingNet } from "../net/trainingNet";
+import { COLORS, GLASS_TRANSPARENCY, uiFont } from "./theme";
+
+const ROW_HEIGHT = 58;
+
+function attrNumber(player: Player, name: string): number {
+	const v = player.GetAttribute(name);
+	return typeIs(v, "number") ? v : 0;
+}
+
+/** What an upgrade's total value means, for the row text. */
+function effectText(id: UpgradeId, value: number): string {
+	switch (id) {
+		case "beam_length":
+			return `beam ${TOW.beamLengthStuds + value} studs`;
+		case "tow_speed":
+			return `+${value / 100}% tow speed`;
+		case "tension_tolerance":
+			return `tolerance ${TOW.tensionToleranceStuds + value} studs`;
+		case "pad_slots":
+			return `${math.max(DOCK.padCount, value)} pads`;
+	}
+}
+
+function label(parent: Instance, text: string, x: number, y: number, w: number, size: number, bold: boolean): TextLabel {
+	const l = new Instance("TextLabel");
+	l.BackgroundTransparency = 1;
+	l.Position = UDim2.fromOffset(x, y);
+	l.Size = UDim2.fromOffset(w, size + 6);
+	l.TextXAlignment = Enum.TextXAlignment.Left;
+	l.FontFace = uiFont(bold ? Enum.FontWeight.Bold : Enum.FontWeight.Regular);
+	l.TextSize = size;
+	l.TextColor3 = COLORS.textPrimary;
+	l.Text = text;
+	l.Parent = parent;
+	return l;
+}
+
+export function createUpgradesShop(gui: ScreenGui, net: TrainingNet): void {
+	const player = Players.LocalPlayer;
+
+	const open = new Instance("TextButton");
+	open.Name = "UpgradesButton";
+	open.AnchorPoint = new Vector2(0, 0.5);
+	open.Position = new UDim2(0, 8, 0.5, 0);
+	open.Size = UDim2.fromOffset(120, 40);
+	open.BackgroundColor3 = COLORS.glassTint;
+	open.BackgroundTransparency = GLASS_TRANSPARENCY;
+	open.TextColor3 = COLORS.accent;
+	open.FontFace = uiFont(Enum.FontWeight.Bold);
+	open.TextSize = 17;
+	open.Text = "UPGRADES";
+	const oc = new Instance("UICorner");
+	oc.CornerRadius = new UDim(0, 10);
+	oc.Parent = open;
+	open.Parent = gui;
+
+	const panel = new Instance("Frame");
+	panel.Name = "UpgradesShop";
+	panel.AnchorPoint = new Vector2(0, 0.5);
+	panel.Position = new UDim2(0, 136, 0.5, 0);
+	panel.Size = UDim2.fromOffset(360, 40 + ROW_HEIGHT * UPGRADE_IDS.size() + 30);
+	panel.BackgroundColor3 = COLORS.glassTint;
+	panel.BackgroundTransparency = GLASS_TRANSPARENCY;
+	panel.Visible = false;
+	const pc = new Instance("UICorner");
+	pc.CornerRadius = new UDim(0, 12);
+	pc.Parent = panel;
+	const ps = new Instance("UIStroke");
+	ps.Color = COLORS.stroke;
+	ps.Parent = panel;
+	panel.Parent = gui;
+	label(panel, "UPGRADES", 14, 8, 200, 20, true);
+	const status = label(panel, "", 14, 40 + ROW_HEIGHT * UPGRADE_IDS.size(), 330, 14, false);
+
+	const refreshers = new Array<() => void>();
+	UPGRADE_IDS.forEach((id, i) => {
+		const upgrade = UPGRADES[id];
+		const y = 40 + i * ROW_HEIGHT;
+		const name = label(panel, upgrade.displayName, 14, y, 200, 17, true);
+		const detail = label(panel, "", 14, y + 24, 230, 14, false);
+		const buy = new Instance("TextButton");
+		buy.Name = `Buy_${id}`;
+		buy.Position = UDim2.fromOffset(250, y + 6);
+		buy.Size = UDim2.fromOffset(96, 40);
+		buy.BackgroundColor3 = COLORS.accent;
+		buy.AutoButtonColor = true;
+		buy.TextColor3 = COLORS.textOnAccent;
+		buy.FontFace = uiFont(Enum.FontWeight.Heavy);
+		buy.TextSize = 15;
+		const bc = new Instance("UICorner");
+		bc.CornerRadius = new UDim(0, 8);
+		bc.Parent = buy;
+		buy.Parent = panel;
+		buy.Activated.Connect(() => net.buyUpgrade(id));
+
+		refreshers.push(() => {
+			const level = math.clamp(attrNumber(player, upgradeAttr(id)), 0, upgrade.levels.size());
+			const scrap = attrNumber(player, PLAYER_ATTR.scrap);
+			name.Text = `${upgrade.displayName}  Lv ${level}/${upgrade.levels.size()}`;
+			if (level >= upgrade.levels.size()) {
+				detail.Text = `${effectText(id, upgrade.levels[level - 1].value)} (max)`;
+				buy.Text = "MAX";
+				buy.Active = false;
+				buy.BackgroundTransparency = 0.6;
+				return;
+			}
+			const upcoming = upgrade.levels[level];
+			detail.Text = `next: ${effectText(id, upcoming.value)}`;
+			buy.Text = `${upcoming.cost} SCRAP`;
+			const affordable = scrap >= upcoming.cost;
+			buy.Active = affordable;
+			buy.BackgroundTransparency = affordable ? 0 : 0.6;
+		});
+	});
+
+	const refresh = () => {
+		for (const r of refreshers) r();
+	};
+	open.Activated.Connect(() => {
+		panel.Visible = !panel.Visible;
+		status.Text = "";
+		refresh();
+	});
+	player.GetAttributeChangedSignal(PLAYER_ATTR.scrap).Connect(refresh);
+	for (const id of UPGRADE_IDS) player.GetAttributeChangedSignal(upgradeAttr(id)).Connect(refresh);
+	net.onUpgradeResult((id, ok, reason) => {
+		const upgrade = UPGRADES[id as UpgradeId];
+		const name = upgrade !== undefined ? upgrade.displayName : id;
+		status.Text = ok
+			? `${name} upgraded`
+			: reason === "not_enough_scrap"
+				? `Not enough Scrap for ${name}`
+				: `${name} is at its top level`;
+		refresh();
+	});
+	refresh();
+}

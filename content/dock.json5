@@ -1,15 +1,19 @@
 // Player docks: pads, storage and the performance budget for showing them.
 {
-  // Bots on pads earn; the rest wait in storage. Pad slots grow to 12 with upgrades (slice 3).
+  // Bots on pads earn; the rest wait in storage. This is the pad count at the start; the Dock
+  // Pads upgrade (upgrades.json5) raises it to 12.
   padCount: 6,
   storageCap: 300,
   // One dock plot per player; servers hold at most 8 players.
   plotCount: 8,
-  // Pads are 6 studs across with a Glow ring (bible 4.3), on an 8-stud grid.
+  // Pads are 6 studs across with a Glow ring (bible 4.3), on an 8-stud grid of 4 columns, so 12
+  // pads fit in 3 rows.
   padDiameterStuds: 6,
   padSpacingStuds: 8,
-  // Most parts the docks may hold on the server: 8 full docks plus their impostors.
-  serverPartBudget: 800,
+  // Most parts the docks may hold on the server: 8 full docks at the most pads the Dock Pads
+  // upgrade gives (12, upgrades.json5) plus their impostors: 8 x (12 x 12 bot parts + 12 x 2 pad
+  // parts + deck + impostor) = 1360. Slice 2 had 800 for 6 pads.
+  serverPartBudget: 1400,
   // Most parts one bot may use (PLAN 1.10).
   maxPartsPerBot: 12,
   // Client: idle animation for docks within this distance; a one-part impostor beyond it.

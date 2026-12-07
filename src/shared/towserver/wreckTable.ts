@@ -4,7 +4,7 @@
 // it. No parts, no services; Spawn mirrors it into ReplicatedStorage for clients, which draw
 // the same path with shared/tow/drift.
 
-import { Rng, toU32 } from "@haulbeam/rng";
+import { Rng, hash32, pickIndex, rollFromHash, toU32 } from "@haulbeam/rng";
 import { Clock } from "shared/clock";
 import { DriftSpec, sampleDrift } from "shared/tow/drift";
 import { Vec3, add, vec } from "shared/tow/vec";
@@ -15,9 +15,19 @@ export interface WreckLook {
 	readonly period: number;
 }
 
+/** A wreck type the table can spawn (slice 3): its id, spawn weight and drift look. */
+export interface WreckSpawnType {
+	readonly id: string;
+	/** Basis points; the weights of all types sum to exactly 10000. */
+	readonly weightBp: number;
+	readonly look: WreckLook;
+}
+
 export interface WreckEntry {
 	readonly id: string;
 	readonly spec: DriftSpec;
+	/** Wreck type id, when the table was given types (slice 3). */
+	readonly typeId?: string;
 	/** UserId of the player towing it, or undefined while it drifts. */
 	towedBy?: number;
 }
@@ -56,6 +66,14 @@ export function specFromSeed(seed: number, spawnTime: number, rules: SpawnRules,
 	};
 }
 
+/**
+ * The type index for a wreck seed: a basis-point roll from hash32("wreck:" + seed). It uses the
+ * hash, not the seed generator, so adding types did not change any drift path.
+ */
+export function typeIndexForSeed(seed: number, weights: ReadonlyArray<number>): number {
+	return pickIndex(weights, rollFromHash(hash32(`wreck:${seed}`)));
+}
+
 export class WreckTable {
 	private readonly wrecks = new Map<string, WreckEntry>();
 	/** Spawn order, so iteration never depends on Map order. */
@@ -68,16 +86,25 @@ export class WreckTable {
 		private readonly clock: Clock,
 		private readonly rules: SpawnRules,
 		private readonly look: WreckLook,
+		private readonly types?: ReadonlyArray<WreckSpawnType>,
 	) {
 		this.seeds = seedRng(serverSeed);
+		this.weights = types?.map((t) => t.weightBp);
 	}
+
+	private readonly weights: ReadonlyArray<number> | undefined;
 
 	/** Adds a wreck spawned now and returns it. Ids are "w1", "w2", ... */
 	spawn(): WreckEntry {
 		this.counter += 1;
+		const seed = this.seeds.nextU32();
+		const types = this.types;
+		const weights = this.weights;
+		const picked = types && weights ? types[typeIndexForSeed(seed, weights)] : undefined;
 		const entry: WreckEntry = {
 			id: `w${this.counter}`,
-			spec: specFromSeed(this.seeds.nextU32(), this.clock.now(), this.rules, this.look),
+			spec: specFromSeed(seed, this.clock.now(), this.rules, picked ? picked.look : this.look),
+			typeId: picked?.id,
 		};
 		this.wrecks.set(entry.id, entry);
 		this.order.push(entry.id);

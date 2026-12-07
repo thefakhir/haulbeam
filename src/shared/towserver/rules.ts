@@ -68,3 +68,9 @@ export const DOCK_BAY_CENTRE: Vec3 = vec(0, 6, -40);
 export function dockBay(radius: number): BayVolume {
 	return { centre: DOCK_BAY_CENTRE, halfSize: vec(radius, radius, radius) };
 }
+
+/**
+ * Base centre of the Capacitor Rig (slice 3): beside the spawn, clear of the wreck rest area, the
+ * dock bay and the plots. The client finds the rig by name and reads its pivot.
+ */
+export const CAPACITOR_RIG_POSITION: Vec3 = vec(18, 0, -16);

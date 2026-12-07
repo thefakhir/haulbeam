@@ -4,11 +4,21 @@
 // non-queryable and casts no shadow (constraints 5); the dock deck is the floor.
 import { BOT_MODELS, BotModelId, RARITIES, RarityId } from "shared/content/generated";
 import { PART_REVEAL_ATTR, PART_SLOT_ATTR } from "shared/fleet/contract";
-import { PartSpec, Slot, buildBotSpec, buildScrapClusterSpec } from "@haulbeam/primitive-bot-grammar";
+import {
+	PartSpec,
+	Slot,
+	buildBotSpec,
+	buildCapacitorRigSpec,
+	buildPowerCellSpec,
+	buildScrapClusterSpec,
+} from "@haulbeam/primitive-bot-grammar";
 import { TEMPLATE_SOURCES } from "./BotTemplates";
 import { TemplateSource } from "./TemplateSource";
 
 export const SCRAP_CLUSTER_ASSET = "pickup_scrap_cluster";
+/** Slice 3 props: the Capacitor Rig set piece and the Beam Power cell. */
+export const CAPACITOR_RIG_ASSET = "capacitor_rig";
+export const POWER_CELL_ASSET = "pickup_power_cell";
 
 const SLOT_MATERIAL: { readonly [K in Slot]: Enum.Material } = {
 	primary: Enum.Material.SmoothPlastic,
@@ -79,6 +89,10 @@ function primitiveTemplate(assetName: string): Model | undefined {
 	let model: Model | undefined;
 	if (assetName === SCRAP_CLUSTER_ASSET) {
 		model = modelFromSpec(assetName, buildScrapClusterSpec());
+	} else if (assetName === CAPACITOR_RIG_ASSET) {
+		model = modelFromSpec(assetName, buildCapacitorRigSpec());
+	} else if (assetName === POWER_CELL_ASSET) {
+		model = modelFromSpec(assetName, buildPowerCellSpec());
 	} else {
 		for (const [, row] of pairs(BOT_MODELS)) {
 			if (row.meshAsset === assetName) {

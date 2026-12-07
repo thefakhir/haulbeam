@@ -1,9 +1,11 @@
-// Builds the slice-1 world in code: a deck to stand on, a spawn point, the dock bay and the
-// collision groups. Runs before any character loads.
+// Builds the world in code: a deck to stand on, a spawn point, the dock bay, the collision groups
+// and (slice 3) the Capacitor Rig. Runs before any character loads.
 import { Workspace } from "@rbxts/services";
 import { TOW } from "shared/content/generated";
 import { DOCK_BAY_PART, PHYSICAL_WRECKS_FOLDER } from "shared/tow/contract";
-import { BayVolume, dockBay } from "shared/towserver/rules";
+import { CAPACITOR_RIG } from "shared/training/contract";
+import { BayVolume, CAPACITOR_RIG_POSITION, dockBay } from "shared/towserver/rules";
+import { CAPACITOR_RIG_ASSET, cloneTemplate } from "./BotBuilder";
 
 /** Collision groups. Wrecks never collide with characters or each other, so a tow can't fling anyone. */
 export const WRECK_GROUP = "HaulbeamWrecks";
@@ -64,4 +66,22 @@ export function buildWorld(): void {
 	const wrecks = new Instance("Folder");
 	wrecks.Name = PHYSICAL_WRECKS_FOLDER;
 	wrecks.Parent = Workspace;
+
+	buildCapacitorRig();
+}
+
+/**
+ * The Capacitor Rig (slice 3): the mesh from the template sources once slice 1b's ids land,
+ * otherwise the primitive fallback. Facing the spawn.
+ */
+export function buildCapacitorRig(): Model {
+	Workspace.FindFirstChild(CAPACITOR_RIG)?.Destroy();
+	const built = cloneTemplate(CAPACITOR_RIG_ASSET);
+	const rig = built.model;
+	rig.Name = CAPACITOR_RIG;
+	rig.SetAttribute("TemplateSource", built.source);
+	const p = CAPACITOR_RIG_POSITION;
+	rig.PivotTo(new CFrame(p.x, p.y, p.z).mul(CFrame.Angles(0, math.rad(-60), 0)));
+	rig.Parent = Workspace;
+	return rig;
 }

@@ -8,6 +8,9 @@ import { FLEET_REMOTES } from "shared/fleet/contract";
 import { isDeviceClass, isFpsBucket } from "shared/fleet/perf";
 import { isLiteSetting } from "shared/profile/schema";
 import { TOW_REMOTES } from "shared/tow/contract";
+import { CapacitorAction, TRAINING_REMOTES, isCapacitorAction } from "shared/training/contract";
+import { isUpgradeId } from "shared/training/upgrades";
+import { UpgradeId } from "shared/content/generated";
 
 /** Longest string any remote accepts. */
 export const MAX_STRING_LENGTH = 32;
@@ -115,12 +118,59 @@ export const PerfReport: ClientRemoteSpec<[string, string]> = {
 	},
 };
 
-export const CLIENT_REMOTES = [TowLock, TowDrop, DockClaim, ClaimOffline, SetLite, PerfReport] as const;
+/**
+ * Client presses or releases the Capacitor Rig charge: Capacitor("press" | "release"). No time
+ * is sent: the server stamps each one when it arrives. A press also needs the character at the
+ * rig (checked by the handler, so a release still lands after a step away).
+ */
+export const Capacitor: ClientRemoteSpec<[CapacitorAction]> = {
+	name: TRAINING_REMOTES.capacitor,
+	ratePerSecond: 4,
+	burst: 4,
+	preconditions: ["ready", "characterAlive", "profileLoaded"],
+	parse: (args) => {
+		if (args.size() !== 1) return undefined;
+		const action = args[0];
+		return isCapacitorAction(action) ? [action] : undefined;
+	},
+};
+
+/** Client buys the next level of an upgrade: BuyUpgrade(upgradeId). The server knows the cost. */
+export const BuyUpgrade: ClientRemoteSpec<[UpgradeId]> = {
+	name: TRAINING_REMOTES.buyUpgrade,
+	ratePerSecond: 2,
+	burst: 3,
+	preconditions: ["ready", "profileLoaded", "notFrozen"],
+	economy: true,
+	parse: (args) => {
+		if (args.size() !== 1) return undefined;
+		const id = args[0];
+		return typeIs(id, "string") && id.size() <= MAX_STRING_LENGTH && isUpgradeId(id) ? [id] : undefined;
+	},
+};
+
+export const CLIENT_REMOTES = [
+	TowLock,
+	TowDrop,
+	DockClaim,
+	ClaimOffline,
+	SetLite,
+	PerfReport,
+	Capacitor,
+	BuyUpgrade,
+] as const;
 
 /**
- * The one server-to-client event, TOW_REMOTES.towEvent: (kind: TowEventKind, wreckId: string).
+ * Server-to-client events.
+ * TOW_REMOTES.towEvent: (kind: TowEventKind, wreckId: string).
  * - "locked": TowLock accepted. "rejected": TowLock refused.
  * - "dropped": the tow ended without a dock (TowDrop, a failed dock check, death, overspeed).
+ * - "overloaded": the beam overloaded and the wreck dropped (slice 3).
  * - "docked": DockClaim accepted; the client shows "+1".
+ * TRAINING_REMOTES.capacitorResult and upgradeResult: see shared/training/contract.
  */
-export const SERVER_EVENT_NAMES = [TOW_REMOTES.towEvent] as const;
+export const SERVER_EVENT_NAMES = [
+	TOW_REMOTES.towEvent,
+	TRAINING_REMOTES.capacitorResult,
+	TRAINING_REMOTES.upgradeResult,
+] as const;

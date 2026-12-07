@@ -41,6 +41,8 @@ export interface WreckDriftController {
 	getBeamAttachment(wreckId: string): Attachment | undefined;
 	/** The physical (towed) wreck's position, if it exists. */
 	getPhysicalPosition(wreckId: string): Vector3 | undefined;
+	/** The physical (towed) wreck's part, if it exists (slice 3 reads its tow attributes). */
+	getPhysicalPart(wreckId: string): BasePart | undefined;
 }
 
 function physicalWrecks(): Instance | undefined {
@@ -194,6 +196,9 @@ export function startWreckDrift(): WreckDriftController {
 		},
 		getPhysicalPosition(wreckId) {
 			return findPhysical(wreckId)?.Position;
+		},
+		getPhysicalPart(wreckId) {
+			return findPhysical(wreckId);
 		},
 	};
 }

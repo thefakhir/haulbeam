@@ -18,6 +18,14 @@ export const towSchema = z.strictObject({
 	maxWreckSpeedStudsPerSecond: positive,
 	minWreckMass: positive,
 	maxWreckMass: positive,
+	ropeLengthStuds: positive,
+	tensionToleranceStuds: positive,
+	tensionSmoothing: z.number().finite().gt(0).lte(1),
+	overloadTension: positive,
+	overloadReleaseTension: positive,
+	overloadSeconds: positive,
+	overloadWindowSeconds: positive,
+	strainTension: positive,
 });
 
 export const wreckIdSchema = z
@@ -32,6 +40,8 @@ export const wreckTypeSchema = z.strictObject({
 	driftAmplitudeStuds: nonNegative,
 	driftPeriodSeconds: positive,
 	colorHex: z.string().regex(/^#[0-9A-Fa-f]{6}$/, "use #RRGGBB"),
+	/** Spawn weight in basis points; the weights of all wreck types sum to exactly 10000. */
+	spawnWeightBp: z.number().int().min(0).max(10000),
 });
 
 export const wrecksSchema = z.strictObject({
@@ -115,6 +125,57 @@ export const dockSchema = z.strictObject({
 	perfReportSeconds: positive,
 });
 
+export const MASS_BAND_IDS = ["light", "medium", "heavy"] as const;
+
+export const trainingSchema = z.strictObject({
+	massBands: z
+		.array(
+			z.strictObject({
+				id: z.enum(MASS_BAND_IDS),
+				maxMass: positive,
+				beamPowerGain: wholePositive,
+			}),
+		)
+		.min(1),
+	basePower: positive,
+	speedCurve: z
+		.array(
+			z.strictObject({
+				pull: nonNegative,
+				factorBp: wholePositive,
+			}),
+		)
+		.min(2),
+	capacitor: z.strictObject({
+		targetHoldSeconds: positive,
+		perfectWindowSeconds: positive,
+		goodWindowSeconds: positive,
+		perfectGain: wholePositive,
+		goodGain: wholeNonNegative,
+		cooldownSeconds: nonNegative,
+		maxHoldSeconds: positive,
+		perMinuteCap: wholePositive,
+		rangeStuds: positive,
+	}),
+});
+
+export const UPGRADE_IDS = ["beam_length", "tow_speed", "tension_tolerance", "pad_slots"] as const;
+
+export const upgradesSchema = z.strictObject({
+	upgrades: z
+		.array(
+			z.strictObject({
+				id: z.enum(UPGRADE_IDS),
+				displayName: z.string().trim().min(1).max(24),
+				levels: z
+					.array(z.strictObject({ cost: wholePositive, value: wholePositive }))
+					.min(1)
+					.max(20),
+			}),
+		)
+		.length(UPGRADE_IDS.length),
+});
+
 export const FLAG_NAMES = ["debug.resetme", "debug.grant"] as const;
 
 export const flagsSchema = z.strictObject({
@@ -134,6 +195,8 @@ export const contentSchema = z.strictObject({
 	economy: economySchema,
 	dock: dockSchema,
 	flags: flagsSchema,
+	training: trainingSchema,
+	upgrades: upgradesSchema,
 });
 
 export type TowContent = z.infer<typeof towSchema>;
@@ -142,4 +205,6 @@ export type BotsContent = z.infer<typeof botsSchema>;
 export type EconomyContent = z.infer<typeof economySchema>;
 export type DockContent = z.infer<typeof dockSchema>;
 export type FlagsContent = z.infer<typeof flagsSchema>;
+export type TrainingContent = z.infer<typeof trainingSchema>;
+export type UpgradesContent = z.infer<typeof upgradesSchema>;
 export type Content = z.infer<typeof contentSchema>;

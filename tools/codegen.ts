@@ -7,7 +7,17 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { loadContent } from "../content/validate";
-import { type Content, FLAG_NAMES, RARITY_IDS, dockSchema, towSchema, wreckTypeSchema } from "./schema/content";
+import {
+	type Content,
+	FLAG_NAMES,
+	MASS_BAND_IDS,
+	RARITY_IDS,
+	UPGRADE_IDS,
+	dockSchema,
+	towSchema,
+	trainingSchema,
+	wreckTypeSchema,
+} from "./schema/content";
 
 /** Where the generated file lives, relative to the repo root. */
 export const GENERATED_PATH = "src/shared/content/generated.ts";
@@ -16,6 +26,7 @@ const TOW_KEYS = Object.keys(towSchema.shape) as Array<keyof Content["tow"]>;
 const WRECK_KEYS = Object.keys(wreckTypeSchema.shape) as Array<keyof Content["wrecks"]["wrecks"][number]>;
 
 const DOCK_KEYS = Object.keys(dockSchema.shape) as Array<keyof Content["dock"]>;
+const CAPACITOR_KEYS = Object.keys(trainingSchema.shape.capacitor.shape) as Array<keyof Content["training"]["capacitor"]>;
 
 type Value = number | string | boolean | ReadonlyArray<Value> | { readonly [key: string]: Value };
 
@@ -128,6 +139,81 @@ function renderFleet(content: Content): string[] {
 	return out;
 }
 
+/** The weight, training and upgrade sections (content/training, upgrades .json5). */
+function renderTraining(content: Content): string[] {
+	const { training, upgrades } = content;
+	const bandUnion = MASS_BAND_IDS.map((id) => JSON.stringify(id)).join(" | ");
+	const upgradeUnion = UPGRADE_IDS.map((id) => JSON.stringify(id)).join(" | ");
+	const byId = new Map(upgrades.upgrades.map((u) => [u.id, u]));
+	return [
+		"",
+		"/** Mass band ids (content/training.json5). */",
+		`export type MassBandId = ${bandUnion};`,
+		"",
+		"/** A mass band: wrecks up to maxMass, and the Beam Power a tow of one earns. */",
+		"export interface MassBand {",
+		"\treadonly id: MassBandId;",
+		"\treadonly maxMass: number;",
+		"\treadonly beamPowerGain: number;",
+		"}",
+		"",
+		"/** One point of the tow speed curve: the speed factor (basis points) at a pull. */",
+		"export interface SpeedPoint {",
+		"\treadonly pull: number;",
+		"\treadonly factorBp: number;",
+		"}",
+		"",
+		"/** Weight constants (content/training.json5). */",
+		"export interface TrainingConstants {",
+		"\t/** Mass bands, lightest first. */",
+		"\treadonly massBands: ReadonlyArray<MassBand>;",
+		"\treadonly basePower: number;",
+		"\treadonly speedCurve: ReadonlyArray<SpeedPoint>;",
+		"}",
+		"",
+		"export const TRAINING: TrainingConstants = {",
+		`\tmassBands: ${literal(training.massBands)},`,
+		`\tbasePower: ${literal(training.basePower)},`,
+		`\tspeedCurve: ${literal(training.speedCurve)},`,
+		"};",
+		"",
+		"/** Capacitor Rig constants (content/training.json5). Times in seconds. */",
+		"export interface CapacitorConstants {",
+		...CAPACITOR_KEYS.map((k) => `\treadonly ${k}: number;`),
+		"}",
+		"",
+		"export const CAPACITOR: CapacitorConstants = {",
+		...CAPACITOR_KEYS.map((k) => `\t${k}: ${literal(training.capacitor[k])},`),
+		"};",
+		"",
+		"/** Upgrade ids (content/upgrades.json5). */",
+		`export type UpgradeId = ${upgradeUnion};`,
+		"",
+		"/** One upgrade level: its cost in Scrap and the upgrade's total effect at that level. */",
+		"export interface UpgradeLevel {",
+		"\treadonly cost: number;",
+		"\treadonly value: number;",
+		"}",
+		"",
+		"export interface Upgrade {",
+		"\treadonly id: UpgradeId;",
+		"\treadonly displayName: string;",
+		"\t/** Level 1 first. Level 0 (the start) is not listed. */",
+		"\treadonly levels: ReadonlyArray<UpgradeLevel>;",
+		"}",
+		"",
+		`export const UPGRADE_IDS: ReadonlyArray<UpgradeId> = [${upgrades.upgrades.map((u) => JSON.stringify(u.id)).join(", ")}];`,
+		"",
+		"export const UPGRADES: { readonly [K in UpgradeId]: Upgrade } = {",
+		...UPGRADE_IDS.map((id) => {
+			const u = byId.get(id);
+			if (!u) throw new Error(`upgrades.json5 has no ${id}`);
+			return `\t${id}: ${literal(u)},`;
+		}),
+		"};",
+	];
+}
+
 /** Renders the generated module for validated content. Same input, same bytes. */
 export function renderGenerated(content: Content): string {
 	const wrecks = content.wrecks.wrecks;
@@ -155,6 +241,8 @@ export function renderGenerated(content: Content): string {
 		"\treadonly driftPeriodSeconds: number;",
 		"\t/** #RRGGBB, for Color3.fromHex. */",
 		"\treadonly colorHex: string;",
+		"\t/** Spawn weight in basis points (all wreck types sum to 10000). */",
+		"\treadonly spawnWeightBp: number;",
 		"}",
 		"",
 		"export const TOW: TowConstants = {",
@@ -173,6 +261,7 @@ export function renderGenerated(content: Content): string {
 	}
 	out.push("};");
 	out.push(...renderFleet(content));
+	out.push(...renderTraining(content));
 	out.push("");
 	return out.join("\n");
 }

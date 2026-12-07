@@ -13,6 +13,7 @@ import * as Profile from "./Profile";
 import { createRemotes } from "./RemoteGuard";
 import * as Spawn from "./Spawn";
 import * as Tow from "./Tow";
+import * as Training from "./Training";
 import { CHARACTER_GROUP, buildWorld } from "./World";
 
 const RESPAWN_DELAY = 3;
@@ -66,6 +67,7 @@ export function boot(): void {
 	Spawn.start();
 	Tow.start();
 	Dock.start();
+	Training.start();
 
 	Players.PlayerAdded.Connect(onPlayer);
 	Players.PlayerRemoving.Connect(forgetPlayer);

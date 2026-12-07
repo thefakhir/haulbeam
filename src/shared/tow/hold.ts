@@ -16,6 +16,7 @@ export type HoldEvent =
 	| { readonly kind: "locked"; readonly wreckId: string }
 	| { readonly kind: "rejected"; readonly wreckId: string }
 	| { readonly kind: "dropped"; readonly wreckId: string }
+	| { readonly kind: "overloaded"; readonly wreckId: string }
 	| { readonly kind: "docked"; readonly wreckId: string };
 
 export type HoldEffect =
@@ -23,7 +24,8 @@ export type HoldEffect =
 	| { readonly kind: "sendDrop"; readonly wreckId: string }
 	| { readonly kind: "showBeam"; readonly wreckId: string }
 	| { readonly kind: "hideBeam" }
-	| { readonly kind: "toast" };
+	| { readonly kind: "toast" }
+	| { readonly kind: "bzzt" };
 
 export interface HoldStep {
 	readonly state: HoldState;
@@ -67,6 +69,12 @@ export function stepHold(state: HoldState, event: HoldEvent): HoldStep {
 		case "dropped": {
 			if (currentId(state) !== event.wreckId) return { state, effects: [] };
 			return { state: IDLE, effects: [{ kind: "hideBeam" }] };
+		}
+		case "overloaded": {
+			// The beam overloaded and the server dropped the wreck: the bzzt plays even if the
+			// button was released in the same moment.
+			if (currentId(state) !== event.wreckId) return { state, effects: [{ kind: "bzzt" }] };
+			return { state: IDLE, effects: [{ kind: "hideBeam" }, { kind: "bzzt" }] };
 		}
 		case "docked": {
 			// The "+1" shows for any dock the server confirms for this player, even if the

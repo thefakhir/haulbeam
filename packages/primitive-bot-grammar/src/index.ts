@@ -204,6 +204,134 @@ export function buildScrapClusterSpec(): Array<PartSpec> {
 	];
 }
 
+/** Rotation that stands a cylinder (axis X) upright (axis Y). */
+const UPRIGHT = v(0, 0, 90);
+/** Rotation that turns a cylinder's axis toward the front (-Z), so it shows as a disc. */
+const FACING = v(0, 90, 0);
+
+/**
+ * The fallback for the capacitor_rig set piece (bible 4.3): two tall coils around a floating
+ * ring, on a dark base. The ring's Glow part ("Ring") pulses on the charge rhythm. About 8 studs
+ * wide and 7 tall; 8 parts.
+ */
+export function buildCapacitorRigSpec(): Array<PartSpec> {
+	const coil = (name: string, x: number): PartSpec => ({
+		name,
+		slot: "primary",
+		shape: "cylinder",
+		size: v(6, 1.4, 1.4),
+		offset: v(x, 3.5, 0),
+		rotationDeg: UPRIGHT,
+		colorHex: "#8C97AF",
+		revealOrder: 1,
+	});
+	const cap = (name: string, x: number): PartSpec => ({
+		name,
+		slot: "secondary",
+		shape: "ball",
+		size: v(1.8, 1.8, 1.8),
+		offset: v(x, 6.6, 0),
+		rotationDeg: NO_ROTATION,
+		colorHex: "#E6E2D6",
+		revealOrder: 2,
+	});
+	return [
+		{
+			name: "Base",
+			slot: "trim",
+			shape: "block",
+			size: v(8, 0.5, 3),
+			offset: v(0, 0.25, 0),
+			rotationDeg: NO_ROTATION,
+			colorHex: "#343A4E",
+			revealOrder: 0,
+		},
+		coil("CoilLeft", -3),
+		coil("CoilRight", 3),
+		cap("CapLeft", -3),
+		cap("CapRight", 3),
+		{
+			name: "Ring",
+			slot: "glow",
+			shape: "cylinder",
+			size: v(0.3, 3.6, 3.6),
+			offset: v(0, 3.8, 0),
+			rotationDeg: FACING,
+			colorHex: "#3FF0FF",
+			revealOrder: 3,
+		},
+		{
+			name: "Membrane",
+			slot: "glass",
+			shape: "cylinder",
+			size: v(0.4, 2.8, 2.8),
+			offset: v(0, 3.8, 0),
+			rotationDeg: FACING,
+			colorHex: "#1B1E2B",
+			revealOrder: 3,
+		},
+		{
+			name: "Bus",
+			slot: "trim",
+			shape: "block",
+			size: v(6, 0.4, 0.4),
+			offset: v(0, 1.2, 0),
+			rotationDeg: NO_ROTATION,
+			colorHex: "#5C6680",
+			revealOrder: 1,
+		},
+	];
+}
+
+/**
+ * The fallback for the pickup_power_cell prop: a 1.5-stud Beam Power cell (a barrel in hull
+ * metal with a cyan charge band and dark caps). Used for the Beam Power gain pop.
+ */
+export function buildPowerCellSpec(): Array<PartSpec> {
+	return [
+		{
+			name: "Barrel",
+			slot: "primary",
+			shape: "cylinder",
+			size: v(1.2, 0.9, 0.9),
+			offset: v(0, 0.75, 0),
+			rotationDeg: UPRIGHT,
+			colorHex: "#8C97AF",
+			revealOrder: 0,
+		},
+		{
+			name: "Band",
+			slot: "glow",
+			shape: "cylinder",
+			size: v(0.3, 0.98, 0.98),
+			offset: v(0, 0.75, 0),
+			rotationDeg: UPRIGHT,
+			colorHex: "#3FF0FF",
+			revealOrder: 1,
+		},
+		{
+			name: "CapTop",
+			slot: "trim",
+			shape: "cylinder",
+			size: v(0.15, 0.6, 0.6),
+			offset: v(0, 1.42, 0),
+			rotationDeg: UPRIGHT,
+			colorHex: "#343A4E",
+			revealOrder: 0,
+		},
+		{
+			name: "CapBottom",
+			slot: "trim",
+			shape: "cylinder",
+			size: v(0.15, 0.95, 0.95),
+			offset: v(0, 0.08, 0),
+			rotationDeg: UPRIGHT,
+			colorHex: "#343A4E",
+			revealOrder: 0,
+		},
+	];
+}
+
 /** The parts of a spec in one slot, for checks and Lite mode. */
 export function partsInSlot(spec: ReadonlyArray<PartSpec>, slot: Slot): Array<PartSpec> {
 	const out = new Array<PartSpec>();

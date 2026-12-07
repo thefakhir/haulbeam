@@ -1,0 +1,46 @@
+// Weight and training (slice 3): mass bands, the tow speed curve, Beam Power gains and the
+// Capacitor Rig. Every number here is a first guess; feel check A tunes them.
+{
+  // Mass bands, lightest first. A wreck belongs to the first band whose maxMass is at least its
+  // mass. A tow that docks adds beamPowerGain Beam Power (PLAN 1.3: +1 per tow, scaled by band).
+  // The ids match the zone mass bands of slice 5 and the tow_overload{zone, massBand} event.
+  massBands: [
+    { id: "light", maxMass: 8, beamPowerGain: 1 },
+    { id: "medium", maxMass: 20, beamPowerGain: 2 },
+    { id: "heavy", maxMass: 50, beamPowerGain: 4 },
+  ],
+
+  // Tow speed. The pull is (basePower + Beam Power) / wreck mass. The speed factor is read off
+  // speedCurve at that pull (straight lines between points, flat past either end) and the tow
+  // speed is tow.towSpeedStudsPerSecond x factorBp / 10000, then the Tow Speed upgrade on top.
+  // A fresh player (Beam Power 0) pulls a light wreck at 2.0, above walking speed (16 studs/s),
+  // so it follows without strain; a heavy wreck is slow and strains the beam until trained.
+  basePower: 10,
+  speedCurve: [
+    { pull: 0, factorBp: 1500 },
+    { pull: 0.5, factorBp: 5000 },
+    { pull: 1, factorBp: 8000 },
+    { pull: 2, factorBp: 13000 },
+  ],
+
+  // The Capacitor Rig: hold to charge, release on the beat. The server times the hold from when
+  // the press and the release reach it (never from the client), grades it and adds Beam Power.
+  capacitor: {
+    // The hold that scores best, in seconds.
+    targetHoldSeconds: 1.2,
+    // A release within this many seconds of the target is perfect; within goodWindowSeconds, good.
+    perfectWindowSeconds: 0.15,
+    goodWindowSeconds: 0.35,
+    perfectGain: 5,
+    goodGain: 2,
+    // A press this soon after the last release is ignored.
+    cooldownSeconds: 0.4,
+    // A hold longer than this is a miss (the release was lost or the player let it ride).
+    maxHoldSeconds: 3,
+    // The most Beam Power the rig gives in any 60 seconds, perfect or not. An auto-clicker
+    // therefore gains no more than a perfect human.
+    perMinuteCap: 40,
+    // The character must be within this many studs of the rig's centre.
+    rangeStuds: 14,
+  },
+}

@@ -3,10 +3,13 @@
 // Three Roblox Beams share the same two attachments: a wide halo, the main cyan body and a thin
 // bright core, which approximates the bible's look (core #E8FEFF for the inner 30%, main
 // #3FF0FF, halo #18B8D8 at 40% opacity, 1.2 studs wide at the emitter and 0.8 at the wreck).
-// All three emit light and ignore scene lighting, so the beam reads as neon. Chevrons,
-// tension colours and motes come in later slices.
+// All three emit light and ignore scene lighting, so the beam reads as neon.
+// Slice 3: tension. From tow.strainTension the beam shifts to strain amber (#FFB02E) and its
+// width jitters by up to 15%; above tow.overloadTension it turns overload red (#FF4A5C) and the
+// halo flickers, the warning before an overload drop. Chevrons and motes come with slice 1b.
 
 import { Workspace } from "@rbxts/services";
+import { TOW } from "shared/content/generated";
 import { COLORS } from "client/ui/theme";
 
 const EMITTER_ATTACHMENT = "HaulbeamBeamEmitter";
@@ -38,6 +41,20 @@ export interface BeamFx {
 	/** Show the beam from the character to the given attachment. */
 	show(target: Attachment): void;
 	hide(): void;
+	/** Colour and width for a tension (0 = slack). Called every frame while towing. */
+	setTension(tension: number): void;
+}
+
+const STRAIN = Color3.fromHex("#FFB02E");
+const OVERLOAD = Color3.fromHex("#FF4A5C");
+const WIDTH_JITTER = 0.15;
+
+/** The main beam colour for a tension: cyan, then toward amber from strain, then red. */
+export function tensionColor(tension: number): Color3 {
+	if (tension > TOW.overloadTension) return OVERLOAD;
+	if (tension < TOW.strainTension) return COLORS.beamMain;
+	const t = (tension - TOW.strainTension) / (TOW.overloadTension - TOW.strainTension);
+	return COLORS.beamMain.Lerp(STRAIN, math.clamp(0.5 + t / 2, 0, 1));
 }
 
 export function createBeamFx(getCharacterRoot: () => BasePart | undefined): BeamFx {
@@ -68,6 +85,24 @@ export function createBeamFx(getCharacterRoot: () => BasePart | undefined): Beam
 		return a;
 	}
 
+	function setTension(tension: number) {
+		const [halo, main, core] = [beams[0], beams[1], beams[2]];
+		const strained = tension >= TOW.strainTension;
+		const color = tensionColor(tension);
+		main.Color = new ColorSequence(color);
+		halo.Color = new ColorSequence(strained ? color : COLORS.beamGlow);
+		const jitter = strained ? 1 + (math.random() * 2 - 1) * WIDTH_JITTER : 1;
+		const scales = [HALO_SCALE, 1, CORE_SCALE];
+		beams.forEach((beam, i) => {
+			beam.Width0 = WIDTH_EMITTER * scales[i] * jitter;
+			beam.Width1 = WIDTH_WRECK * scales[i] * jitter;
+		});
+		// Above overload the halo flickers: the warning before the drop.
+		const flicker = tension > TOW.overloadTension && math.random() < 0.5;
+		halo.Transparency = new NumberSequence(flicker ? 1 : HALO_TRANSPARENCY);
+		core.Enabled = main.Enabled;
+	}
+
 	return {
 		show(target) {
 			const from = emitter();
@@ -85,6 +120,10 @@ export function createBeamFx(getCharacterRoot: () => BasePart | undefined): Beam
 				beam.Enabled = false;
 				beam.Attachment1 = undefined;
 			}
+			setTension(0);
+		},
+		setTension(tension) {
+			setTension(tension);
 		},
 	};
 }

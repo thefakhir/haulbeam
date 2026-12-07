@@ -1,5 +1,5 @@
-// Tow constants for the walking skeleton (slice 1). Distances are in studs, times in seconds.
-// Values marked "placeholder" have no tuned number yet; slice 3 (weight and training) tunes them.
+// Tow constants. Distances are in studs, times in seconds.
+// Values marked "placeholder" have no tuned number yet; feel check A (after slice 3) tunes them.
 {
   // Beam reach. The client auto-targets the nearest wreck in a cone this long.
   beamLengthStuds: 25,
@@ -8,7 +8,9 @@
   lockSlackStuds: 4,
   lockDriftToleranceStuds: 2, // placeholder
 
-  // Beam speed: the most a towed wreck moves per second (AlignPosition MaxVelocity).
+  // Base beam speed, in studs per second. A tow's real speed (AlignPosition MaxVelocity) is this
+  // times the speed curve for Beam Power against wreck mass (training.json5), times the Tow Speed
+  // upgrade (upgrades.json5). The dock-claim time and path checks use the tow's own speed.
   towSpeedStudsPerSecond: 14, // placeholder
 
   // Dock claim: the wreck must be inside the bay, and the character close to it.
@@ -24,4 +26,22 @@
   maxWreckSpeedStudsPerSecond: 40, // placeholder
   minWreckMass: 1, // placeholder
   maxWreckMass: 50, // placeholder
+
+  // Tension (PLAN 2.3): tension = max(0, distance - ropeLengthStuds) / tolerance, where the
+  // distance is from the character to the wreck and the tolerance is tensionToleranceStuds plus
+  // the Tension Tolerance upgrade. The wreck trails about 8.5 studs behind the character, so a
+  // wreck that keeps up shows no tension.
+  ropeLengthStuds: 10, // placeholder
+  tensionToleranceStuds: 8, // placeholder
+  // The server smooths tension at 10 Hz: smoothed += (raw - smoothed) x tensionSmoothing.
+  tensionSmoothing: 0.35, // placeholder
+  // Overload: the smoothed tension counts as over once it rises above overloadTension, and stops
+  // counting only when it falls below overloadReleaseTension (hysteresis). When the time spent
+  // over adds up to overloadSeconds within the last overloadWindowSeconds, the wreck drops.
+  overloadTension: 1.0,
+  overloadReleaseTension: 0.9, // placeholder
+  overloadSeconds: 1.5,
+  overloadWindowSeconds: 2,
+  // The beam turns amber from this tension (bible 2.3) and red above overloadTension.
+  strainTension: 0.7,
 }

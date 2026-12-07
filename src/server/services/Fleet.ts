@@ -4,10 +4,21 @@
 import { Players } from "@rbxts/services";
 import { DOCK, ECONOMY, PLACEHOLDER_ROLLS } from "shared/content/generated";
 import { PLAYER_ATTR } from "shared/fleet/contract";
-import { FleetCaps, RebootResult, canReboot, dockedBots, placeholderBot, pruneDocked, rebootBot } from "shared/fleet/fleet";
+import {
+	FleetCaps,
+	RebootResult,
+	canReboot,
+	dockedBots,
+	fillPads,
+	placeholderBot,
+	pruneDocked,
+	rebootBot,
+} from "shared/fleet/fleet";
 import { freePlot } from "shared/fleet/layout";
 import { applyOffline, claimOffline, dockRateBp } from "shared/economy/income";
 import { ClaimOffline, PerfReport, SetLite } from "shared/net/remotes";
+import { ProfileV1 } from "shared/profile/schema";
+import { padCountOf } from "shared/training/upgrades";
 import { serverClock } from "../serverClock";
 import { guidIds } from "../ids";
 import { logPerfBucket } from "./Analytics";
@@ -15,7 +26,10 @@ import * as Docks from "./Docks";
 import * as Profile from "./Profile";
 import { onClientRemote, setPreconditionCheck } from "./RemoteGuard";
 
-export const CAPS: FleetCaps = { padCount: DOCK.padCount, storageCap: DOCK.storageCap };
+/** The player's own caps: their pad count (with the Dock Pads upgrade) and the storage cap. */
+export function capsOf(data: ProfileV1): FleetCaps {
+	return { padCount: padCountOf(data, DOCK), storageCap: DOCK.storageCap };
+}
 
 /** userId -> plot index. */
 const plots = new Map<number, number>();
@@ -36,7 +50,9 @@ export function refresh(player: Player, rebootUid?: string): void {
 	const index = plots.get(player.UserId);
 	if (!session || index === undefined) return;
 	const data = session.data();
-	pruneDocked(data, CAPS);
+	const caps = capsOf(data);
+	pruneDocked(data, caps);
+	Docks.setPadCount(index, caps.padCount);
 	Docks.renderBots(index, dockedBots(data), rebootUid, serverClock.now());
 	player.SetAttribute(PLAYER_ATTR.rate, dockRateBp(data, ECONOMY) / 10000);
 	Profile.publishAttributes(player);
@@ -60,7 +76,7 @@ export function attach(player: Player, lastSeenBefore: number): boolean {
 	player.SetAttribute(PLAYER_ATTR.plot, index);
 
 	const data = session.data();
-	pruneDocked(data, CAPS);
+	pruneDocked(data, capsOf(data));
 	const offline = applyOffline(data, lastSeenBefore, Profile.nowUnix(), dockRateBp(data, ECONOMY), ECONOMY);
 	player.SetAttribute(PLAYER_ATTR.offlineSeconds, offline.secondsAway);
 	refresh(player);
@@ -70,16 +86,28 @@ export function attach(player: Player, lastSeenBefore: number): boolean {
 /** True when the player's fleet has room for one more bot (checked before a dock claim lands). */
 export function canAccept(player: Player): boolean {
 	const session = Profile.sessionOf(player);
-	return session !== undefined && canReboot(session.data(), CAPS);
+	return session !== undefined && canReboot(session.data(), capsOf(session.data()));
 }
 
-/** A wreck docked: it reboots into a bot with the placeholder rolls. */
-export function onDocked(player: Player): RebootResult | undefined {
+/**
+ * A wreck docked: it reboots into a bot with the placeholder rolls, and the tow adds
+ * beamPowerGain Beam Power (by the wreck's mass band).
+ */
+export function onDocked(player: Player, beamPowerGain: number): RebootResult | undefined {
 	const session = Profile.sessionOf(player);
 	if (!session) return undefined;
-	const result = rebootBot(session.data(), placeholderBot(PLACEHOLDER_ROLLS), guidIds, CAPS);
+	const data = session.data();
+	const result = rebootBot(data, placeholderBot(PLACEHOLDER_ROLLS), guidIds, capsOf(data), beamPowerGain);
 	if (result.ok) refresh(player, result.uid);
 	return result;
+}
+
+/** After the Dock Pads upgrade: stored bots move onto the new pads, and the dock redraws. */
+export function onPadsChanged(player: Player): void {
+	const session = Profile.sessionOf(player);
+	if (!session) return;
+	fillPads(session.data(), capsOf(session.data()));
+	refresh(player);
 }
 
 function handleClaimOffline(player: Player): void {

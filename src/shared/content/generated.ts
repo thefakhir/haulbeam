@@ -14,10 +14,18 @@ export interface TowConstants {
 	readonly maxWreckSpeedStudsPerSecond: number;
 	readonly minWreckMass: number;
 	readonly maxWreckMass: number;
+	readonly ropeLengthStuds: number;
+	readonly tensionToleranceStuds: number;
+	readonly tensionSmoothing: number;
+	readonly overloadTension: number;
+	readonly overloadReleaseTension: number;
+	readonly overloadSeconds: number;
+	readonly overloadWindowSeconds: number;
+	readonly strainTension: number;
 }
 
 /** Wreck type ids (content/wrecks.json5). */
-export type WreckTypeId = "hull_fragment";
+export type WreckTypeId = "hull_fragment" | "debris_pipe_elbow" | "debris_tank_cracked";
 
 /** One wreck type (content/wrecks.json5). */
 export interface WreckType {
@@ -29,6 +37,8 @@ export interface WreckType {
 	readonly driftPeriodSeconds: number;
 	/** #RRGGBB, for Color3.fromHex. */
 	readonly colorHex: string;
+	/** Spawn weight in basis points (all wreck types sum to 10000). */
+	readonly spawnWeightBp: number;
 }
 
 export const TOW: TowConstants = {
@@ -43,10 +53,18 @@ export const TOW: TowConstants = {
 	maxWreckSpeedStudsPerSecond: 40,
 	minWreckMass: 1,
 	maxWreckMass: 50,
+	ropeLengthStuds: 10,
+	tensionToleranceStuds: 8,
+	tensionSmoothing: 0.35,
+	overloadTension: 1,
+	overloadReleaseTension: 0.9,
+	overloadSeconds: 1.5,
+	overloadWindowSeconds: 2,
+	strainTension: 0.7,
 };
 
 /** Wreck type ids in content order. */
-export const WRECK_TYPE_IDS: ReadonlyArray<WreckTypeId> = ["hull_fragment"];
+export const WRECK_TYPE_IDS: ReadonlyArray<WreckTypeId> = ["hull_fragment", "debris_pipe_elbow", "debris_tank_cracked"];
 
 export const WRECK_TYPES: { readonly [K in WreckTypeId]: WreckType } = {
 	hull_fragment: {
@@ -57,6 +75,27 @@ export const WRECK_TYPES: { readonly [K in WreckTypeId]: WreckType } = {
 		driftAmplitudeStuds: 3,
 		driftPeriodSeconds: 12,
 		colorHex: "#8A94A6",
+		spawnWeightBp: 6000,
+	},
+	debris_pipe_elbow: {
+		id: "debris_pipe_elbow",
+		displayName: "Pipe Elbow",
+		sizeStuds: { x: 5, y: 3, z: 4 },
+		mass: 14,
+		driftAmplitudeStuds: 2.5,
+		driftPeriodSeconds: 14,
+		colorHex: "#5C6680",
+		spawnWeightBp: 2800,
+	},
+	debris_tank_cracked: {
+		id: "debris_tank_cracked",
+		displayName: "Cracked Tank",
+		sizeStuds: { x: 6, y: 5, z: 6 },
+		mass: 35,
+		driftAmplitudeStuds: 2,
+		driftPeriodSeconds: 16,
+		colorHex: "#343A4E",
+		spawnWeightBp: 1200,
 	},
 };
 
@@ -147,7 +186,7 @@ export const DOCK: DockConstants = {
 	plotCount: 8,
 	padDiameterStuds: 6,
 	padSpacingStuds: 8,
-	serverPartBudget: 800,
+	serverPartBudget: 1400,
 	maxPartsPerBot: 12,
 	idleRadiusStuds: 120,
 	liteIdleHz: 15,
@@ -168,3 +207,83 @@ export const FLAG_DEFAULTS: { readonly [K in FlagName]: boolean } = {
 export const DEBUG_UNIVERSE_IDS: ReadonlyArray<number> = [];
 
 export const DEBUG_GRANT_MAX = 1000000;
+
+/** Mass band ids (content/training.json5). */
+export type MassBandId = "light" | "medium" | "heavy";
+
+/** A mass band: wrecks up to maxMass, and the Beam Power a tow of one earns. */
+export interface MassBand {
+	readonly id: MassBandId;
+	readonly maxMass: number;
+	readonly beamPowerGain: number;
+}
+
+/** One point of the tow speed curve: the speed factor (basis points) at a pull. */
+export interface SpeedPoint {
+	readonly pull: number;
+	readonly factorBp: number;
+}
+
+/** Weight constants (content/training.json5). */
+export interface TrainingConstants {
+	/** Mass bands, lightest first. */
+	readonly massBands: ReadonlyArray<MassBand>;
+	readonly basePower: number;
+	readonly speedCurve: ReadonlyArray<SpeedPoint>;
+}
+
+export const TRAINING: TrainingConstants = {
+	massBands: [{ id: "light", maxMass: 8, beamPowerGain: 1 }, { id: "medium", maxMass: 20, beamPowerGain: 2 }, { id: "heavy", maxMass: 50, beamPowerGain: 4 }],
+	basePower: 10,
+	speedCurve: [{ pull: 0, factorBp: 1500 }, { pull: 0.5, factorBp: 5000 }, { pull: 1, factorBp: 8000 }, { pull: 2, factorBp: 13000 }],
+};
+
+/** Capacitor Rig constants (content/training.json5). Times in seconds. */
+export interface CapacitorConstants {
+	readonly targetHoldSeconds: number;
+	readonly perfectWindowSeconds: number;
+	readonly goodWindowSeconds: number;
+	readonly perfectGain: number;
+	readonly goodGain: number;
+	readonly cooldownSeconds: number;
+	readonly maxHoldSeconds: number;
+	readonly perMinuteCap: number;
+	readonly rangeStuds: number;
+}
+
+export const CAPACITOR: CapacitorConstants = {
+	targetHoldSeconds: 1.2,
+	perfectWindowSeconds: 0.15,
+	goodWindowSeconds: 0.35,
+	perfectGain: 5,
+	goodGain: 2,
+	cooldownSeconds: 0.4,
+	maxHoldSeconds: 3,
+	perMinuteCap: 40,
+	rangeStuds: 14,
+};
+
+/** Upgrade ids (content/upgrades.json5). */
+export type UpgradeId = "beam_length" | "tow_speed" | "tension_tolerance" | "pad_slots";
+
+/** One upgrade level: its cost in Scrap and the upgrade's total effect at that level. */
+export interface UpgradeLevel {
+	readonly cost: number;
+	readonly value: number;
+}
+
+export interface Upgrade {
+	readonly id: UpgradeId;
+	readonly displayName: string;
+	/** Level 1 first. Level 0 (the start) is not listed. */
+	readonly levels: ReadonlyArray<UpgradeLevel>;
+}
+
+export const UPGRADE_IDS: ReadonlyArray<UpgradeId> = ["beam_length", "tow_speed", "tension_tolerance", "pad_slots"];
+
+export const UPGRADES: { readonly [K in UpgradeId]: Upgrade } = {
+	beam_length: { id: "beam_length", displayName: "Beam Length", levels: [{ cost: 40, value: 3 }, { cost: 150, value: 6 }, { cost: 500, value: 9 }, { cost: 1500, value: 12 }, { cost: 4500, value: 15 }] },
+	tow_speed: { id: "tow_speed", displayName: "Tow Speed", levels: [{ cost: 25, value: 1000 }, { cost: 120, value: 2000 }, { cost: 400, value: 3000 }, { cost: 1200, value: 4000 }, { cost: 3600, value: 5000 }] },
+	tension_tolerance: { id: "tension_tolerance", displayName: "Tension Tolerance", levels: [{ cost: 30, value: 2 }, { cost: 130, value: 4 }, { cost: 450, value: 6 }, { cost: 1400, value: 8 }, { cost: 4200, value: 10 }] },
+	pad_slots: { id: "pad_slots", displayName: "Dock Pads", levels: [{ cost: 200, value: 7 }, { cost: 600, value: 8 }, { cost: 1800, value: 9 }, { cost: 5400, value: 10 }, { cost: 16000, value: 11 }, { cost: 48000, value: 12 }] },
+};
