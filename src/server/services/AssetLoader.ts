@@ -5,7 +5,7 @@
 // For each model in src/shared/generated/art.ts:
 //   1. no asset id yet            -> fallback "no_id" (never calls Roblox)
 //   2. AssetService:LoadAssetAsync in pcall; failure -> fallback "load_failed"
-//   3. no MeshPart matches a .glb part name -> fallback "empty"
+//   3. no MeshPart matches a .glb part name (its own name, or its node wrapper's) -> fallback "empty"
 //   4. otherwise: the template. Each MeshPart gets its slot's material and colour (the importer
 //      drops them), CanCollide/CanQuery/CanTouch off, CollisionFidelity Box, Anchored; the
 //      template is turned 180 degrees about Y (the importer turns .glb files around), and its
@@ -20,7 +20,7 @@ import { AssetService, ReplicatedStorage } from "@rbxts/services";
 import { ART_LOAD_TIMEOUT_SECONDS } from "shared/art/attach";
 import { IMPORT_FACING_FIX_DEGREES } from "shared/art/fit";
 import { AssetOutcome, FallbackReason, modelOutcome, shouldLoad, summarise } from "shared/art/loadPlan";
-import { findPart, styleForPart } from "shared/art/style";
+import { findPartForMesh, styleForPart } from "shared/art/style";
 import { ART_MODEL_KEYS, ART_MODELS, ArtModel, ArtModelKey } from "shared/generated/art";
 import { logAssetFallback } from "./Analytics";
 
@@ -42,7 +42,11 @@ function meshPartsOf(root: Instance): MeshPart[] {
 	return out;
 }
 
-/** Applies slot material and colour, and makes the part visual only. Returns false if the part is not in the .glb. */
+/**
+ * Applies slot material and colour, makes the part visual only and renames it to its .glb node
+ * name (props arrive as "<node>_mesh"; code looks parts up by node name, e.g. glow_beam_attach).
+ * Returns false if the part is not in the .glb.
+ */
 function styleMeshPart(part: MeshPart, model: ArtModel): boolean {
 	part.Anchored = true;
 	part.CanCollide = false;
@@ -50,8 +54,10 @@ function styleMeshPart(part: MeshPart, model: ArtModel): boolean {
 	part.CanTouch = false;
 	part.Massless = true;
 	pcall(() => (part.CollisionFidelity = Enum.CollisionFidelity.Box));
-	const spec = findPart(model.parts, part.Name);
+	const wrapper = part.Parent;
+	const spec = findPartForMesh(model.parts, part.Name, wrapper?.IsA("Model") ? wrapper.Name : undefined);
 	if (spec === undefined) return false;
+	part.Name = spec.name;
 	const style = styleForPart(spec, false);
 	part.Material = Enum.Material[style.material];
 	part.Color = Color3.fromHex(style.colorHex);
