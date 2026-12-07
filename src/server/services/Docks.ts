@@ -8,6 +8,10 @@
 // otherwise a primitive disc with a Neon ring (2 parts). Both are the same height, so a bot stands
 // at the same place on either, and plots built before the art loaded are re-dressed by
 // refreshPads(). Either way the pad is named Pad<n> and its glow part PadRing<n>.
+//
+// A dock theme (slice 11a, a shop cosmetic) recolours the plot's deck plate and every pad's glow
+// ring. It adds no parts. The colours are kept as plot attributes, so pads built later (the Dock
+// Pads upgrade, the mesh swap in refreshPads) come out in the theme too.
 import { Workspace } from "@rbxts/services";
 import { isModelId } from "shared/collection/catalog";
 import { DOCK, ECONOMY } from "shared/content/generated";
@@ -36,6 +40,9 @@ const PAD_COLOR = Color3.fromHex("#5C6680");
 const RING_COLOR = Color3.fromHex("#3FF0FF");
 /** Plot attribute: how many pads are built. */
 export const ATTR_PAD_COUNT = "PadCount";
+/** Plot attributes: the worn dock theme's ring and deck colours as #RRGGBB, or "" for the default. */
+export const ATTR_THEME_RING = "ThemeRing";
+export const ATTR_THEME_DECK = "ThemeDeck";
 /** The pad grid is laid out for the most pads anyone can unlock. */
 const MAX_PADS = maxPadCount(DOCK);
 /** Plot deck thickness; its top is this far above the plot origin. */
@@ -160,13 +167,45 @@ function meshPad(plotModel: Model, base: CFrame, pad: number, mesh: Model): void
 	m.Parent = plotModel;
 }
 
+/** A colour attribute of a plot, or the fallback when it is unset or "". */
+function themeColour(plotModel: Model, attr: string, fallback: Color3): Color3 {
+	const hex = plotModel.GetAttribute(attr);
+	return typeIs(hex, "string") && hex !== "" ? Color3.fromHex(hex) : fallback;
+}
+
+/** Paints pad `pad`'s glow ring (the primitive ring part, or the mesh's glow parts) in the plot's ring colour. */
+function paintRing(plotModel: Model, pad: number): void {
+	const colour = themeColour(plotModel, ATTR_THEME_RING, RING_COLOR);
+	const ring = plotModel.FindFirstChild(`PadRing${pad + 1}`);
+	if (ring !== undefined && ring.IsA("BasePart")) ring.Color = colour;
+	const padModel = plotModel.FindFirstChild(`Pad${pad + 1}`);
+	if (padModel === undefined || !padModel.IsA("Model")) return;
+	for (const d of padModel.GetDescendants()) {
+		if (d.IsA("BasePart") && d.GetAttribute("Slot") === "glow") d.Color = colour;
+	}
+}
+
 /** Builds pad `pad` of a plot as the mesh when it is loaded, else the primitive. True if mesh. */
 function buildPad(plotModel: Model, index: number, pad: number): boolean {
 	const base = padBase(index, pad);
 	const mesh = padMesh();
 	if (mesh) meshPad(plotModel, base, pad, mesh);
 	else primitivePad(plotModel, base, pad);
+	paintRing(plotModel, pad);
 	return mesh !== undefined;
+}
+
+/**
+ * Wears a dock theme on a plot: the pad rings in ringHex and the deck plate in deckHex, or the
+ * default look when both are undefined. Adds no parts. Works without a Player (smoke test).
+ */
+export function setDockTheme(index: number, ringHex: string | undefined, deckHex: string | undefined): void {
+	const model = plot(index);
+	model.SetAttribute(ATTR_THEME_RING, ringHex ?? "");
+	model.SetAttribute(ATTR_THEME_DECK, deckHex ?? "");
+	const deck = model.FindFirstChild(PLOT_DECK);
+	if (deck !== undefined && deck.IsA("BasePart")) deck.Color = themeColour(model, ATTR_THEME_DECK, DECK_COLOR);
+	for (let i = 0; i < MAX_PADS; i++) paintRing(model, i);
 }
 
 /** Builds pads (with their Glow rings) up to `count` and removes any past it. */
@@ -290,6 +329,7 @@ export function clearPlot(index: number): void {
 	renderBots(index, []);
 	setOwner(index, 0);
 	setPadCount(index, DOCK.padCount);
+	setDockTheme(index, undefined, undefined);
 }
 
 /** BaseParts in all dock plots (the server part budget counts these). */

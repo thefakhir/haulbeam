@@ -8,6 +8,8 @@
 // - EquipCosmetic(slot, id | ""): wear an owned cosmetic or take a slot off. RegistryOpened():
 //   funnel step 8. Neither moves value, so neither takes the economy mutex.
 // - The dock banner: built on the player's plot while they wear it, removed otherwise.
+// - Slice 11a: the shop's pass cosmetics share the owned list and EquipCosmetic. A worn dock theme
+//   recolours the player's plot; Shop calls refreshCosmetics after it grants a pass.
 import { Players } from "@rbxts/services";
 import { CosmeticId } from "shared/content/generatedRegistry";
 import { EquipCosmetic, RegistryOpened } from "shared/net/remotes";
@@ -15,10 +17,13 @@ import { ProfileV1 } from "shared/profile/schema";
 import {
 	RecordResult,
 	SeenBot,
+	WearSlot,
+	WearableId,
 	encodeBook,
 	encodeOwned,
 	equip,
 	equippedIn,
+	isCosmeticId,
 	normalizeBook,
 	normalizeCosmetics,
 	progressOf,
@@ -29,6 +34,7 @@ import {
 import { REGISTRY_ATTR, REGISTRY_REMOTES } from "shared/registry/contract";
 import { logFunnel } from "./Analytics";
 import { removeBanner, renderBanner } from "./DockBanner";
+import * as Docks from "./Docks";
 import * as Profile from "./Profile";
 import { onClientRemote, remoteEvent } from "./RemoteGuard";
 
@@ -47,6 +53,15 @@ function publish(player: Player, data: ProfileV1): void {
 	player.SetAttribute(REGISTRY_ATTR.owned, encodeOwned(data.cosmetics));
 	player.SetAttribute(REGISTRY_ATTR.beam, equippedIn(data.cosmetics, "beam")?.id ?? "");
 	player.SetAttribute(REGISTRY_ATTR.banner, equippedIn(data.cosmetics, "banner")?.id ?? "");
+	player.SetAttribute(REGISTRY_ATTR.dock, equippedIn(data.cosmetics, "dock")?.id ?? "");
+}
+
+/** Paints the player's plot in the dock theme they wear, or the default look. */
+function refreshDockTheme(player: Player, data: ProfileV1): void {
+	const index = plots.get(player.UserId);
+	if (index === undefined) return;
+	const theme = equippedIn(data.cosmetics, "dock");
+	Docks.setDockTheme(index, theme?.mainHex, theme?.glowHex);
 }
 
 /** Shows or removes the player's banner to match what they wear. */
@@ -54,7 +69,8 @@ function refreshBanner(player: Player, data: ProfileV1): void {
 	const index = plots.get(player.UserId);
 	if (index === undefined) return;
 	const p = progressOf(data.registry);
-	renderBanner(index, equippedIn(data.cosmetics, "banner")?.id, p.seen, p.total);
+	const worn = equippedIn(data.cosmetics, "banner")?.id;
+	renderBanner(index, isCosmeticId(worn) ? worn : undefined, p.seen, p.total);
 }
 
 function tellRewards(player: Player, granted: ReadonlyArray<CosmeticId>): void {
@@ -77,8 +93,26 @@ export function attach(player: Player, plotIndex: number | undefined): void {
 		settleBook(data.registry, data.cosmetics, data.bots);
 		publish(player, data);
 		refreshBanner(player, data);
+		refreshDockTheme(player, data);
 	});
 	if (!ok) warn(`[Haulbeam] registry attach failed for ${player.UserId}: ${tostring(err)}`);
+}
+
+/**
+ * Re-reads the player's cosmetics after something outside the Registry changed them (a shop pass
+ * grant): repairs, publishes the attributes and redraws the banner and the dock theme.
+ */
+export function refreshCosmetics(player: Player): void {
+	const session = Profile.sessionOf(player);
+	if (!session) return;
+	const data = session.data();
+	const [ok, err] = pcall(() => {
+		repair(data);
+		publish(player, data);
+		refreshBanner(player, data);
+		refreshDockTheme(player, data);
+	});
+	if (!ok) warn(`[Haulbeam] cosmetics refresh failed for ${player.UserId}: ${tostring(err)}`);
 }
 
 /**
@@ -102,7 +136,7 @@ export function onBotDocked(player: Player, data: ProfileV1, bot: SeenBot): Reco
 	return undefined;
 }
 
-function handleEquip(player: Player, slot: "beam" | "banner", id: CosmeticId | ""): void {
+function handleEquip(player: Player, slot: WearSlot, id: WearableId | ""): void {
 	const session = Profile.sessionOf(player);
 	if (!session) return;
 	const data = session.data();
@@ -111,6 +145,7 @@ function handleEquip(player: Player, slot: "beam" | "banner", id: CosmeticId | "
 	if (!result.ok || !result.changed) return;
 	publish(player, data);
 	if (slot === "banner") refreshBanner(player, data);
+	if (slot === "dock") refreshDockTheme(player, data);
 }
 
 function detach(player: Player): void {
@@ -133,6 +168,7 @@ export function start(): void {
 			settleBook(data.registry, data.cosmetics, data.bots);
 			publish(player, data);
 			refreshBanner(player, data);
+			refreshDockTheme(player, data);
 		});
 		if (!ok) warn(`[Haulbeam] registry re-grant after a freeze failed for ${player.UserId}: ${tostring(err)}`);
 	});

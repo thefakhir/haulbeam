@@ -5,7 +5,7 @@
 import { CollectionService, Players, ProximityPromptService, ReplicatedStorage } from "@rbxts/services";
 import { ART_FOLDER_NAME } from "shared/art/attach";
 import { CosmeticId, CosmeticSlot } from "shared/content/generatedRegistry";
-import { decodeBook, decodeOwned, isCosmeticId } from "shared/registry/book";
+import { decodeBook, decodeOwned, isCosmeticId, isWearableId } from "shared/registry/book";
 import {
 	BANNER_SCROLL_SPEED,
 	DOCK_BANNER_TAG,
@@ -31,8 +31,9 @@ function readState(player: Player): RegistryState {
 	return {
 		book: decodeBook(player.GetAttribute(REGISTRY_ATTR.book)),
 		owned: decodeOwned(player.GetAttribute(REGISTRY_ATTR.owned)),
-		beam: isCosmeticId(beam) ? beam : "",
-		banner: isCosmeticId(banner) ? banner : "",
+		// A shop beam colour (slice 11a) is worn through the same attribute.
+		beam: isWearableId(beam) ? beam : "",
+		banner: isWearableId(banner) ? banner : "",
 	};
 }
 

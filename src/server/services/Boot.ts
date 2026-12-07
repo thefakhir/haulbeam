@@ -22,6 +22,7 @@ import * as Income from "./Income";
 import * as PhotoStage from "./PhotoStage";
 import * as Profile from "./Profile";
 import * as Registry from "./Registry";
+import * as Shop from "./Shop";
 import { buildRegistryTerminal } from "./RegistryTerminal";
 import * as PolicyGate from "./PolicyGate";
 import * as RareFeed from "./RareFeed";
@@ -101,6 +102,8 @@ export function onPlayer(player: Player): void {
 			// so the session is ended and the player sees why, instead of waiting with no character.
 			if (!Fleet.attach(player, loaded.lastSeenBefore)) error("the profile loaded but the plot could not be attached");
 			Registry.attach(player, Fleet.plotOf(player));
+			// Asks Roblox about game passes in its own thread; never delays the character.
+			Shop.attach(player);
 			loadCharacter(player);
 		});
 		if (ok) return;
@@ -156,6 +159,7 @@ export function boot(): void {
 	Zone.setOnSentBack((player) => Tow.dropTow(player, "zone_locked"));
 	Fleet.start();
 	Registry.start();
+	Shop.start();
 	Income.start();
 	Debug.start();
 	Collection.start();

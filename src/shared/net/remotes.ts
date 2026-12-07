@@ -16,8 +16,7 @@ import { UpgradeId } from "shared/content/generated";
 import { ZoneId } from "shared/content/generatedZones";
 import { ZONE_REMOTES, ZONE_RESULT_EVENT } from "shared/zones/contract";
 import { isZoneId } from "shared/zones/state";
-import { CosmeticId, CosmeticSlot } from "shared/content/generatedRegistry";
-import { cosmeticOf, isCosmeticId, isCosmeticSlot } from "shared/registry/book";
+import { WearSlot, WearableId, isWearSlot, isWearableId, wearableOf } from "shared/registry/book";
 import { REGISTRY_REMOTES } from "shared/registry/contract";
 import { EXCHANGE_REMOTES, EXCHANGE_RESULT_EVENT, EXCHANGE_STATE_EVENT, SellRequest, parseSell } from "shared/exchange/contract";
 import { FEED_REMOTES, FEED_UPDATE_EVENT } from "shared/feed/contract";
@@ -211,9 +210,11 @@ export const BuyRelayPad: ClientRemoteSpec<[ZoneId]> = {
 
 /**
  * Client wears a cosmetic it owns, or takes a slot off: EquipCosmetic(slot, cosmeticId | "").
- * The id must be a known cosmetic of that slot; ownership is the handler's check. Moves no value.
+ * The id must be a known cosmetic of that slot (a Registry reward or, from slice 11a, a shop pass
+ * cosmetic; the dock slot holds the shop's dock themes); ownership is the handler's check. Moves
+ * no value.
  */
-export const EquipCosmetic: ClientRemoteSpec<[CosmeticSlot, CosmeticId | ""]> = {
+export const EquipCosmetic: ClientRemoteSpec<[WearSlot, WearableId | ""]> = {
 	name: REGISTRY_REMOTES.equip,
 	ratePerSecond: 2,
 	burst: 3,
@@ -221,9 +222,9 @@ export const EquipCosmetic: ClientRemoteSpec<[CosmeticSlot, CosmeticId | ""]> = 
 	parse: (args) => {
 		if (args.size() !== 2) return undefined;
 		const [slot, id] = [args[0], args[1]];
-		if (!isCosmeticSlot(slot) || !typeIs(id, "string") || id.size() > MAX_STRING_LENGTH) return undefined;
+		if (!isWearSlot(slot) || !typeIs(id, "string") || id.size() > MAX_STRING_LENGTH) return undefined;
 		if (id === "") return [slot, ""];
-		return isCosmeticId(id) && cosmeticOf(id).slot === slot ? [slot, id] : undefined;
+		return isWearableId(id) && wearableOf(id).slot === slot ? [slot, id] : undefined;
 	},
 };
 

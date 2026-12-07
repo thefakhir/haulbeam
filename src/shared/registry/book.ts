@@ -1,6 +1,9 @@
 // The Registry's rules (slice 7): recording a docked bot, counting models seen per page, the
 // rewards those counts earn, owning and equipping cosmetics, and the compact form the server
 // publishes to the client. Pure: no Roblox services, so Lune specs drive it directly.
+// Slice 11a adds the shop's pass cosmetics (shared/content/generatedShop) to the owning and
+// wearing path only: one owned list and one equip path hold both kinds. The reward path
+// (earnedCosmetics, syncRewards) still sees Registry cosmetics only.
 //
 // Rewarded pages count models seen only. Sizes and variants are recorded as bitmasks for the
 // stretch pages, and nothing here reads them when it decides a reward.
@@ -15,6 +18,7 @@ import {
 	REGISTRY_PAGES,
 	RegistryPage,
 } from "shared/content/generatedRegistry";
+import { SHOP_COSMETICS, ShopCosmeticId } from "shared/content/generatedShop";
 import type { CosmeticsState, RegistryEntry } from "shared/profile/schema";
 
 /** Basis points in a whole. */
@@ -195,6 +199,40 @@ export function isCosmeticSlot(value: unknown): value is CosmeticSlot {
 	return value === "beam" || value === "banner";
 }
 
+/** Any cosmetic a player can own and wear: a Registry reward or a shop pass cosmetic. */
+export type WearableId = CosmeticId | ShopCosmeticId;
+/** Where a cosmetic is worn: the beam, the dock banner, or the dock plot (shop dock themes). */
+export type WearSlot = CosmeticSlot | "dock";
+
+/** What the owning and wearing path needs of any cosmetic. */
+export interface Wearable {
+	readonly id: WearableId;
+	readonly slot: WearSlot;
+	readonly displayName: string;
+	/** Beam and banner: the main colour. Dock theme: the pad ring colour. */
+	readonly mainHex: string;
+	/** Beam and banner: the glow colour. Dock theme: the deck plate colour. */
+	readonly glowHex: string;
+}
+
+const wearableById = new Map<string, Wearable>();
+for (const c of COSMETICS) wearableById.set(c.id, c);
+for (const c of SHOP_COSMETICS) wearableById.set(c.id, c);
+
+export function isWearableId(value: unknown): value is WearableId {
+	return typeIs(value, "string") && wearableById.has(value);
+}
+
+export function isWearSlot(value: unknown): value is WearSlot {
+	return value === "beam" || value === "banner" || value === "dock";
+}
+
+export function wearableOf(id: WearableId): Wearable {
+	const c = wearableById.get(id);
+	if (c === undefined) error(`registry: unknown cosmetic ${id}`, 2);
+	return c;
+}
+
 export function cosmeticOf(id: CosmeticId): Cosmetic {
 	const c = cosmeticById.get(id);
 	if (c === undefined) error(`registry: unknown cosmetic ${id}`, 2);
@@ -229,9 +267,10 @@ export function normalizeCosmetics(value: unknown): CosmeticsState {
 		}
 	}
 	if (typeIs(t.equipped, "table")) {
-		const e = t.equipped as { beam?: unknown; banner?: unknown };
+		const e = t.equipped as { beam?: unknown; banner?: unknown; dock?: unknown };
 		if (typeIs(e.beam, "string")) out.equipped.beam = e.beam;
 		if (typeIs(e.banner, "string")) out.equipped.banner = e.banner;
+		if (typeIs(e.dock, "string")) out.equipped.dock = e.dock;
 	}
 	return out;
 }
@@ -259,13 +298,13 @@ export function syncRewards(state: CosmeticsState, book: RegistryBook): Array<Co
 export type EquipResult = { readonly ok: true; readonly changed: boolean } | { readonly ok: false; readonly reason: "not_owned" | "wrong_slot" };
 
 /** Wears a cosmetic in a slot, or takes the slot off with "" (the default look). */
-export function equip(state: CosmeticsState, slot: CosmeticSlot, id: CosmeticId | ""): EquipResult {
+export function equip(state: CosmeticsState, slot: WearSlot, id: WearableId | ""): EquipResult {
 	if (id === "") {
 		const changed = state.equipped[slot] !== undefined;
 		state.equipped[slot] = undefined;
 		return { ok: true, changed };
 	}
-	if (cosmeticOf(id).slot !== slot) return { ok: false, reason: "wrong_slot" };
+	if (wearableOf(id).slot !== slot) return { ok: false, reason: "wrong_slot" };
 	if (!state.owned.includes(id)) return { ok: false, reason: "not_owned" };
 	const changed = state.equipped[slot] !== id;
 	state.equipped[slot] = id;
@@ -273,17 +312,17 @@ export function equip(state: CosmeticsState, slot: CosmeticSlot, id: CosmeticId 
 }
 
 /** The cosmetic worn in a slot, if it is a known one the player owns. */
-export function equippedIn(state: CosmeticsState, slot: CosmeticSlot): Cosmetic | undefined {
+export function equippedIn(state: CosmeticsState, slot: WearSlot): Wearable | undefined {
 	const id = state.equipped[slot];
-	if (!isCosmeticId(id) || !state.owned.includes(id)) return undefined;
-	const c = cosmeticOf(id);
+	if (!isWearableId(id) || !state.owned.includes(id)) return undefined;
+	const c = wearableOf(id);
 	return c.slot === slot ? c : undefined;
 }
 
 /** The beam colours of a worn beam cosmetic id (a player attribute), or undefined for the default. */
 export function beamCosmeticColours(id: unknown): { mainHex: string; glowHex: string } | undefined {
-	if (!isCosmeticId(id)) return undefined;
-	const c = cosmeticOf(id);
+	if (!isWearableId(id)) return undefined;
+	const c = wearableOf(id);
 	return c.slot === "beam" ? { mainHex: c.mainHex, glowHex: c.glowHex } : undefined;
 }
 
@@ -318,12 +357,12 @@ export function decodeBook(text: unknown): RegistryBook {
 
 /** Owned cosmetic ids as a comma list for a player attribute (known ids only). */
 export function encodeOwned(state: CosmeticsState): string {
-	return state.owned.filter((id) => isCosmeticId(id)).join(",");
+	return state.owned.filter((id) => isWearableId(id)).join(",");
 }
 
-export function decodeOwned(text: unknown): Array<CosmeticId> {
-	const out = new Array<CosmeticId>();
+export function decodeOwned(text: unknown): Array<WearableId> {
+	const out = new Array<WearableId>();
 	if (!typeIs(text, "string") || text === "") return out;
-	for (const id of text.split(",")) if (isCosmeticId(id)) out.push(id);
+	for (const id of text.split(",")) if (isWearableId(id)) out.push(id);
 	return out;
 }
