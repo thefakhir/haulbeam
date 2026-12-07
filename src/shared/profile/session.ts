@@ -1,0 +1,142 @@
+// The profile session: opens a loaded ProfileStore profile and guards it while it is held.
+// It works over ProfileLike, the few ProfileStore members it uses, so Lune specs drive it with
+// ProfileStoreFake and the smoke test with ProfileStore's own Mock store.
+// Pure: no Roblox services.
+//
+// Open (in this order, PLAN 2.2):
+//   1. Refuse a save whose schema is newer than this build, before anything touches it.
+//   2. Run migrations, then Reconcile (fills defaults for fields added since the save).
+//   3. AddUserId, new session nonce, then the first ledger audit; the result is the first
+//      "last good" copy.
+// On every save (OnSave), the ledger is audited:
+//   - ok: the data becomes the new last good copy;
+//   - small (first time this session): the gap goes into ledger.drift and is reported;
+//   - freeze: the last good copy is put back into Data, frozenReason is set, and the economy
+//     remotes refuse this player until the owner unfreezes the profile (slice 9a).
+import { Audit, Response, audit, recordDrift, respond } from "@haulbeam/ledger";
+import { IdSource } from "shared/ids";
+import { MIGRATIONS, Migration, migrateProfile } from "./migrate";
+import { LATEST_SCHEMA, ProfileV1, botCount, deepCopy } from "./schema";
+
+export interface SignalLike {
+	Connect(callback: () => void): unknown;
+}
+
+/** The ProfileStore profile members the session uses. */
+export interface ProfileLike<T> {
+	Data: T;
+	IsActive(): boolean;
+	AddUserId(userId: number): void;
+	Reconcile(): void;
+	EndSession(): void;
+	readonly OnSave: SignalLike;
+}
+
+export interface SessionDeps {
+	readonly ids: IdSource;
+	/** Unix seconds. */
+	readonly nowUnix: () => number;
+	/** Called when an audit fails, with the response taken. */
+	readonly onViolation?: (response: Exclude<Response, "ok">, result: Audit) => void;
+	readonly latest?: number;
+	readonly migrations?: ReadonlyMap<number, Migration>;
+}
+
+export type OpenResult =
+	| {
+			readonly ok: true;
+			readonly session: ProfileSession;
+			/** lastSeen as it was saved, before this session touched it (for offline income). */
+			readonly lastSeenBefore: number;
+	  }
+	| { readonly ok: false; readonly reason: "future_schema" | "corrupt"; readonly detail: string };
+
+export const FREEZE_REASON = "ledger";
+
+export class ProfileSession {
+	private lastGood: ProfileV1;
+	private hadSmall = false;
+
+	constructor(
+		readonly profile: ProfileLike<ProfileV1>,
+		private readonly deps: SessionDeps,
+	) {
+		this.lastGood = deepCopy(profile.Data);
+	}
+
+	/** The live data. Always read it through here: a freeze replaces the table. */
+	data(): ProfileV1 {
+		return this.profile.Data;
+	}
+
+	frozen(): boolean {
+		return this.profile.Data.frozenReason !== undefined;
+	}
+
+	/** The last data that passed the audit (a copy). */
+	lastGoodCopy(): ProfileV1 {
+		return deepCopy(this.lastGood);
+	}
+
+	/**
+	 * Runs the ledger audit and takes its response. Connected to OnSave, so it runs before
+	 * every save; the server may also call it after a large change.
+	 */
+	check(): Response {
+		const data = this.profile.Data;
+		data.lastSeen = this.deps.nowUnix();
+		const result = audit(data, botCount(data));
+		const response = respond(result, data.scrap, this.hadSmall);
+		if (response === "ok") {
+			this.lastGood = deepCopy(data);
+			return response;
+		}
+		if (response === "small") {
+			this.hadSmall = true;
+			recordDrift(data, result.scrapDelta);
+			this.lastGood = deepCopy(data);
+		} else {
+			const restored = deepCopy(this.lastGood);
+			restored.frozenReason = FREEZE_REASON;
+			restored.lastSeen = data.lastSeen;
+			this.profile.Data = restored;
+			this.lastGood = deepCopy(restored);
+		}
+		this.deps.onViolation?.(response, result);
+		return response;
+	}
+
+	/**
+	 * Replaces the data with a fresh profile (the debug /resetme command), keeping the session.
+	 * The new data is consistent, so it is also the new last good copy.
+	 */
+	replaceData(fresh: ProfileV1): void {
+		fresh.sessionNonce = this.deps.ids.next();
+		fresh.lastSeen = this.deps.nowUnix();
+		this.profile.Data = fresh;
+		this.lastGood = deepCopy(fresh);
+		this.hadSmall = false;
+	}
+}
+
+/** Opens a freshly loaded profile. On failure the caller ends the session and kicks. */
+export function openProfile(profile: ProfileLike<ProfileV1>, userId: number, deps: SessionDeps): OpenResult {
+	const latest = deps.latest ?? LATEST_SCHEMA;
+	const migrated = migrateProfile(profile.Data, latest, deps.migrations ?? MIGRATIONS);
+	if (migrated.kind === "future") {
+		return { ok: false, reason: "future_schema", detail: `schema ${migrated.schema} > ${latest}` };
+	}
+	if (migrated.kind === "corrupt") {
+		return { ok: false, reason: "corrupt", detail: migrated.reason };
+	}
+	if (migrated.steps > 0) profile.Data = migrated.data as unknown as ProfileV1;
+	profile.Reconcile();
+	profile.AddUserId(userId);
+	profile.Data.sessionNonce = deps.ids.next();
+	const lastSeenBefore = profile.Data.lastSeen;
+	const session = new ProfileSession(profile, deps);
+	// The first audit: a save that is already broken is handled before the player gets control.
+	session.check();
+	profile.OnSave.Connect(() => session.check());
+	return { ok: true, session, lastSeenBefore };
+}

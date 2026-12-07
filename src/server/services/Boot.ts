@@ -1,11 +1,15 @@
-// Boot order: build the world and remotes, then for each player load the character,
-// then set Ready. Players.CharacterAutoLoads is false (default.project.json), so the server
-// also respawns characters after death. Profiles arrive in slice 2, between world and
-// LoadCharacter.
+// Boot order: build the world and remotes, then for each player load the profile and their
+// dock, then load the character, then set Ready. Players.CharacterAutoLoads is false
+// (default.project.json), so the server also respawns characters after death. A player whose
+// profile cannot load is kicked and never gets a character.
 import { Players } from "@rbxts/services";
 import { ATTR_READY } from "shared/tow/contract";
 import { forgetPlayer, logFunnel } from "./Analytics";
+import * as Debug from "./Debug";
 import * as Dock from "./Dock";
+import * as Fleet from "./Fleet";
+import * as Income from "./Income";
+import * as Profile from "./Profile";
 import { createRemotes } from "./RemoteGuard";
 import * as Spawn from "./Spawn";
 import * as Tow from "./Tow";
@@ -45,12 +49,20 @@ function onCharacter(player: Player, character: Model): void {
 
 function onPlayer(player: Player): void {
 	player.CharacterAdded.Connect((character) => onCharacter(player, character));
-	loadCharacter(player);
+	task.spawn(() => {
+		const loaded = Profile.load(player);
+		if (!loaded || !Fleet.attach(player, loaded.lastSeenBefore)) return;
+		loadCharacter(player);
+	});
 }
 
 export function boot(): void {
 	buildWorld();
 	createRemotes();
+	Profile.start();
+	Fleet.start();
+	Income.start();
+	Debug.start();
 	Spawn.start();
 	Tow.start();
 	Dock.start();

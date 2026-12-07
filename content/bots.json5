@@ -1,0 +1,40 @@
+// Bot models and rarity tiers. Slice 2 has one placeholder model; slice 4 adds the model set,
+// the rolled rarity, size and variant, and their odds tables.
+{
+  // Rarity tiers (PLAN 1.3: C, U, R, E, L). colorHex is the bible 2.4 rarity colour, used for the
+  // eyes of a docked bot and its name card.
+  rarities: [
+    { id: "C", name: "Common", colorHex: "#B8C0CC" },
+    { id: "U", name: "Uncommon", colorHex: "#4ADE80" },
+    { id: "R", name: "Rare", colorHex: "#B46BFF" },
+    { id: "E", name: "Epic", colorHex: "#FF4FD8" },
+    { id: "L", name: "Legendary", colorHex: "#FFC23D" },
+  ],
+  models: [
+    {
+      id: "scuttler_rustback",
+      displayName: "Rust Scuttler",
+      family: "scuttlers",
+      // Height at size 1.0, in studs (bible 4.1: Scuttlers are 2.5).
+      heightStuds: 2.5,
+      // The family's counted feature (bible 4.1): Scuttler legs. The primitive grammar builds
+      // 8 + legs parts, so at most 4 legs fit in the 12-part budget.
+      legs: 4,
+      // Slot colours (bible 2.6 Scuttlers pair; trim is the bible 2.2 dark metal).
+      primaryHex: "#C8612E",
+      secondaryHex: "#2FB8A6",
+      trimHex: "#343A4E",
+      // The mesh asset name the art pipeline uploads (art/out/robots/<meshAsset>.glb). Until its
+      // id lands, BotBuilder falls back to the primitive grammar.
+      meshAsset: "scuttler_rustback",
+    },
+  ],
+  // The fixed rolls every reboot gets until slice 4 rolls them on the server at spawn.
+  placeholder: {
+    model: "scuttler_rustback",
+    rarity: "C",
+    // Size in basis points of the model's base size: 10000 is 1.0x (Standard).
+    sizeBp: 10000,
+    variant: "standard",
+  },
+}

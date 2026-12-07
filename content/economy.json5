@@ -1,0 +1,23 @@
+// Scrap economy. All amounts are whole Scrap; multipliers are basis points (10000 = 1.0x).
+// Income formula (PLAN 1.3), with the terms that exist so far:
+//   rate (Scrap per second) = baseByRarity x size
+// Slices 4 and 6 add the variant, mutation and Core Shard terms.
+{
+  // Scrap per second for a bot of size 1.0 on a dock pad, by rarity id (content/bots.json5).
+  baseByRarity: { C: 1, U: 3, R: 8, E: 20, L: 60 },
+  // Offline income: this share of the dock rate (5000 = 50%), for at most offlineCapSeconds (8 h).
+  offlineRateBp: 5000,
+  offlineCapSeconds: 28800,
+  // Upper bounds the economy simulation in validate.ts uses for terms that later slices add, so
+  // the 2^53 check already covers the end state (PLAN 1.3 and 1.5).
+  sim: {
+    maxPads: 12, // pad slots upgrade 6 -> 12 in slice 3
+    maxSizeBp: 22000, // Colossal 2.2x
+    maxMutationBp: 30000, // the +300% mutation cap
+    maxVariantBp: 50000,
+    maxCoreShards: 20, // one per Decommission, at most 20
+    coreShardBp: 1500, // +15% per Core Shard
+    maxStorage: 300,
+    years: 100, // the simulated play time at the maximum rate
+  },
+}

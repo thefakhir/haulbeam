@@ -1,0 +1,97 @@
+// Player profiles in ProfileStore (Profiles_v1, key P_<userId>, session-locked), opened through
+// shared/profile/session: forward-schema refusal, migrations, Reconcile, AddUserId, a new session
+// nonce and the ledger audit on every save. Profiles load before the character (Boot.ts).
+import ProfileStore from "@rbxts/profile-store";
+import { Players } from "@rbxts/services";
+import { PLAYER_ATTR } from "shared/fleet/contract";
+import { ProfileSession, openProfile } from "shared/profile/session";
+import { ProfileV1, newProfile } from "shared/profile/schema";
+import { guidIds } from "../ids";
+import { logLedgerViolation } from "./Analytics";
+import { applyDataStoreLimits } from "./DataStoreLimits";
+
+export const STORE_NAME = "Profiles_v1";
+const UPDATE_MESSAGE = "Update available, please rejoin";
+const LOAD_FAILED_MESSAGE = "Your data could not be loaded. Please rejoin.";
+const SESSION_ENDED_MESSAGE = "Your data was opened in another server. Please rejoin.";
+
+const store = ProfileStore.New<ProfileV1>(STORE_NAME, newProfile());
+const sessions = new Map<number, ProfileSession>();
+
+export function profileKey(userId: number): string {
+	return `P_${userId}`;
+}
+
+export function nowUnix(): number {
+	return os.time();
+}
+
+export function sessionOf(player: Player): ProfileSession | undefined {
+	return sessions.get(player.UserId);
+}
+
+/** Copies the HUD numbers into player attributes. */
+export function publishAttributes(player: Player): void {
+	const session = sessions.get(player.UserId);
+	if (!session) return;
+	const data = session.data();
+	player.SetAttribute(PLAYER_ATTR.scrap, data.scrap);
+	player.SetAttribute(PLAYER_ATTR.beamPower, data.beamPower);
+	player.SetAttribute(PLAYER_ATTR.offlinePending, data.offlinePending);
+	player.SetAttribute(PLAYER_ATTR.lite, data.settings.lite);
+	player.SetAttribute(PLAYER_ATTR.frozen, session.frozen());
+}
+
+/**
+ * Starts the player's session and opens it. Returns undefined (and kicks) when the profile cannot
+ * be loaded, is held elsewhere and could not be taken, or has a newer schema than this build.
+ * Yields while ProfileStore loads.
+ */
+export function load(player: Player): { session: ProfileSession; lastSeenBefore: number } | undefined {
+	const profile = store.StartSessionAsync(profileKey(player.UserId), {
+		Cancel: () => player.Parent !== Players,
+	}) as ProfileStore.Profile<ProfileV1> | undefined;
+	if (profile === undefined) {
+		if (player.Parent === Players) player.Kick(LOAD_FAILED_MESSAGE);
+		return undefined;
+	}
+	if (player.Parent !== Players) {
+		profile.EndSession();
+		return undefined;
+	}
+	const opened = openProfile(profile, player.UserId, {
+		ids: guidIds,
+		nowUnix,
+		onViolation: (response) => {
+			logLedgerViolation(player, response);
+			publishAttributes(player);
+		},
+	});
+	if (!opened.ok) {
+		warn(`[Haulbeam] profile for ${player.UserId} refused: ${opened.reason} (${opened.detail})`);
+		// Nothing was changed, so ending the session leaves the newer save as it was.
+		profile.EndSession();
+		player.Kick(opened.reason === "future_schema" ? UPDATE_MESSAGE : LOAD_FAILED_MESSAGE);
+		return undefined;
+	}
+	profile.OnSessionEnd.Connect(() => {
+		sessions.delete(player.UserId);
+		if (player.Parent === Players) player.Kick(SESSION_ENDED_MESSAGE);
+	});
+	sessions.set(player.UserId, opened.session);
+	player.SetAttribute(PLAYER_ATTR.profileLoaded, true);
+	publishAttributes(player);
+	return { session: opened.session, lastSeenBefore: opened.lastSeenBefore };
+}
+
+function release(player: Player): void {
+	const session = sessions.get(player.UserId);
+	if (!session) return;
+	sessions.delete(player.UserId);
+	session.profile.EndSession();
+}
+
+export function start(): void {
+	applyDataStoreLimits();
+	Players.PlayerRemoving.Connect(release);
+}

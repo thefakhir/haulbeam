@@ -7,7 +7,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { loadContent } from "../content/validate";
-import { type Content, towSchema, wreckTypeSchema } from "./schema/content";
+import { type Content, FLAG_NAMES, RARITY_IDS, dockSchema, towSchema, wreckTypeSchema } from "./schema/content";
 
 /** Where the generated file lives, relative to the repo root. */
 export const GENERATED_PATH = "src/shared/content/generated.ts";
@@ -15,7 +15,13 @@ export const GENERATED_PATH = "src/shared/content/generated.ts";
 const TOW_KEYS = Object.keys(towSchema.shape) as Array<keyof Content["tow"]>;
 const WRECK_KEYS = Object.keys(wreckTypeSchema.shape) as Array<keyof Content["wrecks"]["wrecks"][number]>;
 
-type Value = number | string | { readonly [key: string]: Value };
+const DOCK_KEYS = Object.keys(dockSchema.shape) as Array<keyof Content["dock"]>;
+
+type Value = number | string | boolean | ReadonlyArray<Value> | { readonly [key: string]: Value };
+
+function key(name: string): string {
+	return /^[A-Za-z_][A-Za-z0-9_]*$/.test(name) ? name : JSON.stringify(name);
+}
 
 function literal(value: Value): string {
 	if (typeof value === "number") {
@@ -23,8 +29,103 @@ function literal(value: Value): string {
 		return String(value);
 	}
 	if (typeof value === "string") return JSON.stringify(value);
-	const fields = Object.entries(value).map(([key, field]) => `${key}: ${literal(field)}`);
+	if (typeof value === "boolean") return value ? "true" : "false";
+	if (Array.isArray(value)) return `[${(value as ReadonlyArray<Value>).map(literal).join(", ")}]`;
+	const fields = Object.entries(value).map(([name, field]) => `${key(name)}: ${literal(field)}`);
 	return `{ ${fields.join(", ")} }`;
+}
+
+/** The fleet, economy, dock and flag sections (content/bots, economy, dock, flags .json5). */
+function renderFleet(content: Content): string[] {
+	const { bots, economy, dock, flags } = content;
+	const rarityUnion = RARITY_IDS.map((id) => JSON.stringify(id)).join(" | ");
+	const modelIds = bots.models.map((m) => JSON.stringify(m.id));
+	const flagUnion = FLAG_NAMES.map((name) => JSON.stringify(name)).join(" | ");
+	const out: string[] = [
+		"",
+		"/** Rarity tier ids (content/bots.json5). */",
+		`export type RarityId = ${rarityUnion};`,
+		"",
+		"export interface Rarity {",
+		"\treadonly id: RarityId;",
+		"\treadonly name: string;",
+		"\t/** #RRGGBB. */",
+		"\treadonly colorHex: string;",
+		"}",
+		"",
+		"/** Bot model ids (content/bots.json5). */",
+		`export type BotModelId = ${modelIds.join(" | ")};`,
+		"",
+		"/** One bot model: its data row for the primitive grammar and the art pipeline. */",
+		"export interface BotModel {",
+		"\treadonly id: BotModelId;",
+		"\treadonly displayName: string;",
+		"\treadonly family: string;",
+		"\treadonly heightStuds: number;",
+		"\treadonly legs: number;",
+		"\treadonly primaryHex: string;",
+		"\treadonly secondaryHex: string;",
+		"\treadonly trimHex: string;",
+		"\treadonly meshAsset: string;",
+		"}",
+		"",
+		"/** The fixed rolls every reboot gets until slice 4. */",
+		"export interface PlaceholderRolls {",
+		"\treadonly model: BotModelId;",
+		"\treadonly rarity: RarityId;",
+		"\treadonly sizeBp: number;",
+		"\treadonly variant: \"standard\";",
+		"}",
+		"",
+		"export const RARITY_IDS: ReadonlyArray<RarityId> = [" + bots.rarities.map((r) => JSON.stringify(r.id)).join(", ") + "];",
+		"",
+		"export const RARITIES: { readonly [K in RarityId]: Rarity } = {",
+		...bots.rarities.map((r) => `\t${r.id}: ${literal(r)},`),
+		"};",
+		"",
+		`export const BOT_MODEL_IDS: ReadonlyArray<BotModelId> = [${modelIds.join(", ")}];`,
+		"",
+		"export const BOT_MODELS: { readonly [K in BotModelId]: BotModel } = {",
+		...bots.models.map((m) => `\t${m.id}: ${literal(m)},`),
+		"};",
+		"",
+		`export const PLACEHOLDER_ROLLS: PlaceholderRolls = ${literal(bots.placeholder)};`,
+		"",
+		"/** Economy constants (content/economy.json5). Whole Scrap; multipliers in basis points. */",
+		"export interface EconomyConstants {",
+		"\treadonly baseByRarity: { readonly [K in RarityId]: number };",
+		"\treadonly offlineRateBp: number;",
+		"\treadonly offlineCapSeconds: number;",
+		"}",
+		"",
+		"export const ECONOMY: EconomyConstants = {",
+		`\tbaseByRarity: ${literal(economy.baseByRarity)},`,
+		`\tofflineRateBp: ${literal(economy.offlineRateBp)},`,
+		`\tofflineCapSeconds: ${literal(economy.offlineCapSeconds)},`,
+		"};",
+		"",
+		"/** Dock constants (content/dock.json5). */",
+		"export interface DockConstants {",
+		...DOCK_KEYS.map((k) => `\treadonly ${k}: number;`),
+		"}",
+		"",
+		"export const DOCK: DockConstants = {",
+		...DOCK_KEYS.map((k) => `\t${k}: ${literal(dock[k])},`),
+		"};",
+		"",
+		"/** Feature flag names (content/flags.json5). */",
+		`export type FlagName = ${flagUnion};`,
+		"",
+		"export const FLAG_DEFAULTS: { readonly [K in FlagName]: boolean } = {",
+		...FLAG_NAMES.map((name) => `\t${key(name)}: ${literal(flags.flags[name])},`),
+		"};",
+		"",
+		"/** Universe ids where debug commands may run (TEST only). Empty: nowhere. */",
+		`export const DEBUG_UNIVERSE_IDS: ReadonlyArray<number> = ${literal(flags.debugUniverseIds)};`,
+		"",
+		`export const DEBUG_GRANT_MAX = ${literal(flags.debugGrantMax)};`,
+	];
+	return out;
 }
 
 /** Renders the generated module for validated content. Same input, same bytes. */
@@ -70,7 +171,9 @@ export function renderGenerated(content: Content): string {
 		for (const key of WRECK_KEYS) out.push(`\t\t${key}: ${literal(wreck[key])},`);
 		out.push("\t},");
 	}
-	out.push("};", "");
+	out.push("};");
+	out.push(...renderFleet(content));
+	out.push("");
 	return out.join("\n");
 }
 

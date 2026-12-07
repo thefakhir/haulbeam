@@ -46,6 +46,22 @@ export function logRemoteReject(player: Player, remoteName: string): void {
 	);
 }
 
+const FIELD_2 = Enum.AnalyticsCustomFieldKeys.CustomField02.Name;
+
+/** A failed ledger audit: kind is "small" (recorded in drift) or "freeze". */
+export function logLedgerViolation(player: Player, kind: "small" | "freeze"): void {
+	safely("ledger_violation", () =>
+		AnalyticsService.LogCustomEvent(player, "ledger_violation", 1, { [FIELD_1]: kind }),
+	);
+}
+
+/** The client's frame-rate bucket and device class (from the guarded PerfReport remote). */
+export function logPerfBucket(player: Player, fpsBucket: string, device: string): void {
+	safely("perf_bucket", () =>
+		AnalyticsService.LogCustomEvent(player, "perf_bucket", 1, { [FIELD_1]: fpsBucket, [FIELD_2]: device }),
+	);
+}
+
 export function forgetPlayer(player: Player): void {
 	logged.delete(player.UserId);
 }

@@ -4,13 +4,22 @@
 // Pure: no Roblox services. The server wires these in src/server/services/RemoteGuard.ts.
 // Remote and folder names come from shared/tow/contract, which the client uses too.
 
+import { FLEET_REMOTES } from "shared/fleet/contract";
+import { isDeviceClass, isFpsBucket } from "shared/fleet/perf";
+import { isLiteSetting } from "shared/profile/schema";
 import { TOW_REMOTES } from "shared/tow/contract";
 
 /** Longest string any remote accepts. */
 export const MAX_STRING_LENGTH = 32;
 
-/** Checked by the server after the payload parses. Failing one is a reject, not a strike. */
-export type Precondition = "ready" | "characterAlive";
+/**
+ * Checked by the server after the payload parses. Failing one is a reject, not a strike.
+ * - ready: the player's Ready attribute is set (boot order done).
+ * - characterAlive: the character exists and has health.
+ * - profileLoaded: the player's profile session is open.
+ * - notFrozen: the ledger check has not frozen this player's economy remotes.
+ */
+export type Precondition = "ready" | "characterAlive" | "profileLoaded" | "notFrozen";
 
 export interface ClientRemoteSpec<A extends ReadonlyArray<unknown>> {
 	readonly name: string;
@@ -19,6 +28,8 @@ export interface ClientRemoteSpec<A extends ReadonlyArray<unknown>> {
 	/** Bucket size: how many calls may arrive at once. */
 	readonly burst: number;
 	readonly preconditions: ReadonlyArray<Precondition>;
+	/** Moves value: the handler runs under the per-player economy mutex. */
+	readonly economy?: boolean;
 	/** Returns the typed arguments, or undefined if the payload is malformed. */
 	readonly parse: (args: ReadonlyArray<unknown>) => A | undefined;
 }
@@ -57,16 +68,54 @@ export const TowDrop: ClientRemoteSpec<[string]> = {
 	parse: parseWreckIdOnly,
 };
 
-/** Client says its towed wreck is in the bay: DockClaim(wreckId). */
+/** Client says its towed wreck is in the bay: DockClaim(wreckId). A good claim mints a bot. */
 export const DockClaim: ClientRemoteSpec<[string]> = {
 	name: TOW_REMOTES.dockClaim,
 	ratePerSecond: 2,
 	burst: 2,
-	preconditions: ["ready", "characterAlive"],
+	preconditions: ["ready", "characterAlive", "profileLoaded"],
+	economy: true,
 	parse: parseWreckIdOnly,
 };
 
-export const CLIENT_REMOTES = [TowLock, TowDrop, DockClaim] as const;
+/** Client claims its offline income: ClaimOffline(). No amount: the server knows it. */
+export const ClaimOffline: ClientRemoteSpec<[]> = {
+	name: FLEET_REMOTES.claimOffline,
+	ratePerSecond: 1,
+	burst: 1,
+	preconditions: ["ready", "profileLoaded", "notFrozen"],
+	economy: true,
+	parse: (args) => (args.size() === 0 ? [] : undefined),
+};
+
+/** Client saves its Lite setting: SetLite(mode). */
+export const SetLite: ClientRemoteSpec<["auto" | "on" | "off"]> = {
+	name: FLEET_REMOTES.setLite,
+	ratePerSecond: 1,
+	burst: 2,
+	preconditions: ["profileLoaded"],
+	parse: (args) => {
+		if (args.size() !== 1) return undefined;
+		const mode = args[0];
+		return isLiteSetting(mode) ? [mode] : undefined;
+	},
+};
+
+/** Client reports its frame-rate bucket and device class: PerfReport(fpsBucket, device). */
+export const PerfReport: ClientRemoteSpec<[string, string]> = {
+	name: FLEET_REMOTES.perfReport,
+	// One report per 5 minutes, with room for one more at join.
+	ratePerSecond: 1 / 300,
+	burst: 2,
+	preconditions: ["profileLoaded"],
+	parse: (args) => {
+		if (args.size() !== 2) return undefined;
+		const [fps, device] = [args[0], args[1]];
+		return isFpsBucket(fps) && isDeviceClass(device) ? [fps, device] : undefined;
+	},
+};
+
+export const CLIENT_REMOTES = [TowLock, TowDrop, DockClaim, ClaimOffline, SetLite, PerfReport] as const;
 
 /**
  * The one server-to-client event, TOW_REMOTES.towEvent: (kind: TowEventKind, wreckId: string).

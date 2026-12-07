@@ -1,0 +1,24 @@
+// Player docks: pads, storage and the performance budget for showing them.
+{
+  // Bots on pads earn; the rest wait in storage. Pad slots grow to 12 with upgrades (slice 3).
+  padCount: 6,
+  storageCap: 300,
+  // One dock plot per player; servers hold at most 8 players.
+  plotCount: 8,
+  // Pads are 6 studs across with a Glow ring (bible 4.3), on an 8-stud grid.
+  padDiameterStuds: 6,
+  padSpacingStuds: 8,
+  // Most parts the docks may hold on the server: 8 full docks plus their impostors.
+  serverPartBudget: 800,
+  // Most parts one bot may use (PLAN 1.10).
+  maxPartsPerBot: 12,
+  // Client: idle animation for docks within this distance; a one-part impostor beyond it.
+  idleRadiusStuds: 120,
+  // Client: idle update rate in Lite mode (full rate is every frame).
+  liteIdleHz: 15,
+  // Client: Lite mode turns on by itself when the average frame rate stays below this.
+  liteAutoFps: 30,
+  liteAutoWindowSeconds: 5,
+  // Client: how often the client reports its frame-rate bucket (perf_bucket), in seconds.
+  perfReportSeconds: 300,
+}

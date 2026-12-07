@@ -24,6 +24,7 @@
     "zod": "4.6.7"
   },
   "dependencies": {
+    "@rbxts/profile-store": "1.0.3",
     "@rbxts/services": "1.6.0"
   }
 }

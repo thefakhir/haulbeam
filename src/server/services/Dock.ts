@@ -3,11 +3,13 @@
 // smooth sampled path. Accepted: the wreck docks and leaves. Refused because of lag (not in
 // the bay yet, character a step too far): the tow goes on and the client may claim again.
 // Refused otherwise: the wreck resets to its drift path. Every refusal logs tow_reject.
+// Slice 2: an accepted wreck reboots into a bot (Fleet.onDocked); a full fleet refuses the claim.
 import { TOW } from "shared/content/generated";
 import { DockClaim } from "shared/net/remotes";
 import { isSoftReject, validateDockClaim } from "shared/towserver/validation";
 import { serverClock } from "../serverClock";
 import { logFunnel, logTowReject } from "./Analytics";
+import * as Fleet from "./Fleet";
 import { onClientRemote } from "./RemoteGuard";
 import { removeWreck } from "./Spawn";
 import { activeTow, dropTow, finishTow, rootPosition, toVec } from "./Tow";
@@ -37,8 +39,13 @@ function handleClaim(player: Player, wreckId: string): void {
 		}
 		return;
 	}
+	if (!Fleet.canAccept(player)) {
+		dropTow(player, "storage_full");
+		return;
+	}
 	finishTow(player);
 	removeWreck(wreckId);
+	Fleet.onDocked(player);
 	logFunnel(player, "first_dock");
 }
 
