@@ -1,4 +1,4 @@
-# Private planning doc (personal payout/tax notes) - never commit
+# Private planning doc - never commit
 PLAN.md
 PLAN.*.md
 
@@ -13,6 +13,8 @@ mockups/
 # Build output and deps
 node_modules/
 /out/
+/out-test/
+/build/
 include/
 *.rbxl
 *.rbxlx

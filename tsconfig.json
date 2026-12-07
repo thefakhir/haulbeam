@@ -1,0 +1,37 @@
+{
+	"compilerOptions": {
+		// Required by roblox-ts (from the create-roblox-ts game template).
+		"allowSyntheticDefaultImports": true,
+		"downlevelIteration": true,
+		"jsx": "react",
+		"jsxFactory": "React.createElement",
+		"jsxFragmentFactory": "React.Fragment",
+		"module": "commonjs",
+		"moduleResolution": "Node",
+		"noLib": true,
+		"resolveJsonModule": true,
+		"experimentalDecorators": true,
+		"forceConsistentCasingInFileNames": true,
+		"moduleDetection": "force",
+		"strict": true,
+		"target": "ESNext",
+		"typeRoots": ["node_modules/@rbxts"],
+
+		// Project layout. Both root folders compile in one pass. roblox-ts places output
+		// under their common parent, so it lands in out/src and out/packages.
+		// Specs compile separately with tsconfig.spec.json into out-test/.
+		"rootDirs": ["src", "packages"],
+		"outDir": "out",
+		"baseUrl": "src",
+		"paths": {
+			"@haulbeam/*": ["../packages/*/src"]
+		},
+		// @rbxts/types 1.0.964 has a few errors inside its own .d.ts files under TypeScript 5.5.3
+		// (see docs/day1-checks.md, item 2). rbxtsc only reports errors in our files, so tsc
+		// skips library checks too and the two agree.
+		"skipLibCheck": true,
+		"incremental": true,
+		"tsBuildInfoFile": "out/tsconfig.tsbuildinfo"
+	},
+	"include": ["src/**/*", "packages/*/src/**/*"]
+}

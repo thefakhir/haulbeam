@@ -1,0 +1,11 @@
+{
+	// Specs build: the game sources plus tests/specs, compiled into out-test/ and laid out
+	// by test.project.json. The game build (tsconfig.json) never includes specs.
+	"extends": "./tsconfig.json",
+	"compilerOptions": {
+		"rootDirs": ["src", "packages", "tests/specs"],
+		"outDir": "out-test",
+		"tsBuildInfoFile": "out-test/tsconfig.tsbuildinfo"
+	},
+	"include": ["src/**/*", "packages/*/src/**/*", "tests/specs/**/*"]
+}

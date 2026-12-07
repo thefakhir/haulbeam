@@ -1,0 +1,25 @@
+{
+  "name": "haulbeam",
+  "version": "0.0.0",
+  "private": true,
+  "license": "MIT",
+  "description": "Haulbeam: tow space robots. A Roblox game written in roblox-ts.",
+  "packageManager": "pnpm@12.21.0",
+  "scripts": {
+    "build:ts": "rbxtsc -p .",
+    "build:specs": "rbxtsc -p tsconfig.spec.json --rojo test.project.json",
+    "typecheck": "tsc --noEmit -p tsconfig.spec.json --tsBuildInfoFile out-test/typecheck.tsbuildinfo"
+  },
+  "devDependencies": {
+    "@rbxts/compiler-types": "3.0.0-types.0",
+    "@rbxts/types": "1.0.964",
+    "eslint": "9.39.5",
+    "eslint-plugin-roblox-ts": "1.5.0",
+    "roblox-ts": "3.0.0",
+    "typescript": "5.5.3",
+    "typescript-eslint": "8.74.0"
+  },
+  "dependencies": {
+    "@rbxts/services": "1.6.0"
+  }
+}

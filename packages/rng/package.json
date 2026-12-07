@@ -1,0 +1,7 @@
+{
+  "name": "@haulbeam/rng",
+  "version": "0.0.0",
+  "private": true,
+  "license": "MIT",
+  "description": "Pure, Roblox-free seeded random helpers. Compiled by the root roblox-ts project."
+}

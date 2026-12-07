@@ -10,11 +10,21 @@ Every build, check and publish step runs locally from here. There is no CI for n
 4. `direnv allow` in the repo root. From then on the settings load whenever you `cd` into the repo, and `scripts/` is on your `PATH`.
 5. Run `check-env.sh` to see which settings and keys are present. It never prints a value.
 
+## Tools
+
+Install [Rokit](https://github.com/rojo-rbx/rokit) for your user, and Node.js 20 or newer with pnpm (or corepack). Then run `bootstrap.sh`.
+
 ## Scripts
 
 | Script | What it does |
 |---|---|
 | `lib.sh` | Shared helpers (`require_vars`, `die`, the secrets-ignored guard). Sourced by the others. |
 | `check-env.sh` | Lists which IDs and keys are set. |
+| `toolchain.sh` | Puts Rokit and node tools on `PATH` and moves to the repo root. Sourced by the build, lint and test scripts. |
+| `bootstrap.sh` | Installs the pinned tools (`rokit install`) and node packages (`pnpm install --frozen-lockfile`). |
+| `build.sh` | Compiles with roblox-ts and builds `build/haulbeam.rbxl` with Rojo. `--xml` writes a readable `.rbxlx` instead. |
+| `lint.sh [path...]` | tsc and eslint for TypeScript; selene and `stylua --check` for hand-written Luau. With no path, lints files changed on this branch. |
+| `check.sh` | The pre-PR gate: `build.sh`, then `lint.sh` on the files changed on this branch against `main`. Ends with a pass/fail table to paste into the PR body. Needs no keys. Spec files run separately with `test.sh`. |
+| `test.sh <spec...>` | Compiles the specs and runs only the named files in Lune (`tests/specs/*.spec.ts` or `tests/lune/*.luau`). Refuses to run with no file. |
 
 More scripts arrive with each slice (build, test, publish to TEST, upload assets, publish to PROD).
