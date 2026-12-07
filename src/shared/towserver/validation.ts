@@ -19,7 +19,9 @@ export type TowRejectReason =
 	| "too_far_from_bay"
 	| "too_fast"
 	| "path_jump"
-	| "overspeed";
+	| "overspeed"
+	// Slice 2: the claim was good but the fleet has no room (dock.storageCap bots).
+	| "storage_full";
 
 export type Verdict = { readonly ok: true } | { readonly ok: false; readonly reason: TowRejectReason };
 

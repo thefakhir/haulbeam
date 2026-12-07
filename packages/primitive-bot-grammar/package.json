@@ -1,0 +1,7 @@
+{
+  "name": "@haulbeam/primitive-bot-grammar",
+  "version": "0.0.0",
+  "private": true,
+  "license": "MIT",
+  "description": "Pure: turns a bot data row into a list of at most 12 primitive part specs (the fallback when a mesh is pending or fails). Compiled by the root roblox-ts project."
+}

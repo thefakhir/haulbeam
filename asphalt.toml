@@ -10,7 +10,7 @@ id = 12139220816
 style = "flat"
 
 [inputs.models]
-path = "art/out/{ship-beam-props/dock_platform.glb,ship-beam-props/pad_dock.glb,ship-beam-props/ship_salvage_tug.glb,ship-beam-props/ship_beam_emitter.glb,ship-beam-props/hull_fragment_window.glb,ship-beam-props/hull_fragment_rib.glb,ship-beam-props/debris_dish_broken.glb,ship-beam-props/debris_pipe_elbow.glb,ship-beam-props/debris_tank_cracked.glb,environment/env_station_chunk_a.glb,environment/env_station_chunk_b.glb,environment/env_asteroid_dock.glb,environment/env_ring_station.glb,environment/env_planet_ringed.glb}"
+path = "art/out/{ship-beam-props/dock_platform.glb,ship-beam-props/pad_dock.glb,ship-beam-props/ship_salvage_tug.glb,ship-beam-props/ship_beam_emitter.glb,ship-beam-props/hull_fragment_window.glb,ship-beam-props/hull_fragment_rib.glb,ship-beam-props/debris_dish_broken.glb,ship-beam-props/debris_pipe_elbow.glb,ship-beam-props/debris_tank_cracked.glb,robots/scuttler_rustback.glb,ship-beam-props/pickup_scrap_cluster.glb,environment/env_station_chunk_a.glb,environment/env_station_chunk_b.glb,environment/env_asteroid_dock.glb,environment/env_ring_station.glb,environment/env_planet_ringed.glb}"
 output_path = "art/ids"
 
 [inputs.images]

@@ -59,3 +59,112 @@ export const WRECK_TYPES: { readonly [K in WreckTypeId]: WreckType } = {
 		colorHex: "#8A94A6",
 	},
 };
+
+/** Rarity tier ids (content/bots.json5). */
+export type RarityId = "C" | "U" | "R" | "E" | "L";
+
+export interface Rarity {
+	readonly id: RarityId;
+	readonly name: string;
+	/** #RRGGBB. */
+	readonly colorHex: string;
+}
+
+/** Bot model ids (content/bots.json5). */
+export type BotModelId = "scuttler_rustback";
+
+/** One bot model: its data row for the primitive grammar and the art pipeline. */
+export interface BotModel {
+	readonly id: BotModelId;
+	readonly displayName: string;
+	readonly family: string;
+	readonly heightStuds: number;
+	readonly legs: number;
+	readonly primaryHex: string;
+	readonly secondaryHex: string;
+	readonly trimHex: string;
+	readonly meshAsset: string;
+}
+
+/** The fixed rolls every reboot gets until slice 4. */
+export interface PlaceholderRolls {
+	readonly model: BotModelId;
+	readonly rarity: RarityId;
+	readonly sizeBp: number;
+	readonly variant: "standard";
+}
+
+export const RARITY_IDS: ReadonlyArray<RarityId> = ["C", "U", "R", "E", "L"];
+
+export const RARITIES: { readonly [K in RarityId]: Rarity } = {
+	C: { id: "C", name: "Common", colorHex: "#B8C0CC" },
+	U: { id: "U", name: "Uncommon", colorHex: "#4ADE80" },
+	R: { id: "R", name: "Rare", colorHex: "#B46BFF" },
+	E: { id: "E", name: "Epic", colorHex: "#FF4FD8" },
+	L: { id: "L", name: "Legendary", colorHex: "#FFC23D" },
+};
+
+export const BOT_MODEL_IDS: ReadonlyArray<BotModelId> = ["scuttler_rustback"];
+
+export const BOT_MODELS: { readonly [K in BotModelId]: BotModel } = {
+	scuttler_rustback: { id: "scuttler_rustback", displayName: "Rust Scuttler", family: "scuttlers", heightStuds: 2.5, legs: 4, primaryHex: "#C8612E", secondaryHex: "#2FB8A6", trimHex: "#343A4E", meshAsset: "scuttler_rustback" },
+};
+
+export const PLACEHOLDER_ROLLS: PlaceholderRolls = { model: "scuttler_rustback", rarity: "C", sizeBp: 10000, variant: "standard" };
+
+/** Economy constants (content/economy.json5). Whole Scrap; multipliers in basis points. */
+export interface EconomyConstants {
+	readonly baseByRarity: { readonly [K in RarityId]: number };
+	readonly offlineRateBp: number;
+	readonly offlineCapSeconds: number;
+}
+
+export const ECONOMY: EconomyConstants = {
+	baseByRarity: { C: 1, U: 3, R: 8, E: 20, L: 60 },
+	offlineRateBp: 5000,
+	offlineCapSeconds: 28800,
+};
+
+/** Dock constants (content/dock.json5). */
+export interface DockConstants {
+	readonly padCount: number;
+	readonly storageCap: number;
+	readonly plotCount: number;
+	readonly padDiameterStuds: number;
+	readonly padSpacingStuds: number;
+	readonly serverPartBudget: number;
+	readonly maxPartsPerBot: number;
+	readonly idleRadiusStuds: number;
+	readonly liteIdleHz: number;
+	readonly liteAutoFps: number;
+	readonly liteAutoWindowSeconds: number;
+	readonly perfReportSeconds: number;
+}
+
+export const DOCK: DockConstants = {
+	padCount: 6,
+	storageCap: 300,
+	plotCount: 8,
+	padDiameterStuds: 6,
+	padSpacingStuds: 8,
+	serverPartBudget: 800,
+	maxPartsPerBot: 12,
+	idleRadiusStuds: 120,
+	liteIdleHz: 15,
+	liteAutoFps: 30,
+	liteAutoWindowSeconds: 5,
+	perfReportSeconds: 300,
+};
+
+/** Feature flag names (content/flags.json5). */
+export type FlagName = "debug.resetme" | "debug.grant";
+
+export const FLAG_DEFAULTS: { readonly [K in FlagName]: boolean } = {
+	"debug.resetme": true,
+	"debug.grant": true,
+};
+
+/** Universe ids where debug commands may run (TEST only). Empty: nowhere. */
+export const DEBUG_UNIVERSE_IDS: ReadonlyArray<number> = [10782075511];
+
+export const DEBUG_GRANT_MAX = 1000000;

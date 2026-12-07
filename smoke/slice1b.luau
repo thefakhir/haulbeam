@@ -10,8 +10,9 @@
 --      scuttler test upload) with MeshParts, so a fallback above is not a broken loader API.
 --   3. Lighting has Atmosphere, Sky, Bloom and ColorCorrection, the sky's six faces are set and
 --      its sun and moon are hidden.
---   4. Workspace.DockRingArt has the set pieces and six pads, the on-deck pieces and pads have
---      their Hitbox parts, and the deck has its Textures.
+--   4. Workspace.DockRingArt has the set pieces, the on-deck pieces have their Hitbox parts, and
+--      the deck has its Textures. (The dock pads are on the players' dock plots since slice 2;
+--      smoke/slice2.luau checks them.)
 --   5. The part count stays inside a budget (a rough guard against a runaway spawn).
 -- Prints "SMOKE PASS" or one "SMOKE FAIL: ..." line per failed check, and returns true only when
 -- every check passed.
@@ -178,7 +179,7 @@ local okTech, tech = pcall(function()
 end)
 print("info: Lighting.Technology " .. (if okTech then tostring(tech) else "is not readable from a script"))
 
--- 4. Set pieces, pads and the deck.
+-- 4. Set pieces and the deck.
 local dressed = waitFor(10, function()
 	return Workspace:FindFirstChild("DockRingArt") ~= nil
 end)
@@ -193,13 +194,6 @@ if art then
 		local piece = art:FindFirstChild(name)
 		local box = piece and piece:FindFirstChild("Hitbox")
 		check(box ~= nil and box:IsA("BasePart") and box.CanCollide, name .. " has a colliding Hitbox")
-	end
-	local pads = art:FindFirstChild("DockPads")
-	check(pads ~= nil and #pads:GetChildren() == 6, "six dock pads")
-	if pads then
-		for _, pad in pads:GetChildren() do
-			check(pad:FindFirstChild("Hitbox") ~= nil, pad.Name .. " has a Hitbox")
-		end
 	end
 end
 local world = Workspace:FindFirstChild("HaulbeamWorld")

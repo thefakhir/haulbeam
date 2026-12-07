@@ -1,20 +1,26 @@
-// Boot order: build the world and remotes, then for each player load the character,
-// then set Ready. Players.CharacterAutoLoads is false (default.project.json), so the server
-// also respawns characters after death. Profiles arrive in slice 2, between world and
-// LoadCharacter.
+// Boot order: build the world and remotes, then for each player load the profile and their
+// dock, then load the character, then set Ready. Players.CharacterAutoLoads is false
+// (default.project.json), so the server also respawns characters after death. A player whose
+// profile cannot load is kicked and never gets a character.
 import { Players } from "@rbxts/services";
 import { ATTR_READY } from "shared/tow/contract";
 import { flushAssetFallbacks, forgetPlayer, logFunnel } from "./Analytics";
 import { loadAll } from "./AssetLoader";
+import * as Debug from "./Debug";
 import { dressDockRing, dressSurfaces } from "./DockRingArt";
 import { attachEmitter } from "./Emitter";
 import * as Dock from "./Dock";
+import * as Docks from "./Docks";
+import * as Fleet from "./Fleet";
+import * as Income from "./Income";
+import * as Profile from "./Profile";
 import { createRemotes } from "./RemoteGuard";
 import * as Spawn from "./Spawn";
 import * as Tow from "./Tow";
 import { CHARACTER_GROUP, buildWorld } from "./World";
 
 const RESPAWN_DELAY = 3;
+const JOIN_FAILED_MESSAGE = "Something went wrong while joining. Please rejoin.";
 
 function setCharacterGroup(character: Model): void {
 	for (const d of character.GetDescendants()) {
@@ -50,13 +56,32 @@ function onCharacter(player: Player, character: Model): void {
 function onPlayer(player: Player): void {
 	flushAssetFallbacks(player);
 	player.CharacterAdded.Connect((character) => onCharacter(player, character));
-	loadCharacter(player);
+	task.spawn(() => {
+		// The plot first: a full server kicks before the profile load stamps lastSeen.
+		if (!Fleet.reserve(player)) return;
+		const [ok, err] = pcall(() => {
+			const loaded = Profile.load(player);
+			if (!loaded || !Fleet.attach(player, loaded.lastSeenBefore)) {
+				Fleet.unreserve(player);
+				return;
+			}
+			loadCharacter(player);
+		});
+		if (ok) return;
+		// Never leave a player with an open session, no character and no kick: kick first (so
+		// they see this message), then end the session (it saves through the audit) and free the
+		// plot. PlayerRemoving does the same; both are safe to run twice.
+		warn(`[Haulbeam] join failed for ${player.UserId}: ${tostring(err)}`);
+		if (player.Parent === Players) player.Kick(JOIN_FAILED_MESSAGE);
+		Profile.release(player);
+		Fleet.unreserve(player);
+	});
 }
 
 let artStarted = false;
 
 /**
- * Loads the art and dresses the Dock Ring (slice 1b). It yields while models load, so it runs in
+ * Loads the art, dresses the Dock Ring (slice 1b) and moves the docks onto the meshes. It yields while models load, so it runs in
  * its own thread: the primitive world from buildWorld is playable meanwhile, and every piece of
  * art has a fallback. Safe to call more than once.
  */
@@ -67,6 +92,9 @@ export function startArt(): void {
 		dressSurfaces();
 		loadAll();
 		dressDockRing();
+		// Plots and bots built while the art was loading switch to the meshes now.
+		Docks.refreshPads();
+		Fleet.refreshAll();
 		for (const player of Players.GetPlayers()) flushAssetFallbacks(player);
 	});
 }
@@ -75,6 +103,10 @@ export function boot(): void {
 	buildWorld();
 	startArt();
 	createRemotes();
+	Profile.start();
+	Fleet.start();
+	Income.start();
+	Debug.start();
 	Spawn.start();
 	Tow.start();
 	Dock.start();

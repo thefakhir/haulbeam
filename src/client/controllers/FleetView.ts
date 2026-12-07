@@ -1,0 +1,238 @@
+// Client-side look of the docks (performance foundation, PLAN 1.10):
+// - the reboot reveal (bible 6.6): parts snap in over 1.2 s in reveal order, the eyes flick on at
+//   1.4 s, the name card slides up at 1.6 s in the rarity colour;
+// - idle breathing (±0.15 stud bob, 2-3 s period, offset per bot) for docks within
+//   dock.idleRadiusStuds of the camera, moved with Workspace:BulkMoveTo; dock.liteIdleHz in Lite;
+// - beyond that radius the dock's bots are hidden and its one-part impostor is shown.
+// All of this is local to this client; the server's parts never move.
+import { RunService, TweenService, Workspace } from "@rbxts/services";
+import { DOCK, RARITIES, RarityId, BOT_MODELS, BotModelId } from "shared/content/generated";
+import {
+	BOT_ATTR,
+	DOCKS_FOLDER,
+	PART_REVEAL_ATTR,
+	PART_SLOT_ATTR,
+	PLOT_BOTS_FOLDER,
+	PLOT_DECK,
+	PLOT_IMPOSTOR,
+} from "shared/fleet/contract";
+import { DIM_EYE_HEX } from "@haulbeam/primitive-bot-grammar";
+import { COLORS, uiFont } from "../ui/theme";
+import { LiteMode } from "./LiteMode";
+
+const SNAP_SECONDS = 1.2;
+const EYES_AT = 1.4;
+const CARD_AT = 1.6;
+const CARD_SECONDS = 2.6;
+/** A reboot older than this when the client first sees the bot is not replayed. */
+const REVEAL_FRESH_SECONDS = 3;
+const BOB_STUDS = 0.15;
+const IMPOSTOR_CHECK_SECONDS = 0.5;
+const IMPOSTOR_TRANSPARENCY = 0.15;
+
+interface IdleBot {
+	readonly model: Model;
+	readonly parts: Array<BasePart>;
+	readonly base: Array<CFrame>;
+	readonly period: number;
+	readonly phase: number;
+	revealing: boolean;
+}
+
+function botParts(model: Model): Array<BasePart> {
+	const out = new Array<BasePart>();
+	for (const d of model.GetDescendants()) if (d.IsA("BasePart")) out.push(d);
+	return out;
+}
+
+/** A stable 0..1 number from a string, so each bot bobs out of step with the others. */
+function unitHash(s: string): number {
+	let h = 7;
+	for (let i = 1; i <= s.size(); i++) h = (h * 31 + string.byte(s, i)[0]) % 100003;
+	return h / 100003;
+}
+
+function setHidden(parts: ReadonlyArray<BasePart>, hidden: boolean): void {
+	for (const p of parts) p.LocalTransparencyModifier = hidden ? 1 : 0;
+}
+
+function nameCard(model: Model): void {
+	const rarity = model.GetAttribute(BOT_ATTR.rarity);
+	const modelId = model.GetAttribute(BOT_ATTR.model);
+	const r = typeIs(rarity, "string") ? RARITIES[rarity as RarityId] : undefined;
+	const row = typeIs(modelId, "string") ? BOT_MODELS[modelId as BotModelId] : undefined;
+	if (!r || !row || !model.PrimaryPart) return;
+	const gui = new Instance("BillboardGui");
+	gui.Name = "RebootCard";
+	gui.Size = UDim2.fromOffset(220, 40);
+	gui.StudsOffsetWorldSpace = new Vector3(0, 3.2, 0);
+	gui.AlwaysOnTop = true;
+	gui.LightInfluence = 0;
+	const label = new Instance("TextLabel");
+	label.Size = UDim2.fromScale(1, 1);
+	label.Position = UDim2.fromScale(0, 0.4);
+	label.BackgroundTransparency = 1;
+	label.Text = `${row.displayName} · ${r.name}`;
+	label.TextColor3 = Color3.fromHex(r.colorHex);
+	label.FontFace = uiFont(Enum.FontWeight.Bold);
+	label.TextSize = 20;
+	label.TextTransparency = 1;
+	const stroke = new Instance("UIStroke");
+	stroke.Color = COLORS.textOnAccent;
+	stroke.Thickness = 1.5;
+	stroke.Parent = label;
+	label.Parent = gui;
+	gui.Adornee = model.PrimaryPart;
+	gui.Parent = model.PrimaryPart;
+	const info = new TweenInfo(0.22, Enum.EasingStyle.Quart, Enum.EasingDirection.Out);
+	TweenService.Create(label, info, { Position: UDim2.fromScale(0, 0), TextTransparency: 0 }).Play();
+	task.delay(CARD_SECONDS, () => gui.Destroy());
+}
+
+/** The reboot reveal for a bot that just docked. */
+function reveal(bot: IdleBot, onDone: () => void): void {
+	bot.revealing = true;
+	const parts = bot.parts;
+	const orders = parts.map((p) => {
+		const o = p.GetAttribute(PART_REVEAL_ATTR);
+		return typeIs(o, "number") ? o : 0;
+	});
+	const eyes = parts.filter((p) => p.GetAttribute(PART_SLOT_ATTR) === "glow");
+	let maxOrder = 0;
+	parts.forEach((p, i) => {
+		if (p.GetAttribute(PART_SLOT_ATTR) !== "glow") maxOrder = math.max(maxOrder, orders[i]);
+	});
+	setHidden(parts, true);
+	const eyeColors = eyes.map((e) => e.Color);
+	for (const e of eyes) e.Color = Color3.fromHex(DIM_EYE_HEX);
+
+	parts.forEach((p, i) => {
+		if (p.GetAttribute(PART_SLOT_ATTR) === "glow") return;
+		const at = maxOrder > 0 ? (orders[i] / maxOrder) * SNAP_SECONDS : 0;
+		task.delay(at, () => {
+			if (!p.Parent) return;
+			const target = bot.base[i];
+			p.CFrame = target.add(new Vector3(0, 0.6, 0));
+			p.LocalTransparencyModifier = 0;
+			TweenService.Create(p, new TweenInfo(0.12, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+				CFrame: target,
+			}).Play();
+		});
+	});
+	// The eyes show dim with the body, then flick on at 1.4 s.
+	task.delay(SNAP_SECONDS, () => setHidden(eyes, false));
+	task.delay(EYES_AT, () => {
+		eyes.forEach((e, i) => {
+			if (!e.Parent) return;
+			e.Color = eyeColors[i];
+			e.Size = e.Size.mul(1.3);
+			TweenService.Create(e, new TweenInfo(0.18), { Size: e.Size.div(1.3) }).Play();
+		});
+	});
+	task.delay(CARD_AT, () => nameCard(bot.model));
+	task.delay(CARD_AT + 0.2, () => {
+		bot.revealing = false;
+		onDone();
+	});
+}
+
+export function startFleetView(lite: LiteMode): void {
+	const bots = new Map<Model, IdleBot>();
+	const plots = new Set<Model>();
+
+	const track = (model: Model) => {
+		if (bots.has(model)) return;
+		const parts = botParts(model);
+		const uid = model.GetAttribute(BOT_ATTR.uid);
+		const h = unitHash(typeIs(uid, "string") ? uid : model.Name);
+		const bot: IdleBot = {
+			model,
+			parts,
+			base: parts.map((p) => p.CFrame),
+			period: 2 + h,
+			phase: h * math.pi * 2,
+			revealing: false,
+		};
+		bots.set(model, bot);
+		const at = model.GetAttribute(BOT_ATTR.rebootAt);
+		if (typeIs(at, "number") && at > 0 && Workspace.GetServerTimeNow() - at < REVEAL_FRESH_SECONDS) {
+			reveal(bot, () => undefined);
+		}
+	};
+
+	const watchPlot = (plot: Instance) => {
+		if (!plot.IsA("Model") || plots.has(plot)) return;
+		plots.add(plot);
+		const folder = plot.WaitForChild(PLOT_BOTS_FOLDER, 10);
+		if (!folder) return;
+		const add = (child: Instance) => {
+			if (!child.IsA("Model")) return;
+			// Parts stream in with the model; wait for the first one before reading positions.
+			task.spawn(() => {
+				if (child.PrimaryPart === undefined) child.GetPropertyChangedSignal("PrimaryPart").Wait();
+				track(child);
+			});
+		};
+		folder.GetChildren().forEach(add);
+		folder.ChildAdded.Connect(add);
+		folder.ChildRemoved.Connect((child) => {
+			if (child.IsA("Model")) bots.delete(child);
+		});
+	};
+
+	task.spawn(() => {
+		const root = Workspace.WaitForChild(DOCKS_FOLDER);
+		root.GetChildren().forEach((p) => task.spawn(watchPlot, p));
+		root.ChildAdded.Connect((p) => task.spawn(watchPlot, p));
+	});
+
+	// Near docks show their bots; far docks show their impostor.
+	const near = new Set<Model>();
+	task.spawn(() => {
+		for (;;) {
+			const camera = Workspace.CurrentCamera;
+			if (camera) {
+				const eye = camera.CFrame.Position;
+				for (const plot of plots) {
+					const deck = plot.FindFirstChild(PLOT_DECK);
+					const impostor = plot.FindFirstChild(PLOT_IMPOSTOR);
+					if (!deck || !deck.IsA("BasePart")) continue;
+					const isNear = deck.Position.sub(eye).Magnitude <= DOCK.idleRadiusStuds;
+					const folder = plot.FindFirstChild(PLOT_BOTS_FOLDER);
+					const hasBots = folder !== undefined && folder.GetChildren().size() > 0;
+					if (isNear) near.add(plot);
+					else near.delete(plot);
+					for (const [model, bot] of bots) {
+						if (model.IsDescendantOf(plot) && !bot.revealing) setHidden(bot.parts, !isNear);
+					}
+					if (impostor && impostor.IsA("BasePart")) {
+						impostor.Transparency = !isNear && hasBots ? IMPOSTOR_TRANSPARENCY : 1;
+					}
+				}
+			}
+			task.wait(IMPOSTOR_CHECK_SECONDS);
+		}
+	});
+
+	// Idle breathing for near bots.
+	let sinceLast = 0;
+	RunService.RenderStepped.Connect((dt) => {
+		sinceLast += dt;
+		if (lite.isLite() && sinceLast < 1 / DOCK.liteIdleHz) return;
+		sinceLast = 0;
+		const now = os.clock();
+		const parts = new Array<BasePart>();
+		const cframes = new Array<CFrame>();
+		for (const [model, bot] of bots) {
+			if (bot.revealing || !model.Parent) continue;
+			const plot = model.FindFirstAncestorWhichIsA("Model");
+			if (!plot || !near.has(plot)) continue;
+			const lift = new Vector3(0, BOB_STUDS * math.sin((now * 2 * math.pi) / bot.period + bot.phase), 0);
+			bot.parts.forEach((p, i) => {
+				parts.push(p);
+				cframes.push(bot.base[i].add(lift));
+			});
+		}
+		if (parts.size() > 0) Workspace.BulkMoveTo(parts, cframes, Enum.BulkMoveMode.FireCFrameChanged);
+	});
+}

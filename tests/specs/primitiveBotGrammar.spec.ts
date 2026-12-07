@@ -1,0 +1,82 @@
+// packages/primitive-bot-grammar: every bot stays within 12 parts, uses only the five slots, has
+// eyes in the glow slot on trim plates, and reveals its eyes last.
+// Run: scripts/test-file.sh tests/specs/primitiveBotGrammar.spec.ts
+import {
+	BotRow,
+	DIM_EYE_HEX,
+	FIXED_BOT_PARTS,
+	MAX_BOT_PARTS,
+	buildBotSpec,
+	buildScrapClusterSpec,
+	partsInSlot,
+	specHeight,
+} from "@haulbeam/primitive-bot-grammar";
+import { BOT_MODELS, BOT_MODEL_IDS, RARITIES } from "shared/content/generated";
+import { describe, expect } from "./harness";
+
+const ROW: BotRow = BOT_MODELS.scuttler_rustback;
+const SLOTS = new Set(["primary", "secondary", "trim", "glow", "glass"]);
+
+describe("primitive bot grammar", (it) => {
+	it("builds every content model within 12 parts", () => {
+		for (const id of BOT_MODEL_IDS) {
+			const spec = buildBotSpec(BOT_MODELS[id], RARITIES.C.colorHex);
+			expect(spec.size() <= MAX_BOT_PARTS).toBe(true);
+			expect(spec.size()).toBe(FIXED_BOT_PARTS + BOT_MODELS[id].legs);
+		}
+	});
+	it("uses only the five slots, with the row's colours", () => {
+		for (const p of buildBotSpec(ROW, RARITIES.C.colorHex)) {
+			expect(SLOTS.has(p.slot)).toBe(true);
+			if (p.slot === "primary") expect(p.colorHex).toBe(ROW.primaryHex);
+			if (p.slot === "secondary") expect(p.colorHex).toBe(ROW.secondaryHex);
+			if (p.slot === "trim") expect(p.colorHex).toBe(ROW.trimHex);
+		}
+	});
+	it("gives two eyes in the glow slot with the eye colour, revealed last", () => {
+		const spec = buildBotSpec(ROW, RARITIES.R.colorHex);
+		const eyes = partsInSlot(spec, "glow");
+		expect(eyes.size()).toBe(2);
+		let maxOther = 0;
+		for (const p of spec) if (p.slot !== "glow") maxOther = math.max(maxOther, p.revealOrder);
+		for (const e of eyes) {
+			expect(e.colorHex).toBe(RARITIES.R.colorHex);
+			expect(e.revealOrder > maxOther).toBe(true);
+			// Eyes face -Z: in front of the body.
+			expect(e.offset.z < 0).toBe(true);
+		}
+		expect(buildBotSpec(ROW, DIM_EYE_HEX)[spec.size() - 1].colorHex).toBe(DIM_EYE_HEX);
+	});
+	it("is about the row's height and scales with it", () => {
+		const h = specHeight(buildBotSpec(ROW, DIM_EYE_HEX));
+		expect(h > ROW.heightStuds * 0.8 && h < ROW.heightStuds * 1.3).toBe(true);
+		const tall = specHeight(buildBotSpec({ ...ROW, heightStuds: ROW.heightStuds * 2 }, DIM_EYE_HEX));
+		expect(math.abs(tall - 2 * h) < 0.001).toBe(true);
+	});
+	it("keeps every part above the base and every size positive", () => {
+		for (const p of buildBotSpec(ROW, DIM_EYE_HEX)) {
+			expect(p.size.x > 0 && p.size.y > 0 && p.size.z > 0).toBe(true);
+			expect(p.offset.y >= 0).toBe(true);
+		}
+	});
+	it("refuses too many legs and odd legs", () => {
+		expect(pcall(() => buildBotSpec({ ...ROW, legs: 6 }, DIM_EYE_HEX))[0]).toBe(false);
+		expect(pcall(() => buildBotSpec({ ...ROW, legs: 3 }, DIM_EYE_HEX))[0]).toBe(false);
+		expect(buildBotSpec({ ...ROW, legs: 2 }, DIM_EYE_HEX).size()).toBe(FIXED_BOT_PARTS + 2);
+	});
+	it("is deterministic", () => {
+		const a = buildBotSpec(ROW, DIM_EYE_HEX);
+		const b = buildBotSpec(ROW, DIM_EYE_HEX);
+		expect(a.size()).toBe(b.size());
+		a.forEach((p, i) => {
+			expect(p.name).toBe(b[i].name);
+			expect(p.offset.x).toBe(b[i].offset.x);
+			expect(p.size.y).toBe(b[i].size.y);
+		});
+	});
+	it("builds the scrap cluster prop with one glowing bit", () => {
+		const spec = buildScrapClusterSpec();
+		expect(spec.size() >= 2 && spec.size() <= 4).toBe(true);
+		expect(partsInSlot(spec, "glow").size()).toBe(1);
+	});
+});

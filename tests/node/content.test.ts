@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { describe, it } from "node:test";
-import { readRawContent, validateContent } from "../../content/validate";
+import { SAFE_LIMIT, economySim, readRawContent, validateContent } from "../../content/validate";
 import { GENERATED_PATH, isGeneratedUpToDate, renderGenerated } from "../../tools/codegen";
 import type { Content } from "../../tools/schema/content";
 
@@ -17,8 +17,17 @@ function committedContent(): Content {
 	return result.content;
 }
 
+interface RawContent {
+	tow: Record<string, unknown>;
+	wrecks: { wrecks: Array<Record<string, unknown>> };
+	bots: { rarities: Array<Record<string, unknown>>; models: Array<Record<string, unknown>>; placeholder: Record<string, unknown> };
+	economy: { baseByRarity: Record<string, unknown>; sim: Record<string, unknown> } & Record<string, unknown>;
+	dock: Record<string, unknown>;
+	flags: { flags: Record<string, unknown> } & Record<string, unknown>;
+}
+
 /** A deep copy of the committed content as plain JSON, for specs to break. */
-function rawCopy(): { tow: Record<string, unknown>; wrecks: { wrecks: Array<Record<string, unknown>> } } {
+function rawCopy(): RawContent {
 	return JSON.parse(JSON.stringify(committedContent()));
 }
 
@@ -119,6 +128,74 @@ describe("content validation fails", () => {
 		assert.ok(wreck);
 		wreck.colorHex = "grey";
 		expectErrors(raw, "wrecks.wrecks.0.colorHex");
+	});
+});
+
+describe("fleet and economy content", () => {
+	it("passes the economy simulation with every amount below 2^53", () => {
+		const sim = economySim(committedContent());
+		assert.deepEqual(sim.errors, []);
+		assert.ok(sim.maxBalance < SAFE_LIMIT);
+		assert.ok(sim.maxRateBp > 0);
+		assert.ok(sim.maxOfflineClaim > 0);
+	});
+	it("fails the simulation when a base rate could overflow 2^53", () => {
+		const raw = rawCopy();
+		raw.economy.baseByRarity.L = 1e12;
+		expectErrors(raw, "economy sim:");
+	});
+	it("fails on a placeholder model that does not exist", () => {
+		const raw = rawCopy();
+		raw.bots.placeholder.model = "no_such_bot";
+		expectErrors(raw, "bots.placeholder.model");
+	});
+	it("fails on a bot the grammar would build with more than 12 parts", () => {
+		const raw = rawCopy();
+		const model = raw.bots.models[0];
+		assert.ok(model);
+		model.legs = 6;
+		expectErrors(raw, "would build 14 parts");
+	});
+	it("fails on more pads than the simulation covers", () => {
+		const raw = rawCopy();
+		raw.dock.padCount = 13;
+		expectErrors(raw, "dock.padCount (13) is above economy.sim.maxPads");
+	});
+	it("fails on an offline share above 100%", () => {
+		const raw = rawCopy();
+		raw.economy.offlineRateBp = 10001;
+		expectErrors(raw, "economy.offlineRateBp");
+	});
+	it("fails on a fractional base rate", () => {
+		const raw = rawCopy();
+		raw.economy.baseByRarity.C = 1.5;
+		expectErrors(raw, "economy.baseByRarity.C");
+	});
+	it("fails on an unknown flag", () => {
+		const raw = rawCopy();
+		raw.flags.flags["debug.everything"] = true;
+		expectErrors(raw, "debug.everything");
+	});
+	it("lists only the TEST universe for debug commands, never PROD", () => {
+		const ids = committedContent().flags.debugUniverseIds;
+		assert.ok(ids.length <= 1, "debugUniverseIds holds the TEST universe only");
+		// The universe ids are public values in the committed .envrc (empty on some branches).
+		const envrc = (() => {
+			try {
+				return readFileSync(join(root, ".envrc"), "utf8");
+			} catch {
+				return "";
+			}
+		})();
+		const idOf = (name: string): number | undefined => {
+			const m = new RegExp(`^export ${name}=["']?(\\d+)["']?\\s*$`, "m").exec(envrc);
+			const v = m?.[1] ?? process.env[name];
+			return v !== undefined && /^\d+$/.test(v) ? Number(v) : undefined;
+		};
+		const prod = idOf("HB_PROD_UNIVERSE_ID");
+		const test = idOf("HB_TEST_UNIVERSE_ID");
+		if (prod !== undefined) assert.ok(!ids.includes(prod), "the PROD universe must never allow debug commands");
+		if (test !== undefined) assert.deepEqual(ids, [test]);
 	});
 });
 

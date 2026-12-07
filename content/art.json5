@@ -18,6 +18,10 @@
     { key: "debris_dish_broken", path: "ship-beam-props/debris_dish_broken.glb" },
     { key: "debris_pipe_elbow", path: "ship-beam-props/debris_pipe_elbow.glb" },
     { key: "debris_tank_cracked", path: "ship-beam-props/debris_tank_cracked.glb" },
+    // Slice 2: the placeholder bot (BotBuilder asks for it by the bot row's meshAsset) and the
+    // Scrap pickup (the Scrap icon and the offline claim screen).
+    { key: "scuttler_rustback", path: "robots/scuttler_rustback.glb" },
+    { key: "pickup_scrap_cluster", path: "ship-beam-props/pickup_scrap_cluster.glb" },
     // Dock Ring set pieces.
     { key: "env_station_chunk_a", path: "environment/env_station_chunk_a.glb" },
     { key: "env_station_chunk_b", path: "environment/env_station_chunk_b.glb" },
