@@ -1,0 +1,19 @@
+{
+	// Node-only TypeScript: content validation, codegen and their node:test specs.
+	// Run with tsx; tsc only typechecks (noEmit). Never compiled by roblox-ts.
+	"compilerOptions": {
+		"target": "ES2022",
+		"lib": ["ES2022"],
+		"module": "ESNext",
+		"moduleResolution": "Bundler",
+		"types": ["node"],
+		"strict": true,
+		"noEmit": true,
+		"esModuleInterop": true,
+		"isolatedModules": true,
+		"skipLibCheck": true,
+		"forceConsistentCasingInFileNames": true,
+		"noUncheckedIndexedAccess": true
+	},
+	"include": ["content/**/*.ts", "tools/**/*.ts", "tests/node/**/*.ts"]
+}

@@ -9,6 +9,9 @@ need_tool rojo "Run scripts/bootstrap.sh."
 out="build/haulbeam.rbxl"
 [[ "${1:-}" == "--xml" ]] && out="build/haulbeam.rbxlx"
 
+# Fail early if content/ changed without regenerating src/shared/content/generated.ts.
+"$HB_ROOT/scripts/content.sh" --check
+
 info "rbxtsc -p ."
 rbxtsc -p .
 

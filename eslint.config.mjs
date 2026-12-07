@@ -22,6 +22,20 @@ export default tseslint.config(
 		},
 	},
 	{
+		// Build-time Node code (content validation, codegen, their node:test specs). It runs in
+		// Node, not Roblox, so it is typechecked with tsconfig.tools.json and the roblox-ts rules
+		// are off.
+		files: ["content/**/*.ts", "tools/**/*.ts", "tests/node/**/*.ts"],
+		languageOptions: {
+			parserOptions: {
+				projectService: false,
+				project: ["./tsconfig.tools.json"],
+				tsconfigRootDir: import.meta.dirname,
+			},
+		},
+		rules: Object.fromEntries(Object.keys(robloxTs.rules).map((name) => [`roblox-ts/${name}`, "off"])),
+	},
+	{
 		// Pure packages: no Roblox services, no task scheduler, no Instance APIs.
 		files: ["packages/*/src/**/*.ts"],
 		rules: {
