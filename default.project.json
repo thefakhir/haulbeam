@@ -57,7 +57,80 @@
 		"Lighting": {
 			"$className": "Lighting",
 			"$properties": {
-				"Technology": "Future"
+				"Technology": "Future",
+				"Ambient": [
+					0.1647,
+					0.1137,
+					0.3686
+				],
+				"OutdoorAmbient": [
+					0.1765,
+					0.2392,
+					0.4627
+				],
+				"ColorShift_Top": [
+					0.7882,
+					0.7216,
+					1.0
+				],
+				"ColorShift_Bottom": [
+					0.2471,
+					0.9412,
+					1.0
+				],
+				"Brightness": 2,
+				"ClockTime": 14.5,
+				"GeographicLatitude": 40,
+				"EnvironmentDiffuseScale": 0.4,
+				"EnvironmentSpecularScale": 0.6,
+				"GlobalShadows": true
+			},
+			"Atmosphere": {
+				"$className": "Atmosphere",
+				"$properties": {
+					"Color": [
+						0.1098,
+						0.0627,
+						0.2706
+					],
+					"Decay": [
+						0.2039,
+						0.0941,
+						0.4196
+					],
+					"Density": 0.3,
+					"Offset": 0.1,
+					"Glare": 0.2,
+					"Haze": 1.2
+				}
+			},
+			"Sky": {
+				"$className": "Sky",
+				"$properties": {
+					"CelestialBodiesShown": false,
+					"StarCount": 3000
+				}
+			},
+			"Bloom": {
+				"$className": "BloomEffect",
+				"$properties": {
+					"Intensity": 0.6,
+					"Size": 24,
+					"Threshold": 0.95
+				}
+			},
+			"ColorCorrection": {
+				"$className": "ColorCorrectionEffect",
+				"$properties": {
+					"Brightness": 0,
+					"Contrast": 0.06,
+					"Saturation": 0.1,
+					"TintColor": [
+						1,
+						1,
+						1
+					]
+				}
 			}
 		},
 		"HttpService": {

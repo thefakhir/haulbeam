@@ -17,6 +17,12 @@ import {
 import { driftWobble, DriftSpec, DriftWobble, sampleDrift } from "shared/tow/drift";
 import { TargetCandidate } from "shared/tow/target";
 import { COLORS } from "client/ui/theme";
+import { attachLook, isFallback, waitTemplate } from "shared/art/attach";
+import { pickLook } from "shared/art/fit";
+import { WRECK_LOOKS } from "shared/generated/art";
+
+/** The wreck type of slice 1 (Spawn.ts on the server spawns only this one). */
+const WRECK_TYPE_ID = "hull_fragment";
 
 const DEFAULT_SIZE = new Vector3(4, 2, 3);
 /** Slow yaw spin so a drifting wreck reads as adrift (radians per second). */
@@ -32,6 +38,8 @@ interface LocalWreck {
 	readonly part: Part;
 	readonly attachment: Attachment;
 	connections: RBXScriptConnection[];
+	/** The mesh look's parts (slice 1b), hidden and shown with the hitbox part. */
+	lookParts: BasePart[];
 }
 
 export interface WreckDriftController {
@@ -122,6 +130,7 @@ export function startWreckDrift(): WreckDriftController {
 			part,
 			attachment: ensureAttachment(part),
 			connections: [],
+			lookParts: [],
 		};
 		applyLook(w);
 		part.LocalTransparencyModifier = 1;
@@ -136,6 +145,27 @@ export function startWreckDrift(): WreckDriftController {
 			}),
 		);
 		wrecks.set(id, w);
+		dressLocal(w);
+	}
+
+	/**
+	 * Welds the mesh look onto the local wreck once the server has published the template. The
+	 * same look as the server's towed copy: both pick it from the wreck id. Without a mesh (still
+	 * loading, fallback) the coloured block stays the look.
+	 */
+	function dressLocal(w: LocalWreck) {
+		const key = pickLook(w.id, WRECK_LOOKS[WRECK_TYPE_ID] ?? []);
+		if (key === undefined) return;
+		task.spawn(() => {
+			const t = waitTemplate(key);
+			if (t === undefined || isFallback(t) || wrecks.get(w.id) !== w) return;
+			const [ok, parts] = pcall(() => attachLook(w.part, key, t));
+			if (!ok) return;
+			w.lookParts = parts;
+			w.part.Transparency = 1;
+			const shown = visible.get(w.id) === true;
+			for (const p of parts) p.LocalTransparencyModifier = shown ? 0 : 1;
+		});
 	}
 
 	function remove(entry: Instance) {
@@ -167,6 +197,7 @@ export function startWreckDrift(): WreckDriftController {
 			if (visible.get(id) !== show) {
 				visible.set(id, show);
 				w.part.LocalTransparencyModifier = show ? 0 : 1;
+				for (const p of w.lookParts) p.LocalTransparencyModifier = show ? 0 : 1;
 			}
 			if (!show) continue;
 			const p = sampleDrift(spec, now, wobble);
