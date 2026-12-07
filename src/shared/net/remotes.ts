@@ -19,6 +19,7 @@ import { isZoneId } from "shared/zones/state";
 import { CosmeticId, CosmeticSlot } from "shared/content/generatedRegistry";
 import { cosmeticOf, isCosmeticId, isCosmeticSlot } from "shared/registry/book";
 import { REGISTRY_REMOTES } from "shared/registry/contract";
+import { EXCHANGE_REMOTES, EXCHANGE_RESULT_EVENT, EXCHANGE_STATE_EVENT, SellRequest, parseSell } from "shared/exchange/contract";
 
 /** Longest string any remote accepts. */
 export const MAX_STRING_LENGTH = 32;
@@ -243,6 +244,30 @@ export const SetSuit: ClientRemoteSpec<[boolean]> = {
 	parse: parseSuitArgs,
 };
 
+/**
+ * Client sells a bot to KZ-4: Sell("order", botUid, orderIndex) or Sell("salvage", botUid). The
+ * server reads the order, the payout and the caps itself; the handler also checks the
+ * exchange.enabled flag, the 15-minute unlock and that the character stands at KZ-4. Bot uids are
+ * GUIDs (36 characters), so this remote has its own uid guard instead of MAX_STRING_LENGTH.
+ */
+export const Sell: ClientRemoteSpec<[SellRequest]> = {
+	name: EXCHANGE_REMOTES.sell,
+	ratePerSecond: 1,
+	burst: 2,
+	preconditions: ["ready", "characterAlive", "profileLoaded", "notFrozen"],
+	economy: true,
+	parse: parseSell,
+};
+
+/** Client asks for its KZ-4 board: ExchangeView(). The server answers with ExchangeState. */
+export const ExchangeView: ClientRemoteSpec<[]> = {
+	name: EXCHANGE_REMOTES.view,
+	ratePerSecond: 1,
+	burst: 2,
+	preconditions: ["ready", "profileLoaded"],
+	parse: (args) => (args.size() === 0 ? [] : undefined),
+};
+
 export const CLIENT_REMOTES = [
 	TowLock,
 	TowDrop,
@@ -259,6 +284,8 @@ export const CLIENT_REMOTES = [
 	SetSuit,
 	SetFadeBots,
 	EvictBot,
+	Sell,
+	ExchangeView,
 ] as const;
 
 /**
@@ -272,6 +299,7 @@ export const CLIENT_REMOTES = [
  * ZONE_RESULT_EVENT: (kind: "unlock" | "relay", zone: ZoneId, ok: boolean, reason: string).
  * REGISTRY_REMOTES.reward: (cosmeticId: CosmeticId), a Registry reward was just unlocked.
  * EVICT_RESULT_EVENT: (ok: boolean, uid: string, reason: string), the answer to EvictBot.
+ * EXCHANGE_STATE_EVENT and EXCHANGE_RESULT_EVENT: see shared/exchange/contract.
  */
 export const SERVER_EVENT_NAMES = [
 	TOW_REMOTES.towEvent,
@@ -281,4 +309,6 @@ export const SERVER_EVENT_NAMES = [
 	ZONE_RESULT_EVENT,
 	REGISTRY_REMOTES.reward,
 	EVICT_RESULT_EVENT,
+	EXCHANGE_STATE_EVENT,
+	EXCHANGE_RESULT_EVENT,
 ] as const;
