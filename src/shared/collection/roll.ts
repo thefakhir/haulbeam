@@ -36,17 +36,21 @@ export function rollBot(seed: number, tables: RollTables): BotRoll {
 }
 
 /**
- * SEAM: where spawn-roll seeds come from. The default (createSeedSource) hashes a per-server
- * secret with a counter. The secret never leaves the server, so a casual client cannot predict
- * rolls. KNOWN LIMIT: the secret is 32 bits and the counter is sequential, so a determined client
- * that collects several of its own reveals could brute-force the secret and predict later rolls.
- * Acceptable for v1 (no trading, earned-only rolls); a stronger source can replace this seam.
+ * SEAM: where spawn-roll seeds come from. The server uses createDrawnSeedSource over one
+ * long-lived Random object (server/services/Collection.ts): each seed hashes two fresh draws, so
+ * no seed follows from a counter or from the public wreck id, and learning one roll says nothing
+ * about the next. createSeedSource (a secret and a counter) stays for specs that need a fixed,
+ * repeatable stream.
  */
 export interface RollSeedSource {
 	nextSeed(): number;
 }
 
-/** Seeds hash32("rollseed:<secret>:<n>") for n = 1, 2, 3... */
+/**
+ * Seeds hash32("rollseed:<secret>:<n>") for n = 1, 2, 3... Deterministic, for specs only: the
+ * whole stream follows from a 32-bit secret, so a client that sees a few reveals and knows n (the
+ * wreck ids count up with it) could search for the secret. Never use it on a live server.
+ */
 export function createSeedSource(secret: number): RollSeedSource {
 	const key = toU32(secret);
 	let counter = 0;
@@ -54,6 +58,21 @@ export function createSeedSource(secret: number): RollSeedSource {
 		nextSeed() {
 			counter += 1;
 			return hash32(string.format("rollseed:%d:%d", key, counter));
+		},
+	};
+}
+
+/**
+ * Seeds hash32("rollseed:<a>:<b>") where a and b are two fresh values from `draw` (any
+ * non-negative integers; the server passes a long-lived Random). Nothing in a seed depends on how
+ * many seeds came before it, so a seed is only as guessable as the draw source's hidden state.
+ */
+export function createDrawnSeedSource(draw: () => number): RollSeedSource {
+	return {
+		nextSeed() {
+			const a = toU32(draw());
+			const b = toU32(draw());
+			return hash32(string.format("rollseed:%d:%d", a, b));
 		},
 	};
 }

@@ -3,7 +3,7 @@
 // Seams (interfaces with a default) that later slices plug into:
 // - RollTableSource (tables.ts): base tables now; more zones (slice 5), effective-dated and boosted
 //   tables (slice 6), the tutorial roll (slice 8). The odds viewer reads the same source.
-// - RollSeedSource (roll.ts): a per-server secret hashed with a counter.
+// - RollSeedSource (roll.ts): fresh draws of a long-lived Random on the server; a fixed stream in specs.
 // - LiteModeSource and PulseBudget (looks.ts): one budget per client, shared with slice 6 pulses.
 // - CollectionAnalytics (analytics.ts): the server's Analytics service logs funnel steps 4 and 6.
 // - RevealCardProps.portrait (client/ui/RevealCard.ts): the family emblem now, a bot portrait later.
@@ -17,3 +17,4 @@ export * from "./reveal";
 export * from "./odds";
 export * from "./looks";
 export * from "./analytics";
+export * from "./padFit";

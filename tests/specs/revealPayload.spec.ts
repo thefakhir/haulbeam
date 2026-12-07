@@ -1,6 +1,7 @@
 // The reveal payload: its shape, the client guard, and the card view built from it.
 import {
 	REVEAL_PAYLOAD_VERSION,
+	STORED_TEXT,
 	formatRate,
 	RevealPayload,
 	buildRevealPayload,
@@ -27,9 +28,10 @@ describe("buildRevealPayload", (it) => {
 		let keys = 0;
 		for (const [k] of pairs(PAYLOAD as unknown as { [key: string]: unknown })) {
 			keys++;
-			expect(["v", "id", "model", "size", "variant", "rateBp", "firstOfModel"].includes(k as string)).toBe(true);
+			const wire = ["v", "id", "model", "size", "variant", "rateBp", "firstOfModel", "stored"];
+			expect(wire.includes(k as string)).toBe(true);
 		}
-		expect(keys).toBe(7);
+		expect(keys).toBe(8);
 		expect(PAYLOAD.v).toBe(REVEAL_PAYLOAD_VERSION);
 		expect(PAYLOAD.id).toBe("w12");
 		expect(PAYLOAD.model).toBe("scuttler_rustback");
@@ -37,6 +39,17 @@ describe("buildRevealPayload", (it) => {
 		expect(PAYLOAD.variant).toBe("standard");
 		expect(PAYLOAD.rateBp).toBe(80000);
 		expect(PAYLOAD.firstOfModel).toBe(false);
+		expect(PAYLOAD.stored).toBe(false);
+	});
+	it("carries stored for a bot sent to storage", () => {
+		const p = buildRevealPayload({
+			id: "w2",
+			roll: { model: "scuttler_rustback", rarity: "C", size: "small", variant: "standard" },
+			rateBp: 0,
+			stored: true,
+		});
+		expect(p.stored).toBe(true);
+		expect(parseRevealPayload(p)?.stored).toBe(true);
 	});
 	it("carries firstOfModel when given", () => {
 		const p = buildRevealPayload({
@@ -71,11 +84,13 @@ describe("parseRevealPayload", (it) => {
 		expect(parseRevealPayload(withField("rateBp", "8"))).toBe(undefined);
 		expect(parseRevealPayload(withField("ratePerSecond", 8))).toBe(undefined);
 		expect(parseRevealPayload(withField("firstOfModel", 1))).toBe(undefined);
+		expect(parseRevealPayload(withField("stored", "yes"))).toBe(undefined);
 		expect(parseRevealPayload(withField("id", ""))).toBe(undefined);
 		expect(parseRevealPayload(withField("id", string.rep("w", 65)))).toBe(undefined);
 	});
 	it("rejects a missing key", () => {
 		expect(parseRevealPayload(withField("firstOfModel", undefined))).toBe(undefined);
+		expect(parseRevealPayload(withField("stored", undefined))).toBe(undefined);
 	});
 });
 
@@ -99,6 +114,7 @@ describe("revealCardView", (it) => {
 		expect(view.rarityColorHex).toBe("#B8C0CC");
 		expect(view.rateText).toBe("+8 Scrap/s");
 		expect(revealCardView({ ...PAYLOAD, rateBp: 6000 }).rateText).toBe("+0.6 Scrap/s");
+		expect(revealCardView({ ...PAYLOAD, rateBp: 0, stored: true }).rateText).toBe(STORED_TEXT);
 		expect(view.isNew).toBe(false);
 		expect(view.primaryHex).toBe("#C8612E");
 		expect(view.secondaryHex).toBe("#2FB8A6");

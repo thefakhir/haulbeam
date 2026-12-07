@@ -1,8 +1,9 @@
 // Spawn rolls: determinism, independence of attributes, and the distribution over many rolls
-// drawn through the production seeding path (createSeedSource -> rollBot), checked with a
+// drawn through the production seeding path (createDrawnSeedSource -> rollBot, with a fixed
+// xorshift32 stream standing in for the server's Random), checked with a
 // chi-square statistic against the content's basis-point tables at p = 0.001.
-import { BASIS_POINTS_TOTAL } from "@haulbeam/rng";
-import { attributeRoll, BotRoll, createSeedSource, rollBot } from "shared/collection/roll";
+import { BASIS_POINTS_TOTAL, Rng } from "@haulbeam/rng";
+import { attributeRoll, BotRoll, createDrawnSeedSource, createSeedSource, rollBot } from "shared/collection/roll";
 import { SpawnRollBook } from "shared/collection/rollBook";
 import { RollTables, baseRollTableSource, baseTables } from "shared/collection/tables";
 import { modelOf } from "shared/collection/catalog";
@@ -45,7 +46,8 @@ function bump(m: Map<string, number>, key: string): void {
 // One shared sample for the distribution tests.
 const rolls = new Array<BotRoll>();
 {
-	const seeds = createSeedSource(20261207);
+	const stream = new Rng(20261207);
+	const seeds = createDrawnSeedSource(() => stream.nextInt(2147483647));
 	for (let i = 0; i < N; i++) rolls.push(rollBot(seeds.nextSeed(), TABLES));
 }
 
@@ -168,6 +170,18 @@ describe("seed source", (it) => {
 	});
 	it("repeats for the same secret", () => {
 		expect(createSeedSource(7).nextSeed()).toBe(createSeedSource(7).nextSeed());
+	});
+	it("draws two fresh values for every live seed and keeps no counter", () => {
+		const draws = [5, 9, 5, 9, 9, 5];
+		let at = 0;
+		const seeds = createDrawnSeedSource(() => draws[at++]);
+		const s1 = seeds.nextSeed();
+		const s2 = seeds.nextSeed();
+		const s3 = seeds.nextSeed();
+		expect(at).toBe(6);
+		// Same draws, same seed, whatever came before: the seed carries no position in the stream.
+		expect(s1).toBe(s2);
+		expect(s1 !== s3).toBe(true);
 	});
 });
 

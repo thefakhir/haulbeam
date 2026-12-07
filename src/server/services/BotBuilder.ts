@@ -4,6 +4,7 @@
 // non-queryable and casts no shadow (constraints 5); the dock deck is the floor.
 import { isModelId, isRarityId, isVariantId, modelOf, variantOf } from "shared/collection/catalog";
 import { rarityLookPlan } from "shared/collection/looks";
+import { botDisplayScale } from "shared/collection/padFit";
 import { resolvePaint } from "shared/collection/reveal";
 import type { ModelId } from "shared/content/generatedCollection";
 import { PART_REVEAL_ATTR, PART_SLOT_ATTR } from "shared/fleet/contract";
@@ -162,6 +163,9 @@ function paintSlot(model: Model, slot: Slot, color: Color3, material?: Enum.Mate
  * Paints a built bot for its variant (bible 2.7: variants change slot colours only). Standard
  * paints the model's own pair, which is also what the mesh carries. Chrome makes the Primary slot
  * Metal; Prototype paints the Trim slot in its hazard colour and returns its glow colour.
+ * Decision: the bible asks for Prototype hazard stripes, but each mesh has one Trim object (the
+ * frame and legs together) and variants add no textures, so the whole Trim slot turns hazard
+ * orange. Real stripes need a split Trim object or a decal, left for a later art pass.
  */
 export function paintVariant(model: Model, modelId: ModelId, variant: string): string | undefined {
 	const v = variantOf(isVariantId(variant) ? variant : "standard");
@@ -188,6 +192,8 @@ export function botGlowHex(rarity: string, variantGlowHex?: string): string {
  * Builds one bot of a model at a size, painted for its variant, with its rarity's eye glow,
  * pivoted at the origin. The Epic shell, Legendary pulse and PointLight are added by each client
  * (they depend on its Lite mode; see client/controllers/RarityLook.ts).
+ * The drawn scale comes from shared/collection/padFit: it follows the size, squeezed per model so
+ * the bot never spills onto the next pad. Income always uses the size's full multiplier.
  */
 export function buildBot(
 	modelId: ModelId,
@@ -197,7 +203,8 @@ export function buildBot(
 	sources: ReadonlyArray<TemplateSource> = TEMPLATE_SOURCES,
 ): BuiltModel {
 	const built = cloneTemplate(modelId, sources);
-	const scale = math.clamp(sizeBp / 10000, 0.3, 3);
+	const extents = built.model.GetExtentsSize();
+	const scale = botDisplayScale(sizeBp, math.max(extents.X, extents.Z));
 	if (scale !== 1) built.model.ScaleTo(scale);
 	const variantGlow = paintVariant(built.model, modelId, variant);
 	setEyeColor(built.model, Color3.fromHex(botGlowHex(rarity, variantGlow)));

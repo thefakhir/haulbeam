@@ -1,9 +1,10 @@
 // Collection service (slice 4): rolls every wreck at spawn on the server and keeps the roll until
 // the wreck docks or expires. The roll never goes into the wreck feed, so clients learn it only
-// from the reveal (see the seed source's known limit in shared/collection/roll.ts).
+// from the reveal. Each roll's seed comes from fresh draws of one long-lived Random, never from a
+// counter that matches the public wreck id (see the seed source notes in shared/collection/roll.ts).
 // Boot starts it before Spawn; Spawn rolls and discards; Fleet takes the roll when the wreck docks.
 import { SpawnRollBook } from "shared/collection/rollBook";
-import { BotRoll, RollSeedSource, createSeedSource } from "shared/collection/roll";
+import { BotRoll, RollSeedSource, createDrawnSeedSource } from "shared/collection/roll";
 import { RollTableSource, baseRollTableSource } from "shared/collection/tables";
 import type { SpawnZoneId } from "shared/content/generatedCollection";
 
@@ -12,17 +13,23 @@ let book: SpawnRollBook | undefined;
 export interface CollectionOptions {
 	/** Defaults to the base tables from content. */
 	readonly tables?: RollTableSource;
-	/** Defaults to a seed source over a fresh per-server secret. */
+	/** Defaults to serverSeeds(). */
 	readonly seeds?: RollSeedSource;
 }
 
-/** A per-server secret, drawn once. Random.new() without a seed uses an entropy source. */
-function serverSecret(): number {
-	return new Random().NextInteger(1, 2147483646);
+/**
+ * The live seed source: two draws per seed from one Random kept for the server's lifetime.
+ * Random.new() without a seed takes its seed from an engine entropy source (assumed, not checked
+ * here), and its hidden state is wider than one 32-bit seed, so a client's own reveals do not
+ * give it the next roll the way a counter-based seed would.
+ */
+function serverSeeds(): RollSeedSource {
+	const rng = new Random();
+	return createDrawnSeedSource(() => rng.NextInteger(0, 2147483646));
 }
 
 export function start(options: CollectionOptions = {}): void {
-	book = new SpawnRollBook(options.seeds ?? createSeedSource(serverSecret()), options.tables ?? baseRollTableSource);
+	book = new SpawnRollBook(options.seeds ?? serverSeeds(), options.tables ?? baseRollTableSource);
 }
 
 function rolls(): SpawnRollBook {

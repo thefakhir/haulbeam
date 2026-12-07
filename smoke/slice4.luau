@@ -9,8 +9,8 @@
 --      (no fallback), and again from the primitive fallback alone. Each build, plus the objects
 --      its rarity look adds (the Epic shell), stays within 12 objects, has a PrimaryPart and eyes
 --      in the glow slot, and the eyes carry the tier glow colour.
---   4. Size scales the bot, Chrome turns the Primary slot to Metal, and Prototype paints its own
---      white glow.
+--   4. Size scales the bot, every model at the largest size fits its pad (it does not reach the
+--      next pad), Chrome turns the Primary slot to Metal, and Prototype paints its own white glow.
 --   5. Every model, size and variant earns more than 0 Scrap per second.
 -- Prints "SMOKE PASS" or one "SMOKE FAIL: ..." line per failed check, and returns true only when
 -- every check passed.
@@ -105,6 +105,7 @@ end)
 local collection = load(shared, { "content", "generatedCollection" })
 local catalog = load(shared, { "collection", "catalog" })
 local looks = load(shared, { "collection", "looks" })
+local padFit = load(shared, { "collection", "padFit" })
 local reveal = load(shared, { "collection", "reveal" })
 local botFields = load(shared, { "collection", "bot" })
 local generated = load(shared, { "content", "generated" })
@@ -241,9 +242,27 @@ section("bot builder", function()
 	local big = builder.buildBot("walker_stomper", "C", 22000)
 	local _, smallSize = small.model:GetBoundingBox()
 	local _, bigSize = big.model:GetBoundingBox()
-	check(bigSize.Y > smallSize.Y * 3, "a Colossal bot is scaled up from a Tiny one")
+	-- The Stomper is squeezed to fit its pad (shared/collection/padFit), so Colossal is less than
+	-- 22000 / 6000 times a Tiny one, but still well over twice as tall.
+	check(bigSize.Y > smallSize.Y * 2, "a Colossal bot is scaled up from a Tiny one")
 	small.model:Destroy()
 	big.model:Destroy()
+	if padFit and collection then
+		local largest = 10000
+		for _, s in collection.SIZES do
+			largest = math.max(largest, s.multiplierBp)
+		end
+		for _, row in collection.BOT_MODELS do
+			local b = builder.buildBot(row.id, row.rarity, largest)
+			local _, extent = b.model:GetBoundingBox()
+			local widest = math.max(extent.X, extent.Z)
+			check(
+				widest <= padFit.MAX_BOT_FOOTPRINT_STUDS + 0.01,
+				string.format("%s at the largest size fits its pad (%.2f studs)", row.id, widest)
+			)
+			b.model:Destroy()
+		end
+	end
 	local chrome = builder.buildBot("scuttler_platebug", "U", 10000, "chrome")
 	local metal = true
 	for _, p in slotParts(chrome.model, "primary") do

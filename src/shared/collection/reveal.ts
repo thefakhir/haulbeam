@@ -15,6 +15,8 @@ const MAX_ID_LENGTH = 64;
 const MAX_RATE = 9007199254740991;
 /** 10,000 bp = 1 Scrap per second. */
 const BP = 10000;
+/** The card's rate line for a bot that went to storage (it earns nothing until it gets a pad). */
+export const STORED_TEXT = "Stored: no free pad";
 
 export interface RevealPayload {
 	readonly v: typeof REVEAL_PAYLOAD_VERSION;
@@ -27,6 +29,8 @@ export interface RevealPayload {
 	readonly rateBp: number;
 	/** First time this player has this model (Registry, slice 7); false until then. */
 	readonly firstOfModel: boolean;
+	/** True when every pad was full and the bot went to storage, where it earns nothing. */
+	readonly stored: boolean;
 }
 
 export interface RevealInput {
@@ -34,6 +38,7 @@ export interface RevealInput {
 	readonly roll: BotRoll;
 	readonly rateBp: number;
 	readonly firstOfModel?: boolean;
+	readonly stored?: boolean;
 }
 
 export function buildRevealPayload(input: RevealInput): RevealPayload {
@@ -45,10 +50,11 @@ export function buildRevealPayload(input: RevealInput): RevealPayload {
 		variant: input.roll.variant,
 		rateBp: input.rateBp,
 		firstOfModel: input.firstOfModel ?? false,
+		stored: input.stored ?? false,
 	};
 }
 
-const PAYLOAD_KEYS = ["v", "id", "model", "size", "variant", "rateBp", "firstOfModel"];
+const PAYLOAD_KEYS = ["v", "id", "model", "size", "variant", "rateBp", "firstOfModel", "stored"];
 
 /** Client-side guard: the payload, or undefined if anything is missing, extra or out of range. */
 export function parseRevealPayload(value: unknown): RevealPayload | undefined {
@@ -57,15 +63,15 @@ export function parseRevealPayload(value: unknown): RevealPayload | undefined {
 	for (const [key] of pairs(t)) {
 		if (!typeIs(key, "string") || !PAYLOAD_KEYS.includes(key)) return undefined;
 	}
-	const { v, id, model, size, variant, rateBp, firstOfModel } = t;
+	const { v, id, model, size, variant, rateBp, firstOfModel, stored } = t;
 	if (v !== REVEAL_PAYLOAD_VERSION) return undefined;
 	if (!typeIs(id, "string") || id.size() === 0 || id.size() > MAX_ID_LENGTH) return undefined;
 	if (!isModelId(model) || !isSizeId(size) || !isVariantId(variant)) return undefined;
 	if (!typeIs(rateBp, "number") || rateBp % 1 !== 0 || rateBp < 0 || rateBp > MAX_RATE) {
 		return undefined;
 	}
-	if (!typeIs(firstOfModel, "boolean")) return undefined;
-	return { v, id, model, size, variant, rateBp, firstOfModel };
+	if (!typeIs(firstOfModel, "boolean") || !typeIs(stored, "boolean")) return undefined;
+	return { v, id, model, size, variant, rateBp, firstOfModel, stored };
 }
 
 /** Everything the reveal card draws, already resolved to strings and #RRGGBB colours. */
@@ -81,7 +87,7 @@ export interface RevealCardView {
 	readonly look: RarityLook;
 	readonly sizeName: string;
 	readonly variantName: string;
-	/** "+12 Scrap/s", "+0.6 Scrap/s" */
+	/** "+12 Scrap/s", "+0.6 Scrap/s", or "Stored: no free pad" for a bot sent to storage. */
 	readonly rateText: string;
 	readonly isNew: boolean;
 	/** The bot's paint after the variant (bible 2.7), for a portrait or preview. */
@@ -126,7 +132,7 @@ export function revealCardView(payload: RevealPayload): RevealCardView {
 		look: rarity.look,
 		sizeName: size.displayName,
 		variantName: variant.displayName,
-		rateText: `+${formatRate(payload.rateBp)} Scrap/s`,
+		rateText: payload.stored ? STORED_TEXT : `+${formatRate(payload.rateBp)} Scrap/s`,
 		isNew: payload.firstOfModel,
 		primaryHex: resolvePaint(variant.paint.primary, payload.model),
 		secondaryHex: resolvePaint(variant.paint.secondary, payload.model),
