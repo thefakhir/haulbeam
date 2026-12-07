@@ -6,7 +6,7 @@
 // Run: scripts/test-file.sh tests/specs/tension.spec.ts
 import { Rng } from "@haulbeam/rng";
 import { TOW } from "shared/content/generated";
-import { tensionOf, tensionStage } from "shared/tow/tension";
+import { ReelRope, tensionOf, tensionStage } from "shared/tow/tension";
 import { TensionMonitor } from "shared/towserver/tension";
 import { describe, expect } from "./harness";
 
@@ -121,5 +121,46 @@ describe("overload under 150-250 ms jitter", (it) => {
 		const before = monitor.smoothed();
 		monitor.add(9, 1.05);
 		expect(monitor.smoothed()).toBe(before);
+	});
+});
+
+describe("the reeling rope", (it) => {
+	/**
+	 * A tow locked `lockDistance` studs away: the wreck closes in at `wreckSpeed` while the player
+	 * walks away at `walkSpeed`, both along one line. Returns the overload time, if any.
+	 */
+	function reelRun(lockDistance: number, wreckSpeed: number, walkSpeed: number, seconds: number): number | undefined {
+		const rope = new ReelRope(ROPE);
+		const monitor = new TensionMonitor(TOW);
+		let player = 0;
+		let wreck = -lockDistance;
+		const follow = 8.5;
+		for (let t = 0.1; t <= seconds; t += 0.1) {
+			player += walkSpeed * 0.1;
+			// The wreck heads for the follow point behind the player at its tow speed.
+			const target = player - follow;
+			wreck += math.clamp(target - wreck, -wreckSpeed * 0.1, wreckSpeed * 0.1);
+			const d = player - wreck;
+			if (monitor.add(tensionOf(d, rope.update(d), TOL), t)) return t;
+		}
+		return undefined;
+	}
+	it("starts as long as the lock distance and reels in, never below the base", () => {
+		const rope = new ReelRope(ROPE);
+		expect(rope.update(30)).toBe(30);
+		expect(rope.update(20)).toBe(20);
+		expect(rope.update(25)).toBe(20);
+		expect(rope.update(3)).toBe(ROPE);
+		expect(rope.update(0 / 0)).toBe(ROPE);
+	});
+	it("a slow wreck locked at the far end of the beam is not strained while the player waits", () => {
+		expect(reelRun(30, 5, 0, 20)).toBe(undefined);
+	});
+	it("a light wreck locked far away follows a walking player without overload", () => {
+		expect(reelRun(30, 18, 16, 30)).toBe(undefined);
+	});
+	it("a slow heavy wreck overloads when the player walks off at full speed", () => {
+		const at = reelRun(20, 5, 16, 30);
+		expect(at !== undefined && at < 4).toBe(true);
 	});
 });

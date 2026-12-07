@@ -5,7 +5,7 @@
 
 import { Players, UserInputService } from "@rbxts/services";
 import { ATTR_READY, TOW_ATTR } from "shared/tow/contract";
-import { tensionOf } from "shared/tow/tension";
+import { ReelRope, tensionOf } from "shared/tow/tension";
 import { createBeamFx } from "./controllers/BeamFx";
 import { characterRoot, startTowInput } from "./controllers/TowInput";
 import { startWreckDrift } from "./controllers/WreckDrift";
@@ -43,6 +43,8 @@ export function startTowClient(hooks?: TowHooks): void {
 
 		const toast = createDockToast(gui);
 		const beam = createBeamFx(characterRoot);
+		// The rope of the current tow, reeling in like the server's (shared/tow/tension).
+		let reel: { wreckId: string; rope: ReelRope } | undefined;
 		const input = startTowInput({
 			drift,
 			beam,
@@ -52,7 +54,8 @@ export function startTowClient(hooks?: TowHooks): void {
 			onTowFrame: (wreckId) => {
 				const part = wreckId !== undefined ? drift.getPhysicalPart(wreckId) : undefined;
 				const root = characterRoot();
-				if (part === undefined || root === undefined) {
+				if (part === undefined || root === undefined || wreckId === undefined) {
+					if (wreckId === undefined) reel = undefined;
 					hooks?.onTension(undefined, "");
 					return;
 				}
@@ -61,7 +64,9 @@ export function startTowClient(hooks?: TowHooks): void {
 				const tolerance = part.GetAttribute(TOW_ATTR.tolerance);
 				const band = part.GetAttribute(TOW_ATTR.band);
 				if (!typeIs(rope, "number") || !typeIs(tolerance, "number")) return;
-				const tension = tensionOf(root.Position.sub(part.Position).Magnitude, rope, tolerance);
+				if (reel === undefined || reel.wreckId !== wreckId) reel = { wreckId, rope: new ReelRope(rope) };
+				const d = root.Position.sub(part.Position).Magnitude;
+				const tension = tensionOf(d, reel.rope.update(d), tolerance);
 				beam.setTension(tension);
 				hooks?.onTension(tension, typeIs(band, "string") ? band : "");
 			},

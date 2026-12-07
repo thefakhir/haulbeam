@@ -7,7 +7,8 @@
 --   3. The spawner publishes typed wrecks: every WreckFeed entry names a known wreck type.
 --   4. Weight: mass bands, Beam Power gains, and tow speeds (a fresh player pulls a light wreck
 --      faster than walking and a heavy one at under half; training closes the gap).
---   5. Tension: a sustained overload drops after 1.5 s over; walking wobble and sprints do not.
+--   5. Tension: a sustained overload drops after 1.5 s over; walking wobble and sprints do not;
+--      the rope reels in from the lock distance.
 --   6. Capacitor: a perfect hold pays, a bad one misses, and gains stop at the per-minute cap.
 --   7. Upgrades: a purchase burns Scrap into the "upgrade" sink, the ledger audit holds, and
 --      Dock Pads moves a stored bot onto the new pad.
@@ -238,6 +239,11 @@ section("tension", function()
 	check(run(function(t)
 		return if t % 3 < 1 then 1.4 else 0.3
 	end, 60) == nil, "one-second sprints past overload do not drop the wreck")
+	local reel = tensionMod.ReelRope.new(TOW.ropeLengthStuds)
+	check(
+		reel:update(30) == 30 and reel:update(20) == 20 and reel:update(25) == 20,
+		"the rope reels in from the lock distance and never pays out"
+	)
 end)
 
 -- 6. Capacitor.

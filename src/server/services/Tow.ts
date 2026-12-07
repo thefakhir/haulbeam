@@ -13,7 +13,7 @@ import { TOW, TRAINING, TowConstants, WreckType } from "shared/content/generated
 import { TowDrop, TowLock } from "shared/net/remotes";
 import { newProfile } from "shared/profile/schema";
 import { ATTR_WRECK_ID, PHYSICAL_WRECKS_FOLDER, TOW_ATTR } from "shared/tow/contract";
-import { tensionOf } from "shared/tow/tension";
+import { ReelRope, tensionOf } from "shared/tow/tension";
 import { Vec3, distance, length, vec } from "shared/tow/vec";
 import { TowParams, towParamsFor, towRulesFor } from "shared/training/upgrades";
 import { towMaxForce } from "shared/training/weight";
@@ -39,6 +39,8 @@ export interface ActiveTow {
 	/** The tow constants with this tow's speed and beam length, for the dock checks. */
 	readonly rules: TowConstants;
 	readonly tension: TensionMonitor;
+	/** The rope reels in from the lock distance (shared/tow/tension). */
+	readonly rope: ReelRope;
 }
 
 const TOW_POINT = "HaulbeamTowPoint";
@@ -221,6 +223,7 @@ function handleLock(player: Player, wreckId: string): void {
 		params,
 		rules,
 		tension: new TensionMonitor(TOW),
+		rope: new ReelRope(params.ropeLength),
 	});
 	fireTowEvent(player, "locked", wreckId);
 	logFunnel(player, "first_lock");
@@ -251,7 +254,8 @@ function sampleAll(): void {
 		tow.track.add(position, now);
 		const root = rootPosition(player);
 		if (root === undefined) continue;
-		const raw = tensionOf(distance(root, position), tow.params.ropeLength, tow.params.tolerance);
+		const d = distance(root, position);
+		const raw = tensionOf(d, tow.rope.update(d), tow.params.tolerance);
 		if (tow.tension.add(raw, now)) dropTow(player, "overload");
 	}
 }
