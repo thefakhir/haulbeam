@@ -8,11 +8,11 @@
     {
       zone: "dock_ring",
       models: {
-        C: [{ id: "scuttler_rustback", weight: 5000 }, { id: "walker_plodder", weight: 5000 }],
-        U: [{ id: "scuttler_platebug", weight: 5000 }, { id: "walker_stomper", weight: 5000 }],
-        R: [{ id: "scuttler_skitterjaw", weight: 5000 }, { id: "walker_hopper", weight: 5000 }],
-        E: [{ id: "scuttler_hexcrawler", weight: 5000 }, { id: "walker_tripod", weight: 5000 }],
-        L: [{ id: "scuttler_kingclaw", weight: 5000 }, { id: "walker_strider", weight: 5000 }],
+        C: [{ id: "scuttler_rustback", weight: 5000 }, { id: "walker_stomper", weight: 5000 }],
+        U: [{ id: "scuttler_platebug", weight: 5000 }, { id: "walker_hopper", weight: 5000 }],
+        R: [{ id: "scuttler_spindle", weight: 5000 }, { id: "walker_brawler", weight: 5000 }],
+        E: [{ id: "scuttler_pincer", weight: 5000 }, { id: "walker_trekker", weight: 5000 }],
+        L: [{ id: "scuttler_dishback", weight: 5000 }, { id: "walker_strider", weight: 5000 }],
       },
     },
   ],

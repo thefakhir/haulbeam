@@ -6,6 +6,7 @@ import { WRECK_ATTR, WRECK_FEED_FOLDER, writeWreckSpec } from "shared/tow/contra
 import { DOCK_RING_SPAWN } from "shared/towserver/rules";
 import { WreckEntry, WreckSpawnType, WreckTable } from "shared/towserver/wreckTable";
 import { serverClock } from "../serverClock";
+import * as Collection from "./Collection";
 
 /** Wrecks drifting at once. */
 const TARGET_WRECKS = 5;
@@ -76,8 +77,16 @@ export function start(): void {
 
 	task.spawn(() => {
 		for (;;) {
-			for (const id of wrecks().removeExpired()) feedEntry(id)?.Destroy();
-			if (wrecks().count() < TARGET_WRECKS) publish(wrecks().spawn());
+			for (const id of wrecks().removeExpired()) {
+				Collection.discardRoll(id);
+				feedEntry(id)?.Destroy();
+			}
+			if (wrecks().count() < TARGET_WRECKS) {
+				const entry = wrecks().spawn();
+				// The roll is fixed now and stays on the server until the wreck docks or expires.
+				Collection.rollAtSpawn(entry.id, "dock_ring", serverClock.now());
+				publish(entry);
+			}
 			task.wait(SPAWN_INTERVAL);
 		}
 	});

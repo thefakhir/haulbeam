@@ -6,13 +6,15 @@ import type { ModelId, RarityLook, SizeId, VariantId } from "shared/content/gene
 import { familyOf, isModelId, isSizeId, isVariantId, modelOf, rarityOf, sizeOf, variantOf } from "./catalog";
 import { BotRoll } from "./roll";
 
-/** Name of the server-to-client RemoteEvent that carries a RevealPayload (wired at integration). */
+/** Name of the server-to-client RemoteEvent that carries a RevealPayload. */
 export const REVEAL_REMOTE_NAME = "BotReveal";
 export const REVEAL_PAYLOAD_VERSION = 1;
 /** Longest wreck or bot id the payload accepts. */
 const MAX_ID_LENGTH = 64;
 /** Largest rate the payload accepts: below 2^53. */
 const MAX_RATE = 9007199254740991;
+/** 10,000 bp = 1 Scrap per second. */
+const BP = 10000;
 
 export interface RevealPayload {
 	readonly v: typeof REVEAL_PAYLOAD_VERSION;
@@ -21,8 +23,8 @@ export interface RevealPayload {
 	readonly model: ModelId;
 	readonly size: SizeId;
 	readonly variant: VariantId;
-	/** Scrap per second from the server's income formula. */
-	readonly ratePerSecond: number;
+	/** The bot's dock rate from the server's income formula, in bp of Scrap per second. */
+	readonly rateBp: number;
 	/** First time this player has this model (Registry, slice 7); false until then. */
 	readonly firstOfModel: boolean;
 }
@@ -30,7 +32,7 @@ export interface RevealPayload {
 export interface RevealInput {
 	readonly id: string;
 	readonly roll: BotRoll;
-	readonly ratePerSecond: number;
+	readonly rateBp: number;
 	readonly firstOfModel?: boolean;
 }
 
@@ -41,12 +43,12 @@ export function buildRevealPayload(input: RevealInput): RevealPayload {
 		model: input.roll.model,
 		size: input.roll.size,
 		variant: input.roll.variant,
-		ratePerSecond: input.ratePerSecond,
+		rateBp: input.rateBp,
 		firstOfModel: input.firstOfModel ?? false,
 	};
 }
 
-const PAYLOAD_KEYS = ["v", "id", "model", "size", "variant", "ratePerSecond", "firstOfModel"];
+const PAYLOAD_KEYS = ["v", "id", "model", "size", "variant", "rateBp", "firstOfModel"];
 
 /** Client-side guard: the payload, or undefined if anything is missing, extra or out of range. */
 export function parseRevealPayload(value: unknown): RevealPayload | undefined {
@@ -55,15 +57,15 @@ export function parseRevealPayload(value: unknown): RevealPayload | undefined {
 	for (const [key] of pairs(t)) {
 		if (!typeIs(key, "string") || !PAYLOAD_KEYS.includes(key)) return undefined;
 	}
-	const { v, id, model, size, variant, ratePerSecond, firstOfModel } = t;
+	const { v, id, model, size, variant, rateBp, firstOfModel } = t;
 	if (v !== REVEAL_PAYLOAD_VERSION) return undefined;
 	if (!typeIs(id, "string") || id.size() === 0 || id.size() > MAX_ID_LENGTH) return undefined;
 	if (!isModelId(model) || !isSizeId(size) || !isVariantId(variant)) return undefined;
-	if (!typeIs(ratePerSecond, "number") || ratePerSecond % 1 !== 0 || ratePerSecond < 0 || ratePerSecond > MAX_RATE) {
+	if (!typeIs(rateBp, "number") || rateBp % 1 !== 0 || rateBp < 0 || rateBp > MAX_RATE) {
 		return undefined;
 	}
 	if (!typeIs(firstOfModel, "boolean")) return undefined;
-	return { v, id, model, size, variant, ratePerSecond, firstOfModel };
+	return { v, id, model, size, variant, rateBp, firstOfModel };
 }
 
 /** Everything the reveal card draws, already resolved to strings and #RRGGBB colours. */
@@ -79,7 +81,7 @@ export interface RevealCardView {
 	readonly look: RarityLook;
 	readonly sizeName: string;
 	readonly variantName: string;
-	/** "+12 Scrap/s" */
+	/** "+12 Scrap/s", "+0.6 Scrap/s" */
 	readonly rateText: string;
 	readonly isNew: boolean;
 	/** The bot's paint after the variant (bible 2.7), for a portrait or preview. */
@@ -93,6 +95,18 @@ export function resolvePaint(slot: string, model: ModelId): string {
 	if (slot === "model.primary") return m.primaryHex;
 	if (slot === "model.secondary") return m.secondaryHex;
 	return slot;
+}
+
+/** A rate in bp of Scrap per second as text: whole numbers plain, otherwise up to two decimals. */
+export function formatRate(rateBp: number): string {
+	const whole = math.floor(rateBp / BP);
+	const rest = rateBp - whole * BP;
+	if (rest === 0) return tostring(whole);
+	// Two decimals, then drop trailing zeros ("0.60" -> "0.6").
+	let text = string.format("%d.%02d", whole, math.floor(rest / 100));
+	while (text.sub(-1) === "0") text = text.sub(1, -2);
+	if (text.sub(-1) === ".") text = text.sub(1, -2);
+	return text;
 }
 
 export function revealCardView(payload: RevealPayload): RevealCardView {
@@ -112,7 +126,7 @@ export function revealCardView(payload: RevealPayload): RevealCardView {
 		look: rarity.look,
 		sizeName: size.displayName,
 		variantName: variant.displayName,
-		rateText: `+${payload.ratePerSecond} Scrap/s`,
+		rateText: `+${formatRate(payload.rateBp)} Scrap/s`,
 		isNew: payload.firstOfModel,
 		primaryHex: resolvePaint(variant.paint.primary, payload.model),
 		secondaryHex: resolvePaint(variant.paint.secondary, payload.model),

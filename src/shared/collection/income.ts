@@ -1,72 +1,29 @@
-// The collection's income terms: size and variant, as basis-point multipliers that slice 2's
-// income formula multiplies into a bot's base rate by rarity.
-// Pure integer math. Slice 2 owns the formula's rounding order and the 2^53 economy sim; these
-// helpers floor once, at the end, and refuse any product a double cannot hold exactly.
-import type { RarityId, SizeId, VariantId } from "shared/content/generatedCollection";
-import { sizeOf, variantOf } from "./catalog";
+// The collection's income terms: size and variant, as basis-point multipliers. The income formula
+// itself (rarity base x size x variant, rounding order, 2^53 bound) is shared/economy/income.ts.
+// Pure integer math.
+import type { SizeId } from "shared/content/generatedCollection";
+import { VARIANTS } from "shared/content/generatedCollection";
+import { sizeOf } from "./catalog";
 
 /** 10,000 bp = 1.0x. */
 export const BP_ONE = 10000;
-/** 2^53: the largest integer a double holds exactly. */
-export const MAX_EXACT = 9007199254740992;
-
-function assertInteger(n: number, what: string): void {
-	if (n !== n || n % 1 !== 0 || n < 0) error(`collection: ${what} must be a non-negative integer, got ${tostring(n)}`, 3);
-}
 
 /** The size term in bp (6,000 for Tiny 0.6x ... 22,000 for Colossal 2.2x). */
 export function sizeTermBp(size: SizeId): number {
 	return sizeOf(size).multiplierBp;
 }
 
-/** The variant term in bp (10,000 Standard, 11,000 Chrome, 12,000 Inverted, 20,000 Prototype). */
-export function variantTermBp(variant: VariantId): number {
-	return variantOf(variant).multiplierBp;
+/**
+ * The variant term in bp (10,000 Standard, 11,000 Chrome, 12,000 Inverted, 20,000 Prototype).
+ * Takes the stored string: a save from a later build may name a variant this build does not
+ * know, and that bot earns as Standard rather than stopping the income tick.
+ */
+export function variantTermBp(variant: string): number {
+	for (const v of VARIANTS) if (v.id === variant) return v.multiplierBp;
+	return BP_ONE;
 }
 
 /** size x variant in bp, floored. Exact for the content's values (all are multiples of 100 bp). */
-export function collectionTermsBp(roll: { readonly size: SizeId; readonly variant: VariantId }): number {
+export function collectionTermsBp(roll: { readonly size: SizeId; readonly variant: string }): number {
 	return math.floor((sizeTermBp(roll.size) * variantTermBp(roll.variant)) / BP_ONE);
-}
-
-/** floor(amount x bp / 10,000). Errors if amount x bp could not be held exactly in a double. */
-export function applyBp(amount: number, bp: number): number {
-	assertInteger(amount, "amount");
-	assertInteger(bp, "bp");
-	if (amount * bp >= MAX_EXACT) error(`collection: ${amount} x ${bp} bp exceeds 2^53`, 2);
-	return math.floor((amount * bp) / BP_ONE);
-}
-
-/**
- * SEAM: base Scrap per second by rarity. Slice 2 owns baseByRarity (content/economy.json5) and
- * supplies the real source; the placeholder exists so reveal previews work before then.
- */
-export interface BaseRateSource {
-	baseRateFor(rarity: RarityId): number;
-}
-
-/** PLACEHOLDER base rates (ASSUMED, not tuned): replaced by slice 2's economy content. */
-export const PLACEHOLDER_BASE_RATES: BaseRateSource = {
-	baseRateFor(rarity) {
-		switch (rarity) {
-			case "C":
-				return 10;
-			case "U":
-				return 25;
-			case "R":
-				return 60;
-			case "E":
-				return 150;
-			case "L":
-				return 400;
-		}
-	},
-};
-
-/** Scrap per second from base, size and variant only (no mutations, no Core Shards yet). */
-export function collectionRate(
-	roll: { readonly rarity: RarityId; readonly size: SizeId; readonly variant: VariantId },
-	base: BaseRateSource,
-): number {
-	return applyBp(base.baseRateFor(roll.rarity), collectionTermsBp(roll));
 }

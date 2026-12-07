@@ -2,7 +2,7 @@
 // types and ranges. Rules that compare fields or files live in content/validate.ts.
 // Node only (run by scripts/content.sh); nothing here ships to Roblox.
 import { z } from "zod";
-import { collectionShape } from "./collection";
+import { botsSchema, collectionShape } from "./collection";
 
 const positive = z.number().finite().positive();
 const nonNegative = z.number().finite().nonnegative();
@@ -49,45 +49,10 @@ export const wrecksSchema = z.strictObject({
 	wrecks: z.array(wreckTypeSchema).min(1),
 });
 
-const hexColor = z.string().regex(/^#[0-9A-Fa-f]{6}$/, "use #RRGGBB");
 const wholeNonNegative = z.number().int().nonnegative();
 const wholePositive = z.number().int().positive();
 
-export const RARITY_IDS = ["C", "U", "R", "E", "L"] as const;
-export const raritySchema = z.enum(RARITY_IDS);
-
-export const botsSchema = z.strictObject({
-	rarities: z
-		.array(
-			z.strictObject({
-				id: raritySchema,
-				name: z.string().trim().min(1).max(20),
-				colorHex: hexColor,
-			}),
-		)
-		.min(1),
-	models: z
-		.array(
-			z.strictObject({
-				id: wreckIdSchema,
-				displayName: z.string().trim().min(1).max(32),
-				family: z.enum(["scuttlers", "orbiters", "walkers", "driftlings", "haulers"]),
-				heightStuds: positive,
-				legs: z.number().int().min(0).max(8),
-				primaryHex: hexColor,
-				secondaryHex: hexColor,
-				trimHex: hexColor,
-				meshAsset: wreckIdSchema,
-			}),
-		)
-		.min(1),
-	placeholder: z.strictObject({
-		model: wreckIdSchema,
-		rarity: raritySchema,
-		sizeBp: wholePositive,
-		variant: z.literal("standard"),
-	}),
-});
+export { RARITY_IDS } from "./collection";
 
 export const economySchema = z.strictObject({
 	baseByRarity: z.strictObject({

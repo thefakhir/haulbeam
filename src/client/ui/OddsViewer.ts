@@ -1,7 +1,7 @@
 // Odds viewer (slice 4): a glass panel listing the odds a spawn roll uses, by section (rarity,
 // bots, size, variant). Takes OddsViewerData (shared/collection/odds) as props; it computes
 // nothing itself, so the numbers on screen are exactly the ones the data builder produced from
-// the roll tables. Mounted by whatever owns the HUD (integration step).
+// the roll tables. Mounted by client/collectionClient.ts behind the ODDS button.
 import type { OddsRow, OddsViewerData } from "shared/collection/odds";
 import { CardTheme, DEFAULT_CARD_THEME } from "./collectionTheme";
 

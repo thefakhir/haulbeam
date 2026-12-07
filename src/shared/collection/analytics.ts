@@ -1,5 +1,5 @@
 // Collection analytics: funnel step 4 (reveal_seen) and step 6 (rare_docked).
-// Pure: the server's Analytics service implements CollectionAnalytics at integration.
+// Pure: Fleet.onDocked passes a CollectionAnalytics that logs through the Analytics service.
 import type { RarityId } from "shared/content/generatedCollection";
 import { rarityRank } from "./catalog";
 import { BotRoll } from "./roll";

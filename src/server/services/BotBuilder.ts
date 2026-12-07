@@ -2,7 +2,10 @@
 // meshes from slice 1b's AssetLoader); when none has one ready, the primitive fallback is
 // built from packages/primitive-bot-grammar. No CSG. Every part is anchored, non-colliding,
 // non-queryable and casts no shadow (constraints 5); the dock deck is the floor.
-import { BOT_MODELS, BotModelId, RARITIES, RarityId } from "shared/content/generated";
+import { isModelId, isRarityId, isVariantId, modelOf, variantOf } from "shared/collection/catalog";
+import { rarityLookPlan } from "shared/collection/looks";
+import { resolvePaint } from "shared/collection/reveal";
+import type { ModelId } from "shared/content/generatedCollection";
 import { PART_REVEAL_ATTR, PART_SLOT_ATTR } from "shared/fleet/contract";
 import {
 	PartSpec,
@@ -11,6 +14,7 @@ import {
 	buildCapacitorRigSpec,
 	buildPowerCellSpec,
 	buildScrapClusterSpec,
+	DIM_EYE_HEX,
 } from "@haulbeam/primitive-bot-grammar";
 import { TEMPLATE_SOURCES } from "./BotTemplates";
 import { TemplateSource } from "./TemplateSource";
@@ -94,12 +98,9 @@ function primitiveTemplate(assetName: string): Model | undefined {
 	} else if (assetName === POWER_CELL_ASSET) {
 		model = modelFromSpec(assetName, buildPowerCellSpec());
 	} else {
-		for (const [, row] of pairs(BOT_MODELS)) {
-			if (row.meshAsset === assetName) {
-				// Eyes are recoloured per bot (rarity); the template uses Common.
-				model = modelFromSpec(assetName, buildBotSpec(row, RARITIES.C.colorHex));
-				break;
-			}
+		if (isModelId(assetName)) {
+			// Eyes are recoloured per bot (rarity glow); the template uses the dim wreck colour.
+			model = modelFromSpec(assetName, buildBotSpec(modelOf(assetName), DIM_EYE_HEX));
 		}
 	}
 	if (model) primitiveCache.set(assetName, model);
@@ -147,21 +148,59 @@ export function setEyeColor(model: Model, color: Color3): void {
 	}
 }
 
-/** Builds one bot of a model at a size, with its rarity's eye colour, pivoted at the origin. */
+/** Sets the colour of every part of one slot on a built bot. */
+function paintSlot(model: Model, slot: Slot, color: Color3, material?: Enum.Material): void {
+	for (const d of model.GetDescendants()) {
+		if (d.IsA("BasePart") && d.GetAttribute(PART_SLOT_ATTR) === slot) {
+			d.Color = color;
+			if (material !== undefined) d.Material = material;
+		}
+	}
+}
+
+/**
+ * Paints a built bot for its variant (bible 2.7: variants change slot colours only). Standard
+ * paints the model's own pair, which is also what the mesh carries. Chrome makes the Primary slot
+ * Metal; Prototype paints the Trim slot in its hazard colour and returns its glow colour.
+ */
+export function paintVariant(model: Model, modelId: ModelId, variant: string): string | undefined {
+	const v = variantOf(isVariantId(variant) ? variant : "standard");
+	paintSlot(
+		model,
+		"primary",
+		Color3.fromHex(resolvePaint(v.paint.primary, modelId)),
+		v.paint.metallic === true ? Enum.Material.Metal : undefined,
+	);
+	paintSlot(model, "secondary", Color3.fromHex(resolvePaint(v.paint.secondary, modelId)));
+	if (v.paint.stripeHex !== undefined) paintSlot(model, "trim", Color3.fromHex(v.paint.stripeHex));
+	return v.paint.glowHex;
+}
+
+/** The Glow colour of a docked bot: its tier's glow (bible 2.7), or the variant's own glow. */
+export function botGlowHex(rarity: string, variantGlowHex?: string): string {
+	if (variantGlowHex !== undefined) return variantGlowHex;
+	// A save from a later build (or a bad edit) may name a rarity this build does not know: show
+	// it as Common rather than throw while the player's dock is built.
+	return rarityLookPlan(isRarityId(rarity) ? rarity : "C", false).glowHex;
+}
+
+/**
+ * Builds one bot of a model at a size, painted for its variant, with its rarity's eye glow,
+ * pivoted at the origin. The Epic shell, Legendary pulse and PointLight are added by each client
+ * (they depend on its Lite mode; see client/controllers/RarityLook.ts).
+ */
 export function buildBot(
-	modelId: BotModelId,
-	rarity: RarityId,
+	modelId: ModelId,
+	rarity: string,
 	sizeBp: number,
+	variant = "standard",
 	sources: ReadonlyArray<TemplateSource> = TEMPLATE_SOURCES,
 ): BuiltModel {
-	const row = BOT_MODELS[modelId];
-	const built = cloneTemplate(row.meshAsset, sources);
+	const built = cloneTemplate(modelId, sources);
 	const scale = math.clamp(sizeBp / 10000, 0.3, 3);
 	if (scale !== 1) built.model.ScaleTo(scale);
-	// A save from a later build (or a bad edit) may name a rarity this build does not know: show
-	// it as common rather than throw while the player's dock is built.
-	const rarityRow = (RARITIES as { readonly [id: string]: (typeof RARITIES)[RarityId] | undefined })[rarity] ?? RARITIES.C;
-	setEyeColor(built.model, Color3.fromHex(rarityRow.colorHex));
+	const variantGlow = paintVariant(built.model, modelId, variant);
+	setEyeColor(built.model, Color3.fromHex(botGlowHex(rarity, variantGlow)));
 	return built;
 }
 

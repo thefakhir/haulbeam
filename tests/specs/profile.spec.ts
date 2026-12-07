@@ -3,7 +3,7 @@
 // the debug reset. Also the fakes' own upstream semantics.
 // Run: scripts/test-file.sh tests/specs/profile.spec.ts
 import { mintScrap } from "@haulbeam/ledger";
-import { PLACEHOLDER_ROLLS } from "shared/content/generated";
+import { PLACEHOLDER_ROLLS } from "shared/content/generatedCollection";
 import { CountingIds } from "shared/ids";
 import { placeholderBot, rebootBot } from "shared/fleet/fleet";
 import { Migration, isFutureSchema, migrateProfile } from "shared/profile/migrate";

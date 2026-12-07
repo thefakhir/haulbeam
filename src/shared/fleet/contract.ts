@@ -25,6 +25,8 @@ export const BOT_ATTR = {
 	uid: "BotUid",
 	model: "BotModel",
 	rarity: "Rarity",
+	/** The bot's variant id (standard, chrome, inverted, prototype). */
+	variant: "Variant",
 	/** Server time (GetServerTimeNow) of the reboot; the client plays the reveal if it is recent. */
 	rebootAt: "RebootAt",
 	/** The pad index (0-based) the bot sits on. */

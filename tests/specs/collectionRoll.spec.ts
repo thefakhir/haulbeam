@@ -7,11 +7,18 @@ import { SpawnRollBook } from "shared/collection/rollBook";
 import { RollTables, baseRollTableSource, baseTables } from "shared/collection/tables";
 import { modelOf } from "shared/collection/catalog";
 import { RARITIES, SIZES, VARIANTS } from "shared/content/generatedCollection";
+import { toBotFields } from "shared/collection/bot";
+import { rebootBot, rolledBot } from "shared/fleet/fleet";
+import { CountingIds } from "shared/ids";
+import { newProfile } from "shared/profile/schema";
+import { DOCK_RING_SPAWN } from "shared/towserver/rules";
+import { WreckTable } from "shared/towserver/wreckTable";
+import { FakeClock } from "./fakes/fakeClock";
 import { describe, expect } from "./harness";
 
 // Golden rolls, computed independently with tools/py/ref_rng.py (hash32, xorshift32 and
 // pick_index there) over the same tables: "roll:<seed>:<attribute>" -> one xorshift32 step -> % 10000.
-const GOLDEN_1 = "E/scuttler_hexcrawler/tiny/standard";
+const GOLDEN_1 = "E/scuttler_pincer/tiny/standard";
 const GOLDEN_2 = "U/scuttler_platebug/large/standard";
 const GOLDEN_RARITY_ROLL_1 = 9913;
 
@@ -195,5 +202,59 @@ describe("SpawnRollBook", (it) => {
 		book.rollAtSpawn("w3", { zone: "dock_ring", now: 123 });
 		expect(seenZone).toBe("dock_ring");
 		expect(seenNow).toBe(123);
+	});
+});
+
+// The server's spawn loop (Spawn.ts) rolls every wreck it spawns and discards the roll of every
+// wreck that expires; a dock takes the roll (Fleet.onDocked). This drives the same calls with a
+// fake clock and checks the book always matches the live wrecks.
+describe("spawn rolls follow the wreck table", (it) => {
+	it("keeps exactly one roll per live wreck and none for expired or docked ones", () => {
+		const clock = new FakeClock(0);
+		const wrecks = new WreckTable(77, clock, DOCK_RING_SPAWN, { amplitude: 3, period: 12 });
+		const book = new SpawnRollBook(createSeedSource(9), baseRollTableSource);
+		const live = new Set<string>();
+		const spawned = new Array<string>();
+		for (let tick = 0; tick < 200; tick++) {
+			for (const id of wrecks.removeExpired()) {
+				book.discard(id);
+				live.delete(id);
+			}
+			if (wrecks.count() < 5) {
+				const entry = wrecks.spawn();
+				book.rollAtSpawn(entry.id, { zone: "dock_ring", now: clock.now() });
+				live.add(entry.id);
+				spawned.push(entry.id);
+			}
+			// Every 7th tick a player docks the oldest live wreck.
+			if (tick % 7 === 6) {
+				const oldest = spawned.find((id) => live.has(id));
+				if (oldest !== undefined) {
+					expect(book.take(oldest) !== undefined).toBe(true);
+					wrecks.remove(oldest);
+					live.delete(oldest);
+				}
+			}
+			expect(book.count()).toBe(live.size());
+			for (const id of live) expect(book.peek(id) !== undefined).toBe(true);
+			clock.advance(6);
+		}
+	});
+	it("stores the rolled model, tier, size and variant on the rebooted bot", () => {
+		const book = new SpawnRollBook(createSeedSource(3), baseRollTableSource);
+		book.rollAtSpawn("w1", { zone: "dock_ring", now: 0 });
+		const roll = book.take("w1");
+		expect(roll !== undefined).toBe(true);
+		if (!roll) return;
+		const data = newProfile();
+		const r = rebootBot(data, rolledBot(toBotFields(roll)), new CountingIds("b"), { padCount: 6, storageCap: 10 });
+		expect(r.ok).toBe(true);
+		if (!r.ok) return;
+		const bot = data.bots[r.uid];
+		expect(bot.model).toBe(roll.model);
+		expect(bot.rarity).toBe(roll.rarity);
+		expect(bot.size).toBe(toBotFields(roll).size);
+		expect(bot.variant).toBe(roll.variant);
+		expect(bot.origin).toBe("tow");
 	});
 });

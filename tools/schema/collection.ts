@@ -12,11 +12,13 @@ const weightSchema = z.number().int().min(0).max(10000);
 /** A multiplier in basis points of 1.0x (10,000 = 1.0x). Capped at 10x to keep products small. */
 const multiplierBpSchema = z.number().int().min(1).max(100000);
 
-export const rarityIdSchema = z.enum(["C", "U", "R", "E", "L"]);
+/** Rarity tier ids: Common, Uncommon, Rare, Epic, Legendary. */
+export const RARITY_IDS = ["C", "U", "R", "E", "L"] as const;
+export const rarityIdSchema = z.enum(RARITY_IDS);
 
 export const rarityLookSchema = z.strictObject({
-	/** Multiplier on the Glow slot's brightness (eyes, visor). 1 = the model's own. */
-	eyeBrightness: z.number().finite().min(1).max(4),
+	/** How far the Glow colour (eyes, visor) is lerped from the tier colour toward white. */
+	glowLerpToWhite: z.number().finite().min(0).max(0.3),
 	/** One see-through shell in the rarity colour (Epic). */
 	shell: z.boolean(),
 	/** Glow pulse tween (Legendary); counts against the per-client pulse budget. */
@@ -42,7 +44,13 @@ export const raritySchema = z.strictObject({
 
 export const raritiesSchema = z.strictObject({
 	epicShellOpacity: z.number().finite().gt(0).lte(0.45),
+	epicShellScale: z.number().finite().gt(1).lte(1.2),
 	legendaryPulseSeconds: z.number().finite().positive(),
+	/** Never past 0.3: more washes the gold toward the reserved Mythic white (bible 2.7). */
+	legendaryPulseLerpToWhite: z.number().finite().min(0).max(0.3),
+	legendaryLightBrightness: z.number().finite().positive(),
+	legendaryLightBrightnessLow: z.number().finite().nonnegative(),
+	legendaryLightRangePerHeight: z.number().finite().positive(),
 	pulseBudgetPerClient: z.number().int().positive(),
 	rarities: z.array(raritySchema).min(1),
 });
@@ -96,13 +104,26 @@ export const modelSchema = z.strictObject({
 	family: idSchema,
 	rarity: rarityIdSchema,
 	displayName: nameSchema,
+	/** The counted feature that sets this model apart from its siblings (bible 4.1). */
+	feature: nameSchema,
+	/** Real leg count of the mesh; the primitive fallback builds at most MAX_FALLBACK_LEGS. */
+	legs: z.number().int().min(0).max(8),
+	/** Height at size 1.0, in studs. */
+	heightStuds: z.number().finite().positive(),
 	primaryHex: hexSchema,
 	secondaryHex: hexSchema,
-	feature: nameSchema,
+	trimHex: hexSchema,
 });
 
 export const botsSchema = z.strictObject({
 	models: z.array(modelSchema).min(1),
+	/** The roll a docked wreck gets when the server has none for it. */
+	placeholder: z.strictObject({
+		model: idSchema,
+		rarity: rarityIdSchema,
+		sizeBp: z.number().int().positive(),
+		variant: idSchema,
+	}),
 });
 
 export const spawnEntrySchema = z.strictObject({

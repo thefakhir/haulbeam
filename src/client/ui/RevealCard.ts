@@ -1,6 +1,6 @@
 // Reveal card (slice 4): the name card that slides up when a wreck reboots into a bot.
 // Takes a resolved RevealCardView (shared/collection/reveal) as props; it reads no remotes and
-// no content itself, so it can be mounted by whatever owns the reveal flow (slice 2's reboot).
+// no content itself, so it can be mounted by whatever owns the reveal flow (client/collectionClient.ts).
 // Look per bible 6.5: 3 px stroke in the rarity colour, 12% tint fading up from the bottom, a
 // corner tab with the tier letter, brackets and glow by tier. Motion per bible 6.6: the card
 // slides up 220 ms after the bot's eyes light (the caller decides when to mount it).

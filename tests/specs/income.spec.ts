@@ -2,7 +2,8 @@
 // offline claim through the ledger, including leave-and-rejoin without loss or double claims.
 // Run: scripts/test-file.sh tests/specs/income.spec.ts
 import { audit } from "@haulbeam/ledger";
-import { ECONOMY, EconomyConstants, PLACEHOLDER_ROLLS } from "shared/content/generated";
+import { ECONOMY, EconomyConstants } from "shared/content/generated";
+import { PLACEHOLDER_ROLLS } from "shared/content/generatedCollection";
 import {
 	BP,
 	MAX_ACCRUAL_SECONDS,

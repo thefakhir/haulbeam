@@ -6,12 +6,13 @@ export type RarityId = "C" | "U" | "R" | "E" | "L";
 export type SizeId = "tiny" | "small" | "standard" | "large" | "huge" | "colossal";
 export type VariantId = "standard" | "chrome" | "inverted" | "prototype";
 export type FamilyId = "scuttlers" | "walkers";
-export type ModelId = "scuttler_rustback" | "scuttler_platebug" | "scuttler_skitterjaw" | "scuttler_hexcrawler" | "scuttler_kingclaw" | "walker_plodder" | "walker_stomper" | "walker_hopper" | "walker_tripod" | "walker_strider";
+export type ModelId = "scuttler_rustback" | "scuttler_platebug" | "scuttler_spindle" | "scuttler_pincer" | "scuttler_dishback" | "walker_stomper" | "walker_hopper" | "walker_brawler" | "walker_trekker" | "walker_strider";
 export type SpawnZoneId = "dock_ring";
 
 /** How a rarity tier looks on the bot and on its card (bible 2.7 and 6.5). */
 export interface RarityLook {
-	readonly eyeBrightness: number;
+	/** How far the Glow colour is lerped from the tier colour toward white. */
+	readonly glowLerpToWhite: number;
 	readonly shell: boolean;
 	readonly pulse: boolean;
 	readonly pointLight: boolean;
@@ -64,14 +65,27 @@ export interface Family {
 	readonly countedFeature: string;
 }
 
+/** One bot model. The id is also its mesh name (art/out/robots/<id>.glb, content/art.json5). */
 export interface BotModel {
 	readonly id: ModelId;
 	readonly family: FamilyId;
 	readonly rarity: RarityId;
 	readonly displayName: string;
+	readonly feature: string;
+	/** The mesh's real leg count; the primitive fallback builds at most MAX_FALLBACK_LEGS. */
+	readonly legs: number;
+	readonly heightStuds: number;
 	readonly primaryHex: string;
 	readonly secondaryHex: string;
-	readonly feature: string;
+	readonly trimHex: string;
+}
+
+/** The roll a docked wreck gets when the server has none for it (content/bots.json5). */
+export interface PlaceholderRolls {
+	readonly model: ModelId;
+	readonly rarity: RarityId;
+	readonly sizeBp: number;
+	readonly variant: VariantId;
 }
 
 export interface SpawnEntry {
@@ -86,16 +100,21 @@ export interface ZoneSpawn {
 
 export const RARITY_SETTINGS = {
 	epicShellOpacity: 0.25,
+	epicShellScale: 1.06,
 	legendaryPulseSeconds: 1.6,
+	legendaryPulseLerpToWhite: 0.3,
+	legendaryLightBrightness: 1.2,
+	legendaryLightBrightnessLow: 0.7,
+	legendaryLightRangePerHeight: 1.6,
 	pulseBudgetPerClient: 40,
 } as const;
 
 export const RARITIES: ReadonlyArray<Rarity> = [
-	{ id: "C", displayName: "Common", weight: 6000, colorHex: "#B8C0CC", look: { eyeBrightness: 1, shell: false, pulse: false, pointLight: false, frameBrackets: 0, frameGlowPx: 0, shimmerSeconds: 0, sparks: 0, doubleStroke: false } },
-	{ id: "U", displayName: "Uncommon", weight: 2500, colorHex: "#4ADE80", look: { eyeBrightness: 1, shell: false, pulse: false, pointLight: false, frameBrackets: 1, frameGlowPx: 0, shimmerSeconds: 0, sparks: 0, doubleStroke: false } },
-	{ id: "R", displayName: "Rare", weight: 1100, colorHex: "#B46BFF", look: { eyeBrightness: 1.5, shell: false, pulse: false, pointLight: false, frameBrackets: 2, frameGlowPx: 8, shimmerSeconds: 0, sparks: 0, doubleStroke: false } },
-	{ id: "E", displayName: "Epic", weight: 350, colorHex: "#FF4FD8", look: { eyeBrightness: 1.5, shell: true, pulse: false, pointLight: false, frameBrackets: 4, frameGlowPx: 12, shimmerSeconds: 4, sparks: 0, doubleStroke: false } },
-	{ id: "L", displayName: "Legendary", weight: 50, colorHex: "#FFC23D", look: { eyeBrightness: 2, shell: false, pulse: true, pointLight: true, frameBrackets: 4, frameGlowPx: 16, shimmerSeconds: 2.5, sparks: 4, doubleStroke: true } },
+	{ id: "C", displayName: "Common", weight: 6000, colorHex: "#B8C0CC", look: { glowLerpToWhite: 0, shell: false, pulse: false, pointLight: false, frameBrackets: 0, frameGlowPx: 0, shimmerSeconds: 0, sparks: 0, doubleStroke: false } },
+	{ id: "U", displayName: "Uncommon", weight: 2500, colorHex: "#4ADE80", look: { glowLerpToWhite: 0, shell: false, pulse: false, pointLight: false, frameBrackets: 1, frameGlowPx: 0, shimmerSeconds: 0, sparks: 0, doubleStroke: false } },
+	{ id: "R", displayName: "Rare", weight: 1100, colorHex: "#B46BFF", look: { glowLerpToWhite: 0.18, shell: false, pulse: false, pointLight: false, frameBrackets: 2, frameGlowPx: 8, shimmerSeconds: 0, sparks: 0, doubleStroke: false } },
+	{ id: "E", displayName: "Epic", weight: 350, colorHex: "#FF4FD8", look: { glowLerpToWhite: 0.18, shell: true, pulse: false, pointLight: false, frameBrackets: 4, frameGlowPx: 12, shimmerSeconds: 4, sparks: 0, doubleStroke: false } },
+	{ id: "L", displayName: "Legendary", weight: 50, colorHex: "#FFC23D", look: { glowLerpToWhite: 0.18, shell: false, pulse: true, pointLight: true, frameBrackets: 4, frameGlowPx: 16, shimmerSeconds: 2.5, sparks: 4, doubleStroke: true } },
 ];
 
 export const SIZES: ReadonlyArray<Size> = [
@@ -120,18 +139,20 @@ export const FAMILIES: ReadonlyArray<Family> = [
 ];
 
 export const BOT_MODELS: ReadonlyArray<BotModel> = [
-	{ id: "scuttler_rustback", family: "scuttlers", rarity: "C", displayName: "Rust Scuttler", primaryHex: "#C8612E", secondaryHex: "#2FB8A6", feature: "4 legs" },
-	{ id: "scuttler_platebug", family: "scuttlers", rarity: "U", displayName: "Plate Bug", primaryHex: "#EC9346", secondaryHex: "#008C70", feature: "6 legs" },
-	{ id: "scuttler_skitterjaw", family: "scuttlers", rarity: "R", displayName: "Skitterjaw", primaryHex: "#EF9B48", secondaryHex: "#71D9B3", feature: "4 legs and mandibles" },
-	{ id: "scuttler_hexcrawler", family: "scuttlers", rarity: "E", displayName: "Hex Crawler", primaryHex: "#9D241C", secondaryHex: "#0D8666", feature: "8 legs" },
-	{ id: "scuttler_kingclaw", family: "scuttlers", rarity: "L", displayName: "King Claw", primaryHex: "#9D241C", secondaryHex: "#60C8A3", feature: "6 legs and a claw arm" },
-	{ id: "walker_plodder", family: "walkers", rarity: "C", displayName: "Plodder", primaryHex: "#F6EF55", secondaryHex: "#0D151F", feature: "stubby legs" },
-	{ id: "walker_stomper", family: "walkers", rarity: "U", displayName: "Stomper", primaryHex: "#DD9203", secondaryHex: "#494C58", feature: "box legs" },
-	{ id: "walker_hopper", family: "walkers", rarity: "R", displayName: "Hopper", primaryHex: "#F6EF55", secondaryHex: "#414954", feature: "reverse-knee legs" },
-	{ id: "walker_tripod", family: "walkers", rarity: "E", displayName: "Tripod", primaryHex: "#E89517", secondaryHex: "#0D151F", feature: "three legs" },
-	{ id: "walker_strider", family: "walkers", rarity: "L", displayName: "Mech Strider", primaryHex: "#F2C230", secondaryHex: "#2A2D38", feature: "mech legs" },
+	{ id: "scuttler_rustback", family: "scuttlers", rarity: "C", displayName: "Rust Scuttler", feature: "4 legs", legs: 4, heightStuds: 2.5, primaryHex: "#C8612E", secondaryHex: "#2FB8A6", trimHex: "#343A4E" },
+	{ id: "scuttler_platebug", family: "scuttlers", rarity: "U", displayName: "Plate Bug", feature: "6 legs and a crest", legs: 6, heightStuds: 2.5, primaryHex: "#EC9346", secondaryHex: "#008C70", trimHex: "#343A4E" },
+	{ id: "scuttler_spindle", family: "scuttlers", rarity: "R", displayName: "Spindle", feature: "8 legs in a ring", legs: 8, heightStuds: 2.5, primaryHex: "#9B2817", secondaryHex: "#66D9BC", trimHex: "#343A4E" },
+	{ id: "scuttler_pincer", family: "scuttlers", rarity: "E", displayName: "Pincer", feature: "4 legs and two pincers", legs: 4, heightStuds: 2.5, primaryHex: "#FF7C66", secondaryHex: "#009787", trimHex: "#343A4E" },
+	{ id: "scuttler_dishback", family: "scuttlers", rarity: "L", displayName: "Dishback", feature: "4 legs and a dorsal dish", legs: 4, heightStuds: 2.5, primaryHex: "#834100", secondaryHex: "#69D3B0", trimHex: "#343A4E" },
+	{ id: "walker_stomper", family: "walkers", rarity: "C", displayName: "Stomper", feature: "straight box legs", legs: 2, heightStuds: 4.5, primaryHex: "#DD9203", secondaryHex: "#494C58", trimHex: "#343A4E" },
+	{ id: "walker_hopper", family: "walkers", rarity: "U", displayName: "Hopper", feature: "reverse-knee legs", legs: 2, heightStuds: 4.5, primaryHex: "#EDE64D", secondaryHex: "#4E515D", trimHex: "#343A4E" },
+	{ id: "walker_brawler", family: "walkers", rarity: "R", displayName: "Brawler", feature: "piston pillar legs", legs: 2, heightStuds: 4.5, primaryHex: "#FFE770", secondaryHex: "#1D202B", trimHex: "#343A4E" },
+	{ id: "walker_trekker", family: "walkers", rarity: "E", displayName: "Trekker", feature: "tread-pod legs", legs: 2, heightStuds: 4.5, primaryHex: "#ACA200", secondaryHex: "#1D202B", trimHex: "#343A4E" },
+	{ id: "walker_strider", family: "walkers", rarity: "L", displayName: "Mech Strider", feature: "mech legs", legs: 2, heightStuds: 4.5, primaryHex: "#F2C230", secondaryHex: "#2A2D38", trimHex: "#343A4E" },
 ];
 
+export const PLACEHOLDER_ROLLS: PlaceholderRolls = { model: "scuttler_rustback", rarity: "C", sizeBp: 10000, variant: "standard" };
+
 export const SPAWNS: ReadonlyArray<ZoneSpawn> = [
-	{ zone: "dock_ring", models: { C: [{ id: "scuttler_rustback", weight: 5000 }, { id: "walker_plodder", weight: 5000 }], U: [{ id: "scuttler_platebug", weight: 5000 }, { id: "walker_stomper", weight: 5000 }], R: [{ id: "scuttler_skitterjaw", weight: 5000 }, { id: "walker_hopper", weight: 5000 }], E: [{ id: "scuttler_hexcrawler", weight: 5000 }, { id: "walker_tripod", weight: 5000 }], L: [{ id: "scuttler_kingclaw", weight: 5000 }, { id: "walker_strider", weight: 5000 }] } },
+	{ zone: "dock_ring", models: { C: [{ id: "scuttler_rustback", weight: 5000 }, { id: "walker_stomper", weight: 5000 }], U: [{ id: "scuttler_platebug", weight: 5000 }, { id: "walker_hopper", weight: 5000 }], R: [{ id: "scuttler_spindle", weight: 5000 }, { id: "walker_brawler", weight: 5000 }], E: [{ id: "scuttler_pincer", weight: 5000 }, { id: "walker_trekker", weight: 5000 }], L: [{ id: "scuttler_dishback", weight: 5000 }, { id: "walker_strider", weight: 5000 }] } },
 ];

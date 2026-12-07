@@ -1,18 +1,14 @@
-// Income terms for size and variant (integer bp), the roll-to-Bot mapper, rarity looks and the
-// pulse budget, and the analytics rule.
+// Income terms for size and variant (integer bp), a docked bot's rate, the roll-to-Bot mapper,
+// rarity looks and the pulse budget, and the analytics rule.
 import { NO_COLLECTION_ANALYTICS, isRareOrBetter, reportReveal } from "shared/collection/analytics";
 import { fromBotFields, toBotFields } from "shared/collection/bot";
-import {
-	PLACEHOLDER_BASE_RATES,
-	applyBp,
-	collectionRate,
-	collectionTermsBp,
-	sizeTermBp,
-	variantTermBp,
-} from "shared/collection/income";
-import { PulseBudget, rarityLookPlan } from "shared/collection/looks";
+import { collectionTermsBp, sizeTermBp, variantTermBp } from "shared/collection/income";
+import { MAX_BOT_OBJECTS, PulseBudget, lerpToWhite, lookExtraObjects, rarityLookPlan } from "shared/collection/looks";
 import { BotRoll } from "shared/collection/roll";
-import { SIZES, VARIANTS } from "shared/content/generatedCollection";
+import { ECONOMY } from "shared/content/generated";
+import { RARITY_SETTINGS, SIZES, VARIANTS } from "shared/content/generatedCollection";
+import { botRateBp } from "shared/economy/income";
+import { rolledBot } from "shared/fleet/fleet";
 import { describe, expect } from "./harness";
 
 const ROLL: BotRoll = { model: "scuttler_rustback", rarity: "C", size: "colossal", variant: "prototype" };
@@ -39,27 +35,28 @@ describe("income terms", (it) => {
 			}
 		}
 	});
-	it("applyBp floors", () => {
-		expect(applyBp(10, 6000)).toBe(6);
-		expect(applyBp(1, 6000)).toBe(0);
-		expect(applyBp(7, 11000)).toBe(7);
-		expect(applyBp(123, 44000)).toBe(541);
+	it("an unknown stored variant earns as Standard", () => {
+		expect(variantTermBp("gold")).toBe(10000);
 	});
-	it("applyBp refuses non-integers, negatives and products at or above 2^53", () => {
-		expect(pcall(() => applyBp(1.5, 10000))[0]).toBe(false);
-		expect(pcall(() => applyBp(-1, 10000))[0]).toBe(false);
-		expect(pcall(() => applyBp(10, 0.5))[0]).toBe(false);
-		expect(pcall(() => applyBp(2 ** 40, 2 ** 13))[0]).toBe(false);
-		expect(pcall(() => applyBp(2 ** 39, 2 ** 13))[0]).toBe(true);
+});
+
+describe("docked bot rate", (it) => {
+	const rate = (roll: BotRoll) => botRateBp(rolledBot(toBotFields(roll)), ECONOMY);
+	it("is base by rarity x size x variant, in bp of Scrap per second", () => {
+		// Common base 1: a Colossal Prototype earns 1 x 2.2 x 2.0 = 4.4 Scrap/s.
+		expect(rate(ROLL)).toBe(44000);
+		// A Tiny Common earns 0.6 Scrap/s: kept in bp, so it never floors to 0.
+		expect(rate({ ...ROLL, size: "tiny", variant: "standard" })).toBe(6000);
+		// Legendary base 60, Standard size, Chrome 1.1x = 66 Scrap/s.
+		expect(rate({ model: "walker_strider", rarity: "L", size: "standard", variant: "chrome" })).toBe(660000);
 	});
-	it("collectionRate multiplies the base rate by size and variant", () => {
-		// Placeholder base: Common 10. 10 x 2.2 x 2.0 = 44.
-		expect(collectionRate(ROLL, PLACEHOLDER_BASE_RATES)).toBe(44);
-		expect(collectionRate(ROLL, {
-				baseRateFor() {
-					return 1000;
-				},
-			})).toBe(4400);
+	it("matches the size and variant terms for every pair in content", () => {
+		for (const s of SIZES) {
+			for (const v of VARIANTS) {
+				const roll: BotRoll = { model: "walker_trekker", rarity: "E", size: s.id, variant: v.id };
+				expect(rate(roll)).toBe(ECONOMY.baseByRarity.E * collectionTermsBp(roll));
+			}
+		}
 	});
 });
 
@@ -80,22 +77,43 @@ describe("Bot fields", (it) => {
 });
 
 describe("rarity looks", (it) => {
-	it("Legendary pulses and has a PointLight, dropped in Lite", () => {
+	it("Legendary pulses from the tier gold to 30% white and has a PointLight; Lite drops both", () => {
 		const full = rarityLookPlan("L", false);
-		expect(full.pointLight).toBe(true);
-		expect(full.pulseSeconds).toBe(1.6);
+		expect(full.pulse?.periodSeconds).toBe(1.6);
+		expect(full.pulse?.lowLerp).toBe(0);
+		expect(full.pulse?.peakLerp).toBe(0.3);
+		expect(full.pointLight?.brightness).toBe(RARITY_SETTINGS.legendaryLightBrightness);
 		const lite = rarityLookPlan("L", true);
-		expect(lite.pointLight).toBe(false);
-		expect(lite.pulseSeconds).toBe(1.6);
+		expect(lite.pulse).toBe(undefined);
+		expect(lite.pointLight).toBe(undefined);
+		// The glow colour is the same with and without Lite.
+		expect(lite.glowHex).toBe(full.glowHex);
 	});
-	it("Epic gets one shell at 25% opacity; Common gets nothing extra", () => {
-		expect(rarityLookPlan("E", false).shellOpacity).toBe(0.25);
+	it("never pulses past 30% toward white", () => {
+		expect(RARITY_SETTINGS.legendaryPulseLerpToWhite <= 0.3).toBe(true);
+	});
+	it("Epic gets one shell at 25% opacity, dropped in Lite; Common gets nothing extra", () => {
+		expect(rarityLookPlan("E", false).shell?.opacity).toBe(0.25);
+		expect(rarityLookPlan("E", false).shell?.scale).toBe(1.06);
+		expect(rarityLookPlan("E", true).shell).toBe(undefined);
 		const common = rarityLookPlan("C", false);
-		expect(common.shellOpacity).toBe(undefined);
-		expect(common.pulseSeconds).toBe(undefined);
-		expect(common.pointLight).toBe(false);
-		expect(common.eyeBrightness).toBe(1);
-		expect(rarityLookPlan("R", false).eyeBrightness > 1).toBe(true);
+		expect(common.shell).toBe(undefined);
+		expect(common.pulse).toBe(undefined);
+		expect(common.pointLight).toBe(undefined);
+		expect(common.glowHex).toBe("#B8C0CC");
+	});
+	it("lerps the Rare, Epic and Legendary glow 18% toward white", () => {
+		expect(lerpToWhite("#000000", 0.5)).toBe("#808080");
+		expect(lerpToWhite("#B46BFF", 0)).toBe("#B46BFF");
+		expect(lerpToWhite("#B46BFF", 1)).toBe("#FFFFFF");
+		expect(rarityLookPlan("R", false).glowHex).toBe(lerpToWhite("#B46BFF", 0.18));
+		expect(rarityLookPlan("R", false).glowHex).toBe("#C286FF");
+	});
+	it("adds one object for the Epic shell and keeps a 11-part bot within 12", () => {
+		expect(lookExtraObjects("E", 3)).toBe(1);
+		expect(lookExtraObjects("E", 0)).toBe(0);
+		expect(lookExtraObjects("L", 3)).toBe(0);
+		expect(11 + lookExtraObjects("E", 2) <= MAX_BOT_OBJECTS).toBe(true);
 	});
 	it("pulse budget caps at 40 per client and frees slots", () => {
 		const budget = new PulseBudget();

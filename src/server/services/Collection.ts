@@ -1,6 +1,7 @@
 // Collection service (slice 4): rolls every wreck at spawn on the server and keeps the roll until
 // the wreck docks or expires. The roll never goes into the wreck feed, so clients learn it only
-// from the reveal (see the seed source's known limit in shared/collection/roll.ts). Not wired into Boot, Spawn or Dock yet: see INTEGRATION-slice4.md.
+// from the reveal (see the seed source's known limit in shared/collection/roll.ts).
+// Boot starts it before Spawn; Spawn rolls and discards; Fleet takes the roll when the wreck docks.
 import { SpawnRollBook } from "shared/collection/rollBook";
 import { BotRoll, RollSeedSource, createSeedSource } from "shared/collection/roll";
 import { RollTableSource, baseRollTableSource } from "shared/collection/tables";
@@ -32,6 +33,11 @@ function rolls(): SpawnRollBook {
 /** Call when a wreck spawns. `now` is server time (workspace:GetServerTimeNow()). */
 export function rollAtSpawn(wreckId: string, zone: SpawnZoneId, now: number): BotRoll {
 	return rolls().rollAtSpawn(wreckId, { zone, now });
+}
+
+/** The roll of a live wreck, without taking it (the smoke test checks every wreck has one). */
+export function peekRoll(wreckId: string): BotRoll | undefined {
+	return rolls().peek(wreckId);
 }
 
 /** Call when a wreck docks: returns its roll and forgets it. */

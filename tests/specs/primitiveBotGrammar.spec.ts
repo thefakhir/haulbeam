@@ -6,29 +6,51 @@ import {
 	DIM_EYE_HEX,
 	FIXED_BOT_PARTS,
 	MAX_BOT_PARTS,
+	MAX_FALLBACK_LEGS,
+	WALKER_PARTS,
 	buildBotSpec,
+	fallbackLegs,
 	buildCapacitorRigSpec,
 	buildPowerCellSpec,
 	buildScrapClusterSpec,
 	partsInSlot,
 	specHeight,
 } from "@haulbeam/primitive-bot-grammar";
-import { BOT_MODELS, BOT_MODEL_IDS, RARITIES } from "shared/content/generated";
+import { modelOf, rarityOf } from "shared/collection/catalog";
+import { lookExtraObjects } from "shared/collection/looks";
+import { BOT_MODELS } from "shared/content/generatedCollection";
 import { describe, expect } from "./harness";
 
-const ROW: BotRow = BOT_MODELS.scuttler_rustback;
+const ROW: BotRow = modelOf("scuttler_rustback");
+const WALKER: BotRow = modelOf("walker_stomper");
+const RARE_HEX = rarityOf("R").colorHex;
 const SLOTS = new Set(["primary", "secondary", "trim", "glow", "glass"]);
 
 describe("primitive bot grammar", (it) => {
-	it("builds every content model within 12 parts", () => {
-		for (const id of BOT_MODEL_IDS) {
-			const spec = buildBotSpec(BOT_MODELS[id], RARITIES.C.colorHex);
-			expect(spec.size() <= MAX_BOT_PARTS).toBe(true);
-			expect(spec.size()).toBe(FIXED_BOT_PARTS + BOT_MODELS[id].legs);
+	it("builds every content model within 12 parts, rarity shell included", () => {
+		for (const row of BOT_MODELS) {
+			const spec = buildBotSpec(row, rarityOf("C").colorHex);
+			const primaries = partsInSlot(spec, "primary").size();
+			expect(spec.size() + lookExtraObjects("E", primaries) <= MAX_BOT_PARTS).toBe(true);
+			const expected = row.family === "walkers" ? WALKER_PARTS : FIXED_BOT_PARTS + fallbackLegs(row);
+			expect(spec.size()).toBe(expected);
 		}
 	});
+	it("gives a Walker two legs with feet and one visor in the glow slot", () => {
+		const spec = buildBotSpec(WALKER, RARE_HEX);
+		expect(spec.size()).toBe(WALKER_PARTS);
+		const glow = partsInSlot(spec, "glow");
+		expect(glow.size()).toBe(1);
+		expect(glow[0].colorHex).toBe(RARE_HEX);
+		expect(spec.filter((p) => string.match(p.name, "^Leg")[0] !== undefined).size()).toBe(2);
+		expect(spec.filter((p) => string.match(p.name, "^Foot")[0] !== undefined).size()).toBe(2);
+		const h = specHeight(spec);
+		expect(h > WALKER.heightStuds * 0.8 && h < WALKER.heightStuds * 1.3).toBe(true);
+		// A Walker stands taller than a Scuttler of the same roster.
+		expect(h > specHeight(buildBotSpec(ROW, RARE_HEX))).toBe(true);
+	});
 	it("uses only the five slots, with the row's colours", () => {
-		for (const p of buildBotSpec(ROW, RARITIES.C.colorHex)) {
+		for (const p of buildBotSpec(ROW, rarityOf("C").colorHex)) {
 			expect(SLOTS.has(p.slot)).toBe(true);
 			if (p.slot === "primary") expect(p.colorHex).toBe(ROW.primaryHex);
 			if (p.slot === "secondary") expect(p.colorHex).toBe(ROW.secondaryHex);
@@ -36,13 +58,13 @@ describe("primitive bot grammar", (it) => {
 		}
 	});
 	it("gives two eyes in the glow slot with the eye colour, revealed last", () => {
-		const spec = buildBotSpec(ROW, RARITIES.R.colorHex);
+		const spec = buildBotSpec(ROW, RARE_HEX);
 		const eyes = partsInSlot(spec, "glow");
 		expect(eyes.size()).toBe(2);
 		let maxOther = 0;
 		for (const p of spec) if (p.slot !== "glow") maxOther = math.max(maxOther, p.revealOrder);
 		for (const e of eyes) {
-			expect(e.colorHex).toBe(RARITIES.R.colorHex);
+			expect(e.colorHex).toBe(RARE_HEX);
 			expect(e.revealOrder > maxOther).toBe(true);
 			// Eyes face -Z: in front of the body.
 			expect(e.offset.z < 0).toBe(true);
@@ -61,8 +83,8 @@ describe("primitive bot grammar", (it) => {
 			expect(p.offset.y >= 0).toBe(true);
 		}
 	});
-	it("refuses too many legs and odd legs", () => {
-		expect(pcall(() => buildBotSpec({ ...ROW, legs: 6 }, DIM_EYE_HEX))[0]).toBe(false);
+	it("caps the legs it builds and refuses odd legs", () => {
+		expect(buildBotSpec({ ...ROW, legs: 8 }, DIM_EYE_HEX).size()).toBe(FIXED_BOT_PARTS + MAX_FALLBACK_LEGS);
 		expect(pcall(() => buildBotSpec({ ...ROW, legs: 3 }, DIM_EYE_HEX))[0]).toBe(false);
 		expect(buildBotSpec({ ...ROW, legs: 2 }, DIM_EYE_HEX).size()).toBe(FIXED_BOT_PARTS + 2);
 	});

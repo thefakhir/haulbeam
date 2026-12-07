@@ -123,6 +123,7 @@ section("boot", function()
 end)
 
 local generated = load(shared, { "content", "generated" })
+local collection = load(shared, { "content", "generatedCollection" })
 local schema = load(shared, { "profile", "schema" })
 local ids = load(shared, { "ids" })
 local fleet = load(shared, { "fleet", "fleet" })
@@ -316,7 +317,7 @@ section("upgrades", function()
 	for _ = 1, 8 do
 		fleet.rebootBot(
 			data,
-			fleet.placeholderBot(generated.PLACEHOLDER_ROLLS),
+			fleet.placeholderBot(collection.PLACEHOLDER_ROLLS),
 			uids,
 			{ padCount = 6, storageCap = 300 }
 		)
@@ -344,7 +345,7 @@ section("docks at 12 pads", function()
 		for pad = 0, maxPads - 1 do
 			table.insert(bots, {
 				uid = string.format("smoke3-%d-%d", i, pad),
-				bot = fleet.placeholderBot(generated.PLACEHOLDER_ROLLS),
+				bot = fleet.placeholderBot(collection.PLACEHOLDER_ROLLS),
 				pad = pad,
 			})
 		end

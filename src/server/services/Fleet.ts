@@ -2,7 +2,12 @@
 // offline claim and the Lite setting. Rules live in shared/fleet and shared/economy (pure);
 // this file wires them to players, plots and remotes.
 import { Players } from "@rbxts/services";
-import { DOCK, ECONOMY, PLACEHOLDER_ROLLS } from "shared/content/generated";
+import { reportReveal } from "shared/collection/analytics";
+import { toBotFields } from "shared/collection/bot";
+import { buildRevealPayload } from "shared/collection/reveal";
+import { BotRoll } from "shared/collection/roll";
+import { DOCK, ECONOMY } from "shared/content/generated";
+import { PLACEHOLDER_ROLLS } from "shared/content/generatedCollection";
 import { PLAYER_ATTR } from "shared/fleet/contract";
 import {
 	FleetCaps,
@@ -13,18 +18,21 @@ import {
 	placeholderBot,
 	pruneDocked,
 	rebootBot,
+	rolledBot,
 } from "shared/fleet/fleet";
 import { freePlot } from "shared/fleet/layout";
-import { applyOffline, claimOffline, dockRateBp } from "shared/economy/income";
+import { applyOffline, botRateBp, claimOffline, dockRateBp } from "shared/economy/income";
 import { ClaimOffline, PerfReport, SetLite } from "shared/net/remotes";
 import { ProfileV1 } from "shared/profile/schema";
 import { padCountOf } from "shared/training/upgrades";
 import { serverClock } from "../serverClock";
 import { guidIds } from "../ids";
-import { logPerfBucket } from "./Analytics";
+import { logFunnel, logPerfBucket } from "./Analytics";
+import * as Collection from "./Collection";
 import * as Docks from "./Docks";
 import * as Profile from "./Profile";
-import { onClientRemote, setPreconditionCheck } from "./RemoteGuard";
+import { onClientRemote, remoteEvent, setPreconditionCheck } from "./RemoteGuard";
+import { REVEAL_REMOTE_NAME } from "shared/collection/reveal";
 
 /** The player's own caps: their pad count (with the Dock Pads upgrade) and the storage cap. */
 export function capsOf(data: ProfileV1): FleetCaps {
@@ -112,16 +120,39 @@ export function canAccept(player: Player): boolean {
 	return session !== undefined && canReboot(session.data(), capsOf(session.data()));
 }
 
+/** Sends the reveal to the player and logs funnel steps 4 (reveal_seen) and 6 (rare_docked). */
+function reveal(player: Player, uid: string, roll: BotRoll, rateBp: number): void {
+	remoteEvent(REVEAL_REMOTE_NAME)?.FireClient(player, buildRevealPayload({ id: uid, roll, rateBp }));
+	reportReveal(
+		{
+			revealSeen() {
+				logFunnel(player, "reveal_seen");
+			},
+			rareDocked() {
+				logFunnel(player, "rare_docked");
+			},
+		},
+		roll,
+	);
+}
+
 /**
- * A wreck docked: it reboots into a bot with the placeholder rolls, and the tow adds
- * beamPowerGain Beam Power (by the wreck's mass band).
+ * A wreck docked: it reboots into the bot rolled when the wreck spawned, the player sees the
+ * reveal, and the tow adds beamPowerGain Beam Power (by the wreck's mass band). A wreck with no
+ * roll (spawned before Collection started; should not happen) reboots with the placeholder rolls
+ * and shows no reveal.
  */
-export function onDocked(player: Player, beamPowerGain: number): RebootResult | undefined {
+export function onDocked(player: Player, wreckId: string, beamPowerGain: number): RebootResult | undefined {
 	const session = Profile.sessionOf(player);
+	const roll = Collection.takeRoll(wreckId);
 	if (!session) return undefined;
 	const data = session.data();
-	const result = rebootBot(data, placeholderBot(PLACEHOLDER_ROLLS), guidIds, capsOf(data), beamPowerGain);
-	if (result.ok) refresh(player, result.uid);
+	const bot = roll ? rolledBot(toBotFields(roll)) : placeholderBot(PLACEHOLDER_ROLLS);
+	const result = rebootBot(data, bot, guidIds, capsOf(data), beamPowerGain);
+	if (result.ok) {
+		refresh(player, result.uid);
+		if (roll) reveal(player, result.uid, roll, botRateBp(bot, ECONOMY));
+	}
 	return result;
 }
 

@@ -1,7 +1,8 @@
 // Fleet rules: rebooting a docked wreck into a bot, pads and storage. Pure: no Roblox services.
 // Every new bot goes through the ledger (mintBot) in the same step it is added.
 import { mintBot } from "@haulbeam/ledger";
-import { PlaceholderRolls } from "shared/content/generated";
+import { BotRollFields } from "shared/collection/bot";
+import { PlaceholderRolls } from "shared/content/generatedCollection";
 import { IdSource } from "shared/ids";
 import { Bot, ProfileV1, botCount } from "shared/profile/schema";
 
@@ -31,7 +32,21 @@ export function canReboot(data: ProfileV1, caps: FleetCaps): boolean {
 	return botCount(data) < caps.storageCap;
 }
 
-/** The bot the placeholder rolls give (fixed until slice 4). */
+/** A new towed bot with the rolls of its wreck (shared/collection/bot toBotFields). */
+export function rolledBot(fields: BotRollFields): Bot {
+	return {
+		model: fields.model,
+		rarity: fields.rarity,
+		size: fields.size,
+		muts: [...fields.muts],
+		variant: fields.variant,
+		bound: false,
+		state: "owned",
+		origin: "tow",
+	};
+}
+
+/** The bot the placeholder rolls give: used when the server holds no roll for a docked wreck. */
 export function placeholderBot(rolls: PlaceholderRolls): Bot {
 	return {
 		model: rolls.model,

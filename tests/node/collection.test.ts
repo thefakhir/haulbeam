@@ -164,3 +164,52 @@ describe("collection codegen", () => {
 		assert.ok(text.endsWith("\n"));
 	});
 });
+
+describe("collection content agrees with the art design files", () => {
+	const design = (name: string) => JSON.parse(readFileSync(join(root, "art", "design", name), "utf8"));
+	const TIER_NAMES: Record<string, string> = { C: "common", U: "uncommon", R: "rare", E: "epic", L: "legendary" };
+
+	it("gives every model the primary and secondary from palette.json", () => {
+		const families = design("palette.json").families as Record<string, { models: Record<string, Row> }>;
+		for (const row of committedContent().bots.models) {
+			const short = row.id.slice(row.id.indexOf("_") + 1);
+			const pair = families[row.family]?.models[short];
+			assert.ok(pair, `palette.json has no pair for ${row.id}`);
+			assert.equal(row.primaryHex, pair.primary, `${row.id} primary`);
+			assert.equal(row.secondaryHex, pair.secondary, `${row.id} secondary`);
+		}
+	});
+	it("uses the rarity colours from palette.json", () => {
+		const rarity = design("palette.json").rarity as Record<string, string>;
+		for (const r of committedContent().rarities.rarities) {
+			assert.equal(r.colorHex, rarity[TIER_NAMES[r.id] ?? ""], `${r.id} colour`);
+		}
+	});
+	it("has the look numbers of rarity-looks.json", () => {
+		const looks = design("rarity-looks.json");
+		const c = committedContent().rarities;
+		for (const r of c.rarities) {
+			const tier = looks.tiers[TIER_NAMES[r.id] ?? ""];
+			assert.ok(tier, `rarity-looks.json has no tier for ${r.id}`);
+			assert.equal(r.look.glowLerpToWhite, tier.glowLerpToWhite, `${r.id} glowLerpToWhite`);
+			assert.equal(r.look.shell, tier.shell !== undefined, `${r.id} shell`);
+			assert.equal(r.look.pulse, tier.pulse !== undefined, `${r.id} pulse`);
+			assert.equal(r.look.pointLight, tier.pointLight !== undefined, `${r.id} pointLight`);
+		}
+		const shell = looks.tiers.epic.shell;
+		assert.equal(c.epicShellOpacity, 1 - shell.transparency);
+		assert.equal(c.epicShellScale, shell.scale);
+		const pulse = looks.tiers.legendary.pulse;
+		assert.equal(c.legendaryPulseSeconds, pulse.periodSeconds);
+		assert.equal(c.legendaryPulseLerpToWhite, pulse.glowLerpToWhite[1]);
+		assert.ok(c.legendaryPulseLerpToWhite <= 0.3);
+		const light = looks.tiers.legendary.pointLight;
+		assert.equal(c.legendaryLightBrightness, light.brightness);
+		assert.equal(c.legendaryLightBrightnessLow, light.brightnessPulse[0]);
+		assert.equal(c.legendaryLightRangePerHeight, light.rangeStudsPerHeightStud);
+	});
+	it("has a rarity-looks.json entry for every model", () => {
+		const looks = design("rarity-looks.json");
+		for (const row of committedContent().bots.models) assert.ok(looks.models[row.id], row.id);
+	});
+});

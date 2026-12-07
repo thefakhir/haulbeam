@@ -48,7 +48,7 @@ function handleClaim(player: Player, wreckId: string): void {
 	}
 	finishTow(player);
 	removeWreck(wreckId);
-	Fleet.onDocked(player, beamPowerGain(tow.params.mass, TRAINING));
+	Fleet.onDocked(player, wreckId, beamPowerGain(tow.params.mass, TRAINING));
 	logFunnel(player, "first_dock");
 }
 
