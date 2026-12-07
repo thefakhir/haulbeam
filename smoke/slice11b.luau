@@ -5,7 +5,8 @@
 --   2. The gate refuses outside TEST, with the flag off, for a non-owner and without the launch
 --      data, and opens for the owner in this universe with {"photo": 1} (the same function the
 --      server calls on each join, with this server's real universe id and creator).
---   3. The stage builds, after the art is Ready: a Model in Workspace streamed per player, outside
+--   3. The stage builds, after the art is Ready (the folder attribute, which this separately
+--      required AssetLoader also finds by name): a Model in Workspace streamed per player, outside
 --      every zone, with the Strider (Legendary, about 9.9 studs tall, from its uploaded mesh),
 --      the Orbiter, the Driftling, two docked bots, the deck strip, the grip attachment and two
 --      lights, and a collidable floor under the avatar's mark. Every bot stays within 12 objects.
@@ -141,11 +142,17 @@ section("gate", function()
 end)
 
 section("stage", function()
+	-- Wait on the folder's attribute, like the other smokes: this copy of AssetLoader did not run
+	-- loadAll, so its own state is empty (it finds the folder by name).
 	local ready = waitFor(ART_WAIT_SECONDS, function()
-		return AssetLoader.isReady()
+		local f = ReplicatedStorage:FindFirstChild("HaulbeamArt")
+		return f ~= nil and f:GetAttribute("Ready") == true
 	end)
 	check(ready, "the art is Ready")
+	check(AssetLoader.isReady(), "AssetLoader sees the Ready art folder from a separate require")
 	local model = PhotoStage.buildStage("HaulbeamPhotoStage_smoke")
+	check(model:FindFirstChild("pad_dock") ~= nil, "the dock pads are placed from the art templates")
+	check(model:FindFirstChild("DeckFallback") == nil, "the deck strip uses dock_platform, not the fallback slabs")
 	check(model.Parent == Workspace, "the stage is in Workspace")
 	check(model.ModelStreamingMode == Enum.ModelStreamingMode.PersistentPerPlayer, "the stage streams per player")
 	local strider = model:FindFirstChild("walker_strider")
@@ -212,6 +219,10 @@ section("stage", function()
 	check(
 		math.abs(root.Position.X - feet.x) < 0.01 and math.abs(root.Position.Y - (feet.y + 3)) < 0.01,
 		"the root stands on the avatar mark"
+	)
+	check(
+		stage.onMark({ x = root.Position.X, y = root.Position.Y, z = root.Position.Z }, feet),
+		"onMark sees the posed root"
 	)
 	check(root.CFrame.LookVector.Z < -0.3 and root.CFrame.LookVector.X > 0.3, "the avatar faces three-quarter back")
 	rig:Destroy()

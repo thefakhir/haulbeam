@@ -19,7 +19,9 @@ launch data `{"photo": 1}`.
    (the Roblox screenshot key or the Windows Snipping Tool).
 5. Compose it with the same text layer as the Blender thumbnails:
    `python3 -I tools/py/thumbnail_compose.py --ingame <capture.png>` writes
-   `art/renders/thumbnails/thumbnail_c.png` and checks the wordmark contrast.
+   `art/renders/thumbnails/thumbnail_c.png` and checks the wordmark contrast. It does not need the
+   Blender renders; when they are there it re-composes thumbnails A and B too. A capture smaller
+   than 1280x720 is marked as a draft and fails, because it would be scaled up too far.
 6. Leave the experience; the stage is removed when you leave. Upload the thumbnails by hand in
    Creator Hub.
 

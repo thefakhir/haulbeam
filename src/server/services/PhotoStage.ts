@@ -8,7 +8,7 @@
 // checked by photoStageAllowed (flag, TEST universe, owner, launch data). It starts only after the
 // player is Ready (profile loaded, character spawned), so the boot order holds. Nothing here
 // touches Scrap, bots in the fleet, rolls or the ledger; the staged bots are props.
-import { HttpService, Players, Workspace } from "@rbxts/services";
+import { HttpService, Players, RunService, Workspace } from "@rbxts/services";
 import { DEBUG_UNIVERSE_IDS } from "shared/content/generated";
 import { isModelId } from "shared/collection/catalog";
 import { BOT_ATTR } from "shared/fleet/contract";
@@ -22,8 +22,10 @@ import {
 	StagePiece,
 	avatarYaw,
 	gripPoint,
+	onMark,
 	photoStageAllowed,
 	rootHeightAboveFeet,
+	stageToWorld,
 } from "shared/photo/stage";
 import { Vec3 } from "shared/tow/vec";
 import { ATTR_READY } from "shared/tow/contract";
@@ -35,7 +37,16 @@ const GOLD = Color3.fromHex("#FFC23D");
 const CYAN = Color3.fromHex("#3FF0FF");
 const DECK_FALLBACK = Color3.fromHex("#343A4E");
 
+/** How long the pose waits for the rig to be built and placed in Workspace. */
+const POSE_WAIT_SECONDS = 10;
+/** How long the root must stay on its mark before the client is told to start. */
+const POSE_HOLD_SECONDS = 2;
+
 const stages = new Map<Player, Model>();
+/** Players already being watched, so a double PlayerAdded never builds a second stage. */
+const claimed = new Set<Player>();
+/** The character each player's pose loop is working on, so it runs once per character. */
+const posing = new Map<Player, Model>();
 
 function v3(p: Vec3): Vector3 {
 	return new Vector3(p.x, p.y, p.z);
@@ -184,6 +195,48 @@ export function poseCharacter(character: Model): boolean {
 	return true;
 }
 
+function rootOnMark(character: Model): boolean {
+	const root = character.FindFirstChild("HumanoidRootPart");
+	if (root === undefined || !root.IsA("BasePart")) return false;
+	const p = root.Position;
+	return onMark({ x: p.X, y: p.Y, z: p.Z }, stageToWorld(PHOTO_LAYOUT.avatarFeet));
+}
+
+/**
+ * Poses one character and keeps it on the mark. CharacterAdded fires before the engine has built
+ * the rig and moved it to a SpawnLocation, so a single pivot can be undone (or find no root yet).
+ * This waits until the character is in Workspace with its root part, pivots it, then watches for
+ * a short while and pivots it back whenever it has been moved. The player attribute that starts
+ * the client is set only once the root has held still on the mark.
+ */
+function holdPose(player: Player, character: Model): void {
+	const current = () => player.Parent === Players && player.Character === character;
+	const deadline = os.clock() + POSE_WAIT_SECONDS;
+	while (!(character.IsDescendantOf(Workspace) && poseCharacter(character))) {
+		if (!current()) return;
+		if (os.clock() >= deadline) {
+			warn(`[Haulbeam] photo stage: could not pose ${player.UserId} (no root part in Workspace)`);
+			return;
+		}
+		task.wait(0.1);
+	}
+	const giveUp = os.clock() + POSE_WAIT_SECONDS;
+	let holdUntil = os.clock() + POSE_HOLD_SECONDS;
+	while (os.clock() < holdUntil) {
+		RunService.Heartbeat.Wait();
+		if (!current()) return;
+		if (rootOnMark(character)) continue;
+		if (os.clock() >= giveUp) break;
+		poseCharacter(character);
+		holdUntil = os.clock() + POSE_HOLD_SECONDS;
+	}
+	if (!rootOnMark(character)) {
+		warn(`[Haulbeam] photo stage: ${player.UserId} keeps leaving the mark; not starting the camera`);
+		return;
+	}
+	player.SetAttribute(PHOTO_ATTR, true);
+}
+
 function launchDataOf(player: Player): unknown {
 	const [ok, data] = pcall(() => player.GetJoinData().LaunchData);
 	if (!ok || !typeIs(data, "string") || data.size() === 0 || data.size() > 200) return undefined;
@@ -212,9 +265,9 @@ function stageFor(player: Player): void {
 	stage.AddPersistentPlayer(player);
 	stages.set(player, stage);
 	const pose = (character: Model) => {
-		task.defer(() => {
-			if (poseCharacter(character)) player.SetAttribute(PHOTO_ATTR, true);
-		});
+		if (posing.get(player) === character) return;
+		posing.set(player, character);
+		task.spawn(holdPose, player, character);
 	};
 	player.CharacterAdded.Connect(pose);
 	if (player.Character) pose(player.Character);
@@ -222,6 +275,10 @@ function stageFor(player: Player): void {
 }
 
 function watch(player: Player): void {
+	// With deferred signals PlayerAdded can still fire for a player the GetPlayers() loop already
+	// handled; stageFor yields before it records the stage, so guard here.
+	if (claimed.has(player)) return;
+	claimed.add(player);
 	if (player.GetAttribute(ATTR_READY) === true) {
 		task.spawn(stageFor, player);
 		return;
@@ -241,5 +298,7 @@ export function start(): void {
 	Players.PlayerRemoving.Connect((player) => {
 		stages.get(player)?.Destroy();
 		stages.delete(player);
+		claimed.delete(player);
+		posing.delete(player);
 	});
 }

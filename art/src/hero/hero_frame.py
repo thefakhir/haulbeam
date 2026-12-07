@@ -832,6 +832,11 @@ def icon_camera(sc, built):
     return centre
 
 
+def rendered_size(w, h, percent):
+    """The pixel size Blender writes for a w x h frame at resolution_percentage `percent`."""
+    return [int(w * percent / 100), int(h * percent / 100)]
+
+
 def set_render(sc, w, h, samples, percent):
     sc.render.engine = "CYCLES"
     sc.cycles.device = "CPU"
@@ -874,7 +879,9 @@ def main(argv):
     sc = bpy.context.scene
     set_render(sc, 1920, 1080, a.samples, a.percent)
     info = probe(sc, built)
-    info.update({"shot": a.shot, "aura": a.aura if a.shot == "aura" else None, "size": [1920, 1080], "samples": a.samples})
+    # The real pixel size, so a --percent quick look is never taken for a full render.
+    info.update({"shot": a.shot, "aura": a.aura if a.shot == "aura" else None, "size": rendered_size(1920, 1080, a.percent),
+                 "percent": a.percent, "samples": a.samples})
     if a.shot == "icon":
         set_render(sc, 1024, 1024, a.samples, a.percent)
         # Only the Strider is rendered: every other mesh and card is hidden.
@@ -886,7 +893,8 @@ def main(argv):
         centre = icon_camera(sc, built)
         back = built["cam"].matrix_world.to_3x3() @ Vector((0, 0, -1))
         facing_card("iconHalo", centre + back * 12, 26, lin(PAL["space"]["planetLit"]), 0.9, built["cam"])
-        info = {"shot": "icon", "size": [1024, 1024], "samples": a.samples, "visor": frac(sc, built["cam"], centre)}
+        info = {"shot": "icon", "size": rendered_size(1024, 1024, a.percent), "percent": a.percent, "samples": a.samples,
+                "visor": frac(sc, built["cam"], centre)}
     path = os.path.join(a.out, "hero_%s.png" % a.shot)
     with open(os.path.join(a.out, "hero_%s.json" % a.shot), "w") as f:
         json.dump(info, f, indent=2, sort_keys=True)

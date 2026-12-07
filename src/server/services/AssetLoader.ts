@@ -178,9 +178,17 @@ export function loadAll(): void {
 	print(`[Haulbeam] art: ${s.loaded} of ${s.total} models loaded, ${s.fallback} on fallback`);
 }
 
+/**
+ * The art folder: this module's own, or the one in ReplicatedStorage when this copy of the module
+ * did not run loadAll (code that requires the modules separately, such as the smoke tests).
+ */
+function artFolder(): Instance | undefined {
+	return folder ?? ReplicatedStorage.FindFirstChild(ART_FOLDER);
+}
+
 /** True once loadAll has given every model its template (mesh or fallback). */
 export function isReady(): boolean {
-	return folder?.GetAttribute(ATTR_ART_READY) === true;
+	return artFolder()?.GetAttribute(ATTR_ART_READY) === true;
 }
 
 /** Yields until isReady(), or until a little after the load timeout. Returns isReady(). */
@@ -197,7 +205,7 @@ export function getOutcomes(): ReadonlyArray<AssetOutcome> {
 
 /** The template for a key (loaded or fallback). Undefined only before loadAll has run. */
 export function template(key: ArtModelKey): Model | undefined {
-	const t = folder?.FindFirstChild(key);
+	const t = artFolder()?.FindFirstChild(key);
 	return t !== undefined && t.IsA("Model") ? t : undefined;
 }
 

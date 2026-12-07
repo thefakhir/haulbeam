@@ -166,6 +166,19 @@ export function rootHeightAboveFeet(isR15: boolean, hipHeight: number, rootSizeY
 	return 2 + rootSizeY / 2;
 }
 
+/** How far (studs, flat) the root may drift from its mark before the server pivots it back. */
+export const POSE_TOLERANCE = 0.5;
+
+/**
+ * True when a root part at `root` stands on the mark: within the tolerance of the mark's feet
+ * position on the ground plane. Height is left out, because it depends on the rig.
+ */
+export function onMark(root: Vec3, feet: Vec3, tolerance = POSE_TOLERANCE): boolean {
+	const dx = root.x - feet.x;
+	const dz = root.z - feet.z;
+	return dx * dx + dz * dz <= tolerance * tolerance;
+}
+
 /**
  * The avatar's facing yaw for CFrame.Angles(0, yaw, 0): the hero frame's yaw plus a half turn,
  * because the hero meshes face -Z and are turned to face +Z, while a character faces its

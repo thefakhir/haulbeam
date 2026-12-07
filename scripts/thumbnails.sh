@@ -10,7 +10,9 @@
 #                                      hero render (run art-render.sh first)
 #        thumbnails.sh --ingame FILE   also compose thumbnail_c.png from a PhotoStage capture
 # Options for the render: --samples N (Cycles samples, default 32), --percent P (render at P%
-# of full size for a quick look), --aura KEY (the mutation on the variant, default ionized).
+# of full size for a quick look; compose then marks the thumbnails "draft" in report.json and
+# exits 1, so a quick look is never uploaded), --aura KEY (the mutation on the variant, default
+# ionized).
 #
 # Writes art/renders/hero/hero_{base,aura,icon}.png (+ .json: where the subjects land on screen)
 # and art/renders/thumbnails/{thumbnail_a,thumbnail_b,thumbnail_c,icon_512}.png + report.json.

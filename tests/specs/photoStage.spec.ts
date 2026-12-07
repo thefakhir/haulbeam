@@ -7,6 +7,7 @@ import {
 	STAGE_ORIGIN,
 	avatarYaw,
 	gripPoint,
+	onMark,
 	photoStageAllowed,
 	pieceLocalToStage,
 	projectToFrame,
@@ -104,6 +105,13 @@ describe("stage placement", (it) => {
 		expect(rootHeightAboveFeet(true, 2, 2)).toBe(3);
 		expect(rootHeightAboveFeet(false, 0, 2)).toBe(3);
 		expect(rootHeightAboveFeet(true, 0, 2)).toBe(3);
+	});
+	it("onMark tells a posed root from one the engine moved to the spawn", () => {
+		const feet = stageToWorld(PHOTO_LAYOUT.avatarFeet);
+		expect(onMark(vec(feet.x, feet.y + 3, feet.z), feet)).toBe(true);
+		expect(onMark(vec(feet.x + 0.3, feet.y + 3, feet.z - 0.3), feet)).toBe(true);
+		expect(onMark(vec(0, 5, 0), feet)).toBe(false);
+		expect(onMark(vec(feet.x + 1, feet.y, feet.z), feet)).toBe(false);
 	});
 	it("turns the avatar three-quarter back: it faces away from the camera and to the right", () => {
 		const yaw = avatarYaw();

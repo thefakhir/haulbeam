@@ -137,5 +137,128 @@ class Fallback(unittest.TestCase):
         self.assertIsNone(tc.beam_path({}))
 
 
+
+class SourceSize(unittest.TestCase):
+    def test_a_full_size_render_is_not_a_draft(self):
+        self.assertEqual(tc.source_problems((1920, 1080), tc.MAX_UPSCALE_RENDER), [])
+
+    def test_a_quarter_size_render_is_a_draft(self):
+        problems = tc.source_problems((480, 270), tc.MAX_UPSCALE_RENDER)
+        self.assertEqual(len(problems), 1)
+        self.assertTrue(problems[0].startswith("draft:"))
+
+    def test_a_720p_capture_is_allowed_but_a_smaller_one_is_not(self):
+        self.assertEqual(tc.source_problems((1280, 720), tc.MAX_UPSCALE_CAPTURE), [])
+        self.assertTrue(tc.source_problems((960, 540), tc.MAX_UPSCALE_CAPTURE))
+
+    def test_the_icon_render_must_be_large_enough_for_its_crop(self):
+        self.assertEqual(tc.icon_source_problems((1024, 1024)), [])
+        self.assertTrue(tc.icon_source_problems((256, 256)))
+
+
+class IngameCommand(unittest.TestCase):
+    """The --ingame command line, on temporary folders (never the real art/renders)."""
+
+    def setUp(self):
+        import tempfile
+        self.tmp = tempfile.TemporaryDirectory()
+        self.renders = os.path.join(self.tmp.name, "hero")
+        self.out = os.path.join(self.tmp.name, "out")
+        os.makedirs(self.renders)
+        self.capture = os.path.join(self.tmp.name, "capture.png")
+        hero_like().save(self.capture)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def run_main(self, *extra):
+        import contextlib
+        import io
+        with contextlib.redirect_stdout(io.StringIO()):
+            return tc.main(["--renders", self.renders, "--out", self.out, "--ingame", self.capture] + list(extra))
+
+    def test_ingame_needs_no_hero_renders(self):
+        self.assertEqual(self.run_main(), 0)
+        self.assertTrue(os.path.exists(os.path.join(self.out, "thumbnail_c.png")))
+        self.assertFalse(os.path.exists(os.path.join(self.out, "thumbnail_a.png")))
+        import json
+        with open(os.path.join(self.out, "report.json")) as f:
+            report = json.load(f)
+        self.assertIn("thumbnail_c", report)
+        self.assertFalse(report["thumbnail_c"]["draft"])
+
+    def test_ingame_keeps_the_other_report_entries(self):
+        import json
+        os.makedirs(self.out)
+        with open(os.path.join(self.out, "report.json"), "w") as f:
+            json.dump({"thumbnail_a": {"problems": []}}, f)
+        self.run_main()
+        with open(os.path.join(self.out, "report.json")) as f:
+            report = json.load(f)
+        self.assertIn("thumbnail_a", report)
+        self.assertIn("thumbnail_c", report)
+
+    def test_a_small_capture_fails_as_a_draft(self):
+        hero_like((640, 360)).save(self.capture)
+        self.assertEqual(self.run_main(), 1)
+        import json
+        with open(os.path.join(self.out, "report.json")) as f:
+            self.assertTrue(json.load(f)["thumbnail_c"]["draft"])
+
+    def test_a_quick_look_render_fails_as_a_draft(self):
+        hero_like((480, 270)).save(os.path.join(self.renders, "hero_base.png"))
+        self.assertEqual(self.run_main(), 1)
+        import json
+        with open(os.path.join(self.out, "report.json")) as f:
+            report = json.load(f)
+        self.assertTrue(report["thumbnail_a"]["draft"])
+
+
+
+class FullCommand(unittest.TestCase):
+    """The plain command (no --ingame), as scripts/thumbnails.sh runs it, on temporary folders."""
+
+    def setUp(self):
+        import json
+        import tempfile
+        self.tmp = tempfile.TemporaryDirectory()
+        self.renders = os.path.join(self.tmp.name, "hero")
+        self.out = os.path.join(self.tmp.name, "out")
+        os.makedirs(self.renders)
+        for shot in ("base", "aura"):
+            hero_like().save(os.path.join(self.renders, "hero_%s.png" % shot))
+            with open(os.path.join(self.renders, "hero_%s.json" % shot), "w") as f:
+                json.dump(PROBE, f)
+        self.icon(1024)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def icon(self, side):
+        Image.new("RGB", (side, side), (60, 30, 110)).save(os.path.join(self.renders, "hero_icon.png"))
+
+    def run_main(self):
+        import contextlib
+        import io
+        import json
+        with contextlib.redirect_stdout(io.StringIO()):
+            code = tc.main(["--renders", self.renders, "--out", self.out])
+        with open(os.path.join(self.out, "report.json")) as f:
+            return code, json.load(f)
+
+    def test_full_size_renders_pass(self):
+        code, report = self.run_main()
+        self.assertEqual(code, 0, report)
+        self.assertFalse(report["thumbnail_a"]["draft"])
+        self.assertFalse(report["icon_512"]["draft"])
+        self.assertTrue(os.path.exists(os.path.join(self.out, "icon_512.png")))
+
+    def test_a_small_icon_render_fails_as_a_draft(self):
+        self.icon(256)
+        code, report = self.run_main()
+        self.assertEqual(code, 1)
+        self.assertTrue(report["icon_512"]["draft"])
+
+
 if __name__ == "__main__":
     unittest.main()

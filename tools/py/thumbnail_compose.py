@@ -18,6 +18,14 @@ Writes, to --out (default art/renders/thumbnails, which git ignores):
 and art/renders/ship-beam-props/avatar_hauler.png, from scripts/art-render.sh) when a hero render
 is missing, so a thumbnail can still be made without the Blender hero scene.
 
+--ingame does not need the Blender renders: it composes thumbnail_c.png, re-composes A, B and the
+icon only when their renders are there (skipping the others with a note), and keeps the entries
+of report.json it did not rewrite.
+
+Size: a hero render smaller than its target (a --percent quick look) is marked "draft" in
+report.json and fails the run, so an upscaled draft cannot pass as final. An in-game capture may
+be scaled up to 1.5 times (a 1280x720 window); a smaller one fails the same way.
+
 The text layer (bible 8): the "HAULBEAM" wordmark in Michroma, 96 px at 1080p, bottom-left, a
 white-to-cyan vertical gradient with a cyan glow; the "HAUL IT IN" ribbon in Titillium Web Black
 on a #FFC23D band with #0A0718 text, tilted 4 degrees, above the wordmark; and a 160 px #FF4FD8
@@ -61,6 +69,10 @@ SPACE_HORIZON = (0x34, 0x18, 0x6B)
 MIN_CONTRAST = 4.5
 SCRIM_ALPHA = 0.7  # how dark the soft scrim behind the wordmark and ribbon gets
 CENTRE = 0.6  # the central share of the frame kept free of text
+# A Blender render must be full size: a --percent quick look upscaled to 1920x1080 would pass every
+# other check and look final. An in-game capture may be scaled up a little (a 1280x720 window).
+MAX_UPSCALE_RENDER = 1.0
+MAX_UPSCALE_CAPTURE = 1.5
 
 
 # ---------- colour maths ----------
@@ -217,6 +229,28 @@ def compose(frame, badge="WEEKLY\nUPDATES", use_bloom=True):
     layer, mask, boxes = text_layer(base.size, badge)
     out = Image.alpha_composite(base.convert("RGBA"), layer).convert("RGB")
     return out, mask, boxes
+
+
+def upscale_factor(size, target=THUMB):
+    """How much fit_frame scales a frame of `size` up to cover `target` (1.0 or less: no upscale)."""
+    return max(target[0] / size[0], target[1] / size[1])
+
+
+def source_problems(size, max_upscale, target=THUMB):
+    """A problem when the source frame is too small for the target (a draft, not for upload)."""
+    if upscale_factor(size, target) > max_upscale + 1e-9:
+        return ["draft: the source is %dx%d, too small for %dx%d (a --percent quick look?); not for upload"
+                % (size[0], size[1], target[0], target[1])]
+    return []
+
+
+def icon_source_problems(size, size_out=ICON):
+    """A problem when the icon render's crop would be scaled up to reach the icon size."""
+    side = int(min(size) * 0.94)
+    if side < size_out:
+        return ["draft: the icon render is %dx%d, its crop (%d px) is smaller than %d px; not for upload"
+                % (size[0], size[1], side, size_out)]
+    return []
 
 
 def make_icon(render, visor=None, size=ICON):
@@ -480,21 +514,33 @@ def main(argv):
     a = ap.parse_args(argv)
     badge = a.badge.replace("\\n", "\n")
     os.makedirs(a.out, exist_ok=True)
+    # Each job: (letter, frame, probe, use_bloom, largest allowed upscale of the source).
     jobs = []
     for letter, shot in (("a", "base"), ("b", "aura")):
         frame, probe = _load(a.renders, shot)
         if frame is None:
+            if a.ingame and not a.fallback:
+                # Composing an in-game capture must not need the Blender renders.
+                print("thumbnail_compose: skipping thumbnail_%s (no %s)" % (letter, "hero_%s.png" % shot))
+                continue
             if not a.fallback:
                 sys.exit("thumbnail_compose: %s is missing; run scripts/thumbnails.sh, or pass --fallback" % os.path.join(a.renders, "hero_%s.png" % shot))
             frame, probe = fallback_frame(os.path.join(ROOT, "art", "renders"))
             print("thumbnail_compose: thumbnail_%s uses the contact-sheet fallback" % letter)
-        jobs.append((letter, frame, probe, True))
+        jobs.append((letter, frame, probe, True, MAX_UPSCALE_RENDER))
     if a.ingame:
         probe = json.load(open(a.ingame_probe)) if a.ingame_probe else None
         # The game already blooms; the capture is used as shot.
-        jobs.append(("c", Image.open(a.ingame), probe, False))
-    report, failed = {}, False
-    for letter, frame, probe, use_bloom in jobs:
+        jobs.append(("c", Image.open(a.ingame), probe, False, MAX_UPSCALE_CAPTURE))
+    report_path = os.path.join(a.out, "report.json")
+    report = {}
+    if a.ingame and os.path.exists(report_path):
+        # A capture-only run keeps the entries of the thumbnails it did not compose.
+        with open(report_path) as f:
+            report = json.load(f)
+    failed = False
+    for letter, frame, probe, use_bloom, max_upscale in jobs:
+        source = list(frame.size)
         img, mask, boxes = compose(frame, badge, use_bloom)
         path = os.path.join(a.out, "thumbnail_%s.png" % letter)
         _save(img, path)
@@ -502,24 +548,36 @@ def main(argv):
         if letter == "c" and probe is None:
             # Without screen boxes for a capture only the text checks apply.
             problems = [p for p in problems if "beam" not in p and "no screen box" not in p]
+        problems = source_problems(frame.size, max_upscale) + problems
+        rep["sourceSize"] = source
+        rep["draft"] = any(p.startswith("draft:") for p in problems)
         rep["problems"] = problems
         report["thumbnail_%s" % letter] = rep
         print("thumbnail_compose: %s  wordmark contrast %.2f, groups %s  %s" % (
             os.path.relpath(path, ROOT), rep["wordmarkContrast"], rep["valueGroups"]["centres"], "ok" if not problems else "; ".join(problems)))
         failed = failed or bool(problems)
     icon_render, icon_probe = _load(a.renders, "icon")
-    if icon_render is None:
-        if not a.fallback:
-            sys.exit("thumbnail_compose: hero_icon.png is missing; run scripts/thumbnails.sh, or pass --fallback")
-        icon_render = Image.open(os.path.join(ROOT, "art", "renders", "robots", "walker_strider.png"))
-        icon_probe = None
-        print("thumbnail_compose: icon_512 uses the contact-sheet fallback")
-    icon = make_icon(icon_render, (icon_probe or {}).get("visor"))
-    _save(icon, os.path.join(a.out, "icon_512.png"))
-    report["icon_512"] = {"size": list(icon.size)}
-    if icon.size != (ICON, ICON):
-        failed = True
-    with open(os.path.join(a.out, "report.json"), "w") as f:
+    if icon_render is None and a.ingame and not a.fallback:
+        print("thumbnail_compose: skipping icon_512 (no hero_icon.png)")
+    else:
+        icon_fallback = icon_render is None
+        if icon_fallback:
+            if not a.fallback:
+                sys.exit("thumbnail_compose: hero_icon.png is missing; run scripts/thumbnails.sh, or pass --fallback")
+            icon_render = Image.open(os.path.join(ROOT, "art", "renders", "robots", "walker_strider.png"))
+            icon_probe = None
+            print("thumbnail_compose: icon_512 uses the contact-sheet fallback")
+        icon = make_icon(icon_render, (icon_probe or {}).get("visor"))
+        _save(icon, os.path.join(a.out, "icon_512.png"))
+        # The contact-sheet fallback is a stand-in anyway; only a hero render is held to full size.
+        icon_problems = [] if icon_fallback else icon_source_problems(icon_render.size)
+        report["icon_512"] = {"size": list(icon.size), "sourceSize": list(icon_render.size),
+                              "draft": bool(icon_problems), "problems": icon_problems}
+        for p in icon_problems:
+            print("thumbnail_compose: icon_512  " + p)
+        if icon.size != (ICON, ICON) or icon_problems:
+            failed = True
+    with open(report_path, "w") as f:
         json.dump(report, f, indent=2, sort_keys=True)
         f.write("\n")
     if failed and not a.no_check:
