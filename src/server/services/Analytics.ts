@@ -13,6 +13,7 @@ const FUNNEL_STEPS = {
 	capacitor_used: 5,
 	rare_docked: 6,
 	first_upgrade: 7,
+	registry_open: 8,
 } as const;
 export type FunnelStep = keyof typeof FUNNEL_STEPS;
 

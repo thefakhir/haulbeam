@@ -1,10 +1,12 @@
 // Client entry point. Slice 1 adds WreckDrift, TowInput and the Beam; slice 1b the zone look;
 // slice 2 the fleet; slice 3 tension, the Capacitor Rig and the upgrades shop; slice 4 the reveal
-// card and the odds viewer; slice 5 the zone gates, Relay Pads and per-zone looks.
+// card and the odds viewer; slice 5 the zone gates, Relay Pads and per-zone looks; slice 7 the
+// Registry.
 import { CONTENT_VERSION } from "shared/version";
 import { startCollectionClient } from "./collectionClient";
 import { startZoneLook } from "./controllers/ZoneLook";
 import { startFleetClient } from "./fleetClient";
+import { startRegistryClient } from "./registryClient";
 import { startTowClient } from "./towClient";
 import { startTrainingClient } from "./trainingClient";
 import { startZoneClient } from "./zoneClient";
@@ -16,3 +18,4 @@ const lite = startFleetClient();
 startTowClient(startTrainingClient(lite));
 startCollectionClient();
 startZoneClient();
+startRegistryClient();

@@ -73,6 +73,25 @@ export interface ProfileV1 {
 	settings: { lite: LiteSetting };
 	/** Unix seconds of the last save or load. Offline time counts from here. */
 	lastSeen: number;
+	/**
+	 * The Registry (slice 7): model id -> the sizes and variants seen as bitmasks (bit i = the
+	 * i-th size or variant in content). A key present means the model has been seen.
+	 */
+	registry: Record<string, RegistryEntry>;
+	/** Account-bound cosmetics (slice 7): ids owned, and the one worn in each slot. */
+	cosmetics: CosmeticsState;
+}
+
+/** One seen model in the Registry. */
+export interface RegistryEntry {
+	sizes: number;
+	variants: number;
+}
+
+/** Cosmetic ids are strings: a save may hold a cosmetic this build lacks. */
+export interface CosmeticsState {
+	owned: Array<string>;
+	equipped: { beam?: string; banner?: string };
 }
 
 /** A fresh profile: the ProfileStore template. */
@@ -93,6 +112,8 @@ export function newProfile(): ProfileV1 {
 		offlinePending: 0,
 		settings: { lite: "auto" },
 		lastSeen: 0,
+		registry: {},
+		cosmetics: { owned: [], equipped: {} },
 	};
 }
 
