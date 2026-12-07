@@ -124,9 +124,11 @@ RULE: the beam (`#3FF0FF`) has contrast of at least 7 against every zone fog. Ev
 RULE: family primaries differ pairwise by ΔE76 of at least 20, and each differs from the beam by at least 20. Orbiters use `#58C7F2`, never the beam cyan.
 Models inside one family (PLAN.md 1.10 asks for ΔE of at least 20 between siblings):
 - `palette.json` holds one base pair per family. The robots agent adds one pair per model under `families.<family>.models`.
-- A model pair is made from the base pair by moving the primary's hue by at most ±15° and its lightness (Lab L) by at most ±18, and the secondary the same way.
-- Two siblings pass when their primaries OR their secondaries differ by ΔE76 of at least 20. Every model primary must still be at least ΔE 20 from the beam.
-- These per-model pairs do not exist yet, so the checker does not test them yet. Extend `check_palette.py` when they are added.
+- A model pair is made from the base pair by moving the primary's hue (Lab hue angle) by at most ±15° and its lightness (Lab L) by at most ±18, and the secondary the same way.
+- Orbiter exception (white has no hue to move and cannot get lighter): an Orbiter model's secondary may move its lightness by at most ±30 instead of ±18. On top of that, orbiter_shard's secondary is one fixed pale lilac tint of the family white, recorded in `palette.json`. No other model gets a fixed tint without a bible change.
+- Two siblings pass when their primaries OR their secondaries differ by ΔE76 of at least 20. Every model primary AND secondary must be at least ΔE 20 from the beam main `#3FF0FF`, because the Inverted variant puts the secondary on the whole body.
+- Every model primary and secondary, and every character primary and secondary, has Lab L from that of `#1B1E2B` (shadow metal, the darkest allowed surface) to that of `#F1F5FA` (the lightest allowed paint). Glow colours, the Glass slot, variants and mutation shells are not model colours and are exempt.
+- `check_palette.py` must test every rule in this list against the per-model pairs in `families.<family>.models`, using unrounded ΔE76 and Lab values.
 
 ### 2.7 Variants, mutations, weather
 
@@ -153,7 +155,7 @@ Mutations show as an aura and overlay. Weather uses the colour of the mutation i
 
 How colour collisions are avoided:
 - **Rarity lives on the card frame, the nameplate and the eye/visor glow.** It never changes the Primary or Secondary paint.
-- The whole-body rarity effects from PLAN.md 1.10 are overlays in the rarity colour, not paint: the Epic shell is a see-through shell at 25% opacity, and the Legendary pulse brightens the Glow slot and a PointLight (period 1.6 s).
+- The whole-body rarity effects from PLAN.md 1.10 are overlays in the rarity colour, not paint: the Epic shell is a see-through shell at 25% opacity, and the Legendary pulse moves the Glow colour from the tier gold to 30% of the way to white and back, and pulses a PointLight (period 1.6 s). Never past 30%: more washes the gold toward the reserved Mythic white.
 - **Mutation lives on the aura, the overlay shell and particles.** It never tints the frame.
 - **Family lives on the body paint.**
 - Echo is close to the beam colour on purpose. It is the beam's ghost. It is always translucent (at most 45% opacity), never solid.
@@ -518,7 +520,7 @@ RULES for the hero frame: at thumbnail size 480×270 the wordmark is still reada
 
 | Rule | Check |
 |---|---|
-| Hexes, contrast, ΔE, fog, slot names | `python3 -I art/tools/check_palette.py` exits 0 |
+| Hexes, contrast, ΔE, fog, slot names, per-model pairs and the model lightness band (2.6) | `python3 -I art/tools/check_palette.py` exits 0 |
 | Only five materials, exact names | List materials in each `.glb`; any other name fails |
 | One slot per object, object and triangle budgets | Count per `.glb` |
 | No image textures on bots and props | `.glb` has zero images |

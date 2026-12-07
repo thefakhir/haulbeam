@@ -9,9 +9,13 @@
 #   lint           lint.sh on the files changed on this branch against main
 #   art-palette    art/tools/check_palette.py (bible hexes, contrast, delta E, fog, slot names)
 #   art-bible      the bible section 9 checks on the committed .glb files, one script per family
+#   art-silhouette art/tools/check_silhouettes.py (cross-family IoU at 64 px, on the committed
+#                  silhouettes; fails when a robot's silhouette is missing or older than its .glb)
+#   art-looks      art/src/robots/rarity_looks.py --check (the rarity looks file is up to date)
 #   art-licences   art/tools/check_licences.py (every shipped or uploaded file has an allowed licence)
 #   art-credits    CREDITS.md, credits.json, assets.json and ASSETS.md are up to date
 #   art-chevron    the generated beam chevron image is up to date
+#   art-decals     the generated rarity frames and family emblems are up to date
 #   assets-ids     asphalt sync --dry-run: REPORT ONLY, never fails (missing ids use the fallback)
 #   art-renders    art-render.sh: renders and contact sheets of changed .glb files into the
 #                  git-ignored art/renders/ (skipped with a note when Blender is not installed)
@@ -80,9 +84,12 @@ step lint "$HB_ROOT/scripts/lint.sh"
 if art_changed; then
   step art-palette python3 -I art/tools/check_palette.py
   step art-bible bash -c 'python3 -I art/src/robots/check_robots.py --no-write >/dev/null && python3 -I art/src/ship-beam-props/verify.py >/dev/null && python3 -I art/src/environment/check.py >/dev/null'
+  step art-silhouette python3 -I art/tools/check_silhouettes.py
+  step art-looks python3 -I art/src/robots/rarity_looks.py --check
   step art-licences python3 -I art/tools/check_licences.py
   step art-credits python3 -I art/src/assets_manifest.py --check
   step art-chevron python3 -I art/src/ui/beam_chevron.py --check
+  step art-decals python3 -I art/src/ui/decals.py --check
   # Report only: a missing id is not a failure (the fallback covers it).
   step assets-ids "$HB_ROOT/scripts/assets-sync.sh" --dry-run
   if [[ -x "${HB_BLENDER:-$HB_ROOT/art/tools/blender/blender}" ]]; then
@@ -92,7 +99,7 @@ if art_changed; then
     skip art-renders
   fi
 else
-  for n in art-palette art-bible art-licences art-credits art-chevron assets-ids art-renders; do skip "$n"; done
+  for n in art-palette art-bible art-silhouette art-looks art-licences art-credits art-chevron art-decals assets-ids art-renders; do skip "$n"; done
 fi
 if (($#)); then
   for s in "$@"; do

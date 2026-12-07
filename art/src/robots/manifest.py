@@ -33,7 +33,15 @@ PACKS = {
         "source_url": "https://opengameart.org/node/126992",
         "author_page": "https://quaternius.com/packs/animatedmech.html",
         "download": ["https://opengameart.org/sites/default/files/animated_mech_pack_-_march_2021.zip"],
-        "licence": CC0, "licence_evidence": "License.txt in the zip says CC0 1.0 Universal; OGA page licence field: CC0; quaternius.com page: CC0",
+        "licence": CC0, "licence_evidence": "License.txt in the zip says CC0 1.0 Universal; OGA page licence field: CC0; quaternius.com page: CC0 (License.txt read again on 2026-12-07 for Stan and Mike)",
+    },
+    "kaykit-space-base-bits": {
+        "pack": "KayKit Space Base Bits 1.0", "author": "Kay Lousberg (www.kaylousberg.com)",
+        "source_url": "https://github.com/KayKit-Game-Assets/KayKit-Space-Base-Bits-1.0",
+        "author_page": "www.kaylousberg.com (as printed in LICENSE.txt)",
+        "download": ["https://codeload.github.com/KayKit-Game-Assets/KayKit-Space-Base-Bits-1.0/zip/refs/heads/main (branch main, not pinned to a commit; the sha256 of each file used pins the content)"],
+        "licence": CC0,
+        "licence_evidence": "extracted/KayKit-Space-Base-Bits-1.0-main/addons/kaykit_space_base_bits/Assets/LICENSE.txt says 'License: (Creative Commons Zero, CC0)' (read on 2026-12-07; the pack is already recorded as CC0 by the ship-beam-props and environment runs)",
     },
     "quaternius-animated-robot": {
         "pack": "Animated LowPoly Robot (Oct 2018)", "author": "Quaternius",
@@ -111,7 +119,23 @@ for g in ("container", "container-tall"):  # Kenney canisters: the colour atlas 
     SIDECARS[base + g + ".glb"] = [base + "Textures/colormap.png"]
 SIDECARS["quaternius-ultimate-space-kit/x/Rover-WRd1piJOfh.glb"] = []
 SIDECARS["quaternius-ultimate-space-kit/x/Round Rover.glb"] = []  # atlas is embedded in the .glb
+MECH = "quaternius-animated-mech-pack/x/Animated Mech Pack - March 2021/"
+KB = "kaykit-space-base-bits/extracted/KayKit-Space-Base-Bits-1.0-main/addons/kaykit_space_base_bits/Assets/gltf/"
+SIDECARS[MECH + "OBJ/Stan.obj"] = [MECH + "OBJ/Stan.mtl", MECH + "Textures/Stan_Texture.png"]
+SIDECARS[MECH + "OBJ/Mike.obj"] = [MECH + "OBJ/Mike.mtl", MECH + "Textures/Mike_Texture.png"]
+SIDECARS[KB + "lander_A.gltf"] = [KB + "lander_A.bin", KB + "spacebits_texture.png"]
 
+
+# The counted feature (bible 4.1) of the Dock Ring models added in slice 4: how each differs from
+# its siblings beyond paint. Copied into each asset row as counted_feature.
+COUNTED = {
+    "scuttler_spindle": {"legs": 8, "tool": None, "base_mesh": "Enemy_QuadShell (same body as scuttler_rustback)", "differs_by": "8 legs in a ring (rustback 4, platebug 6, pincer 4 + pincers, dishback 4 + dish)"},
+    "scuttler_pincer": {"legs": 4, "tool": "two front pincers", "base_mesh": "Enemy_Trilobite (same body as scuttler_platebug)", "differs_by": "4 legs plus a pair of front pincers (platebug: 6 legs, crest, no tool)"},
+    "scuttler_dishback": {"legs": 4, "tool": "dorsal dish", "base_mesh": "KayKit lander_A (new source)", "differs_by": "new body (octagonal lander, its stub landing legs removed) on 4 short splayed legs with a dish on its back"},
+    "walker_hopper": {"legs": 2, "leg_style": "reverse-knee struts with three splayed toes", "base_mesh": "Quaternius mech Stan: head, chest, shoulders and spine only (new source)", "differs_by": "knees bend backwards (strider: Leela's own legs; stomper: straight box legs)"},
+    "walker_brawler": {"legs": 2, "leg_style": "short piston pillars on round pad feet", "base_mesh": "Quaternius mech Mike: torso only (new source)", "differs_by": "stubby round pillar legs with piston collars and disc feet"},
+    "walker_trekker": {"legs": 2, "leg_style": "angled struts ending in small tread pods", "base_mesh": "Robot Enemy torso (same body as walker_stomper)", "differs_by": "tread-pod feet on angled struts instead of stomper's box legs and feet; shoulder lamp instead of back pack"},
+}
 
 MODS = {
     "scuttler_rustback": "QuadShell body only (thin legs dropped), decimated, palette remap to 5 slots; new chunky splayed legs x4 (teal upper legs, dark knees), round eyes on dark plates, antenna",
@@ -128,6 +152,12 @@ MODS = {
     "sentinel_beacon": "Kenney Space Station Kit canister (container) x3, squashed and tapered, remapped, one-segment bevel; new skirt with 3 fins, dark collars, head with slit eye, glass lamp dome + glow lamp, glow seams",
     "bolt9": "Animated Robot in rest pose (armature removed), materials mapped Main->primary, Grey->secondary, Black->trim; new half-lidded eyes with lids, raised brow plate, crooked antenna, two dents",
     "kz4": "Drobo used as the flat head (rotated, red screen -> trim), remapped; new kiosk body, mint stripe, counter, till glow, ticker-strip visor, four small arms",
+    "scuttler_spindle": "QuadShell body only (its thin legs dropped), squashed to 85% height, decimated to 380 tris, palette remap; new ring of 8 chunky splayed legs (mint knees), round eyes on dark plates pushed forward, dorsal glow strip on a teal plate",
+    "scuttler_pincer": "Trilobite body only, decimated, remap (only a small top patch is Secondary); new 4 legs in two side pairs, two front pincers (teal arm, salmon claw block, a long salmon jaw and a short dark jaw), large round eyes",
+    "scuttler_dishback": "KayKit lander_A body (not decimated; its four stub landing legs and door ramp removed by loose part), enlarged, squashed to 72% height and lifted onto 4 new short splayed legs (rust struts, dark knees, mint feet), colours sampled from the pack atlas and remapped (white hull and the mid greys, dish included -> primary; red tanks and the upward faces of the roof cap -> secondary; the remaining near-black parts -> trim), atlas dropped; new round eyes on dark plates either side of the door",
+    "walker_hopper": "Stan: only the head, chest, shoulder plates, shoulder balls and spine kept (arms, legs and the two eye lenses dropped by whole loose part), scaled to 2.7 studs of build space, decimated to 850, colours sampled from its texture and remapped, texture dropped; new hip block, reverse-knee legs (primary thighs, charcoal shins), ankle blocks, three toes per foot, wide visor bar on the chest",
+    "walker_brawler": "Mike: only the torso kept (head, chest, shoulder pads and balls, belly disc, hip plates; arms, legs and eye lenses dropped by whole loose part), decimated to 950, texture-sampled remap with the shoulder balls as Secondary, texture dropped; new hip drums, short pillar legs with piston collars, round pad feet, wide visor bar",
+    "walker_trekker": "Robot Enemy: legs cut off, torso kept and remapped as for stomper; new charcoal hips, angled primary struts down to tread pods (dark tread, primary pod, charcoal hubs), visor bar, shoulder lamp on the left",
 }
 
 REJECTED = [
@@ -167,6 +197,18 @@ REJECTED = [
      "reason": "76k tris parts sheet. Downloaded for review, then deleted."},
     {"name": "CGTrader / Fab / Unity Asset Store robot packs seen in search", "url": "", "licence": "store licences / unclear",
      "reason": "Not CC0 or CC-BY; not downloaded."},
+    {"name": "Quaternius Animated Mech Pack: George", "url": "https://opengameart.org/node/126992", "licence": "CC0",
+     "reason": "Licence fine. Thin spindly limbs and a narrow torso; the torso alone did not give a Walker box. Not used."},
+    {"name": "Quaternius Animated Mech Pack: Stan and Mike as whole bodies", "url": "https://opengameart.org/node/126992", "licence": "CC0",
+     "reason": "The base manifest rejects George, Mike and Stan for thin limbs. That still holds for their legs and arms. Slice 4 uses only the torsos of Stan and Mike (whole loose parts kept), with new chunky legs, so the thin-limb reason no longer applies to what ships."},
+    {"name": "KayKit Space Base Bits: lander_B", "url": "https://github.com/KayKit-Game-Assets/KayKit-Space-Base-Bits-1.0", "licence": "CC0",
+     "reason": "Licence fine. Same octagonal body as lander_A with a dome instead of a dish; two Scuttlers from one hull would read as a palette swap."},
+    {"name": "Kenney Space Kit: robot.obj", "url": "", "licence": "CC0 (extracted/License.txt in the vendored zip)",
+     "reason": "A 100-triangle block (a tiny prop figure), not a robot body."},
+    {"name": "Quaternius Ultimate Space Kit: House Pod, Pickup Sphere", "url": "https://quaternius.com/packs/ultimatespacekit.html", "licence": "CC0",
+     "reason": "Buildings and a pickup; no robot read. Previewed only."},
+    {"name": "Quaternius Sci-Fi Essentials Kit: Prop_SatelliteDish (as a Scuttler tool)", "url": "https://quaternius.com/packs/scifiessentialskit.html", "licence": "CC0",
+     "reason": "3,302 triangles on a thin pole; the lander's own dish does the job inside the budget."},
 ]
 
 
@@ -229,11 +271,14 @@ def main():
             "modifications": MODS[asset],
             "sha256": sha(os.path.join(ART, info["file"])),
         })
+        if asset in COUNTED:
+            assets[-1]["counted_feature"] = COUNTED[asset]
     doc = {
         "family": "robots",
         "generated_by": "art/src/robots/manifest.py",
-        "licences_checked_on": "2026-12-05",
-        "note": "Licences were read on each pack's own page and/or the licence file inside the download. "
+        "licences_checked_on": "2026-12-07",
+        "note": "Licences were read on each pack's own page and/or the licence file inside the download "
+                "(2026-12-05; on 2026-12-07 again for the packs the slice 4 models use). "
                 "Nothing here was uploaded anywhere. The shared art/assets.json and art/ASSETS.md were not edited by the robots run.",
         "files": files,
         "assets": assets,

@@ -25,6 +25,16 @@
     // Slice 3: the Capacitor Rig and the Beam Power pickup (the gain pop).
     { key: "capacitor_rig", path: "ship-beam-props/capacitor_rig.glb" },
     { key: "pickup_power_cell", path: "ship-beam-props/pickup_power_cell.glb" },
+    // Slice 4: the other nine Dock Ring bots (content/bots.json5; the key is the model id).
+    { key: "scuttler_platebug", path: "robots/scuttler_platebug.glb" },
+    { key: "scuttler_spindle", path: "robots/scuttler_spindle.glb" },
+    { key: "scuttler_pincer", path: "robots/scuttler_pincer.glb" },
+    { key: "scuttler_dishback", path: "robots/scuttler_dishback.glb" },
+    { key: "walker_stomper", path: "robots/walker_stomper.glb" },
+    { key: "walker_hopper", path: "robots/walker_hopper.glb" },
+    { key: "walker_brawler", path: "robots/walker_brawler.glb" },
+    { key: "walker_trekker", path: "robots/walker_trekker.glb" },
+    { key: "walker_strider", path: "robots/walker_strider.glb" },
     // Dock Ring set pieces.
     { key: "env_station_chunk_a", path: "environment/env_station_chunk_a.glb" },
     { key: "env_station_chunk_b", path: "environment/env_station_chunk_b.glb" },
@@ -46,6 +56,15 @@
     { key: "hull_plating_color", path: "environment/materials/hull_plating/hull_plating_color.png" },
     // The beam's scrolling chevrons (art/src/ui/beam_chevron.py).
     { key: "beam_chevron", path: "ui/beam_chevron.png" },
+    // Slice 4: rarity card frames and the family emblems of the shipped families
+    // (art/src/ui/decals.py). The reveal card draws its frame from UI shapes until these load.
+    { key: "frame_common", path: "ui/frame_common.png" },
+    { key: "frame_uncommon", path: "ui/frame_uncommon.png" },
+    { key: "frame_rare", path: "ui/frame_rare.png" },
+    { key: "frame_epic", path: "ui/frame_epic.png" },
+    { key: "frame_legendary", path: "ui/frame_legendary.png" },
+    { key: "emblem_scuttlers", path: "ui/emblem_scuttlers.png" },
+    { key: "emblem_walkers", path: "ui/emblem_walkers.png" },
   ],
   // Wreck type id (content/wrecks.json5) -> the models its wrecks can look like. The hitbox stays
   // the wreck type's box; the mesh is scaled to fit it (shared/art/fit.ts).
