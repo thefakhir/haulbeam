@@ -1,7 +1,4 @@
-// Server entry point. Slice 1 adds the boot order (world, then LoadCharacter, then Ready).
-import { Players } from "@rbxts/services";
-import { wreckSeed } from "shared/formulas";
+// Server entry point: runs the boot order (world, then LoadCharacter, then Ready).
+import { boot } from "./services/Boot";
 
-Players.PlayerAdded.Connect((player) => {
-	print(`[Haulbeam] ${player.Name} joined; first wreck seed ${wreckSeed(1, 0)}`);
-});
+boot();
