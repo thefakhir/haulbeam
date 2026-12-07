@@ -1,4 +1,4 @@
-// Thin wrapper over AnalyticsService (plan 2.9). Every call is pcall-wrapped: analytics must
+// Thin wrapper over AnalyticsService. Every call is pcall-wrapped: analytics must
 // never break gameplay. Event names and field values are small fixed sets, to stay inside the
 // custom event and field-combination limits.
 import { AnalyticsService } from "@rbxts/services";

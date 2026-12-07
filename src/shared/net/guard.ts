@@ -1,4 +1,4 @@
-// RemoteGuard rules (plan 2.8), free of Roblox so Lune specs can drive them with a fake clock.
+// RemoteGuard rules, free of Roblox so Lune specs can drive them with a fake clock.
 // - Each player has a token bucket per remote. Calls over the rate are dropped silently and
 //   do not count against the player.
 // - A malformed payload is rejected and counts as a strike. More than `strikeLimit` strikes in

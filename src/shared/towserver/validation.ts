@@ -1,6 +1,6 @@
 // Lives under shared/ only so Lune specs (which run from ReplicatedStorage) can load it;
 // the client does not use it.
-// Server-side checks for the tow verb (plan 2.3), free of Roblox so Lune specs can run them.
+// Server-side checks for the tow verb, free of Roblox so Lune specs can run them.
 // The client sends only a wreck id; every position and time here is the server's own.
 
 import { TowConstants } from "shared/content/generated";
@@ -44,7 +44,7 @@ export interface TowLockInput {
 	readonly characterPosition: Vec3 | undefined;
 }
 
-/** Beam length + lock slack (the plan's "+ 4") + drift tolerance. */
+/** Beam length + lock slack (4 studs) + drift tolerance. */
 export function maxLockDistance(tow: TowConstants): number {
 	return tow.beamLengthStuds + tow.lockSlackStuds + tow.lockDriftToleranceStuds;
 }
@@ -58,15 +58,33 @@ export function validateTowLock(input: TowLockInput, tow: TowConstants): Verdict
 	return OK;
 }
 
+/** One server sample, with the path length up to it. */
+interface TrackSample {
+	readonly time: number;
+	readonly pathLength: number;
+}
+
 /**
- * Running record of where the server saw a towed wreck. Keeps the path length and whether any
- * step jumped too far, so memory stays constant however long the tow lasts.
+ * Running record of where the server saw a towed wreck: the path length, and whether the wreck
+ * ever moved too far in a short window.
+ *
+ * The speed check is a sliding window. On every sample the server takes the path covered since
+ * the last sample at least `rules.speedWindowSeconds` old, and allows tow speed x
+ * maxPathStepFactor x the time that path actually took, plus a fixed `rules.speedWindowSlack`.
+ * Because the window is short, idle time early in a tow cannot be spent later on a sprint, and
+ * a sample that arrives late (a stall, then a catch-up step) is judged together with the
+ * samples around it instead of on its own. A violation is remembered for the rest of the tow,
+ * so a sprint followed by a wait still fails the dock claim.
+ *
+ * Memory stays small: only samples inside the window (plus one before it) are kept.
  */
 export class TowTrack {
 	private lastPosition: Vec3;
 	private lastTime: number;
 	private length = 0;
 	private jumped = false;
+	/** Oldest first. The first entry is the newest sample at least one window old, or the lock. */
+	private readonly window: TrackSample[] = [];
 
 	constructor(
 		readonly lockTime: number,
@@ -76,6 +94,7 @@ export class TowTrack {
 	) {
 		this.lastPosition = lockPosition;
 		this.lastTime = lockTime;
+		this.window.push({ time: lockTime, pathLength: 0 });
 	}
 
 	/** Records a sample. Samples at or before the last one in time are ignored. */
@@ -85,13 +104,21 @@ export class TowTrack {
 			this.jumped = true;
 			return;
 		}
-		const step = distance(this.lastPosition, position);
-		const allowed =
-			this.tow.towSpeedStudsPerSecond * (time - this.lastTime) * this.tow.maxPathStepFactor + this.rules.jumpSlack;
-		if (!(step <= allowed)) this.jumped = true;
-		this.length += step;
+		this.length += distance(this.lastPosition, position);
 		this.lastPosition = position;
 		this.lastTime = time;
+		this.window.push({ time, pathLength: this.length });
+
+		// Drop samples older than needed: keep the newest one that is at least a window old.
+		const cutoff = time - this.rules.speedWindowSeconds;
+		while (this.window.size() >= 2 && this.window[1].time <= cutoff) this.window.shift();
+
+		const anchor = this.window[0];
+		const covered = this.length - anchor.pathLength;
+		const allowed =
+			this.tow.towSpeedStudsPerSecond * this.tow.maxPathStepFactor * (time - anchor.time) +
+			this.rules.speedWindowSlack;
+		if (!(covered <= allowed)) this.jumped = true;
 	}
 
 	pathLength(): number {

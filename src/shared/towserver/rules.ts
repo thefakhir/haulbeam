@@ -19,8 +19,13 @@ export interface ServerTowRules {
 	readonly followAbove: number;
 	/** The server samples a towed wreck this many times per second. */
 	readonly sampleHz: number;
-	/** Studs added to the allowed step between samples, for physics jitter. */
-	readonly jumpSlack: number;
+	/**
+	 * Length of the sliding window for the tow speed check, in seconds. Over any window the wreck
+	 * may cover at most tow speed x maxPathStepFactor x the time taken, plus speedWindowSlack.
+	 */
+	readonly speedWindowSeconds: number;
+	/** Studs added once to each window's allowance, for physics jitter. */
+	readonly speedWindowSlack: number;
 }
 
 export interface SpawnRules {
@@ -42,7 +47,8 @@ export const SERVER_TOW_RULES: ServerTowRules = {
 	followBehind: 8,
 	followAbove: 3,
 	sampleHz: 10,
-	jumpSlack: 1,
+	speedWindowSeconds: 1,
+	speedWindowSlack: 2,
 };
 
 export const DOCK_RING_SPAWN: SpawnRules = {

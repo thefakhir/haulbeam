@@ -1,4 +1,4 @@
-// Boot order (plan 2.3): build the world and remotes, then for each player load the character,
+// Boot order: build the world and remotes, then for each player load the character,
 // then set Ready. Players.CharacterAutoLoads is false (default.project.json), so the server
 // also respawns characters after death. Profiles arrive in slice 2, between world and
 // LoadCharacter.

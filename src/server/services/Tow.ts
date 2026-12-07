@@ -1,4 +1,4 @@
-// TowLock and TowDrop (plan 2.3). On lock the server checks range against the wreck's logical
+// TowLock and TowDrop. On lock the server checks range against the wreck's logical
 // drift position, then creates the physical wreck there, unanchored, hands physics to the
 // player and pulls it behind the character with an AlignPosition. While towed, the server
 // samples it SERVER_TOW_RULES.sampleHz times a second for the dock claim, and resets it if it
@@ -57,9 +57,22 @@ function clampMass(p: Part): void {
 	p.Massless = false;
 }
 
-function createPhysicalWreck(player: Player, wreckId: string, at: Vec3, root: BasePart): Part {
-	const s = WRECK_TYPE.sizeStuds;
+/**
+ * Builds the towed part and the tow point on the character. Returns undefined, with nothing left
+ * behind, if any step throws.
+ */
+function createPhysicalWreck(player: Player, wreckId: string, at: Vec3, root: BasePart): Part | undefined {
 	const p = new Instance("Part");
+	const [ok, err] = pcall(() => buildPhysicalWreck(p, player, wreckId, at, root));
+	if (ok) return p;
+	warn(`[Haulbeam] could not create the towed wreck ${wreckId}: ${tostring(err)}`);
+	p.Destroy();
+	root.FindFirstChild(TOW_POINT)?.Destroy();
+	return undefined;
+}
+
+function buildPhysicalWreck(p: Part, player: Player, wreckId: string, at: Vec3, root: BasePart): void {
+	const s = WRECK_TYPE.sizeStuds;
 	p.Name = wreckId;
 	p.Size = new Vector3(s.x, s.y, s.z);
 	p.Position = new Vector3(at.x, at.y, at.z);
@@ -92,7 +105,6 @@ function createPhysicalWreck(player: Player, wreckId: string, at: Vec3, root: Ba
 	// Physics goes to the towing player only once the part is unanchored and in the world.
 	const [ok, err] = pcall(() => p.SetNetworkOwner(player));
 	if (!ok) warn(`[Haulbeam] SetNetworkOwner failed: ${tostring(err)}`);
-	return p;
 }
 
 /** Removes the physical wreck and tow point and gives physics back to the server. */
@@ -142,8 +154,14 @@ function handleLock(player: Player, wreckId: string): void {
 		fireTowEvent(player, "rejected", wreckId);
 		return;
 	}
-	setTowedBy(wreckId, player.UserId);
+	// Build the part before claiming the wreck, so a failure cannot leave it claimed with no
+	// active tow to release it.
 	const part = createPhysicalWreck(player, wreckId, at, root);
+	if (!part) {
+		fireTowEvent(player, "rejected", wreckId);
+		return;
+	}
+	setTowedBy(wreckId, player.UserId);
 	active.set(player.UserId, {
 		wreckId,
 		part,

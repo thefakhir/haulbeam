@@ -1,5 +1,5 @@
-// DockClaim (plan 2.3). The client names the wreck; the server checks its own view: the wreck
-// in the bay, the character within 20 studs of it, enough tow time for the distance, and a
+// DockClaim. The client names the wreck; the server checks its own view: the wreck in the
+// bay, the character within 20 studs of the bay centre, enough tow time for the distance, and a
 // smooth sampled path. Accepted: the wreck docks and leaves. Refused because of lag (not in
 // the bay yet, character a step too far): the tow goes on and the client may claim again.
 // Refused otherwise: the wreck resets to its drift path. Every refusal logs tow_reject.

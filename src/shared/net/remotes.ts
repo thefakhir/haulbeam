@@ -1,4 +1,4 @@
-// The one declarative table of remotes (plan 2.8). Every client-to-server remote has a
+// The one declarative table of remotes. Every client-to-server remote has a
 // hand-written parser, a token-bucket rate and its preconditions. Clients send intents and
 // ids only, never positions, times, amounts or prices.
 // Pure: no Roblox services. The server wires these in src/server/services/RemoteGuard.ts.

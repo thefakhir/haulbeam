@@ -1,5 +1,5 @@
-// Dock claim and tow lock validation (plan 2.3): accept and reject cases.
-import { BayVolume, SERVER_TOW_RULES } from "shared/towserver/rules";
+// Dock claim and tow lock validation: accept and reject cases.
+import { BayVolume, SERVER_TOW_RULES, dockBay } from "shared/towserver/rules";
 import {
 	TowTrack,
 	isSoftReject,
@@ -226,6 +226,76 @@ describe("content tow constants", (it) => {
 		for (let i = 1; i <= 100; i++) track.add(vec(0, 6, 40 - i), i / speed);
 		const v = validateDockClaim(
 			{ track, wreckPosition: IN_BAY, characterPosition: NEAR_BAY, bay: BAY, now: t },
+			TOW,
+		);
+		expect(reasonOf(v)).toBe("ok");
+	});
+});
+
+describe("sliding speed window (content tow constants)", (it) => {
+	// The real bay and real constants, so these cases follow content tuning.
+	const realBay = dockBay(TOW.dockBayRadiusStuds);
+	const bayCentre = realBay.centre;
+	const from = vec(bayCentre.x, bayCentre.y, bayCentre.z + 80);
+	const nearBay = vec(bayCentre.x, bayCentre.y - 3, bayCentre.z + 10);
+
+	/** Holds still for `idleSeconds`, then moves 80 studs towards the bay at `speed`. */
+	function idleThenTow(speed: number, idleSeconds: number): [TowTrack, number] {
+		const track = new TowTrack(0, from, TOW, SERVER_TOW_RULES);
+		let t = 0;
+		for (let i = 0; i < idleSeconds * 10; i++) {
+			t += 0.1;
+			track.add(from, t);
+		}
+		let z = from.z;
+		while (z > bayCentre.z) {
+			t += 0.1;
+			z = math.max(bayCentre.z, z - speed * 0.1);
+			track.add(vec(from.x, from.y, z), t);
+		}
+		return [track, t];
+	}
+
+	it("rejects idle time spent on a sprint (3 s still, then about 2x tow speed)", () => {
+		const [track, t] = idleThenTow(TOW.towSpeedStudsPerSecond * 2.1, 3);
+		const v = validateDockClaim(
+			{ track, wreckPosition: bayCentre, characterPosition: nearBay, bay: realBay, now: t + 0.05 },
+			TOW,
+		);
+		expect(reasonOf(v)).toBe("path_jump");
+	});
+	it("still rejects the sprint after waiting in the bay for more than a window", () => {
+		const [track, t] = idleThenTow(TOW.towSpeedStudsPerSecond * 2.1, 3);
+		for (let i = 1; i <= 20; i++) track.add(bayCentre, t + i * 0.1);
+		const v = validateDockClaim(
+			{ track, wreckPosition: bayCentre, characterPosition: nearBay, bay: realBay, now: t + 2.05 },
+			TOW,
+		);
+		expect(reasonOf(v)).toBe("path_jump");
+	});
+	it("accepts an honest tow at tow speed after idling", () => {
+		const [track, t] = idleThenTow(TOW.towSpeedStudsPerSecond, 3);
+		const v = validateDockClaim(
+			{ track, wreckPosition: bayCentre, characterPosition: nearBay, bay: realBay, now: t + 0.05 },
+			TOW,
+		);
+		expect(reasonOf(v)).toBe("ok");
+	});
+	it("accepts an honest tow where two samples saw a stale position and the third caught up", () => {
+		const speed = TOW.towSpeedStudsPerSecond;
+		const track = new TowTrack(0, from, TOW, SERVER_TOW_RULES);
+		const steps = math.ceil(80 / (speed * 0.1));
+		let z = from.z;
+		let t = 0;
+		for (let i = 1; i <= steps; i++) {
+			t = i * 0.1;
+			const trueZ = math.max(bayCentre.z, from.z - speed * t);
+			// Samples 20 and 21 see the old position; sample 22 sees the caught-up one.
+			if (i !== 20 && i !== 21) z = trueZ;
+			track.add(vec(from.x, from.y, z), t);
+		}
+		const v = validateDockClaim(
+			{ track, wreckPosition: bayCentre, characterPosition: nearBay, bay: realBay, now: t + 0.05 },
 			TOW,
 		);
 		expect(reasonOf(v)).toBe("ok");

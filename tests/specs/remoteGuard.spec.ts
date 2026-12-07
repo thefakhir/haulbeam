@@ -1,4 +1,4 @@
-// RemoteGuard (plan 2.8): malformed payloads are rejected and counted, floods are dropped
+// RemoteGuard: malformed payloads are rejected and counted, floods are dropped
 // silently without counting, and more than 30 strikes in 60 s kicks.
 import { RemoteGuardState } from "shared/net/guard";
 import { DockClaim, MAX_STRING_LENGTH, TowDrop, TowLock, isWreckId } from "shared/net/remotes";

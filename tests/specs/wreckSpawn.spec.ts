@@ -1,4 +1,4 @@
-// Server wreck spawning and drift determinism (plan 2.3): one server seed always gives the same
+// Server wreck spawning and drift determinism: one server seed always gives the same
 // wrecks, ids and drift specs, so the path the server validates against is the path every
 // client draws (both use shared/tow/drift).
 import { DOCK_RING_SPAWN } from "shared/towserver/rules";
@@ -88,7 +88,7 @@ describe("wreck table", (it) => {
 		expect(same).toBe(true);
 		expect(t1.get("w3") !== undefined).toBe(true);
 	});
-	it("matches the shared drift function a client would use", () => {
+	it("positionOf is sampleDrift at the server clock time", () => {
 		const clock = new FakeClock(500);
 		const wt = new WreckTable(9, clock, R, LOOK);
 		const w = wt.spawn();
