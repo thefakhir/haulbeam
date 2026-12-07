@@ -21,6 +21,7 @@
 --       The same with the public test salt, for --dry-run without the DAILY_SALT key.
 local fs = require("@lune/fs")
 local stdio = require("@lune/stdio")
+local serde = require("@lune/serde")
 local process = require("@lune/process")
 local DateTime = require("@lune/datetime")
 
@@ -76,8 +77,24 @@ local function loadTemplates(): ({ any }, { string })
 end
 
 -- JSON with a fixed key order, so the committed fallback file never changes by accident.
-local CHUNK_KEYS =
-	{ "id", "transform", "variant", "stage", "pool", "x0", "y0", "w", "h", "rows", "objects", "lasers", "required", "par", "floor", "route" }
+local CHUNK_KEYS = {
+	"id",
+	"transform",
+	"variant",
+	"stage",
+	"pool",
+	"x0",
+	"y0",
+	"w",
+	"h",
+	"rows",
+	"objects",
+	"lasers",
+	"required",
+	"par",
+	"floor",
+	"route",
+}
 local SPEC_KEYS = { "v", "date", "practice", "par", "courseHash", "chunks" }
 
 local function encode(value: any, keys: { string }?): string
@@ -341,8 +358,25 @@ elseif mode == "proof" then
 		print("FAIL the fallback course does not decode as a Practice Day")
 		failures += 1
 	end
+	-- The committed JSON text itself (what servers decode) parses and decodes too.
+	local jsonText = string.match(onDisk, "'(.*)'")
+	local okJson, parsed = pcall(serde.decode, "json", jsonText or "")
+	local fromText = if okJson then Grid.decodeCourseSpec(parsed) else nil
+	if not fromText or not fromText.ok then
+		print(`FAIL the JSON in {FALLBACK_FILE} does not decode`)
+		failures += 1
+	end
 	print(string.format("templates: %d; pool built in %.2fs", #templates, poolSeconds))
-	print(string.format("courses: %d (%d dates, %d seeds) in %.2fs; rerolls used: %d", runs, nDates, nSeeds, os.clock() - started, rerolls))
+	print(
+		string.format(
+			"courses: %d (%d dates, %d seeds) in %.2fs; rerolls used: %d",
+			runs,
+			nDates,
+			nSeeds,
+			os.clock() - started,
+			rerolls
+		)
+	)
 	printHistogram("par histogram (course par, seconds):", parHist)
 	printHistogram("mechanic coverage (courses using each):", coverage)
 	printHistogram("template use (chunks across all courses):", chunkUse)
