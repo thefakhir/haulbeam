@@ -5,6 +5,7 @@
 import { mintScrap } from "@haulbeam/ledger";
 import { UPGRADES, UPGRADE_IDS } from "shared/content/generated";
 import { RemoteGuardState } from "shared/net/guard";
+import { dispatchRemote } from "shared/net/dispatch";
 import { EconomyMutex } from "shared/net/mutex";
 import { BuyUpgrade, CLIENT_REMOTES, Capacitor } from "shared/net/remotes";
 import { newProfile } from "shared/profile/schema";
@@ -108,8 +109,8 @@ describe("slice-3 remote floods", (it) => {
 	});
 });
 
-describe("BuyUpgrade under the economy mutex", (it) => {
-	it("is refused while another economy operation of the player is running", () => {
+describe("BuyUpgrade through the server dispatch (preconditions, then the economy mutex)", (it) => {
+	it("is dropped while another economy operation of the player is running", () => {
 		const mutex = new EconomyMutex();
 		const data = newProfile();
 		mintScrap(data, "debug_grant", 1000);
@@ -120,13 +121,26 @@ describe("BuyUpgrade under the economy mutex", (it) => {
 			}),
 		);
 		coroutine.resume(co);
-		const blocked = mutex.run(USER, () => buyUpgrade(data, "tow_speed"));
-		expect(blocked.ran).toBe(false);
+		const always = () => true;
+		const buy = () => {
+			buyUpgrade(data, "tow_speed");
+		};
+		expect(dispatchRemote(BuyUpgrade, USER, always, mutex, buy)).toBe("busy");
 		expect(levelOf(data, "tow_speed")).toBe(0);
 		expect(data.scrap).toBe(1000);
 		coroutine.resume(co);
-		const done = mutex.run(USER, () => buyUpgrade(data, "tow_speed"));
-		expect(done.ran && done.value.ok).toBe(true);
+		expect(dispatchRemote(BuyUpgrade, USER, always, mutex, buy)).toBe("ran");
 		expect(levelOf(data, "tow_speed")).toBe(1);
+	});
+	it("is refused for a frozen player before anything is spent", () => {
+		const mutex = new EconomyMutex();
+		const data = newProfile();
+		mintScrap(data, "debug_grant", 1000);
+		const frozen = (c: string) => c !== "notFrozen";
+		const outcome = dispatchRemote(BuyUpgrade, USER, frozen, mutex, () => {
+			buyUpgrade(data, "tow_speed");
+		});
+		expect(outcome).toBe("precondition");
+		expect(data.scrap).toBe(1000);
 	});
 });

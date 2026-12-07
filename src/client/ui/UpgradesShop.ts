@@ -2,7 +2,8 @@
 // upgrade: its level, what the next level gives, its cost in Scrap and a BUY button. Buying
 // sends only the upgrade id; the server reads the cost, spends it through the ledger and answers
 // with UpgradeResult. Levels and Scrap come from player attributes, so the panel never trusts
-// its own numbers.
+// its own numbers. One purchase is in flight at a time, and the buttons are greyed out while the
+// player's economy is frozen (the server refuses BuyUpgrade then).
 import { Players } from "@rbxts/services";
 import { DOCK, TOW, UPGRADES, UPGRADE_IDS, UpgradeId } from "shared/content/generated";
 import { PLAYER_ATTR } from "shared/fleet/contract";
@@ -82,6 +83,10 @@ export function createUpgradesShop(gui: ScreenGui, net: TrainingNet): void {
 	label(panel, "UPGRADES", 14, 8, 200, 20, true);
 	const status = label(panel, "", 14, 40 + ROW_HEIGHT * UPGRADE_IDS.size(), 330, 14, false);
 
+	// One purchase at a time: a BUY press waits for its UpgradeResult (or 3 s, if the answer was
+	// lost), so a double tap never buys two levels at a price the player did not see.
+	let pending = false;
+	const frozen = () => player.GetAttribute(PLAYER_ATTR.frozen) === true;
 	const refreshers = new Array<() => void>();
 	UPGRADE_IDS.forEach((id, i) => {
 		const upgrade = UPGRADES[id];
@@ -101,7 +106,17 @@ export function createUpgradesShop(gui: ScreenGui, net: TrainingNet): void {
 		bc.CornerRadius = new UDim(0, 8);
 		bc.Parent = buy;
 		buy.Parent = panel;
-		buy.Activated.Connect(() => net.buyUpgrade(id));
+		buy.Activated.Connect(() => {
+			if (pending || frozen() || !buy.Active) return;
+			pending = true;
+			refresh();
+			net.buyUpgrade(id);
+			task.delay(3, () => {
+				if (!pending) return;
+				pending = false;
+				refresh();
+			});
+		});
 
 		refreshers.push(() => {
 			const level = math.clamp(attrNumber(player, upgradeAttr(id)), 0, upgrade.levels.size());
@@ -117,23 +132,30 @@ export function createUpgradesShop(gui: ScreenGui, net: TrainingNet): void {
 			const upcoming = upgrade.levels[level];
 			detail.Text = `next: ${effectText(id, upcoming.value)}`;
 			buy.Text = `${upcoming.cost} SCRAP`;
-			const affordable = scrap >= upcoming.cost;
-			buy.Active = affordable;
-			buy.BackgroundTransparency = affordable ? 0 : 0.6;
+			// The server refuses BuyUpgrade while the economy is frozen, with no answer.
+			const usable = scrap >= upcoming.cost && !pending && !frozen();
+			buy.Active = usable;
+			buy.BackgroundTransparency = usable ? 0 : 0.6;
 		});
 	});
 
-	const refresh = () => {
+	function refresh(): void {
 		for (const r of refreshers) r();
-	};
+		if (frozen()) status.Text = "Upgrades are paused on this account";
+	}
 	open.Activated.Connect(() => {
 		panel.Visible = !panel.Visible;
 		status.Text = "";
 		refresh();
 	});
 	player.GetAttributeChangedSignal(PLAYER_ATTR.scrap).Connect(refresh);
+	player.GetAttributeChangedSignal(PLAYER_ATTR.frozen).Connect(() => {
+		status.Text = "";
+		refresh();
+	});
 	for (const id of UPGRADE_IDS) player.GetAttributeChangedSignal(upgradeAttr(id)).Connect(refresh);
 	net.onUpgradeResult((id, ok, reason) => {
+		pending = false;
 		const upgrade = UPGRADES[id as UpgradeId];
 		const name = upgrade !== undefined ? upgrade.displayName : id;
 		status.Text = ok

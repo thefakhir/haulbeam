@@ -9,6 +9,7 @@
 // Gains in any 60 seconds add up to at most perMinuteCap; past it a charge is "capped". Each
 // charge needs a hold of at least target - good window plus the cooldown, and pays at most
 // perfectGain, so no input pattern (an auto-clicker included) gains more than a perfect human.
+// The window is saved in the profile (seed, saved), so a rejoin or a server hop does not reset it.
 import { CapacitorConstants } from "shared/content/generated";
 
 export type ChargeGrade = "perfect" | "good" | "miss" | "capped";
@@ -27,6 +28,15 @@ export const CAP_WINDOW_SECONDS = 60;
 interface Gain {
 	readonly time: number;
 	readonly amount: number;
+}
+
+/**
+ * One gain as saved in the profile: `at` is wall-clock Unix seconds, so the cap window survives a
+ * rejoin or a server hop (each server's own clock starts from its own zero).
+ */
+export interface SavedGain {
+	at: number;
+	amount: number;
 }
 
 /** Grades a hold, before the per-minute cap. */
@@ -83,6 +93,30 @@ export class CapacitorCharge {
 		if (gain <= 0) return { grade: "capped", gain: 0, holdSeconds };
 		this.gains.push({ time: now, amount: gain });
 		return { grade, gain, holdSeconds };
+	}
+
+	/**
+	 * Loads gains saved by an earlier session. `now` is this charge's clock and `nowUnix` the wall
+	 * clock at the same moment; gains older than the window, from the future, or not positive
+	 * numbers are skipped.
+	 */
+	seed(saved: ReadonlyArray<SavedGain> | undefined, now: number, nowUnix: number): void {
+		if (saved === undefined) return;
+		for (const g of saved) {
+			if (!typeIs(g, "table") || !typeIs(g.at, "number") || !typeIs(g.amount, "number")) continue;
+			const age = nowUnix - g.at;
+			if (!(age >= 0 && age < CAP_WINDOW_SECONDS) || !(g.amount > 0) || g.amount === math.huge) continue;
+			this.gains.push({ time: now - age, amount: g.amount });
+		}
+		this.gains.sort((a, b) => a.time < b.time);
+	}
+
+	/** The gains still inside the window, in wall-clock seconds, for the profile. */
+	saved(now: number, nowUnix: number): Array<SavedGain> {
+		this.gainedWithin(now);
+		const out = new Array<SavedGain>();
+		for (const g of this.gains) out.push({ at: nowUnix - (now - g.time), amount: g.amount });
+		return out;
 	}
 
 	/** Beam Power gained in the CAP_WINDOW_SECONDS before `now` (the window includes now). */

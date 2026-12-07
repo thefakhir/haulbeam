@@ -1,7 +1,8 @@
 // Training (slice 3): the Capacitor Rig and the upgrades shop.
 // - Capacitor: the client says "press" and "release"; the server stamps each with its own clock
 //   when it arrives, grades the hold (shared/training/capacitor) and adds Beam Power, within the
-//   per-minute cap. A press counts only at the rig.
+//   per-minute cap. A press counts only at the rig. The cap window is saved in the profile, so a
+//   rejoin or a server hop starts from it rather than from an empty window.
 // - BuyUpgrade: the client names the upgrade; the server reads the cost from content and burns it
 //   through the ledger (sink "upgrade") under the per-player economy mutex.
 import { Players } from "@rbxts/services";
@@ -22,10 +23,17 @@ import { rootPosition } from "./Tow";
 /** userId -> charge state at the rig. */
 const charges = new Map<number, CapacitorCharge>();
 
+/** Wall-clock Unix seconds, with milliseconds (the saved cap window uses it). */
+function nowUnix(): number {
+	return DateTime.now().UnixTimestampMillis / 1000;
+}
+
+/** The player's charge; a new one starts from the cap window saved in the profile. */
 function chargeOf(player: Player): CapacitorCharge {
 	let charge = charges.get(player.UserId);
 	if (!charge) {
 		charge = new CapacitorCharge(CAPACITOR);
+		charge.seed(Profile.sessionOf(player)?.data().capacitor?.gains, serverClock.now(), nowUnix());
 		charges.set(player.UserId, charge);
 	}
 	return charge;
@@ -50,7 +58,10 @@ function handleCapacitor(player: Player, action: CapacitorAction): void {
 	const session = Profile.sessionOf(player);
 	if (result === undefined || !session) return;
 	if (result.gain > 0) {
-		session.data().beamPower += result.gain;
+		const data = session.data();
+		data.beamPower += result.gain;
+		// Saved with each gain (not at leave), so the window is in the profile whenever it saves.
+		data.capacitor = { gains: charge.saved(now, nowUnix()) };
 		Profile.publishAttributes(player);
 	}
 	logFunnel(player, "capacitor_used");

@@ -5,8 +5,9 @@
 // Ready (world built, profile loaded, character spawned).
 
 import { Players, UserInputService } from "@rbxts/services";
+import { TOW } from "shared/content/generated";
 import { ATTR_READY, TOW_ATTR } from "shared/tow/contract";
-import { ReelRope, tensionOf } from "shared/tow/tension";
+import { OverloadLatch, ReelRope, shownTension, tensionOf } from "shared/tow/tension";
 import { createBeamFx } from "./controllers/BeamFx";
 import { characterRoot, startTowInput } from "./controllers/TowInput";
 import { startWreckDrift } from "./controllers/WreckDrift";
@@ -48,8 +49,9 @@ export function startTowClient(hooks?: TowHooks): void {
 		const toast = createDockToast(gui);
 		createSettings(gui);
 		const beam = createBeamFx(characterRoot);
-		// The rope of the current tow, reeling in like the server's (shared/tow/tension).
-		let reel: { wreckId: string; rope: ReelRope } | undefined;
+		// The rope of the current tow, reeling in like the server's, and its overload latch, which
+		// mirrors the server's hysteresis (shared/tow/tension).
+		let reel: { wreckId: string; rope: ReelRope; latch: OverloadLatch } | undefined;
 		const input = startTowInput({
 			drift,
 			beam,
@@ -69,9 +71,12 @@ export function startTowClient(hooks?: TowHooks): void {
 				const tolerance = part.GetAttribute(TOW_ATTR.tolerance);
 				const band = part.GetAttribute(TOW_ATTR.band);
 				if (!typeIs(rope, "number") || !typeIs(tolerance, "number")) return;
-				if (reel === undefined || reel.wreckId !== wreckId) reel = { wreckId, rope: new ReelRope(rope) };
+				if (reel === undefined || reel.wreckId !== wreckId) {
+					reel = { wreckId, rope: new ReelRope(rope), latch: new OverloadLatch(TOW) };
+				}
 				const d = root.Position.sub(part.Position).Magnitude;
-				const tension = tensionOf(d, reel.rope.update(d), tolerance);
+				const raw = tensionOf(d, reel.rope.update(d), tolerance);
+				const tension = shownTension(raw, reel.latch.update(raw), TOW);
 				beam.setTension(tension, hooks?.isLite() ?? false);
 				hooks?.onTension(tension, typeIs(band, "string") ? band : "");
 			},

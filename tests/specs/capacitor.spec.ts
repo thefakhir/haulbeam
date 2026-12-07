@@ -138,6 +138,57 @@ describe("per-minute cap", (it) => {
 	});
 });
 
+describe("the cap window survives a rejoin or a server hop", (it) => {
+	/** Fills one charge to the cap; returns the end time on its clock. */
+	function fillToCap(charge: CapacitorCharge): number {
+		let t = 0;
+		while (charge.gainedWithin(t) < C.perMinuteCap) {
+			charge.press(t);
+			charge.release(t + C.targetHoldSeconds);
+			t += C.targetHoldSeconds + C.cooldownSeconds + 0.01;
+		}
+		return t;
+	}
+	it("a new charge seeded from the saved window is still capped", () => {
+		const first = new CapacitorCharge(C);
+		const stopAt = fillToCap(first);
+		const unixAtEnd = 1_800_000_000;
+		const saved = first.saved(stopAt, unixAtEnd);
+		// Rejoin 5 s later on a server whose own clock reads 42.
+		const second = new CapacitorCharge(C);
+		second.seed(saved, 42, unixAtEnd + 5);
+		expect(second.gainedWithin(42)).toBe(C.perMinuteCap);
+		second.press(42);
+		const r = second.release(42 + C.targetHoldSeconds);
+		expect(r?.grade).toBe("capped");
+		expect(r?.gain).toBe(0);
+	});
+	it("a seeded window still expires a minute after the gains", () => {
+		const first = new CapacitorCharge(C);
+		const stopAt = fillToCap(first);
+		const saved = first.saved(stopAt, 1_000);
+		const second = new CapacitorCharge(C);
+		second.seed(saved, 0, 1_000 + CAP_WINDOW_SECONDS);
+		expect(second.gainedWithin(0)).toBe(0);
+		second.press(0);
+		expect(second.release(C.targetHoldSeconds)?.gain).toBe(C.perfectGain);
+	});
+	it("ignores bad saved entries (future times, negative or huge amounts)", () => {
+		const charge = new CapacitorCharge(C);
+		charge.seed(
+			[
+				{ at: 2_000, amount: 5 },
+				{ at: 990, amount: -5 },
+				{ at: 990, amount: math.huge },
+				{ at: 990, amount: 4 },
+			],
+			10,
+			1_000,
+		);
+		expect(charge.gainedWithin(10)).toBe(4);
+	});
+});
+
 describe("an auto-clicker gains no more than a perfect human", (it) => {
 	const stopAt = MINUTES * 60;
 	const human = play(perfectHuman(stopAt), stopAt);

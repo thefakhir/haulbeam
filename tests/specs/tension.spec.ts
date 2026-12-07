@@ -6,7 +6,8 @@
 // Run: scripts/test-file.sh tests/specs/tension.spec.ts
 import { Rng } from "@haulbeam/rng";
 import { TOW } from "shared/content/generated";
-import { ReelRope, tensionOf, tensionStage } from "shared/tow/tension";
+import { OverloadLatch, ReelRope, shownTension, tensionOf, tensionStage } from "shared/tow/tension";
+import { beamStyle } from "shared/look/beamStyle";
 import { TensionMonitor } from "shared/towserver/tension";
 import { describe, expect } from "./harness";
 
@@ -162,5 +163,33 @@ describe("the reeling rope", (it) => {
 	it("a slow heavy wreck overloads when the player walks off at full speed", () => {
 		const at = reelRun(20, 5, 16, 30);
 		expect(at !== undefined && at < 4).toBe(true);
+	});
+});
+
+describe("the client's overload warning matches the server's hysteresis", (it) => {
+	it("stays red in the release band after one crossing, and clears below it", () => {
+		const latch = new OverloadLatch(TOW);
+		const inBand = (TOW.overloadReleaseTension + TOW.overloadTension) / 2;
+		expect(latch.update(inBand)).toBe(false);
+		expect(latch.update(TOW.overloadTension + 0.01)).toBe(true);
+		expect(latch.update(inBand)).toBe(true);
+		const shown = shownTension(inBand, latch.isOver(), TOW);
+		expect(tensionStage(shown, TOW)).toBe("overload");
+		expect(beamStyle(shown, false).flicker).toBe(true);
+		expect(latch.update(TOW.overloadReleaseTension - 0.01)).toBe(false);
+		expect(tensionStage(shownTension(TOW.overloadReleaseTension - 0.01, false, TOW), TOW)).toBe("strain");
+	});
+	it("is over on the client whenever the server monitor counts as over, for the same samples", () => {
+		const latch = new OverloadLatch(TOW);
+		const monitor = new TensionMonitor({ ...TOW, tensionSmoothing: 1 });
+		const samples = [0.5, 0.95, 1.05, 0.99, 0.93, 0.91, 0.95, 0.89, 0.97, 1.2, 0.92];
+		samples.forEach((v, i) => {
+			monitor.add(v, i * 0.1);
+			expect(latch.update(v)).toBe(monitor.isOver());
+		});
+	});
+	it("shows the measured tension when not over", () => {
+		expect(shownTension(0.4, false, TOW)).toBe(0.4);
+		expect(shownTension(1.3, true, TOW)).toBe(1.3);
 	});
 });

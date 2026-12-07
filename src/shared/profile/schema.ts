@@ -51,6 +51,11 @@ export interface ProfileV1 {
 	beamPower: number;
 	/** Levels of the beam and dock upgrades (slice 3). */
 	upgrades: UpgradeLevels;
+	/**
+	 * The Capacitor gains of the last minute, in wall-clock Unix seconds, so the per-minute cap
+	 * holds across a rejoin or a server hop (slice 3).
+	 */
+	capacitor: { gains: Array<{ at: number; amount: number }> };
 	/** Bot uid (a GUID) -> bot. At most dock.storageCap entries. */
 	bots: Record<string, Bot>;
 	/** Uids of the bots on dock pads, in pad order. The rest are in storage. */
@@ -72,6 +77,7 @@ export function newProfile(): ProfileV1 {
 		ledger: emptyBook(),
 		beamPower: 0,
 		upgrades: noUpgrades(),
+		capacitor: { gains: [] },
 		bots: {},
 		docked: [],
 		offlinePending: 0,
