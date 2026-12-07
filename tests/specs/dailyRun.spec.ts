@@ -12,6 +12,7 @@ import {
 	stitch,
 	Template,
 } from "@haulbeam/seeded-chunk-grid";
+import { FLAG_DEFAULTS } from "shared/content/generated";
 import { utcDateKey } from "shared/daily/date";
 import { formatRunTime } from "shared/daily/format";
 import { COURSE_PART_BUDGET, courseGrid, greedyRects, staticBlocks, staticPartCount } from "shared/daily/layout";
@@ -279,5 +280,12 @@ describe("DailyCell remote", (it) => {
 		clock.advance(1);
 		expect(guard.check(8, DailyCell, ["move", 1, 1]).verdict).toBe("accept");
 		expect(guard.strikeCount(8)).toBe(0);
+	});
+});
+
+describe("flags", (it) => {
+	it("daily.enabled is off by default; debug.daily exists for the TEST entry", () => {
+		expect(FLAG_DEFAULTS["daily.enabled"]).toBe(false);
+		expect(typeIs(FLAG_DEFAULTS["debug.daily"], "boolean")).toBe(true);
 	});
 });
