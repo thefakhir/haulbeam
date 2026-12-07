@@ -1,5 +1,5 @@
-// Builds bot and prop Models. Templates come from the sources in BotTemplates.ts (mesh templates
-// once slice 1b's AssetLoader is plugged in); when none has one ready, the primitive fallback is
+// Builds bot and prop Models. Templates come from the sources in BotTemplates.ts (the uploaded
+// meshes from slice 1b's AssetLoader); when none has one ready, the primitive fallback is
 // built from packages/primitive-bot-grammar. No CSG. Every part is anchored, non-colliding,
 // non-queryable and casts no shadow (constraints 5); the dock deck is the floor.
 import { BOT_MODELS, BotModelId, RARITIES, RarityId } from "shared/content/generated";
