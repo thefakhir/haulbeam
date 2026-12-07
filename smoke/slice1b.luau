@@ -40,6 +40,9 @@ local MODEL_KEYS = {
 	"env_asteroid_dock",
 	"env_ring_station",
 	"env_planet_ringed",
+	-- Slice 2.
+	"scuttler_rustback",
+	"pickup_scrap_cluster",
 }
 local SET_PIECES = {
 	"DockPlatform",

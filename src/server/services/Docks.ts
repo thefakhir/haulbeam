@@ -6,7 +6,7 @@
 // A pad is the uploaded pad_dock mesh (4 parts, its deck plate collides) once AssetLoader has it,
 // otherwise a primitive disc with a Neon ring (2 parts). Both are the same height, so a bot stands
 // at the same place on either, and plots built before the art loaded are re-dressed by
-// refreshArt(). Either way the pad is named Pad<n> and its glow part PadRing<n>.
+// refreshPads(). Either way the pad is named Pad<n> and its glow part PadRing<n>.
 import { Workspace } from "@rbxts/services";
 import { BOT_MODELS, BotModelId, DOCK } from "shared/content/generated";
 import {
@@ -21,8 +21,8 @@ import {
 import { DockedBot } from "shared/fleet/fleet";
 import { padOffset, plotOrigin, plotSize } from "shared/fleet/layout";
 import { ART_MODELS } from "shared/generated/art";
-import { ATTR_FALLBACK, template } from "./AssetLoader";
 import { buildBot, hasSourceTemplate, partCount } from "./BotBuilder";
+import { loadedArt } from "./MeshTemplates";
 
 const DECK_COLOR = Color3.fromHex("#343A4E");
 const PAD_COLOR = Color3.fromHex("#5C6680");
@@ -113,8 +113,7 @@ function padBase(index: number, pad: number): CFrame {
 
 /** The loaded pad_dock mesh template, or undefined while it is loading or on its fallback. */
 function padMesh(): Model | undefined {
-	const t = template("pad_dock");
-	return t !== undefined && t.GetAttribute(ATTR_FALLBACK) === false ? t : undefined;
+	return loadedArt("pad_dock");
 }
 
 /** The primitive pad: a Metal disc as tall as the mesh, with a Neon Glow ring on top. */

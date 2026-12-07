@@ -7,16 +7,26 @@
 // gets a RevealOrder by slot and the copy gets a PrimaryPart whose PivotOffset keeps the pivot at
 // the base centre (shared/art/botTemplate.ts). The shared template in ReplicatedStorage is never
 // changed. get() never yields.
+//
+// Templates are found by name in ReplicatedStorage.HaulbeamArt rather than through AssetLoader's
+// module state, so code that requires these modules separately (the smoke tests) sees them too.
 import { PART_REVEAL_ATTR, PART_SLOT_ATTR } from "shared/fleet/contract";
 import { primaryPartIndex, revealOrderForSlot } from "shared/art/botTemplate";
 import { ART_MODELS, ArtModelKey } from "shared/generated/art";
-import { ATTR_FALLBACK, template } from "./AssetLoader";
+import { ReplicatedStorage } from "@rbxts/services";
+import { ART_FOLDER, ATTR_FALLBACK } from "./AssetLoader";
 import { TemplateSource } from "./TemplateSource";
 
 const prepared = new Map<string, Model>();
 
 function isArtKey(name: string): name is ArtModelKey {
 	return ART_MODELS[name as ArtModelKey] !== undefined;
+}
+
+/** AssetLoader's loaded mesh template for an art key, or undefined (loading, fallback, unknown). */
+export function loadedArt(key: string): Model | undefined {
+	const t = ReplicatedStorage.FindFirstChild(ART_FOLDER)?.FindFirstChild(key);
+	return t !== undefined && t.IsA("Model") && t.GetAttribute(ATTR_FALLBACK) === false ? t : undefined;
 }
 
 function prepare(source: Model): Model {
@@ -43,8 +53,8 @@ export function meshTemplate(assetName: string): Model | undefined {
 	const cached = prepared.get(assetName);
 	if (cached) return cached;
 	if (!isArtKey(assetName)) return undefined;
-	const t = template(assetName);
-	if (t === undefined || t.GetAttribute(ATTR_FALLBACK) !== false) return undefined;
+	const t = loadedArt(assetName);
+	if (t === undefined) return undefined;
 	const copy = prepare(t);
 	prepared.set(assetName, copy);
 	return copy;
