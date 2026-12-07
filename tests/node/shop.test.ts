@@ -143,7 +143,8 @@ describe("shop code stays away from the economy", () => {
 		/shared\/training\//,
 		/shared\/fleet\//,
 		/shared\/towserver\//,
-		/\.\/(Income|Fleet|Training|Collection|Tow|Spawn|Dock|Zone)"/,
+		// Each name is matched whole, so "Docks" (plots and pads) is listed as well as "Dock".
+		/\.\/(Income|Fleet|Training|Collection|Tow|Spawn|Dock|Docks|Zone|ZoneArt|BotBuilder)"/,
 	];
 	const files = [
 		...readdirSync(join(root, "src/shared/shop")).map((f) => join("src/shared/shop", f)),

@@ -4,7 +4,7 @@
 // never touches anything but the cosmetics: Scrap, the ledger, Beam Power, upgrades, bots, rolls
 // and the Registry book stay exactly as they were.
 import { REGISTRY_PAGES } from "shared/content/generatedRegistry";
-import { PASSES, PassKey, SHOP_COSMETICS } from "shared/content/generatedShop";
+import { GamePass, PASSES, PassKey, SHOP_COSMETICS } from "shared/content/generatedShop";
 import { UPGRADE_IDS } from "shared/content/generated";
 import { Bot, CosmeticsState, ProfileV1, newProfile } from "shared/profile/schema";
 import {
@@ -94,6 +94,17 @@ function richProfile(): ProfileV1 {
 const BEAM: PassKey = "beam_pack";
 const DOCK: PassKey = "dock_pack";
 
+/**
+ * The content passes with one made live: the beam pack keeps id 0 (not created yet) and the dock
+ * pack gets a real-looking id. The content may have 0 for both, or real ids for both once they are
+ * pasted in, so the specs below use this list to always test both kinds.
+ */
+const LIVE_ID = 123;
+const FIXTURE: ReadonlyArray<GamePass> = [
+	{ ...passOf(BEAM), passId: 0 },
+	{ ...passOf(DOCK), passId: LIVE_ID },
+];
+
 describe("shop content", (it) => {
 	it("has the beam colour pack and the dock theme pack, each unlocking cosmetics of one slot", () => {
 		expect(PASSES.size()).toBe(2);
@@ -133,21 +144,53 @@ describe("pass lookups", (it) => {
 		expect(ok).toBe(true);
 	});
 	it("a live pass is found by its id", () => {
-		for (const p of livePasses()) expect(passById(p.passId)?.key).toBe(p.key);
+		let checked = 0;
+		for (const p of livePasses()) {
+			expect(passById(p.passId)?.key).toBe(p.key);
+			checked++;
+		}
+		expect(checked).toBe(livePasses().size());
+		expect(passById(LIVE_ID, FIXTURE)?.key).toBe(DOCK);
+		expect(passById(0, FIXTURE) === undefined).toBe(true);
+		expect(passById(LIVE_ID + 1, FIXTURE) === undefined).toBe(true);
+	});
+	it("only passes with a real id are live", () => {
+		const live = livePasses(FIXTURE);
+		expect(live.size()).toBe(1);
+		expect(live[0].key).toBe(DOCK);
 	});
 });
 
 describe("pass grants", (it) => {
 	it("a pass that does not exist yet (id 0) grants nothing", () => {
 		const s = fresh();
+		let checked = 0;
+		for (const p of FIXTURE) {
+			if (isPassLive(p)) continue;
+			expect(grantPass(s, p.key, "purchase", false, FIXTURE).size()).toBe(0);
+			expect(grantPass(s, p.key, "join", false, FIXTURE).size()).toBe(0);
+			checked++;
+		}
+		expect(checked).toBe(1);
+		expect(s.owned.size()).toBe(0);
+		expect(s.equipped.beam === undefined && s.equipped.dock === undefined).toBe(true);
+		// The content passes still at id 0 grant nothing either (none, once real ids are pasted in).
 		for (const p of PASSES) {
 			if (isPassLive(p)) continue;
 			expect(grantPass(s, p.key, "purchase").size()).toBe(0);
-			expect(grantPass(s, p.key, "join").size()).toBe(0);
 		}
 		expect(grantPasses(s, PASSES.filter((p) => !isPassLive(p)).map((p) => p.key)).size()).toBe(0);
 		expect(s.owned.size()).toBe(0);
-		expect(s.equipped.beam === undefined && s.equipped.dock === undefined).toBe(true);
+	});
+	it("a pass with a real id grants without the debug flag", () => {
+		const s = fresh();
+		const granted = grantPass(s, DOCK, "join", false, FIXTURE);
+		expect(granted.size()).toBe(passOf(DOCK).cosmetics.size());
+		expect(ownsPassCosmetics(s.owned, DOCK)).toBe(true);
+		expect(s.equipped.dock).toBe(passOf(DOCK).cosmetics[0]);
+		expect(grantPass(s, BEAM, "join", false, FIXTURE).size()).toBe(0);
+		expect(ownsPassCosmetics(s.owned, BEAM)).toBe(false);
+		expect(s.equipped.beam === undefined).toBe(true);
 	});
 	it("an owned pass grants every cosmetic it unlocks, once", () => {
 		const s = fresh();
@@ -230,6 +273,8 @@ describe("passes never touch Scrap, rolls, Beam Power or bots", (it) => {
 			grantPass(p.cosmetics, key, "purchase");
 			grantPass(p.cosmetics, key, "join", true);
 			grantPass(p.cosmetics, key, "purchase", true);
+			grantPass(p.cosmetics, key, "join", false, FIXTURE);
+			grantPass(p.cosmetics, key, "purchase", false, FIXTURE);
 		}
 		grantPasses(p.cosmetics, [BEAM, DOCK]);
 		equip(p.cosmetics, "beam", "beam_teal");

@@ -5,7 +5,9 @@
 //   owns each pass that exists (id above 0): UserOwnsGamePassAsync in a pcall, three tries with a
 //   back-off. It never delays or fails the join. A confirmed pass is cached for the session and
 //   its cosmetics are granted (join mode: worn only into an empty slot). A failed check grants
-//   nothing and takes nothing away; cosmetics granted in an earlier session stay owned.
+//   nothing and takes nothing away; cosmetics granted in an earlier session stay owned. A pass
+//   whose check failed is asked about again later in the session (after 1, 3, 5 and 10 minutes)
+//   while the player is still in the game.
 // - Purchase in game: the client prompts the purchase itself (MarketplaceService, no remote of
 //   ours). Roblox fires PromptGamePassPurchaseFinished on the server; when it reports a purchase
 //   of a pass in content (never id 0), the pass is cached and granted, and its first cosmetic is
@@ -24,7 +26,7 @@
 //   path can be play-tested before the passes are created. A debug grant is not cached, so
 //   /resetme clears it for good.
 import { MarketplaceService, Players } from "@rbxts/services";
-import { PassKey } from "shared/content/generatedShop";
+import { GamePass, PassKey } from "shared/content/generatedShop";
 import { GrantMode, grantPass, isPassLive, livePasses, passById } from "shared/shop/passes";
 import * as Profile from "./Profile";
 import * as Registry from "./Registry";
@@ -32,6 +34,11 @@ import * as Registry from "./Registry";
 /** Tries per ownership check, and the wait before each retry (seconds). */
 const OWNERSHIP_TRIES = 3;
 const RETRY_BACKOFF = [1, 3];
+/**
+ * When a join check got no answer at all, the waits (seconds) before asking again during the
+ * session (at 1, 3, 5 and 10 minutes). After that the next join tries again.
+ */
+const LATER_RETRIES = [60, 120, 120, 300];
 
 /** userId -> passes confirmed this session (by the ownership check or a purchase). */
 const confirmed = new Map<number, Set<PassKey>>();
@@ -90,6 +97,26 @@ export function reapply(player: Player): void {
 }
 
 /**
+ * Asks about each pass and grants the owned ones. Returns the passes Roblox gave no answer for.
+ * Skips a pass already confirmed this session (for example bought while a retry was waiting).
+ */
+function checkPasses(player: Player, passes: ReadonlyArray<GamePass>): Array<GamePass> {
+	const unanswered = new Array<GamePass>();
+	for (const pass of passes) {
+		if (player.Parent !== Players) return unanswered;
+		if (confirmed.get(player.UserId)?.has(pass.key)) continue;
+		const owns = ownsPassAsync(player.UserId, pass.passId);
+		// The check yields: a player who left meanwhile must not leave a cache entry behind.
+		if (player.Parent !== Players) return unanswered;
+		if (owns === undefined) unanswered.push(pass);
+		if (owns !== true) continue;
+		remember(player, pass.key);
+		apply(player, pass.key, "join");
+	}
+	return unanswered;
+}
+
+/**
  * Starts the join check in its own thread: asks about each live pass and grants the owned ones.
  * Call after Registry.attach. Never yields the caller and never fails the join.
  */
@@ -97,16 +124,17 @@ export function attach(player: Player): void {
 	if (checking.has(player.UserId)) return;
 	checking.add(player.UserId);
 	task.spawn(() => {
-		for (const pass of livePasses()) {
-			if (player.Parent !== Players) return;
-			const owns = ownsPassAsync(player.UserId, pass.passId);
-			// The check yields: a player who left meanwhile must not leave a cache entry behind.
-			if (owns !== true || player.Parent !== Players) continue;
-			remember(player, pass.key);
-			apply(player, pass.key, "join");
-		}
+		let unanswered = checkPasses(player, livePasses());
 		// A purchase that finished before the profile loaded is in the cache but was not granted.
-		reapply(player);
+		if (player.Parent === Players) reapply(player);
+		// Passes Roblox did not answer for are asked again later, so a player who bought a pass
+		// while the service was failing still gets it this session.
+		for (const wait of LATER_RETRIES) {
+			if (unanswered.size() === 0 || player.Parent !== Players) return;
+			task.wait(wait);
+			if (player.Parent !== Players) return;
+			unanswered = checkPasses(player, unanswered);
+		}
 	});
 }
 

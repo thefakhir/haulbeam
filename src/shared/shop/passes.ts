@@ -35,18 +35,21 @@ export function isPassLive(pass: GamePass): boolean {
 	return pass.passId > 0;
 }
 
-/** The passes that exist on Roblox, in content order. Only these are ever checked or prompted. */
-export function livePasses(): ReadonlyArray<GamePass> {
-	return PASSES.filter((p) => isPassLive(p));
+/**
+ * The passes that exist on Roblox, in content order. Only these are ever checked or prompted.
+ * `passes` defaults to the content list; specs pass their own list to test real ids.
+ */
+export function livePasses(passes: ReadonlyArray<GamePass> = PASSES): ReadonlyArray<GamePass> {
+	return passes.filter((p) => isPassLive(p));
 }
 
 /**
  * The pass with this Roblox id, or undefined. Id 0 (not created yet), a negative, fractional or
  * non-number id, and an id no pass in content has, all give undefined.
  */
-export function passById(id: unknown): GamePass | undefined {
+export function passById(id: unknown, passes: ReadonlyArray<GamePass> = PASSES): GamePass | undefined {
 	if (!typeIs(id, "number") || id !== id || id <= 0 || id % 1 !== 0) return undefined;
-	return PASSES.find((p) => p.passId === id);
+	return passes.find((p) => p.passId === id);
 }
 
 /** True when the player owns every cosmetic the pass unlocks. */
@@ -67,10 +70,18 @@ export type GrantMode = "join" | "purchase";
 /**
  * Adds every cosmetic of the pass the player does not own yet. Idempotent. Returns the ids added
  * now. Grants nothing for a pass that does not exist yet (id 0) unless `allowUnreleased` is set,
- * which only the TEST debug command does. Cosmetics are never taken away here.
+ * which only the TEST debug command does. Cosmetics are never taken away here. `passes` defaults
+ * to the content list; specs pass their own list to test a pass with a real id.
  */
-export function grantPass(state: CosmeticsState, key: PassKey, mode: GrantMode, allowUnreleased = false): Array<ShopCosmeticId> {
-	const pass = passOf(key);
+export function grantPass(
+	state: CosmeticsState,
+	key: PassKey,
+	mode: GrantMode,
+	allowUnreleased = false,
+	passes: ReadonlyArray<GamePass> = PASSES,
+): Array<ShopCosmeticId> {
+	const pass = passes.find((p) => p.key === key);
+	if (pass === undefined) error(`shop: unknown pass ${key}`, 2);
 	if (!isPassLive(pass) && !allowUnreleased) return [];
 	const granted = new Array<ShopCosmeticId>();
 	for (const id of pass.cosmetics) {
