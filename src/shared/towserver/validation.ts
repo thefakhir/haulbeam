@@ -146,6 +146,39 @@ export class TowTrack {
 	}
 }
 
+/** Seconds a towed wreck may stay over the speed limit before the server drops it. */
+export const OVERSPEED_GRACE_SECONDS = 0.35;
+
+/**
+ * The overspeed clamp, judged on the wreck's speed relative to the towing character.
+ * AlignPosition limits the wreck's speed toward its tow point, and the tow point moves with
+ * the character, so an honest wreck's world speed is the character's speed plus the tow speed;
+ * in sharp turns and jumps it swings past the limit for a moment (a v28 play test saw 35-48
+ * studs/s at walk speed 16). Relative to the character it stays near the tow speed. A wreck
+ * counts as pushed only when its relative speed stays over the limit for OVERSPEED_GRACE_SECONDS;
+ * a sustained push along a path is also caught by the TowTrack speed window.
+ */
+export class OverspeedMonitor {
+	private overSince: number | undefined;
+
+	constructor(
+		private readonly limit: number,
+		private readonly graceSeconds: number = OVERSPEED_GRACE_SECONDS,
+	) {}
+
+	/** Records one sample; true when the wreck has been too fast for the whole grace. */
+	add(relativeSpeed: number, now: number): boolean {
+		if (relativeSpeed <= this.limit) {
+			this.overSince = undefined;
+			return false;
+		}
+		// Not finite (NaN) counts as over, and at once.
+		if (!(relativeSpeed === relativeSpeed)) return true;
+		if (this.overSince === undefined) this.overSince = now;
+		return now - this.overSince >= this.graceSeconds;
+	}
+}
+
 /** Drop reasons where the wreck's current position is not believed (it was pushed). */
 const UNTRUSTED_DROPS: ReadonlySet<string> = new Set(["overspeed", "path_jump"]);
 

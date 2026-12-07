@@ -9,6 +9,7 @@
 // below the phone minimum.
 
 import { Players, RunService, UserInputService, Workspace } from "@rbxts/services";
+import { LOOK_NAME } from "shared/art/attach";
 import { PLAYER_ATTR } from "shared/fleet/contract";
 import { plotBay } from "shared/tow/bay";
 import {
@@ -189,7 +190,11 @@ export function startTutorialGuide(gui: ScreenGui, deps: TutorialGuideDeps): voi
 		nextRefresh = now + TARGET_REFRESH_SECONDS;
 		const id = deps.target();
 		const part = id !== undefined ? deps.localPart(id) : undefined;
-		highlight.Adornee = part;
-		highlight.Enabled = part !== undefined;
+		// Adorn the mesh look when there is one: the hitbox part under it is invisible, and a
+		// Highlight on an invisible part draws nothing.
+		const look = part?.FindFirstChild(LOOK_NAME);
+		const target = look !== undefined && look.IsA("Model") ? look : part;
+		highlight.Adornee = target;
+		highlight.Enabled = target !== undefined;
 	});
 }

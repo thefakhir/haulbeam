@@ -21,7 +21,13 @@ import { TowParams, towParamsFor, towRulesFor } from "shared/training/upgrades";
 import { towMaxForce } from "shared/training/weight";
 import { SERVER_TOW_RULES } from "shared/towserver/rules";
 import { TensionMonitor } from "shared/towserver/tension";
-import { TowTrack, dropPosition, isFiniteVec, validateTowLock } from "shared/towserver/validation";
+import {
+	OverspeedMonitor,
+	TowTrack,
+	dropPosition,
+	isFiniteVec,
+	validateTowLock,
+} from "shared/towserver/validation";
 import { RelayRejectReason } from "shared/zones/relay";
 import { mayTowFrom } from "shared/zones/state";
 import { serverClock } from "../serverClock";
@@ -48,6 +54,7 @@ export interface ActiveTow {
 	readonly tension: TensionMonitor;
 	/** The rope reels in from the lock distance (shared/tow/tension). */
 	readonly rope: ReelRope;
+	readonly overspeed: OverspeedMonitor;
 }
 
 const TOW_POINT = "HaulbeamTowPoint";
@@ -280,6 +287,7 @@ function handleLock(player: Player, wreckId: string): void {
 		rules,
 		tension: new TensionMonitor(TOW),
 		rope: new ReelRope(params.ropeLength),
+		overspeed: new OverspeedMonitor(TOW.maxWreckSpeedStudsPerSecond),
 	});
 	fireTowEvent(player, "locked", wreckId);
 	logFunnel(player, "first_lock");
@@ -302,9 +310,12 @@ function sampleAll(): void {
 			continue;
 		}
 		const position = toVec(tow.part.Position);
-		// The velocity clamp. AlignPosition caps speed at the tow speed, so a wreck past the
-		// content's max wreck speed was pushed by its owner's client: take it back and reset it.
-		if (!isFiniteVec(position) || !(length(toVec(tow.part.AssemblyLinearVelocity)) <= TOW.maxWreckSpeedStudsPerSecond)) {
+		// The velocity clamp, relative to the character (shared/towserver/validation
+		// OverspeedMonitor): a wreck that stays past the content's max wreck speed was pushed by
+		// its owner's client. Drop it at the last trusted position.
+		const rootVelocity = rootPart(player)?.AssemblyLinearVelocity ?? Vector3.zero;
+		const relative = length(toVec(tow.part.AssemblyLinearVelocity.sub(rootVelocity)));
+		if (!isFiniteVec(position) || tow.overspeed.add(relative, now)) {
 			dropTow(player, "overspeed");
 			continue;
 		}

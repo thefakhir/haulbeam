@@ -1,6 +1,8 @@
 // Dock claim and tow lock validation: accept and reject cases.
 import { BayVolume, SERVER_TOW_RULES, dockBay } from "shared/towserver/rules";
 import {
+	OVERSPEED_GRACE_SECONDS,
+	OverspeedMonitor,
 	TowTrack,
 	dropPosition,
 	isSoftReject,
@@ -395,5 +397,25 @@ describe("where a dropped wreck stays", (it) => {
 		const [track, t] = straightTow(START, vec(0, 6, 0), SPEED);
 		expect(near(dropPosition(track, undefined, t + 0.1), vec(0, 6, 0))).toBe(true);
 		expect(near(dropPosition(track, vec(0 / 0, 6, 0), t + 0.2), vec(0, 6, 0))).toBe(true);
+	});
+});
+
+describe("overspeed clamp", (it) => {
+	it("ignores a short swing past the limit (a sharp turn or a jump)", () => {
+		const m = new OverspeedMonitor(40);
+		let dropped = false;
+		for (let i = 0; i < 3; i++) if (m.add(48, i * 0.1)) dropped = true;
+		if (m.add(20, 0.3)) dropped = true;
+		for (let i = 0; i < 3; i++) if (m.add(45, 0.4 + i * 0.1)) dropped = true;
+		expect(dropped).toBe(false);
+	});
+	it("drops a wreck that stays too fast for the grace", () => {
+		const m = new OverspeedMonitor(40);
+		let at: number | undefined;
+		for (let i = 0; i <= 10 && at === undefined; i++) if (m.add(60, i * 0.1)) at = i * 0.1;
+		expect(at !== undefined && at >= OVERSPEED_GRACE_SECONDS - 1e-9 && at <= OVERSPEED_GRACE_SECONDS + 0.1 + 1e-9).toBe(true);
+	});
+	it("drops a non-finite speed at once", () => {
+		expect(new OverspeedMonitor(40).add(0 / 0, 0)).toBe(true);
 	});
 });
