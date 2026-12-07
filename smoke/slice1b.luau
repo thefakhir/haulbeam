@@ -43,6 +43,9 @@ local MODEL_KEYS = {
 	-- Slice 2.
 	"scuttler_rustback",
 	"pickup_scrap_cluster",
+	-- Slice 3.
+	"capacitor_rig",
+	"pickup_power_cell",
 }
 local SET_PIECES = {
 	"DockPlatform",
