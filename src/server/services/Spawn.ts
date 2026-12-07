@@ -9,7 +9,7 @@ import { ZoneId } from "shared/content/generatedZones";
 import { WRECK_ATTR, WRECK_FEED_FOLDER, writeDriftSpec, writeWreckSpec } from "shared/tow/contract";
 import { Vec3 } from "shared/tow/vec";
 import { WreckEntry, WreckSpawnType, WreckTable } from "shared/towserver/wreckTable";
-import { ZoneSpawnerConfig, spawnerConfigs } from "shared/zones/spawn";
+import { ZoneSpawnerConfig, spawnerConfigFor, spawnerConfigs } from "shared/zones/spawn";
 import { serverClock } from "../serverClock";
 import * as Collection from "./Collection";
 
@@ -58,6 +58,13 @@ interface ZoneSpawner {
 const spawners = new Array<ZoneSpawner>();
 /** Wreck id -> the spawner (zone) that owns it. */
 const owner = new Map<string, ZoneSpawner>();
+/**
+ * The first-session guide's scripted wrecks (slice 8): their own Dock Ring table, which never
+ * spawns on its own (target 0), so they never count against the zone's drifting wrecks.
+ */
+let scripted: ZoneSpawner | undefined;
+/** Wreck id -> the only userId that may tow it. */
+const reservations = new Map<string, number>();
 let started = false;
 let feed: Folder | undefined;
 let idCounter = 0;
@@ -125,13 +132,52 @@ export function rehomeWreck(id: string, at: Vec3): void {
 export function removeWreck(id: string): void {
 	owner.get(id)?.table.remove(id);
 	owner.delete(id);
+	reservations.delete(id);
 	feedEntry(id)?.Destroy();
+}
+
+/** The userId a wreck is held for (a scripted wreck), or undefined for a wreck anyone may tow. */
+export function reservedFor(id: string): number | undefined {
+	return reservations.get(id);
+}
+
+/** True while a player tows the wreck. */
+export function isTowed(id: string): boolean {
+	return source.get(id)?.towedBy !== undefined;
+}
+
+/** True while the wreck exists in a spawner table. */
+export function exists(id: string): boolean {
+	return source.get(id) !== undefined;
+}
+
+/**
+ * Adds a scripted wreck held for one player: it glides along `path`, then hovers, and expires
+ * after `lifetime` seconds untowed. Rolled like any wreck (the dock may replace the roll with the
+ * guide's scripted catch). Returns its id.
+ */
+export function spawnScripted(
+	path: { readonly from: Vec3; readonly to: Vec3; readonly travelSeconds: number },
+	typeId: WreckTypeId,
+	lifetime: number,
+	userId: number,
+): string {
+	const s = scripted;
+	if (!s) error("Spawn.start has not run");
+	const entry = s.table.place(path, typeId, lookOf(WRECK_TYPES[typeId]), lifetime);
+	owner.set(entry.id, s);
+	reservations.set(entry.id, userId);
+	Collection.rollAtSpawn(entry.id, s.config.zone, serverClock.now());
+	publish(entry);
+	feedEntry(entry.id)?.SetAttribute(WRECK_ATTR.reservedFor, userId);
+	return entry.id;
 }
 
 /** One spawner step: drop expired wrecks, then spawn one if the zone is under its target. */
 function step(s: ZoneSpawner): void {
 	for (const id of s.table.removeExpired()) {
 		owner.delete(id);
+		reservations.delete(id);
 		Collection.discardRoll(id);
 		feedEntry(id)?.Destroy();
 	}
@@ -164,6 +210,14 @@ export function start(): void {
 		);
 		spawners.push({ config, table: wreckTable, nextSpawnAt: 0 });
 	}
+	// After the zone spawners, so countIn and the smoke test find the zone's own table first.
+	const scriptedConfig = { ...spawnerConfigFor("dock_ring"), targetWrecks: 0, intervalSeconds: 1 };
+	scripted = {
+		config: scriptedConfig,
+		table: new WreckTable(random.NextInteger(1, 2147483646), serverClock, scriptedConfig.rules, lookOf(DEFAULT_TYPE), [], nextId),
+		nextSpawnAt: 0,
+	};
+	spawners.push(scripted);
 	started = true;
 	feed = new Instance("Folder");
 	feed.Name = WRECK_FEED_FOLDER;

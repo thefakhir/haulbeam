@@ -17,6 +17,7 @@ import * as Income from "./Income";
 import * as Profile from "./Profile";
 import * as Registry from "./Registry";
 import * as Shop from "./Shop";
+import * as Tutorial from "./Tutorial";
 
 function allowed(player: Player, name: FlagName): boolean {
 	return debugAllowed({
@@ -36,6 +37,7 @@ function resetMe(player: Player): void {
 	if (!session) return;
 	session.replaceData(newProfile());
 	Income.reset(player);
+	Tutorial.reset(player);
 	Fleet.refresh(player);
 	Registry.attach(player, Fleet.plotOf(player));
 	Shop.reapply(player);

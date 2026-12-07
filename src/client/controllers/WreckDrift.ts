@@ -6,7 +6,7 @@
 // same path. A wreck that is being towed (TowedBy set, or its physical copy present in
 // Workspace.Wrecks) hides its local copy: the physical wreck is the one that moves then.
 
-import { ReplicatedStorage, RunService, Workspace } from "@rbxts/services";
+import { Players, ReplicatedStorage, RunService, Workspace } from "@rbxts/services";
 import {
 	ATTR_WRECK_ID,
 	PHYSICAL_WRECKS_FOLDER,
@@ -53,6 +53,14 @@ export interface WreckDriftController {
 	getPhysicalPart(wreckId: string): BasePart | undefined;
 	/** The local drifting copy of a wreck, if any (the first-time guide highlights it). */
 	getLocalPart(wreckId: string): BasePart | undefined;
+	/** Ids of the wrecks the server holds for the local player (the guide's scripted wrecks). */
+	getHeldWrecks(): ReadonlyArray<string>;
+}
+
+/** The userId a feed entry is held for, or undefined when anyone may tow it. */
+function heldFor(entry: Instance): number | undefined {
+	const v = entry.GetAttribute(WRECK_ATTR.reservedFor);
+	return typeIs(v, "number") && v !== 0 ? v : undefined;
 }
 
 function physicalWrecks(): Instance | undefined {
@@ -101,6 +109,9 @@ export function startWreckDrift(): WreckDriftController {
 	}
 
 	function isTowed(w: LocalWreck, physical: Set<string>): boolean {
+		// A wreck held for another player (their guide's scripted wreck) is not drawn or targeted here.
+		const holder = heldFor(w.entry);
+		if (holder !== undefined && holder !== Players.LocalPlayer.UserId) return true;
 		const towedBy = w.entry.GetAttribute(WRECK_ATTR.towedBy);
 		if (typeIs(towedBy, "number") && towedBy !== 0) return true;
 		return physical.has(w.id);
@@ -230,6 +241,12 @@ export function startWreckDrift(): WreckDriftController {
 		},
 		getLocalPart(wreckId) {
 			return wrecks.get(wreckId)?.part;
+		},
+		getHeldWrecks() {
+			const me = Players.LocalPlayer.UserId;
+			const out = new Array<string>();
+			for (const [id, w] of wrecks) if (heldFor(w.entry) === me) out.push(id);
+			return out;
 		},
 		getBeamAttachment(wreckId) {
 			const physical = findPhysical(wreckId);

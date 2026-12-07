@@ -8,6 +8,8 @@ import { Players } from "@rbxts/services";
 import { DOCK, TOW, UPGRADES, UPGRADE_IDS, UpgradeId } from "shared/content/generated";
 import { PLAYER_ATTR } from "shared/fleet/contract";
 import { upgradeAttr } from "shared/training/contract";
+import { FIRST_SESSION_ATTR } from "shared/tutorial/airlock";
+import { upgradeCost } from "shared/tutorial/price";
 import { TrainingNet } from "../net/trainingNet";
 import { registerMenu } from "./MenuRail";
 import { COLORS, GLASS_TRANSPARENCY, uiFont } from "./theme";
@@ -114,10 +116,13 @@ export function createUpgradesShop(gui: ScreenGui, net: TrainingNet): void {
 				return;
 			}
 			const upcoming = upgrade.levels[level];
+			// Slice 8: the guide's price for the first level, as the server published it.
+			const guide = player.GetAttribute(FIRST_SESSION_ATTR.upgradeCost);
+			const cost = upgradeCost(id, level, upcoming.cost, typeIs(guide, "number") ? guide : undefined);
 			detail.Text = `next: ${effectText(id, upcoming.value)}`;
-			buy.Text = `${upcoming.cost} SCRAP`;
+			buy.Text = `${cost} SCRAP`;
 			// The server refuses BuyUpgrade while the economy is frozen, with no answer.
-			const usable = scrap >= upcoming.cost && !pending && !frozen();
+			const usable = scrap >= cost && !pending && !frozen();
 			buy.Active = usable;
 			buy.BackgroundTransparency = usable ? 0 : 0.6;
 		});
@@ -144,6 +149,7 @@ export function createUpgradesShop(gui: ScreenGui, net: TrainingNet): void {
 		refresh();
 	});
 	for (const id of UPGRADE_IDS) player.GetAttributeChangedSignal(upgradeAttr(id)).Connect(refresh);
+	player.GetAttributeChangedSignal(FIRST_SESSION_ATTR.upgradeCost).Connect(refresh);
 	net.onUpgradeResult((id, ok, reason) => {
 		pending = false;
 		const upgrade = UPGRADES[id as UpgradeId];

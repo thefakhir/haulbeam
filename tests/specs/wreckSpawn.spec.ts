@@ -83,6 +83,35 @@ describe("drift spec from a seed", (it) => {
 	});
 });
 
+describe("placed wrecks (slice 8: the guide's scripted wrecks)", (it) => {
+	it("glide along the given path, then hover, and expire after their own lifetime", () => {
+		const clock = new FakeClock(100);
+		const ids = { n: 0 };
+		const wt = new WreckTable(5, clock, R, LOOK, [], () => {
+			ids.n += 1;
+			return `s${ids.n}`;
+		});
+		const w = wt.place({ from: vec(20, 4, 0), to: vec(0, 4, 0), travelSeconds: 8 }, "debris_pipe_elbow", LOOK, 50);
+		expect(w.id).toBe("s1");
+		expect(w.typeId).toBe("debris_pipe_elbow");
+		expect(distance(wt.positionOf(w), vec(20, 4, 0)) < 1e-6).toBe(true);
+		clock.advance(30);
+		// Settled at the end of the path; only the sway remains.
+		expect(distance(wt.positionOf(w), vec(0, 4, 0)) <= LOOK.amplitude + 1e-6).toBe(true);
+		clock.advance(19);
+		expect(wt.removeExpired().size()).toBe(0);
+		clock.advance(2);
+		expect(wt.removeExpired()[0]).toBe("s1");
+	});
+	it("a hovering placement (no glide) starts where it is put", () => {
+		const clock = new FakeClock(0);
+		const wt = new WreckTable(6, clock, R, LOOK);
+		const w = wt.place({ from: vec(3, 4, 5), to: vec(3, 4, 5), travelSeconds: 0 }, "hull_fragment", LOOK, 600);
+		expect(distance(wt.positionOf(w), vec(3, 4, 5)) <= LOOK.amplitude + 1e-6).toBe(true);
+		expect(w.expiresAt).toBe(600);
+	});
+});
+
 describe("wreck table", (it) => {
 	it("gives the same ids, specs and positions for the same server seed", () => {
 		const c1 = new FakeClock(10);

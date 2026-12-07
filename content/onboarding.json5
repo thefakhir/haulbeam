@@ -1,0 +1,62 @@
+// The first session (slice 8): the scripted beats of a new player's first minutes, the airlock
+// that unseals on the 5th tow and the Decommission threshold banner. Read by
+// tools/codegen-onboarding.ts into src/shared/content/generatedOnboarding.ts.
+// Every number here is a first guess; the first-session dry run tunes them.
+{
+  // Where a character spawns: on the deck beside their own dock, this many studs from their plot's
+  // dock bay centre along +Z (away from the airlock end), facing the bay. The first wreck hovers
+  // between the spawn point and the bay, just outside the bay.
+  spawnFromBayStuds: 18,
+
+  // Beat 1: a light wreck hovers this many studs in front of the spawn point, reserved for the
+  // new player, until their first dock. It comes back (in front of the character) if it expires.
+  firstWreck: {
+    wreckType: "hull_fragment",
+    aheadStuds: 6,
+    // Height above the deck top.
+    heightStuds: 4,
+    lifetimeSeconds: 600,
+  },
+
+  // Beat 2: the first catch is scripted, whatever wreck the player docks first: the odds viewer
+  // labels it "Tutorial bonus" so the displayed odds stay truthful. Each table entry carries all
+  // 10,000 basis points. The mutation is stored on the bot; the weather slice adds its income.
+  firstCatch: {
+    model: "scuttler_rustback",
+    size: "small",
+    variant: "standard",
+    mutations: [{ id: "frosted", displayName: "Frosted" }],
+  },
+  // Seconds the first catch shows before the Rare drifts in.
+  revealSeconds: 8,
+
+  // Beat 3: a Rare drifts past and hovers in front of the player, reserved for them. It needs this
+  // much Beam Power: below it the beam overloads after overloadAfterSeconds of towing, and the
+  // guide points at the Capacitor. One perfect charge (+5) after the first tow (+1) is enough.
+  rare: {
+    wreckType: "debris_pipe_elbow",
+    model: "scuttler_spindle",
+    size: "standard",
+    variant: "standard",
+    minBeamPower: 6,
+    overloadAfterSeconds: 2,
+    // The drift: it enters from the side and stops in front of the player.
+    sideStuds: 24,
+    aheadStuds: 14,
+    heightStuds: 4,
+    travelSeconds: 8,
+    lifetimeSeconds: 900,
+  },
+
+  // Beat 4: the first level of this upgrade costs exactly the Scrap the player holds when the
+  // step starts (at least minCost, at most the content price).
+  firstUpgrade: { upgrade: "tow_speed", minCost: 1 },
+
+  // Beat 5: the airlock unseals on this tow (docked wrecks counted per profile). While
+  // daily.enabled is off it shows "Derelict opens Saturday".
+  airlockTows: 5,
+
+  // The Decommission threshold banner ("Decommission arrives Saturday") while
+  // decommission.enabled is off: threshold = thresholdBase x growthBp/10000 ^ n, n capped.
+  decommission: { thresholdBase: 250000, growthBp: 22000, maxCount: 20 },
+}

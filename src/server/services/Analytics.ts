@@ -14,6 +14,7 @@ const FUNNEL_STEPS = {
 	rare_docked: 6,
 	first_upgrade: 7,
 	registry_open: 8,
+	daily_unsealed: 9,
 } as const;
 export type FunnelStep = keyof typeof FUNNEL_STEPS;
 

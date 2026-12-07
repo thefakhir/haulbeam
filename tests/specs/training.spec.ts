@@ -111,6 +111,19 @@ describe("buying upgrades through the ledger", (it) => {
 		expect(levelOf(data, "tow_speed")).toBe(1);
 		expect(audit(data, botCount(data)).ok).toBe(true);
 	});
+	it("burns a server-given price in place of the list price (slice 8: the guide's first upgrade)", () => {
+		const data = funded(9);
+		const r = buyUpgrade(data, "tow_speed", 9);
+		expect(r.ok && r.cost).toBe(9);
+		expect(data.scrap).toBe(0);
+		expect(data.ledger.burned[SINK_UPGRADE]).toBe(9);
+		expect(levelOf(data, "tow_speed")).toBe(1);
+		expect(audit(data, botCount(data)).ok).toBe(true);
+		const broke = funded(3);
+		const refused = buyUpgrade(broke, "tow_speed", 9);
+		expect(refused.ok === false && refused.reason).toBe("not_enough_scrap");
+		expect(broke.scrap).toBe(3);
+	});
 	it("refuses without enough Scrap and changes nothing", () => {
 		const data = funded(UPGRADES.pad_slots.levels[0].cost - 1);
 		const before = data.scrap;

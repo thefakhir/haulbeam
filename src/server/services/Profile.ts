@@ -11,7 +11,7 @@ import { beamLengthOf, levelOf, padCountOf, toleranceOf } from "shared/training/
 import { ProfileSession, openProfile } from "shared/profile/session";
 import { ProfileV1, botCount, newProfile } from "shared/profile/schema";
 import { SUIT_ATTR, suitOn } from "shared/suit/setting";
-import { TUTORIAL_ATTR, normalizeTutorialStep } from "shared/tutorial/steps";
+import { TUTORIAL_ATTR, sessionTutorialStep } from "shared/tutorial/steps";
 import { ZONE_ATTR, encodeZoneList } from "shared/zones/contract";
 import { normalizeRelayList, normalizeZoneList } from "shared/zones/state";
 import { guidIds } from "../ids";
@@ -79,7 +79,7 @@ export function publishAttributes(player: Player): void {
 	for (const id of UPGRADE_IDS) player.SetAttribute(upgradeAttr(id), levelOf(data, id));
 	player.SetAttribute(ZONE_ATTR.zones, encodeZoneList(normalizeZoneList(data.zones ?? [])));
 	player.SetAttribute(ZONE_ATTR.relays, encodeZoneList(normalizeRelayList(data.relays ?? [])));
-	player.SetAttribute(TUTORIAL_ATTR, normalizeTutorialStep(data.tutorialStep, botCount(data)));
+	player.SetAttribute(TUTORIAL_ATTR, sessionTutorialStep(data.tutorialStep, botCount(data)));
 }
 
 /**

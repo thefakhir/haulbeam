@@ -54,13 +54,17 @@ export function startTowClient(hooks?: TowHooks): void {
 		// mirrors the server's hysteresis (shared/tow/tension).
 		let reel: { wreckId: string; rope: ReelRope; latch: OverloadLatch } | undefined;
 		let button: BeamButton | undefined;
+		let towing = false;
 		const input = startTowInput({
 			drift,
 			beam,
 			net: createTowNet(),
 			onDocked: () => toast.pop(),
 			onOverload: () => hooks?.onOverload(),
-			onState: (state) => button?.setTowing(state.kind !== "idle"),
+			onState: (state) => {
+				towing = state.kind !== "idle";
+				button?.setTowing(towing);
+			},
 			onTowFrame: (wreckId) => {
 				const part = wreckId !== undefined ? drift.getPhysicalPart(wreckId) : undefined;
 				const root = characterRoot();
@@ -88,6 +92,12 @@ export function startTowClient(hooks?: TowHooks): void {
 		if (UserInputService.TouchEnabled) {
 			button = createBeamButton(gui, input.press);
 		}
-		startTutorialGuide(gui, { target: input.target, localPart: (id) => drift.getLocalPart(id) });
+		startTutorialGuide(gui, {
+			target: input.target,
+			localPart: (id) => drift.getLocalPart(id),
+			towing: () => towing,
+			heldWrecks: () => drift.getHeldWrecks(),
+			isLite: () => hooks?.isLite() ?? false,
+		});
 	});
 }

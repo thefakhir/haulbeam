@@ -95,11 +95,14 @@ function land(player: Player, tow: ActiveTow, wreckId: string, home: boolean): v
 	print(`[Haulbeam] docked ${wreckId} for ${player.UserId}`);
 	// Funnel step 3 before the reveal's steps 4 and 6, which Fleet.onDocked logs.
 	logFunnel(player, "first_dock");
-	// Before the reboot: once the bot exists, the guide's step already reads as done.
-	Tutorial.advance(player, "docked");
+	// Slice 8: count the tow (the 5th unseals the airlock) and take the guide's scripted catch
+	// before the guide's step moves past it. Before the reboot: once the bot exists, the guide's
+	// step already reads as done.
+	const scripted = Tutorial.onDock(player, wreckId);
+	Tutorial.advance(player, "docked", wreckId);
 	let result: RebootResult | undefined;
 	const [ok, err] = pcall(() => {
-		result = Fleet.onDocked(player, wreckId, beamPowerGain(tow.params.mass, TRAINING));
+		result = Fleet.onDocked(player, wreckId, beamPowerGain(tow.params.mass, TRAINING), scripted);
 	});
 	// A relay dock is far from the pads: its wreck just goes.
 	finishTow(player, home ? flightTarget(player, result) : undefined);
