@@ -192,6 +192,43 @@ section("pass rules", function()
 	end
 	check(#state.owned == 0, "nothing owned after id-0 grants")
 
+	-- The same rules with one pass at id 0 and one at a real-looking id, so both kinds are checked
+	-- whatever ids the content holds.
+	local beamPass = passes.passOf("beam_pack")
+	local dockPass = passes.passOf("dock_pack")
+	local fixture = {
+		{
+			key = beamPass.key,
+			passId = 0,
+			displayName = beamPass.displayName,
+			description = beamPass.description,
+			cosmetics = beamPass.cosmetics,
+		},
+		{
+			key = dockPass.key,
+			passId = 123,
+			displayName = dockPass.displayName,
+			description = dockPass.description,
+			cosmetics = dockPass.cosmetics,
+		},
+	}
+	check(
+		passes.passById(123, fixture) ~= nil and passes.passById(123, fixture).key == "dock_pack",
+		"a real id is found"
+	)
+	check(passes.passById(0, fixture) == nil, "id 0 is not found in the fixture")
+	check(#passes.livePasses(fixture) == 1, "only the fixture pass with a real id is live")
+	local fixtureState = { owned = {}, equipped = {} }
+	check(#passes.grantPass(fixtureState, "beam_pack", "purchase", false, fixture) == 0, "fixture id 0 grants nothing")
+	check(
+		#passes.grantPass(fixtureState, "dock_pack", "join", false, fixture) == #dockPass.cosmetics,
+		"a real id grants without the debug flag"
+	)
+	if shopView then
+		check(shopView.buyStateOf("beam_pack", {}, 99, fixture) == "unavailable", "fixture id 0 is never for sale")
+		check(shopView.buyStateOf("dock_pack", {}, 99, fixture) == "buy", "a real id is for sale")
+	end
+
 	local granted = passes.grantPass(state, "beam_pack", "purchase", true)
 	check(#granted == #passes.passOf("beam_pack").cosmetics, "a granted beam pack adds its cosmetics")
 	check(state.equipped.beam == passes.passOf("beam_pack").cosmetics[1], "a purchase wears the first colour")

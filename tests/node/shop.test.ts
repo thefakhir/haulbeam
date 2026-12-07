@@ -153,6 +153,16 @@ describe("shop code stays away from the economy", () => {
 		"src/client/ui/ShopPanel.ts",
 	];
 
+	it("the guard matches whole module names", () => {
+		const hits = (path: string) => FORBIDDEN.some((bad) => bad.test(`${path}"`));
+		assert.ok(hits("./Docks"));
+		assert.ok(hits("./Dock"));
+		assert.ok(hits("./Income"));
+		assert.ok(!hits("./DockBanner"));
+		assert.ok(!hits("./Registry"));
+		assert.ok(!hits("./Profile"));
+	});
+
 	for (const file of files) {
 		it(`${file} imports nothing from the economy`, () => {
 			const text = readFileSync(join(root, file), "utf8");

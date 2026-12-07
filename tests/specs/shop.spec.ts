@@ -144,12 +144,7 @@ describe("pass lookups", (it) => {
 		expect(ok).toBe(true);
 	});
 	it("a live pass is found by its id", () => {
-		let checked = 0;
-		for (const p of livePasses()) {
-			expect(passById(p.passId)?.key).toBe(p.key);
-			checked++;
-		}
-		expect(checked).toBe(livePasses().size());
+		for (const p of livePasses()) expect(passById(p.passId)?.key).toBe(p.key);
 		expect(passById(LIVE_ID, FIXTURE)?.key).toBe(DOCK);
 		expect(passById(0, FIXTURE) === undefined).toBe(true);
 		expect(passById(LIVE_ID + 1, FIXTURE) === undefined).toBe(true);
@@ -298,14 +293,31 @@ describe("passes never touch Scrap, rolls, Beam Power or bots", (it) => {
 
 describe("shop screen", (it) => {
 	it("a pass that does not exist yet is never for sale, whatever price is known", () => {
-		for (const p of PASSES) {
+		let checked = 0;
+		for (const p of FIXTURE) {
 			if (isPassLive(p)) continue;
-			expect(buyStateOf(p.key, [], 99)).toBe("unavailable");
+			expect(buyStateOf(p.key, [], 99, FIXTURE)).toBe("unavailable");
 			const prices = new Map<PassKey, PriceInfo>([[p.key, 99]]);
-			const row = shopRows([], { beam: "", dock: "" }, prices).find((r) => r.key === p.key);
+			const row = shopRows([], { beam: "", dock: "" }, prices, FIXTURE).find((r) => r.key === p.key);
 			expect(row?.canPrompt).toBe(false);
 			expect(row?.buyText).toBe("COMING SOON");
+			checked++;
 		}
+		expect(checked).toBe(1);
+		// The content passes still at id 0 (none, once real ids are pasted in).
+		for (const p of PASSES) if (!isPassLive(p)) expect(buyStateOf(p.key, [], 99)).toBe("unavailable");
+	});
+	it("a pass with a real id is for sale, loading or owned", () => {
+		const prices = new Map<PassKey, PriceInfo>([[BEAM, 99], [DOCK, 149]]);
+		const rows = shopRows([], { beam: "", dock: "" }, prices, FIXTURE);
+		const dock = rows.find((r) => r.key === DOCK)!;
+		expect(dock.buy).toBe("buy");
+		expect(dock.canPrompt).toBe(true);
+		expect(dock.buyText).toBe("R$ 149");
+		expect(rows.find((r) => r.key === BEAM)!.canPrompt).toBe(false);
+		expect(buyStateOf(DOCK, [], undefined, FIXTURE)).toBe("loading");
+		expect(buyStateOf(DOCK, [], "offsale", FIXTURE)).toBe("offsale");
+		expect(buyStateOf(DOCK, passOf(DOCK).cosmetics, 149, FIXTURE)).toBe("owned");
 	});
 	it("swatches show owned and worn, with WEAR and TAKE OFF", () => {
 		const s = fresh();

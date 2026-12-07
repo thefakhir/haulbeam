@@ -1,7 +1,7 @@
 // What the shop screen shows (slice 11a), worked out from plain values so specs can check it:
 // one row per pass with its buy button state, and one swatch per cosmetic with its wear button.
 // Pure: no Roblox services. client/ui/ShopPanel lays it out.
-import { PASSES, PassKey, ShopCosmeticId } from "shared/content/generatedShop";
+import { GamePass, PASSES, PassKey, ShopCosmeticId } from "shared/content/generatedShop";
 import { isPassLive, ownsPassCosmetics, shopCosmeticOf } from "./passes";
 
 /**
@@ -56,9 +56,17 @@ export function robuxText(price: number): string {
 	return `R$ ${digits}${out}`;
 }
 
-/** The buy button for a pass. A pass whose id is 0 is never sold, whatever else is known. */
-export function buyStateOf(key: PassKey, owned: ReadonlyArray<string>, price: PriceInfo): BuyState {
-	const pass = PASSES.find((p) => p.key === key);
+/**
+ * The buy button for a pass. A pass whose id is 0 is never sold, whatever else is known.
+ * `passes` defaults to the content list; specs pass their own list to test a real id.
+ */
+export function buyStateOf(
+	key: PassKey,
+	owned: ReadonlyArray<string>,
+	price: PriceInfo,
+	passes: ReadonlyArray<GamePass> = PASSES,
+): BuyState {
+	const pass = passes.find((p) => p.key === key);
 	if (pass === undefined || !isPassLive(pass)) return "unavailable";
 	if (ownsPassCosmetics(owned, key)) return "owned";
 	if (price === undefined) return "loading";
@@ -74,15 +82,16 @@ function buyTextOf(state: BuyState, price: PriceInfo): string {
 	return typeIs(price, "number") ? robuxText(price) : "BUY";
 }
 
-/** Every pass row, in content order. */
+/** Every pass row, in content order. `passes` defaults to the content list (specs pass their own). */
 export function shopRows(
 	owned: ReadonlyArray<string>,
 	worn: WornLooks,
 	prices: ReadonlyMap<PassKey, PriceInfo>,
+	passes: ReadonlyArray<GamePass> = PASSES,
 ): Array<PassRowView> {
-	return PASSES.map((pass) => {
+	return passes.map((pass) => {
 		const price = prices.get(pass.key);
-		const buy = buyStateOf(pass.key, owned, price);
+		const buy = buyStateOf(pass.key, owned, price, passes);
 		const swatches = pass.cosmetics.map((id): SwatchView => {
 			const c = shopCosmeticOf(id);
 			const has = owned.includes(id);
