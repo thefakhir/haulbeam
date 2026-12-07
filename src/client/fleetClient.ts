@@ -1,0 +1,30 @@
+// Wires the slice-2 client: the dock look (reboot reveal, idles, impostors), Lite mode, the
+// Scrap counter, the offline claim screen and the Lite button. UI waits for Ready, like the
+// slice-1 client; the dock look starts at once because docks are part of the world.
+import { Players } from "@rbxts/services";
+import { ATTR_READY } from "shared/tow/contract";
+import { startFleetView } from "./controllers/FleetView";
+import { startLiteMode } from "./controllers/LiteMode";
+import { createFleetNet } from "./net/fleetNet";
+import { createLiteToggle } from "./ui/LiteToggle";
+import { createOfflineClaim } from "./ui/OfflineClaim";
+import { createScrapCounter } from "./ui/ScrapCounter";
+
+export function startFleetClient(): void {
+	const player = Players.LocalPlayer;
+	const net = createFleetNet();
+	const lite = startLiteMode(net);
+	startFleetView(lite);
+
+	task.spawn(() => {
+		while (player.GetAttribute(ATTR_READY) !== true) player.GetAttributeChangedSignal(ATTR_READY).Wait();
+		const gui = new Instance("ScreenGui");
+		gui.Name = "HaulbeamFleetHud";
+		gui.ResetOnSpawn = false;
+		gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling;
+		gui.Parent = player.WaitForChild("PlayerGui");
+		createScrapCounter(gui);
+		createOfflineClaim(gui, net.claimOffline);
+		createLiteToggle(gui, net.setLite);
+	});
+}

@@ -1,14 +1,14 @@
 // Game-server DataStore request rate limits (PLAN 2.2, day-1 item 11). Open Cloud reads by the
 // audit share the experience's DataStore budget with live servers, so servers cap their own use
-// below the default budget. DataStoreService:SetRateLimitForRequestType exists in the API
-// typings; whether a live server accepts these values is checked by the slice-2 smoke test.
+// below the default budget. Checked in TEST by the slice-2 smoke test (2026-12-07): a server
+// accepts limits for GetAsync and SetIncrementAsync, and refuses UpdateAsync ("Does not apply to
+// DataStoreRequestType.UpdateAsync"), so ProfileStore's UpdateAsync calls cannot be capped here.
 import { DataStoreService } from "@rbxts/services";
 
 /** Requests per minute: a base, plus this many for each player in the server. */
 export const DATASTORE_LIMITS: ReadonlyArray<[Enum.DataStoreRequestType, number, number]> = [
 	[Enum.DataStoreRequestType.GetAsync, 30, 5],
 	[Enum.DataStoreRequestType.SetIncrementAsync, 30, 5],
-	[Enum.DataStoreRequestType.UpdateAsync, 30, 5],
 ];
 
 export interface LimitResult {

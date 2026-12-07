@@ -7,8 +7,8 @@
 --      ProfileStore's own Mock store (never the real Profiles_v1), calls AddUserId, sets a session
 --      nonce and passes the ledger audit; a save with schema > LATEST is refused and left
 --      unchanged; the migrations runner applies a test-only step.
---   3. DataStore request rate limits (day-1 item 11): SetRateLimitForRequestType is called for
---      each request type and the result is printed (reported, not a failure).
+--   3. DataStore request rate limits (day-1 item 11): SetRateLimitForRequestType accepts the
+--      limits in DataStoreLimits (GetAsync, SetIncrementAsync; UpdateAsync is refused by Roblox).
 --   4. BotBuilder builds the placeholder bot within 12 parts from the template sources or the
 --      primitive fallback, at size 1.0 and 2.2, and the scrap cluster prop.
 --   5. Eight full docks (8 plots x 6 bots) plus their impostors stay within the server part
@@ -143,7 +143,8 @@ section("profiles", function()
 		a2 = fleet.placeholderBot(generated.PLACEHOLDER_ROLLS),
 	}
 	fixture.docked = { "a1", "a2" }
-	fixture.lastSeen = os.time() - 3600
+	local savedLastSeen = os.time() - 3600
+	fixture.lastSeen = savedLastSeen
 
 	local profile = store.Mock:StartSessionAsync(key)
 	check(profile ~= nil, "Mock StartSessionAsync returns a profile")
@@ -156,7 +157,7 @@ section("profiles", function()
 	if opened.ok then
 		check(table.find(profile.UserIds, 4242) ~= nil, "AddUserId recorded the user id")
 		check(profile.Data.sessionNonce == "smoke1", "a session nonce is set")
-		check(opened.lastSeenBefore == fixture.lastSeen, "the saved lastSeen is kept for offline income")
+		check(opened.lastSeenBefore == savedLastSeen, "the saved lastSeen is kept for offline income")
 		check(opened.session:frozen() == false, "the fixture passes the ledger audit")
 		check(profile.Data.settings ~= nil and profile.Data.settings.lite == "auto", "Reconcile kept the settings")
 		-- A large Scrap gap is frozen and the last good copy restored.
@@ -209,11 +210,12 @@ section("datastore limits", function()
 		return
 	end
 	for _, r in limits.applyDataStoreLimits() do
-		print(
-			"info: SetRateLimitForRequestType("
+		check(
+			r.ok,
+			"SetRateLimitForRequestType("
 				.. r.requestType
-				.. "): "
-				.. (if r.ok then "accepted" else "refused: " .. tostring(r.error))
+				.. ") is accepted"
+				.. (if r.ok then "" else ": " .. tostring(r.error))
 		)
 	end
 end)
