@@ -44,9 +44,9 @@ function hudButton(gui: ScreenGui, onClick: () => void): void {
 	const b = new Instance("TextButton");
 	b.Name = "RegistryButton";
 	b.AnchorPoint = new Vector2(0, 0.5);
-	// Under the ODDS button (collectionClient).
-	b.Position = new UDim2(0, 8, 0.5, 100);
-	b.Size = UDim2.fromOffset(120, 48);
+	// Under the UPGRADES (0), ODDS (+52) and ZONES (+100) buttons.
+	b.Position = new UDim2(0, 8, 0.5, 148);
+	b.Size = UDim2.fromOffset(120, 40);
 	b.BackgroundColor3 = COLORS.glassTint;
 	b.BackgroundTransparency = GLASS_TRANSPARENCY;
 	b.TextColor3 = COLORS.accent;

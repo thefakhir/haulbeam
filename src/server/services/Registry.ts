@@ -20,6 +20,7 @@ import {
 	RecordResult,
 	SeenBot,
 	backfill,
+	cosmeticOf,
 	encodeBook,
 	encodeOwned,
 	equip,
@@ -160,17 +161,25 @@ function buildBanner(index: number, text: string, mainHex: string, glowHex: stri
 	model.Parent = plotModel;
 }
 
+/**
+ * Shows a banner cosmetic on a plot with a count, or removes the plot's banner (undefined).
+ * Works without a Player, so the smoke test can dress every plot.
+ */
+export function renderBanner(index: number, banner: CosmeticId | undefined, seen: number, total: number): void {
+	const look = banner !== undefined ? cosmeticOf(banner) : undefined;
+	if (look === undefined || look.slot !== "banner") {
+		removeBanner(index);
+		return;
+	}
+	buildBanner(index, bannerText(seen, total), look.mainHex, look.glowHex);
+}
+
 /** Shows or removes the player's banner to match what they wear. */
 function refreshBanner(player: Player, data: ProfileV1): void {
 	const index = plots.get(player.UserId);
 	if (index === undefined) return;
-	const banner = equippedIn(data.cosmetics, "banner");
-	if (banner === undefined) {
-		removeBanner(index);
-		return;
-	}
 	const p = progressOf(data.registry);
-	buildBanner(index, bannerText(p.seen, p.total), banner.mainHex, banner.glowHex);
+	renderBanner(index, equippedIn(data.cosmetics, "banner")?.id, p.seen, p.total);
 }
 
 function tellRewards(player: Player, granted: ReadonlyArray<CosmeticId>): void {
@@ -187,11 +196,15 @@ export function attach(player: Player, plotIndex: number | undefined): void {
 	if (!session) return;
 	if (plotIndex !== undefined) plots.set(player.UserId, plotIndex);
 	const data = session.data();
-	repair(data);
-	backfill(data.registry, data.bots);
-	syncRewards(data.cosmetics, data.registry);
-	publish(player, data);
-	refreshBanner(player, data);
+	// A Registry fault must never fail the join: the player keeps playing without it.
+	const [ok, err] = pcall(() => {
+		repair(data);
+		backfill(data.registry, data.bots);
+		syncRewards(data.cosmetics, data.registry);
+		publish(player, data);
+		refreshBanner(player, data);
+	});
+	if (!ok) warn(`[Haulbeam] registry attach failed for ${player.UserId}: ${tostring(err)}`);
 }
 
 /**
@@ -200,13 +213,19 @@ export function attach(player: Player, plotIndex: number | undefined): void {
  * their slot is empty, and announced to the client.
  */
 export function onBotDocked(player: Player, data: ProfileV1, bot: SeenBot): RecordResult | undefined {
-	repair(data);
-	const result = recordSeen(data.registry, bot);
-	const granted = syncRewards(data.cosmetics, data.registry);
-	publish(player, data);
-	if (result?.firstOfModel === true || granted.size() > 0) refreshBanner(player, data);
-	tellRewards(player, granted);
-	return result;
+	// The bot is already minted and placed; a Registry fault must not stop its reveal.
+	const [ok, outcome] = pcall(() => {
+		repair(data);
+		const result = recordSeen(data.registry, bot);
+		const granted = syncRewards(data.cosmetics, data.registry);
+		publish(player, data);
+		if (result?.firstOfModel === true || granted.size() > 0) refreshBanner(player, data);
+		tellRewards(player, granted);
+		return result;
+	});
+	if (ok) return outcome;
+	warn(`[Haulbeam] registry record failed for ${player.UserId}: ${tostring(outcome)}`);
+	return undefined;
 }
 
 function handleEquip(player: Player, slot: "beam" | "banner", id: CosmeticId | ""): void {

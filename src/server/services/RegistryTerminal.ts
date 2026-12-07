@@ -83,6 +83,8 @@ export function buildRegistryTerminal(): Model {
 	box.Parent = model;
 	if (art === undefined) {
 		model.PrimaryPart = box;
+		// Keep the model's pivot at the base centre, like the mesh's, so GetPivot is the same spot.
+		box.PivotOffset = box.CFrame.Inverse().mul(at);
 		model.Parent = Workspace;
 	}
 	prompt(box);
