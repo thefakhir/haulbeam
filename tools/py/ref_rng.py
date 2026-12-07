@@ -112,7 +112,7 @@ def self_check() -> None:
 
 # ---- vectors ---------------------------------------------------------------------------------
 
-# Made-up tables used only to exercise the pick. Order matters.
+# Tables used only to exercise the pick (the first has the same shape as a 5-entry weather table). Order matters.
 TABLES = {
     "five": [3700, 1800, 1800, 1500, 1200],
     "zeros": [0, 2500, 0, 7500, 0],
