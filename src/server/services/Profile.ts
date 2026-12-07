@@ -22,6 +22,14 @@ const SESSION_ENDED_MESSAGE = "Your data was opened in another server. Please re
 
 const store = ProfileStore.New<ProfileV1>(STORE_NAME, newProfile());
 const sessions = new Map<number, ProfileSession>();
+/**
+ * Players whose profile load is running. Keyed by the Player object, not the user id: a player who
+ * leaves and rejoins during a slow load is a new Player, and must reach StartSessionAsync so
+ * ProfileStore hands the load over to the new call.
+ */
+const loading = new Set<Player>();
+/** User ids whose session this server ended on purpose (leave or a failed join), so no kick. */
+const endingHere = new Set<number>();
 
 export function profileKey(userId: number): string {
 	return `P_${userId}`;
@@ -66,6 +74,18 @@ export function publishAttributes(player: Player): void {
  * Yields while ProfileStore loads.
  */
 export function load(player: Player): { session: ProfileSession; lastSeenBefore: number } | undefined {
+	if (loading.has(player) || sessions.has(player.UserId)) {
+		warn(`[Haulbeam] profile for ${player.UserId} is already loading for this player; second load ignored`);
+		return undefined;
+	}
+	loading.add(player);
+	const [ok, result] = pcall(() => loadOnce(player));
+	loading.delete(player);
+	if (!ok) throw result;
+	return result;
+}
+
+function loadOnce(player: Player): { session: ProfileSession; lastSeenBefore: number } | undefined {
 	const profile = store.StartSessionAsync(profileKey(player.UserId), {
 		Cancel: () => player.Parent !== Players,
 	}) as ProfileStore.Profile<ProfileV1> | undefined;
@@ -77,17 +97,25 @@ export function load(player: Player): { session: ProfileSession; lastSeenBefore:
 		profile.EndSession();
 		return undefined;
 	}
-	const opened = openProfile(profile, player.UserId, {
-		ids: guidIds,
-		nowUnix,
-		onViolation: (response) => {
-			logLedgerViolation(player, response);
-			publishAttributes(player);
-			// A freeze may have put back an older copy (fewer bots, another rate): let the dock
-			// redraw from it, after the save that triggered the audit.
-			if (response === "freeze") for (const handler of freezeHandlers) task.defer(handler, player);
-		},
-	});
+	const [openOk, openedOrError] = pcall(() =>
+		openProfile(profile, player.UserId, {
+			ids: guidIds,
+			nowUnix,
+			onViolation: (response) => {
+				logLedgerViolation(player, response);
+				publishAttributes(player);
+				// A freeze may have put back an older copy (fewer bots, another rate): let the dock
+				// redraw from it, after the save that triggered the audit.
+				if (response === "freeze") for (const handler of freezeHandlers) task.defer(handler, player);
+			},
+		}),
+	);
+	if (!openOk) {
+		// Never leave a started session behind: a rejoin to this server would find it still open.
+		profile.EndSession();
+		throw openedOrError;
+	}
+	const opened = openedOrError;
 	if (!opened.ok) {
 		warn(`[Haulbeam] profile for ${player.UserId} refused: ${opened.reason} (${opened.detail})`);
 		// Nothing was changed, so ending the session leaves the newer save as it was.
@@ -97,6 +125,8 @@ export function load(player: Player): { session: ProfileSession; lastSeenBefore:
 	}
 	profile.OnSessionEnd.Connect(() => {
 		sessions.delete(player.UserId);
+		// Ended by this server (leave or failed join): that path already chose the message.
+		if (endingHere.delete(player.UserId)) return;
 		if (player.Parent === Players) player.Kick(SESSION_ENDED_MESSAGE);
 	});
 	sessions.set(player.UserId, opened.session);
@@ -110,6 +140,7 @@ export function release(player: Player): void {
 	const session = sessions.get(player.UserId);
 	if (!session) return;
 	sessions.delete(player.UserId);
+	endingHere.add(player.UserId);
 	session.profile.EndSession();
 }
 

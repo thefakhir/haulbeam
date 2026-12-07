@@ -58,7 +58,16 @@ function onCharacter(player: Player, character: Model): void {
 	logFunnel(player, "spawn");
 }
 
-function onPlayer(player: Player): void {
+// Players whose join has started. With deferred signals, PlayerAdded can still fire for a player
+// that the GetPlayers() loop in boot() already handled (the first player starts the server, so
+// they are often in the list while the server boots). A second join would load the profile a
+// second time, and its failure path would end the first, good session.
+const joined = new Set<Player>();
+
+/** Runs the join steps once per player, however many times it is called. */
+export function onPlayer(player: Player): void {
+	if (joined.has(player)) return;
+	joined.add(player);
 	flushAssetFallbacks(player);
 	player.CharacterAdded.Connect((character) => onCharacter(player, character));
 	task.spawn(() => {
@@ -66,10 +75,13 @@ function onPlayer(player: Player): void {
 		if (!Fleet.reserve(player)) return;
 		const [ok, err] = pcall(() => {
 			const loaded = Profile.load(player);
-			if (!loaded || !Fleet.attach(player, loaded.lastSeenBefore)) {
+			if (!loaded) {
 				Fleet.unreserve(player);
 				return;
 			}
+			// A loaded profile with no plot (left mid-load, or the plot was lost): fail the join
+			// so the session is ended and the player sees why, instead of waiting with no character.
+			if (!Fleet.attach(player, loaded.lastSeenBefore)) error("the profile loaded but the plot could not be attached");
 			loadCharacter(player);
 		});
 		if (ok) return;
@@ -79,7 +91,8 @@ function onPlayer(player: Player): void {
 		warn(`[Haulbeam] join failed for ${player.UserId}: ${tostring(err)}`);
 		if (player.Parent === Players) player.Kick(JOIN_FAILED_MESSAGE);
 		Profile.release(player);
-		Fleet.unreserve(player);
+		const [freed, freeErr] = pcall(() => Fleet.unreserve(player));
+		if (!freed) warn(`[Haulbeam] freeing the plot failed for ${player.UserId}: ${tostring(freeErr)}`);
 	});
 }
 
@@ -126,7 +139,10 @@ export function boot(): void {
 	Training.start();
 
 	Players.PlayerAdded.Connect(onPlayer);
-	Players.PlayerRemoving.Connect(forgetPlayer);
+	Players.PlayerRemoving.Connect((player) => {
+		joined.delete(player);
+		forgetPlayer(player);
+	});
 	// Players who joined before this script ran.
 	for (const player of Players.GetPlayers()) onPlayer(player);
 }
