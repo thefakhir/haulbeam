@@ -6,11 +6,13 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import JSON5 from "json5";
 import { type Content, contentSchema } from "../tools/schema/content";
+import { COLLECTION_FILES, collectionChecks } from "./collection";
 
 /** The content files read so far, by key in Content. */
 export const CONTENT_FILES = {
 	tow: "tow.json5",
 	wrecks: "wrecks.json5",
+	...COLLECTION_FILES,
 } as const;
 
 export type ValidationResult = { ok: true; content: Content } | { ok: false; errors: string[] };
@@ -77,5 +79,6 @@ function crossChecks(content: Content): string[] {
 			errors.push(`${where}: mass ${wreck.mass} is outside ${tow.minWreckMass}..${tow.maxWreckMass} (tow.json5)`);
 		}
 	});
+	errors.push(...collectionChecks(content));
 	return errors;
 }

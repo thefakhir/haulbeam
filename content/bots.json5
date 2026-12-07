@@ -1,0 +1,33 @@
+// Bot models. Each row is one Registry entry: family, rarity tier, display name, its own palette
+// pair (bible 2.6) and its counted feature. The model id is also the mesh asset id the art
+// pipeline exports (art/out/robots/<id>.glb), so AssetLoader finds the template by this id.
+// Slice 4: the 10 Dock Ring models, one per rarity tier per family.
+// The four ids rustback, platebug, strider and stomper are existing base meshes (their features
+// match the art manifest: 4 legs, 6 legs, mech legs, box legs), with their palette
+// pairs copied from art/design/palette.json. The other six ids, every name, rarity assignment and
+// feature value, and the six new palette pairs are ASSUMED here and are confirmed or changed when
+// their meshes are restyled (check_palette.py extended to per-model pairs).
+{
+  models: [
+    { id: "scuttler_rustback", family: "scuttlers", rarity: "common", displayName: "Rust Scuttler",
+      primaryHex: "#C8612E", secondaryHex: "#2FB8A6", feature: "4 legs" },
+    { id: "scuttler_platebug", family: "scuttlers", rarity: "uncommon", displayName: "Plate Bug",
+      primaryHex: "#EC9346", secondaryHex: "#008C70", feature: "6 legs" },
+    { id: "scuttler_skitterjaw", family: "scuttlers", rarity: "rare", displayName: "Skitterjaw",
+      primaryHex: "#EF9B48", secondaryHex: "#71D9B3", feature: "4 legs and mandibles" },
+    { id: "scuttler_hexcrawler", family: "scuttlers", rarity: "epic", displayName: "Hex Crawler",
+      primaryHex: "#9D241C", secondaryHex: "#0D8666", feature: "8 legs" },
+    { id: "scuttler_kingclaw", family: "scuttlers", rarity: "legendary", displayName: "King Claw",
+      primaryHex: "#9D241C", secondaryHex: "#60C8A3", feature: "6 legs and a claw arm" },
+    { id: "walker_plodder", family: "walkers", rarity: "common", displayName: "Plodder",
+      primaryHex: "#F6EF55", secondaryHex: "#0D151F", feature: "stubby legs" },
+    { id: "walker_stomper", family: "walkers", rarity: "uncommon", displayName: "Stomper",
+      primaryHex: "#DD9203", secondaryHex: "#494C58", feature: "box legs" },
+    { id: "walker_hopper", family: "walkers", rarity: "rare", displayName: "Hopper",
+      primaryHex: "#F6EF55", secondaryHex: "#414954", feature: "reverse-knee legs" },
+    { id: "walker_tripod", family: "walkers", rarity: "epic", displayName: "Tripod",
+      primaryHex: "#E89517", secondaryHex: "#0D151F", feature: "three legs" },
+    { id: "walker_strider", family: "walkers", rarity: "legendary", displayName: "Mech Strider",
+      primaryHex: "#F2C230", secondaryHex: "#2A2D38", feature: "mech legs" },
+  ],
+}

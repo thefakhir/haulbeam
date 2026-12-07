@@ -1,0 +1,159 @@
+// Collection content (slice 4) validation and codegen specs, in Node (zod and the codegen only
+// run at build time). Run: scripts/test-file.sh tests/node/collection.test.ts
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { describe, it } from "node:test";
+import { readRawContent, validateContent } from "../../content/validate";
+import { COLLECTION_GENERATED_PATH, renderCollection } from "../../tools/codegenCollection";
+import type { Content } from "../../tools/schema/content";
+
+const root = resolve(__dirname, "../..");
+
+function committedContent(): Content {
+	const result = validateContent(readRawContent(join(root, "content")));
+	if (!result.ok) assert.fail(result.errors.join("\n"));
+	return result.content;
+}
+
+type Row = Record<string, unknown>;
+interface RawCollection {
+	rarities: { rarities: Row[] };
+	sizes: { sizes: Row[] };
+	variants: { variants: Row[] };
+	families: { families: Row[] };
+	bots: { models: Row[] };
+	spawns: { zones: Array<{ zone: string; models: Record<string, Array<{ id: string; weight: number }>> }> };
+	[key: string]: unknown;
+}
+
+/** A deep copy of the committed content as plain JSON, for specs to break. */
+function rawCopy(): RawCollection {
+	return JSON.parse(JSON.stringify(committedContent())) as RawCollection;
+}
+
+function first<T>(rows: T[]): T {
+	const row = rows[0];
+	assert.ok(row !== undefined);
+	return row;
+}
+
+function expectErrors(raw: unknown, ...fragments: string[]): void {
+	const result = validateContent(raw);
+	assert.equal(result.ok, false, "expected validation to fail");
+	if (result.ok) return;
+	for (const fragment of fragments) {
+		assert.ok(
+			result.errors.some((e) => e.includes(fragment)),
+			`expected an error mentioning "${fragment}", got:\n${result.errors.join("\n")}`,
+		);
+	}
+}
+
+describe("collection content passes", () => {
+	it("accepts the committed content", () => {
+		const c = committedContent();
+		assert.equal(c.bots.models.length, 10);
+		assert.equal(c.rarities.rarities.reduce((s, r) => s + r.weight, 0), 10000);
+		assert.equal(c.sizes.sizes.reduce((s, r) => s + r.weight, 0), 10000);
+		assert.equal(c.variants.variants.reduce((s, r) => s + r.weight, 0), 10000);
+	});
+});
+
+describe("collection content fails", () => {
+	it("on a rarity table that does not sum to 10,000", () => {
+		const raw = rawCopy();
+		first(raw.rarities.rarities).weight = 5999;
+		expectErrors(raw, "rarities.rarities: weights sum to 9999, not 10000");
+	});
+	it("on a size table that does not sum to 10,000", () => {
+		const raw = rawCopy();
+		first(raw.sizes.sizes).weight = 1501;
+		expectErrors(raw, "sizes.sizes: weights sum to 10001");
+	});
+	it("on a variant table that does not sum to 10,000", () => {
+		const raw = rawCopy();
+		raw.variants.variants.pop();
+		expectErrors(raw, "variants.variants: weights sum to 9980");
+	});
+	it("on a non-integer weight", () => {
+		const raw = rawCopy();
+		first(raw.sizes.sizes).weight = 1500.5;
+		expectErrors(raw, "sizes.sizes.0.weight");
+	});
+	it("on a spawn tier table that does not sum to 10,000", () => {
+		const raw = rawCopy();
+		const common = first(raw.spawns.zones).models.common;
+		assert.ok(common);
+		first(common).weight = 4000;
+		expectErrors(raw, "spawns.zones.0 (dock_ring).models.common: weights sum to 9000");
+	});
+	it("on a missing tier with a non-zero weight", () => {
+		const raw = rawCopy();
+		delete first(raw.spawns.zones).models.legendary;
+		expectErrors(raw, "models.legendary: missing, but rarity legendary has weight 50");
+	});
+	it("on a model listed under the wrong tier", () => {
+		const raw = rawCopy();
+		const common = first(raw.spawns.zones).models.common;
+		assert.ok(common);
+		first(common).id = "walker_strider";
+		expectErrors(raw, "model walker_strider is legendary, not common");
+	});
+	it("on an unknown model in a spawn table", () => {
+		const raw = rawCopy();
+		const rare = first(raw.spawns.zones).models.rare;
+		assert.ok(rare);
+		first(rare).id = "orbiter_lens";
+		expectErrors(raw, "unknown model orbiter_lens");
+	});
+	it("on a model of an unknown family", () => {
+		const raw = rawCopy();
+		first(raw.bots.models).family = "orbiters";
+		expectErrors(raw, "unknown family orbiters");
+	});
+	it("on siblings with the same counted feature", () => {
+		const raw = rawCopy();
+		const models = raw.bots.models;
+		assert.ok(models[1]);
+		models[1].feature = first(models).feature;
+		expectErrors(raw, "repeats a sibling's");
+	});
+	it("on an unknown rarity id", () => {
+		const raw = rawCopy();
+		first(raw.bots.models).rarity = "mythic";
+		expectErrors(raw, "bots.models.0.rarity");
+	});
+	it("on a model that spawns nowhere", () => {
+		const raw = rawCopy();
+		raw.bots.models.push({ ...first(raw.bots.models), id: "scuttler_extra", feature: "10 legs" });
+		expectErrors(raw, "bots.models (scuttler_extra): spawns in no zone");
+	});
+	it("on a first variant that is not 1.0x", () => {
+		const raw = rawCopy();
+		first(raw.variants.variants).multiplierBp = 10500;
+		expectErrors(raw, "the first variant (the standard look) must have multiplierBp 10000");
+	});
+	it("on a missing collection file", () => {
+		const raw = rawCopy();
+		const partial: Partial<RawCollection> = raw;
+		delete partial.spawns;
+		expectErrors(raw, "spawns");
+	});
+});
+
+describe("collection codegen", () => {
+	it("is deterministic", () => {
+		assert.equal(renderCollection(committedContent()), renderCollection(committedContent()));
+	});
+	it("matches the committed generated file", () => {
+		const committed = readFileSync(join(root, COLLECTION_GENERATED_PATH), "utf8");
+		assert.equal(committed, renderCollection(committedContent()), "run scripts/content.sh");
+	});
+	it("emits no absolute paths or timestamps", () => {
+		const text = renderCollection(committedContent());
+		assert.doesNotMatch(text, /\/home\/|\/Users\/|[A-Z]:\\/);
+		assert.doesNotMatch(text, /\d{4}-\d{2}-\d{2}/);
+		assert.ok(text.endsWith("\n"));
+	});
+});

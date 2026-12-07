@@ -1,0 +1,110 @@
+// The reveal payload: its shape, the client guard, and the card view built from it.
+import {
+	REVEAL_PAYLOAD_VERSION,
+	RevealPayload,
+	buildRevealPayload,
+	parseRevealPayload,
+	revealCardView,
+} from "shared/collection/reveal";
+import { describe, expect } from "./harness";
+
+const PAYLOAD = buildRevealPayload({
+	id: "w12",
+	roll: { model: "scuttler_rustback", rarity: "common", size: "small", variant: "standard" },
+	ratePerSecond: 8,
+});
+
+function withField(key: string, value: unknown): unknown {
+	const copy: { [key: string]: unknown } = {};
+	for (const [k, v] of pairs(PAYLOAD as unknown as { [key: string]: unknown })) copy[k as string] = v;
+	copy[key] = value;
+	return copy;
+}
+
+describe("buildRevealPayload", (it) => {
+	it("has exactly the wire keys, ids and numbers only", () => {
+		let keys = 0;
+		for (const [k] of pairs(PAYLOAD as unknown as { [key: string]: unknown })) {
+			keys++;
+			expect(["v", "id", "model", "size", "variant", "ratePerSecond", "firstOfModel"].includes(k as string)).toBe(true);
+		}
+		expect(keys).toBe(7);
+		expect(PAYLOAD.v).toBe(REVEAL_PAYLOAD_VERSION);
+		expect(PAYLOAD.id).toBe("w12");
+		expect(PAYLOAD.model).toBe("scuttler_rustback");
+		expect(PAYLOAD.size).toBe("small");
+		expect(PAYLOAD.variant).toBe("standard");
+		expect(PAYLOAD.ratePerSecond).toBe(8);
+		expect(PAYLOAD.firstOfModel).toBe(false);
+	});
+	it("carries firstOfModel when given", () => {
+		const p = buildRevealPayload({
+			id: "w1",
+			roll: { model: "walker_strider", rarity: "legendary", size: "colossal", variant: "chrome" },
+			ratePerSecond: 1,
+			firstOfModel: true,
+		});
+		expect(p.firstOfModel).toBe(true);
+	});
+});
+
+describe("parseRevealPayload", (it) => {
+	it("accepts a built payload", () => {
+		const parsed = parseRevealPayload(PAYLOAD);
+		expect(parsed !== undefined).toBe(true);
+		expect(parsed?.model).toBe("scuttler_rustback");
+	});
+	it("rejects non-tables", () => {
+		expect(parseRevealPayload(undefined)).toBe(undefined);
+		expect(parseRevealPayload("w1")).toBe(undefined);
+		expect(parseRevealPayload(5)).toBe(undefined);
+	});
+	it("rejects a wrong version, unknown ids, extra keys and bad numbers", () => {
+		expect(parseRevealPayload(withField("v", 2))).toBe(undefined);
+		expect(parseRevealPayload(withField("model", "orbiter_lens"))).toBe(undefined);
+		expect(parseRevealPayload(withField("size", "giant"))).toBe(undefined);
+		expect(parseRevealPayload(withField("variant", "gold"))).toBe(undefined);
+		expect(parseRevealPayload(withField("rarity", "legendary"))).toBe(undefined);
+		expect(parseRevealPayload(withField("ratePerSecond", 1.5))).toBe(undefined);
+		expect(parseRevealPayload(withField("ratePerSecond", -1))).toBe(undefined);
+		expect(parseRevealPayload(withField("ratePerSecond", "8"))).toBe(undefined);
+		expect(parseRevealPayload(withField("firstOfModel", 1))).toBe(undefined);
+		expect(parseRevealPayload(withField("id", ""))).toBe(undefined);
+		expect(parseRevealPayload(withField("id", string.rep("w", 65)))).toBe(undefined);
+	});
+	it("rejects a missing key", () => {
+		expect(parseRevealPayload(withField("firstOfModel", undefined))).toBe(undefined);
+	});
+});
+
+describe("revealCardView", (it) => {
+	it("names the bot with rarity and size, leaving out the Standard variant", () => {
+		const view = revealCardView(PAYLOAD);
+		expect(view.title).toBe("Rust Scuttler");
+		expect(view.subtitle).toBe("Common · Small");
+		expect(view.familyName).toBe("Scuttlers");
+		expect(view.rarityLetter).toBe("C");
+		expect(view.rarityColorHex).toBe("#B8C0CC");
+		expect(view.rateText).toBe("+8 Scrap/s");
+		expect(view.isNew).toBe(false);
+		expect(view.primaryHex).toBe("#C8612E");
+		expect(view.secondaryHex).toBe("#2FB8A6");
+	});
+	it("shows a non-standard variant and its paint", () => {
+		const chrome: RevealPayload = { ...PAYLOAD, model: "walker_strider", size: "colossal", variant: "chrome" };
+		const view = revealCardView(chrome);
+		expect(view.title).toBe("Mech Strider");
+		expect(view.subtitle).toBe("Legendary · Colossal · Chrome");
+		expect(view.look.doubleStroke).toBe(true);
+		expect(view.primaryHex).toBe("#D8DEE8");
+		expect(view.secondaryHex).toBe("#2A2D38");
+	});
+	it("swaps the pair for Inverted and uses fixed paint for Prototype", () => {
+		const inv = revealCardView({ ...PAYLOAD, variant: "inverted" });
+		expect(inv.primaryHex).toBe("#2FB8A6");
+		expect(inv.secondaryHex).toBe("#C8612E");
+		const proto = revealCardView({ ...PAYLOAD, variant: "prototype" });
+		expect(proto.primaryHex).toBe("#14151C");
+		expect(proto.secondaryHex).toBe("#F2ECFF");
+	});
+});

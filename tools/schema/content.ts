@@ -2,6 +2,7 @@
 // types and ranges. Rules that compare fields or files live in content/validate.ts.
 // Node only (run by scripts/content.sh); nothing here ships to Roblox.
 import { z } from "zod";
+import { collectionShape } from "./collection";
 
 const positive = z.number().finite().positive();
 const nonNegative = z.number().finite().nonnegative();
@@ -42,6 +43,8 @@ export const wrecksSchema = z.strictObject({
 export const contentSchema = z.strictObject({
 	tow: towSchema,
 	wrecks: wrecksSchema,
+	// Slice 4: rarities, sizes, variants, families, bots, spawns (tools/schema/collection.ts).
+	...collectionShape,
 });
 
 export type TowContent = z.infer<typeof towSchema>;
