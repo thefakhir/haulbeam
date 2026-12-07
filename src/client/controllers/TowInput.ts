@@ -10,6 +10,7 @@
 // runs the same dock checks against the pad's bay.
 
 import { Players, RunService, UserInputService } from "@rbxts/services";
+import { DAILY_ATTR } from "shared/daily/contract";
 import { PLAYER_ATTR } from "shared/fleet/contract";
 import { shouldClaimHome } from "shared/tow/bay";
 import { HoldEffect, HoldEvent, HoldState, IDLE, stepHold } from "shared/tow/hold";
@@ -123,6 +124,8 @@ export function startTowInput(deps: TowInputDeps): TowInput {
 	// (gameProcessed) never counts.
 	UserInputService.InputBegan.Connect((input, gameProcessed) => {
 		if (gameProcessed) return;
+		// In a Daily Derelict run, E grabs and places crates instead (DailyInput).
+		if (Players.LocalPlayer.GetAttribute(DAILY_ATTR.running) === true) return;
 		if (input.KeyCode === Enum.KeyCode.E || input.UserInputType === Enum.UserInputType.MouseButton1) press();
 	});
 

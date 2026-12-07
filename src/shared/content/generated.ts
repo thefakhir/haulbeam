@@ -148,7 +148,7 @@ export const DOCK: DockConstants = {
 };
 
 /** Feature flag names (content/flags.json5). */
-export type FlagName = "debug.resetme" | "debug.grant" | "exchange.enabled" | "rareFeed.enabled" | "photoStage" | "daily.enabled" | "decommission.enabled";
+export type FlagName = "debug.resetme" | "debug.grant" | "exchange.enabled" | "rareFeed.enabled" | "photoStage" | "daily.enabled" | "decommission.enabled" | "debug.daily";
 
 export const FLAG_DEFAULTS: { readonly [K in FlagName]: boolean } = {
 	"debug.resetme": true,
@@ -158,6 +158,7 @@ export const FLAG_DEFAULTS: { readonly [K in FlagName]: boolean } = {
 	photoStage: true,
 	"daily.enabled": false,
 	"decommission.enabled": false,
+	"debug.daily": true,
 };
 
 /** Universe ids where debug commands may run (TEST only). Empty: nowhere. */

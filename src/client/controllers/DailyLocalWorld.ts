@@ -1,0 +1,213 @@
+// The runner's own Daily Derelict pieces, drawn on this client only: crates and batteries, gate
+// doors, bridges, the invisible barrier over every unbridged gap, and laser beams. Nobody else
+// sees them, so nobody can take your crate, wall you in or bridge a gap for you. The server owns
+// the state (shared/daily/run); every "state" snapshot redraws the current room. Lasers animate
+// from the room's start time on the shared server clock, the same timing the server checks.
+// Lite mode: lasers drop their glow light and towables fall back to boxes when the mesh is missing.
+import { Players, ReplicatedStorage, RunService, Workspace } from "@rbxts/services";
+import { Board, CourseSpec, HELD, RuleOptions, STEP_SECONDS, channelOpen, chunkGrid, laserOn, makeBoard } from "@haulbeam/seeded-chunk-grid";
+import { BARRIER_HEIGHT, RunSnapshot, WALL_HEIGHT, cellCentre } from "shared/daily/contract";
+
+const ART_FOLDER = "HaulbeamArt";
+const COLORS = {
+	gate: Color3.fromHex("#3FF0FF"),
+	laser: Color3.fromHex("#FF4A5C"),
+	bridge: Color3.fromHex("#9FB4C8"),
+	crate: Color3.fromHex("#C9A36B"),
+	battery: Color3.fromHex("#7DFF6A"),
+};
+const RULES: RuleOptions = { laserMargin: false };
+
+export interface DailyLocalWorld {
+	/** Draws a new course (on "start"). */
+	readonly load: (spec: CourseSpec, slot: number) => void;
+	/** Redraws the current room from the server's snapshot. */
+	readonly apply: (snapshot: RunSnapshot) => void;
+	/** Removes everything (on "ended"). */
+	readonly clear: () => void;
+	/** The board and local objects of the current room, for DailyInput's grab and place picks. */
+	readonly current: () => { board: Board; objects: ReadonlyArray<number>; x0: number; y0: number; w: number } | undefined;
+}
+
+function part(name: string, size: Vector3, at: Vector3, color: Color3, parent: Instance): Part {
+	const p = new Instance("Part");
+	p.Name = name;
+	p.Anchored = true;
+	p.Size = size;
+	p.Position = at;
+	p.Color = color;
+	p.TopSurface = Enum.SurfaceType.Smooth;
+	p.BottomSurface = Enum.SurfaceType.Smooth;
+	p.Parent = parent;
+	return p;
+}
+
+function towable(kind: string, parent: Instance): Model {
+	const key = kind === "crate" ? "crate_tow" : "battery_tow";
+	const t = ReplicatedStorage.FindFirstChild(ART_FOLDER)?.FindFirstChild(key);
+	if (t !== undefined && t.IsA("Model") && t.GetAttribute("Fallback") !== true) {
+		const m = t.Clone();
+		m.Parent = parent;
+		return m;
+	}
+	// Primitive fallback: a cube crate or a short battery cylinder.
+	const m = new Instance("Model");
+	const p = part("Body", kind === "crate" ? new Vector3(3.4, 3.4, 3.4) : new Vector3(3, 2.8, 2.8), Vector3.zero, COLORS[kind === "crate" ? "crate" : "battery"], m);
+	if (kind !== "crate") p.Shape = Enum.PartType.Cylinder;
+	p.CanCollide = false;
+	m.PrimaryPart = p;
+	m.Parent = parent;
+	return m;
+}
+
+export function createDailyLocalWorld(): DailyLocalWorld {
+	let folder: Folder | undefined;
+	let spec: CourseSpec | undefined;
+	let slot = 0;
+	let boards = new Array<Board>();
+	let snapshot: RunSnapshot | undefined;
+	let localObjects = new Array<number>();
+	/** Gate door parts by chunk then local cell. */
+	let gates = new Map<string, Part>();
+	let lasers = new Array<{ part: Part; chunk: number; cell: number }>();
+	let roomFolder: Folder | undefined;
+	let heldModel: Model | undefined;
+	let laserConn: RBXScriptConnection | undefined;
+
+	const centre = (x: number, y: number) => {
+		const c = cellCentre(slot, x, y);
+		return new Vector3(c.x, c.y, c.z);
+	};
+
+	function clear() {
+		laserConn?.Disconnect();
+		laserConn = undefined;
+		folder?.Destroy();
+		folder = undefined;
+		spec = undefined;
+		boards = [];
+		gates = new Map();
+		lasers = [];
+		snapshot = undefined;
+		heldModel = undefined;
+	}
+
+	function load(s: CourseSpec, courseSlot: number) {
+		clear();
+		spec = s;
+		slot = courseSlot;
+		folder = new Instance("Folder");
+		folder.Name = "DailyLocalWorld";
+		folder.Parent = Workspace;
+		boards = s.chunks.map((c) => makeBoard(chunkGrid(c)));
+		s.chunks.forEach((c, k) => {
+			const b = boards[k];
+			for (let i = 0; i < b.kinds.size(); i++) {
+				const x = c.x0 + (i % c.w);
+				const y = c.y0 + math.floor(i / c.w);
+				const at = centre(x, y);
+				const kind = b.kinds[i];
+				if (kind === "gate") {
+					const door = part("Gate", new Vector3(4, WALL_HEIGHT, 4), at.add(new Vector3(0, WALL_HEIGHT / 2, 0)), COLORS.gate, folder!);
+					door.Material = Enum.Material.ForceField;
+					gates.set(`${k}:${i}`, door);
+				} else if (kind === "laser") {
+					const beam = part("Laser", new Vector3(3.8, 0.4, 0.4), at.add(new Vector3(0, 2.5, 0)), COLORS.laser, folder!);
+					beam.Material = Enum.Material.Neon;
+					beam.CanCollide = false;
+					beam.CanQuery = false;
+					lasers.push({ part: beam, chunk: k, cell: i });
+				} else if (kind === "gap") {
+					// The void is open below; this barrier stops a fall until the gap is bridged.
+					const barrier = part("GapBarrier", new Vector3(4, BARRIER_HEIGHT, 4), at.add(new Vector3(0, BARRIER_HEIGHT / 2, 0)), COLORS.bridge, folder!);
+					barrier.Transparency = 1;
+					barrier.CanQuery = false;
+					gates.set(`gap:${k}:${i}`, barrier);
+				}
+			}
+		});
+		laserConn = RunService.RenderStepped.Connect(() => {
+			if (!spec || !snapshot) return;
+			const tick = math.floor((Workspace.GetServerTimeNow() - snapshot.chunkStartedAt) / STEP_SECONDS);
+			for (const l of lasers) {
+				const laserSpec = boards[l.chunk].laserAt[l.cell];
+				const on = laserSpec !== undefined && (l.chunk !== snapshot.chunk || laserOn(laserSpec, tick));
+				l.part.Transparency = on ? 0 : 0.85;
+			}
+			if (heldModel) {
+				// The held object trails one cell behind the runner (it collides with nothing).
+				const root = Players.LocalPlayer.Character?.FindFirstChild("HumanoidRootPart");
+				if (root && root.IsA("BasePart")) {
+					const behind = root.Position.sub(root.CFrame.LookVector.mul(4));
+					heldModel.PivotTo(new CFrame(behind.X, centre(0, 0).Y + 1.5, behind.Z));
+				}
+			}
+		});
+	}
+
+	function apply(s: RunSnapshot) {
+		if (!spec || !folder) return;
+		snapshot = s;
+		const c = spec.chunks[s.chunk];
+		const board = boards[s.chunk];
+		localObjects = s.objects.map((o) => (o.held ? HELD : (o.y - c.y0) * c.w + (o.x - c.x0)));
+		roomFolder?.Destroy();
+		roomFolder = new Instance("Folder");
+		roomFolder.Name = "Room";
+		roomFolder.Parent = folder;
+		heldModel = undefined;
+		// Gates and gap barriers of this room follow the snapshot; other rooms stay closed.
+		spec.chunks.forEach((ch, k) => {
+			const b = boards[k];
+			for (let i = 0; i < b.kinds.size(); i++) {
+				if (b.kinds[i] === "gate") {
+					const open = k === s.chunk && channelOpen(board, localObjects, b.channels[i], RULES);
+					const door = gates.get(`${k}:${i}`);
+					if (door) {
+						door.Transparency = open ? 0.9 : 0.35;
+						door.CanCollide = !open;
+					}
+				} else if (b.kinds[i] === "gap") {
+					const bridged = k === s.chunk && localObjects.includes(i);
+					const barrier = gates.get(`gap:${k}:${i}`);
+					if (barrier) barrier.CanCollide = !bridged;
+					if (bridged) {
+						const at = centre(ch.x0 + (i % ch.w), ch.y0 + math.floor(i / ch.w));
+						const slab = part("Bridge", new Vector3(4, 1, 4), at.sub(new Vector3(0, 0.5, 0)), COLORS.bridge, roomFolder!);
+						slab.Material = Enum.Material.DiamondPlate;
+					}
+				}
+			}
+		});
+		// Towables: this room from the snapshot; rooms ahead at their start cells.
+		const draw = (kind: string, x: number, y: number, fixed: boolean) => {
+			const m = towable(kind, roomFolder!);
+			const at = centre(x, y);
+			m.PivotTo(new CFrame(at.X, at.Y + (fixed && kind === "crate" ? -3.4 : 0), at.Z));
+			return m;
+		};
+		for (const o of s.objects) {
+			if (o.held) heldModel = towable(o.kind, roomFolder);
+			else draw(o.kind, o.x, o.y, o.fixed);
+		}
+		for (let k = s.chunk + 1; k < spec.chunks.size(); k++) {
+			const ch = spec.chunks[k];
+			for (const o of ch.objects) draw(o.kind, ch.x0 + (o.cell % ch.w), ch.y0 + math.floor(o.cell / ch.w), false);
+		}
+	}
+
+	return {
+		load,
+		apply,
+		clear: () => {
+			roomFolder?.Destroy();
+			roomFolder = undefined;
+			clear();
+		},
+		current: () => {
+			if (!spec || !snapshot) return undefined;
+			const c = spec.chunks[snapshot.chunk];
+			return { board: boards[snapshot.chunk], objects: localObjects, x0: c.x0, y0: c.y0, w: c.w };
+		},
+	};
+}
