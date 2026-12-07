@@ -29,6 +29,8 @@ export const BOT_ATTR = {
 	rebootAt: "RebootAt",
 	/** The pad index (0-based) the bot sits on. */
 	pad: "Pad",
+	/** Where the bot's template came from: "asset-loader" (the uploaded mesh) or "primitive". */
+	source: "TemplateSource",
 } as const;
 
 /** Attribute on each bot part: its material slot (primary, secondary, trim, glow, glass). */

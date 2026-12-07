@@ -1,0 +1,678 @@
+{
+ "generated_by": "art/tools/vendor_lock.py",
+ "note": "Pins every vendor pack by sha256. An empty download_url means no direct link was recorded: fetch the file by hand from the page into art/vendor/<id>/ and run fetch_vendor.py to check it.",
+ "packs": [
+  {
+   "id": "ambientcg-diamondplate008a",
+   "page": "https://ambientcg.com/view?id=DiamondPlate008A",
+   "downloads": [
+    {
+     "file": "DiamondPlate008A_1K-PNG.zip",
+     "size": 16571124,
+     "sha256": "d2685f7ffef1fd5ee0c968bf87fe2a3563c4a9677462c67ad01ac21b3b373a03",
+     "download_url": "https://ambientcg.com/get?file=DiamondPlate008A_1K-PNG.zip"
+    }
+   ],
+   "extract_to": "x",
+   "used_files": [
+    {
+     "path": "DiamondPlate008A_1K-PNG.zip",
+     "sha256": "d2685f7ffef1fd5ee0c968bf87fe2a3563c4a9677462c67ad01ac21b3b373a03"
+    }
+   ]
+  },
+  {
+   "id": "ambientcg-metalplates005",
+   "page": "https://ambientcg.com/view?id=MetalPlates005",
+   "downloads": [
+    {
+     "file": "MetalPlates005_1K-PNG.zip",
+     "size": 8826039,
+     "sha256": "43dafa70cdfac3a3786f443dc8839821fd361d49daaf639137f12ec76f5300fa",
+     "download_url": "https://ambientcg.com/get?file=MetalPlates005_1K-PNG.zip"
+    }
+   ],
+   "extract_to": "x",
+   "used_files": [
+    {
+     "path": "MetalPlates005_1K-PNG.zip",
+     "sha256": "43dafa70cdfac3a3786f443dc8839821fd361d49daaf639137f12ec76f5300fa"
+    }
+   ]
+  },
+  {
+   "id": "ambientcg-metalplates015a",
+   "page": "https://ambientcg.com/view?id=MetalPlates015A",
+   "downloads": [
+    {
+     "file": "MetalPlates015A_1K-PNG.zip",
+     "size": 11632766,
+     "sha256": "af5f46438478da9a8858f1b55f2409738a0b0f349f15a212f4d02695ded6e4c7",
+     "download_url": "https://ambientcg.com/get?file=MetalPlates015A_1K-PNG.zip"
+    }
+   ],
+   "extract_to": "x",
+   "used_files": [
+    {
+     "path": "MetalPlates015A_1K-PNG.zip",
+     "sha256": "af5f46438478da9a8858f1b55f2409738a0b0f349f15a212f4d02695ded6e4c7"
+    }
+   ]
+  },
+  {
+   "id": "ambientcg-metalwalkway013",
+   "page": "https://ambientcg.com/view?id=MetalWalkway013",
+   "downloads": [
+    {
+     "file": "MetalWalkway013_1K-PNG.zip",
+     "size": 12390063,
+     "sha256": "512b917c213cb9d9c5b215bac7121baffd0634faf80c776217a42d7bfd3cebb8",
+     "download_url": "https://ambientcg.com/get?file=MetalWalkway013_1K-PNG.zip"
+    }
+   ],
+   "extract_to": "x",
+   "used_files": [
+    {
+     "path": "MetalWalkway013_1K-PNG.zip",
+     "sha256": "512b917c213cb9d9c5b215bac7121baffd0634faf80c776217a42d7bfd3cebb8"
+    }
+   ]
+  },
+  {
+   "id": "ambientcg-rock058",
+   "page": "https://ambientcg.com/view?id=Rock058",
+   "downloads": [
+    {
+     "file": "Rock058_1K-PNG.zip",
+     "size": 17061779,
+     "sha256": "bce534a32bdb93700f2374320ea7e948e7c290810d8afe07c4fec1c1f90df111",
+     "download_url": "https://ambientcg.com/get?file=Rock058_1K-PNG.zip"
+    }
+   ],
+   "extract_to": "x",
+   "used_files": [
+    {
+     "path": "Rock058_1K-PNG.zip",
+     "sha256": "bce534a32bdb93700f2374320ea7e948e7c290810d8afe07c4fec1c1f90df111"
+    }
+   ]
+  },
+  {
+   "id": "kaykit-space-base-bits",
+   "page": "https://github.com/KayKit-Game-Assets/KayKit-Space-Base-Bits-1.0",
+   "downloads": [
+    {
+     "file": "KayKit-Space-Base-Bits-1.0-main.zip",
+     "size": 1101131,
+     "sha256": "b6b384378f38f60fbfb0bb187b71387885261dd67beba4ccfcc4a681d820a6e8",
+     "download_url": "https://github.com/KayKit-Game-Assets/KayKit-Space-Base-Bits-1.0/archive/refs/heads/main.zip"
+    }
+   ],
+   "extract_to": "extracted",
+   "used_files": [
+    {
+     "path": "KayKit-Space-Base-Bits-1.0-main.zip",
+     "sha256": "b6b384378f38f60fbfb0bb187b71387885261dd67beba4ccfcc4a681d820a6e8"
+    },
+    {
+     "path": "extracted/KayKit-Space-Base-Bits-1.0-main/addons/kaykit_space_base_bits/Assets/LICENSE.txt",
+     "sha256": "e1c732edc054bcc23fcee2409304f03fe0f15c9e5150bfd6a72a0f09d513e93f"
+    },
+    {
+     "path": "extracted/KayKit-Space-Base-Bits-1.0-main/addons/kaykit_space_base_bits/Assets/gltf/cargo_A_packed.bin",
+     "sha256": "44fcb35f15fc00745175adc3c945a0d6d386ecee8e08685a92c749ddc8c7f732"
+    },
+    {
+     "path": "extracted/KayKit-Space-Base-Bits-1.0-main/addons/kaykit_space_base_bits/Assets/gltf/cargo_A_packed.gltf",
+     "sha256": "1aed2167450a444f5b2f5248384e8337ffac900f786248a4163462345dc883da"
+    },
+    {
+     "path": "extracted/KayKit-Space-Base-Bits-1.0-main/addons/kaykit_space_base_bits/Assets/gltf/drill_structure.bin",
+     "sha256": "140dc0e66630ee54f78fd7f923054eba3393fca004abfc15b3c41d12b21946c9"
+    },
+    {
+     "path": "extracted/KayKit-Space-Base-Bits-1.0-main/addons/kaykit_space_base_bits/Assets/gltf/drill_structure.gltf",
+     "sha256": "23ab7f68d8bf61dc5b56ab080860f9551fd40edca95442bfb9d3319d183803e6"
+    },
+    {
+     "path": "extracted/KayKit-Space-Base-Bits-1.0-main/addons/kaykit_space_base_bits/Assets/gltf/lander_A.bin",
+     "sha256": "951679da262411b504f2fda981b75b34f7a69326cde0ee1f9c14212a986190bc"
+    },
+    {
+     "path": "extracted/KayKit-Space-Base-Bits-1.0-main/addons/kaykit_space_base_bits/Assets/gltf/lander_A.gltf",
+     "sha256": "630723b9703f9dbc74cd7d456f83b1173af08837713f6ca6d51bdf358e97a0a6"
+    },
+    {
+     "path": "extracted/KayKit-Space-Base-Bits-1.0-main/addons/kaykit_space_base_bits/Assets/gltf/landingpad_large.bin",
+     "sha256": "5f89a75d0e706d4a565c2757efd2026f40275d500302c95f0624365b7e5ca4dd"
+    },
+    {
+     "path": "extracted/KayKit-Space-Base-Bits-1.0-main/addons/kaykit_space_base_bits/Assets/gltf/landingpad_large.gltf",
+     "sha256": "bf2c624804fa462cf3cbf464f3f4f9bf0aaae2e2d66280e218802d0c683ead02"
+    },
+    {
+     "path": "extracted/KayKit-Space-Base-Bits-1.0-main/addons/kaykit_space_base_bits/Assets/gltf/landingpad_small.bin",
+     "sha256": "f5a293988a8115520192c337865c9daf9f52773cb4fefe7fb86f06a7d4c2eafc"
+    },
+    {
+     "path": "extracted/KayKit-Space-Base-Bits-1.0-main/addons/kaykit_space_base_bits/Assets/gltf/landingpad_small.gltf",
+     "sha256": "0b2d3294910e8c23798e2211a701c25a299b174fb7832b053555e42e7a38771b"
+    },
+    {
+     "path": "extracted/KayKit-Space-Base-Bits-1.0-main/addons/kaykit_space_base_bits/Assets/gltf/spacebits_texture.png",
+     "sha256": "f19fe5ced42f72104a3c2e9f15d591622723695dd461a380691a8a21ebb01ae9"
+    },
+    {
+     "path": "extracted/KayKit-Space-Base-Bits-1.0-main/addons/kaykit_space_base_bits/Assets/gltf/spacetruck_large.bin",
+     "sha256": "4cacc7909e3c752a3cd9902bb86798449c36cde51ecc108bedacc8bd6887d1ed"
+    },
+    {
+     "path": "extracted/KayKit-Space-Base-Bits-1.0-main/addons/kaykit_space_base_bits/Assets/gltf/spacetruck_large.gltf",
+     "sha256": "b7dffb0fd40d92efd2def7e6b8093a5b5331c8fea7a276f40aa0282d29729642"
+    }
+   ]
+  },
+  {
+   "id": "kenney-blocky-characters",
+   "page": "https://kenney.nl/assets/blocky-characters",
+   "downloads": [
+    {
+     "file": "kenney_blocky-characters_20.zip",
+     "size": 2148510,
+     "sha256": "5e123859aa0c1598342b600c6db197024a1d63eb9ec531398b310725f589887e",
+     "download_url": ""
+    }
+   ],
+   "extract_to": "extracted",
+   "used_files": [
+    {
+     "path": "extracted/License.txt",
+     "sha256": "610fec89c16826112e9d6b80497b726c43fea0e42c9cd9d7cb081f8ad550c0ec"
+    },
+    {
+     "path": "extracted/Models/GLB format/character-a.glb",
+     "sha256": "8ee5dae167ec589863f6bba222467eb90ace8be357a4c5abfcab289290181616"
+    }
+   ]
+  },
+  {
+   "id": "kenney-space-kit",
+   "page": "https://kenney.nl/assets/space-kit",
+   "downloads": [
+    {
+     "file": "space-kit-1.0.zip",
+     "size": 5297433,
+     "sha256": "9b96df4925fffb1b460d6479766fb977b604d391a7d7f4f074beab1cc9104512",
+     "download_url": ""
+    }
+   ],
+   "extract_to": "extracted",
+   "used_files": [
+    {
+     "path": "extracted/License.txt",
+     "sha256": "508dffd8d7e6a2722da8757d93e60ff63ef7bfc93da7721eea1fefc1e458275b"
+    },
+    {
+     "path": "extracted/Models/barrel.mtl",
+     "sha256": "9f6bf5f25ef414c1da3a9cafb91dc13ffa76b7eeaf83e5707408301a1ef9d7ce"
+    },
+    {
+     "path": "extracted/Models/barrel.obj",
+     "sha256": "d8670270d304e856e44be52e425c8834cdbd93bec4891ad8d34a41807f32cab5"
+    },
+    {
+     "path": "extracted/Models/buildingCorridor.mtl",
+     "sha256": "4beedc90e36091fd2e6913765c6fb3a8c84d757fe3ac1997e569dc7b3c590df2"
+    },
+    {
+     "path": "extracted/Models/buildingCorridor.obj",
+     "sha256": "075339e9d6e9a50f283fb0983f97d26eed0e188ba5599eaec5a8fa1a726d0cb4"
+    },
+    {
+     "path": "extracted/Models/crater.mtl",
+     "sha256": "c9b140ca6d2cbdaed001a2f1110a5c972d9a136f02a0e85dcb8c35b18a3ea20a"
+    },
+    {
+     "path": "extracted/Models/crater.obj",
+     "sha256": "007614d44016463934e62a61779fabb5c1c81bd502184fca506bd2c5da5b225f"
+    },
+    {
+     "path": "extracted/Models/craterLarge.mtl",
+     "sha256": "c9b140ca6d2cbdaed001a2f1110a5c972d9a136f02a0e85dcb8c35b18a3ea20a"
+    },
+    {
+     "path": "extracted/Models/craterLarge.obj",
+     "sha256": "b4fbc285eb8869ad971462a2f7243461c00f267f3b82cf9752f7704dbb97b810"
+    },
+    {
+     "path": "extracted/Models/metalStructure.mtl",
+     "sha256": "0e9e806b43c05ad1cf31bd2395422334e61f22f486249b2de964105e0dcde7fb"
+    },
+    {
+     "path": "extracted/Models/metalStructure.obj",
+     "sha256": "0522776ab32b0a79bb1c5a5485ee1fcd4ffb6eb8ccc71f4d8ff3ac6dde531555"
+    },
+    {
+     "path": "extracted/Models/metalStructureCross.mtl",
+     "sha256": "0e9e806b43c05ad1cf31bd2395422334e61f22f486249b2de964105e0dcde7fb"
+    },
+    {
+     "path": "extracted/Models/metalStructureCross.obj",
+     "sha256": "ea805ae45c6933e14e49f4b516214e6a976669697c22b50a71a31f9afa4f7733"
+    },
+    {
+     "path": "extracted/Models/meteorFull.mtl",
+     "sha256": "c9b140ca6d2cbdaed001a2f1110a5c972d9a136f02a0e85dcb8c35b18a3ea20a"
+    },
+    {
+     "path": "extracted/Models/meteorFull.obj",
+     "sha256": "f6a482e3f4501ce253efae156c0b2a90a93a90415ea5b779dfdc4ab8fbfd259d"
+    },
+    {
+     "path": "extracted/Models/meteorFullRound.mtl",
+     "sha256": "c9b140ca6d2cbdaed001a2f1110a5c972d9a136f02a0e85dcb8c35b18a3ea20a"
+    },
+    {
+     "path": "extracted/Models/meteorFullRound.obj",
+     "sha256": "e6be8e79d844768e3186c00d64ac1ef6ee1c19ea583b9b1acd481876534195d7"
+    },
+    {
+     "path": "extracted/Models/pipeStraight.mtl",
+     "sha256": "3a5368f2c04deb319f3ebcdac5f5eae00ca92e4194692b753657153f52258272"
+    },
+    {
+     "path": "extracted/Models/pipeStraight.obj",
+     "sha256": "9a9b491a9795c45bee0ef1eb3010809c5495e485160edc446e139eb5692e7549"
+    },
+    {
+     "path": "extracted/Models/portal.mtl",
+     "sha256": "021a3bbc880a07e9a93c02ddc4c8461b13d7c3d0fad348c640a00fc4c7461543"
+    },
+    {
+     "path": "extracted/Models/portal.obj",
+     "sha256": "105e49efbbeecc2d376caf27eb4abf6aeb4287cbed2a91f7d481f5f3e96e6300"
+    },
+    {
+     "path": "extracted/Models/rocks.mtl",
+     "sha256": "c9b140ca6d2cbdaed001a2f1110a5c972d9a136f02a0e85dcb8c35b18a3ea20a"
+    },
+    {
+     "path": "extracted/Models/rocks.obj",
+     "sha256": "a6e98a964ec306918a6f6650846cd4143cfeb00df02acc2cf1e6210f4459da54"
+    },
+    {
+     "path": "extracted/Models/rocksSmall.mtl",
+     "sha256": "3b5fef69048045087f95ec99d75cd932109aa1fa7bf7885e82ac1bb8152e4ac8"
+    },
+    {
+     "path": "extracted/Models/rocksSmall.obj",
+     "sha256": "147f857655eafcd6922b683f4219d889245898304db7b7b5c65baf1360bc22ca"
+    },
+    {
+     "path": "extracted/Models/rocksSmallOre.mtl",
+     "sha256": "78c8e84129b52d430cc71cf4ad4886be834a04aef47e40d3ede17abc4d54a1ba"
+    },
+    {
+     "path": "extracted/Models/rocksSmallOre.obj",
+     "sha256": "a461af9f49fee32a13beeb90fe25d894789542f45aa99c3e6272d2d9d38cb48c"
+    },
+    {
+     "path": "extracted/Models/rocksTallOre.mtl",
+     "sha256": "78c8e84129b52d430cc71cf4ad4886be834a04aef47e40d3ede17abc4d54a1ba"
+    },
+    {
+     "path": "extracted/Models/rocksTallOre.obj",
+     "sha256": "ac333243a0de68d9f9466a9aa7cefb6fc0e8c75ef5161f89b9eb4d54a8d32722"
+    },
+    {
+     "path": "extracted/Models/satelliteDish.mtl",
+     "sha256": "91c11998854c0e97943d42559881f8cdf463cd7c96915b7a0352f1dfe01470a3"
+    },
+    {
+     "path": "extracted/Models/satelliteDish.obj",
+     "sha256": "a4e97837e3371746bc6264462aa3be51940a3c2ebd54d47cd92197f1e1d23174"
+    },
+    {
+     "path": "extracted/Models/satelliteDishLarge.mtl",
+     "sha256": "4a5c3bd6ff9339fba3581913efd4d4124d1dc54b45af733aec0e89a4807e3999"
+    },
+    {
+     "path": "extracted/Models/satelliteDishLarge.obj",
+     "sha256": "113db045735519d76c898b301d94aa6fedde6d2a1c5bc09e5363d72c0d46950b"
+    },
+    {
+     "path": "extracted/Models/spaceCraft3.mtl",
+     "sha256": "5688b5828cab8956cc3cc829ace2884c6cae7f6fa0613f0090b6840f0f3805f0"
+    },
+    {
+     "path": "extracted/Models/spaceCraft3.obj",
+     "sha256": "b18fa952c02c58db5a049c51c00cb52d60ea331d6c3712deee16d40aeab5b8e3"
+    },
+    {
+     "path": "extracted/Models/spaceCraft6.mtl",
+     "sha256": "c3e2926bcaeb8c04fb6b6972c89a6329b3cc9154c52f4740e9dfb18b21de9687"
+    },
+    {
+     "path": "extracted/Models/spaceCraft6.obj",
+     "sha256": "d91ce2e419b4626d072ca4a79d510796efe7d6177fbf2660d425a3b558db3612"
+    },
+    {
+     "path": "extracted/Models/stationLarge.mtl",
+     "sha256": "395bd31647a3ca9c04273a70cf6a7bb99e2d9683c100c153d4d0d43b5aedb401"
+    },
+    {
+     "path": "extracted/Models/stationLarge.obj",
+     "sha256": "c1a69960701fd4178653fa897aa5c6ff681d236d383a7d232df60463d9031fcf"
+    },
+    {
+     "path": "space-kit-1.0.zip",
+     "sha256": "9b96df4925fffb1b460d6479766fb977b604d391a7d7f4f074beab1cc9104512"
+    }
+   ]
+  },
+  {
+   "id": "kenney-space-station-kit",
+   "page": "https://kenney.nl/assets/space-station-kit",
+   "downloads": [
+    {
+     "file": "kenney_space-station-kit.zip",
+     "size": 1835875,
+     "sha256": "215e79bd5415cff93665183390f0343ed9acf87780306331013b78520170c6d8",
+     "download_url": ""
+    }
+   ],
+   "extract_to": "extracted",
+   "used_files": [
+    {
+     "path": "extracted/License.txt",
+     "sha256": "e8de83b5cb2f01810e32f07691cb1dcf9494dc4a7f8cce0ec8175dfb8c5d98d9"
+    },
+    {
+     "path": "extracted/Models/GLB format/Textures/colormap.png",
+     "sha256": "6ca023be9f12e8c2358fcf94320c8a894b4c05a3dd0bad1f5c268312053caca1"
+    },
+    {
+     "path": "extracted/Models/GLB format/computer-screen.glb",
+     "sha256": "dd2a95a9c46f430e6fd0d2af6c6a94b4542d0501dda2700504642cecc33369e3"
+    },
+    {
+     "path": "extracted/Models/GLB format/computer-system.glb",
+     "sha256": "87666d5211fdce8830d1abf55fab16bc21d67714d78f9525f1399c33c4cb54bb"
+    },
+    {
+     "path": "extracted/Models/GLB format/container-tall.glb",
+     "sha256": "e790f12cdab2e50d266d54e1bbb8a05a1cd77629a065254be3734a67b6053358"
+    },
+    {
+     "path": "extracted/Models/GLB format/container.glb",
+     "sha256": "719b77f62979e9e02047489fcc1e86432be300ac35ed02fe496a2dfc6a3fcdd6"
+    },
+    {
+     "path": "extracted/Models/GLB format/floor-panel.glb",
+     "sha256": "5b9f1689347a1c490b8ddbf79f8741a6fcab1140ebcf62eb5853b36fbbdab53e"
+    },
+    {
+     "path": "extracted/Models/GLB format/pipe-bend.glb",
+     "sha256": "dcbb380dde0687af80f74a84c8fbd22efbb5dc007b822a6522577fba0fd0e676"
+    },
+    {
+     "path": "extracted/Models/GLB format/pipe-ring.glb",
+     "sha256": "5e5821b9e9579c60c1200414eece3d8ad3c5ffaa3488e9c3a172eb49700f64f8"
+    },
+    {
+     "path": "extracted/Models/GLB format/structure-panel.glb",
+     "sha256": "4544540913ac40e9a4363b8866a926e8a57d48cbadf92020491f20aa7817f641"
+    },
+    {
+     "path": "extracted/Models/GLB format/table-display.glb",
+     "sha256": "6a078d92a273a95f82c2017038c15cf1fb534c0d5dbf4800ea014e63fed3edd3"
+    },
+    {
+     "path": "extracted/Models/GLB format/wall-window.glb",
+     "sha256": "55053731040bad9e0a02cd5cbef4d6ce4516f40019d41488eb36a5bdebcda6f3"
+    }
+   ]
+  },
+  {
+   "id": "polypizza-amw-anti-gravity-drone",
+   "page": "https://poly.pizza/m/fiYuC73Xlwp",
+   "downloads": [
+    {
+     "file": "amw-anti-gravity-drone.glb",
+     "size": 192792,
+     "sha256": "0466ab662a6a483c63446ddaa44bb978d8f2da49042173c02ee6b82e98a1fa71",
+     "download_url": ""
+    }
+   ],
+   "extract_to": null,
+   "used_files": [
+    {
+     "path": "amw-anti-gravity-drone.glb",
+     "sha256": "0466ab662a6a483c63446ddaa44bb978d8f2da49042173c02ee6b82e98a1fa71"
+    }
+   ]
+  },
+  {
+   "id": "polypizza-amw-drone-with-orb",
+   "page": "https://poly.pizza/m/b3PED-Q3avi",
+   "downloads": [
+    {
+     "file": "amw-drone-with-orb.glb",
+     "size": 204632,
+     "sha256": "65aec9cf9fbd0d94865bf34130573c5fe126d61e8a76b8a3ec37886442320236",
+     "download_url": ""
+    }
+   ],
+   "extract_to": null,
+   "used_files": [
+    {
+     "path": "amw-drone-with-orb.glb",
+     "sha256": "65aec9cf9fbd0d94865bf34130573c5fe126d61e8a76b8a3ec37886442320236"
+    }
+   ]
+  },
+  {
+   "id": "polypizza-divevr-drobo",
+   "page": "https://poly.pizza/m/cUj6rDSUIhT",
+   "downloads": [
+    {
+     "file": "divevr-drobo.glb",
+     "size": 56784,
+     "sha256": "62a60e92c6eb120ef1ca46da08f5a56f66d96a0681caa3666f1deeb2b8bd5e1e",
+     "download_url": ""
+    }
+   ],
+   "extract_to": null,
+   "used_files": [
+    {
+     "path": "divevr-drobo.glb",
+     "sha256": "62a60e92c6eb120ef1ca46da08f5a56f66d96a0681caa3666f1deeb2b8bd5e1e"
+    }
+   ]
+  },
+  {
+   "id": "polypizza-quaternius-robot-enemy",
+   "page": "https://poly.pizza/m/1gNo5ezvmr",
+   "downloads": [
+    {
+     "file": "quaternius-robot-enemy.glb",
+     "size": 563656,
+     "sha256": "d5d1de1481560415c9006dd1989c2dd09ee1b59955c43bcd8d331445a5e69cb7",
+     "download_url": ""
+    }
+   ],
+   "extract_to": null,
+   "used_files": [
+    {
+     "path": "quaternius-robot-enemy.glb",
+     "sha256": "d5d1de1481560415c9006dd1989c2dd09ee1b59955c43bcd8d331445a5e69cb7"
+    }
+   ]
+  },
+  {
+   "id": "polypizza-quaternius-robot-enemy-large",
+   "page": "https://poly.pizza/m/mPDR0L5uKx",
+   "downloads": [
+    {
+     "file": "quaternius-robot-enemy-large.glb",
+     "size": 430964,
+     "sha256": "1d21ee204a8080897623171baadcd3b4b10fd24c9c959eae2a94c0042a5462d7",
+     "download_url": ""
+    }
+   ],
+   "extract_to": null,
+   "used_files": [
+    {
+     "path": "quaternius-robot-enemy-large.glb",
+     "sha256": "1d21ee204a8080897623171baadcd3b4b10fd24c9c959eae2a94c0042a5462d7"
+    }
+   ]
+  },
+  {
+   "id": "quaternius-animated-mech-pack",
+   "page": "https://quaternius.com/packs/animatedmech.html",
+   "downloads": [
+    {
+     "file": "animated_mech_pack_-_march_2021.zip",
+     "size": 26379703,
+     "sha256": "14102eade586a04191fc96a4bf52bc511b91d3e90d76a87e8e621095b8d0ea26",
+     "download_url": ""
+    }
+   ],
+   "extract_to": "x",
+   "used_files": [
+    {
+     "path": "x/Animated Mech Pack - March 2021/OBJ/Leela.mtl",
+     "sha256": "2559e517c7cfe6c4e6ff4b5be33df93009cd12246d6c13718bfd98a90d353ccb"
+    },
+    {
+     "path": "x/Animated Mech Pack - March 2021/OBJ/Leela.obj",
+     "sha256": "0ee159a4bfec60eb07d17bb41b17155516408bff6f2c1bb0de006a604461a3b8"
+    },
+    {
+     "path": "x/Animated Mech Pack - March 2021/Textures/Leela_Texture.png",
+     "sha256": "2ee1b71e542746c76cdb1a7cd80249660962b35855166a681937cc8e61d1517d"
+    }
+   ]
+  },
+  {
+   "id": "quaternius-animated-robot",
+   "page": "https://quaternius.com/packs/animatedrobot.html",
+   "downloads": [
+    {
+     "file": "Animated_Robot_Oct_2018.zip",
+     "size": 7015900,
+     "sha256": "5128d2cf906835895b931f6c1e764296ba2e01d3a30d809035fc6c1ee8a1c1ee",
+     "download_url": ""
+    }
+   ],
+   "extract_to": "x",
+   "used_files": [
+    {
+     "path": "x/Animated Robot - Oct 2018/OBJ/Robot.mtl",
+     "sha256": "34bd55c15149712e52798abc196827ccca56b8bad53c145f9523cca62ade553d"
+    },
+    {
+     "path": "x/Animated Robot - Oct 2018/OBJ/Robot.obj",
+     "sha256": "ec8b63524aeca072ff7f6b69a911e3ea851e6b33aa9f26edd3786e3d5b9ec51e"
+    }
+   ]
+  },
+  {
+   "id": "quaternius-scifi-essentials-kit",
+   "page": "https://quaternius.com/packs/scifiessentialskit.html",
+   "downloads": [
+    {
+     "file": "sci-fi_essentials_kit_models.zip",
+     "size": 87836656,
+     "sha256": "f5cb9382a029730f9fa8f93e7fdb103c1aaaec094a22b1397833ce0e48bd1016",
+     "download_url": ""
+    },
+    {
+     "file": "sci-fi_essentials_kit_textures.zip",
+     "size": 79073911,
+     "sha256": "d80b61c7be7200c68e584f25292df6d0620516d5eb4d2043aec2cc54decb1e55",
+     "download_url": ""
+    }
+   ],
+   "extract_to": "x",
+   "used_files": [
+    {
+     "path": "x/glTF/Enemy_EyeDrone.bin",
+     "sha256": "3e2006cbb5836c0bdb9e4c0d74115c5301f34150b25d5a36cc2eb98daa4ce991"
+    },
+    {
+     "path": "x/glTF/Enemy_EyeDrone.gltf",
+     "sha256": "ae39f7a2cc7698aaa774c9c84df3263d833023d69e7638e417d88e79cb3c7005"
+    },
+    {
+     "path": "x/glTF/Enemy_QuadShell.bin",
+     "sha256": "8f2759ba937e4f4e4b98cdba2d782ec9289541fe2405b7cffd7d5364eda10162"
+    },
+    {
+     "path": "x/glTF/Enemy_QuadShell.gltf",
+     "sha256": "fb441f91a21d05faab2b8570f379cd7a4169fa53cb680c158cd9e09408868670"
+    },
+    {
+     "path": "x/glTF/Enemy_Trilobite.bin",
+     "sha256": "928f2daf9eadac332c3daf6c1889ac5b4a617566a6cf6129b2da50db4a0cc735"
+    },
+    {
+     "path": "x/glTF/Enemy_Trilobite.gltf",
+     "sha256": "7b1d95f5b9dd9ff22f0152a239b3373957875ae015a7e19babd1777e171ff98f"
+    },
+    {
+     "path": "x/glTF/T_Enemies_BaseColor_png.png",
+     "sha256": "65ab96c4ed89e64d84ed453fd67dfd37027860d81b93fb2a5d5bb2e9e0e35df8"
+    },
+    {
+     "path": "x/glTF/T_Enemies_Large_BaseColor.png",
+     "sha256": "ae0067d40a62d5fcd236bee0db3a2fdf6bb7ae9d0e6515517b60d4c6c7cb0aa4"
+    }
+   ]
+  },
+  {
+   "id": "quaternius-ultimate-space-kit",
+   "page": "https://quaternius.com/packs/ultimatespacekit.html",
+   "downloads": [
+    {
+     "file": "ultimate_space_kit-glb.zip",
+     "size": 5785836,
+     "sha256": "61ee5a5199d1abe419bb15ca580ab047449c3c4500b73962d4be01faa11bf8a0",
+     "download_url": ""
+    }
+   ],
+   "extract_to": "x",
+   "used_files": [
+    {
+     "path": "ultimate_space_kit-glb.zip",
+     "sha256": "61ee5a5199d1abe419bb15ca580ab047449c3c4500b73962d4be01faa11bf8a0"
+    },
+    {
+     "path": "x/Planet-5zzi8WUMXj.glb",
+     "sha256": "38c6c8cc0856c9fa088bee93a92d750ac4b7fdcf20596ef9498a46c004277611"
+    },
+    {
+     "path": "x/Planet-IVnmauIgWX.glb",
+     "sha256": "62c75de310774a4ebc70e3046c2d18d349341dc69fcefa6fb1f4bb4df4e0fc6d"
+    },
+    {
+     "path": "x/Planet-pHZz4EMvVM.glb",
+     "sha256": "cd82db8ade5349da5184d25530e5698bb44764ab8a712dfe5d679056ff4645c3"
+    },
+    {
+     "path": "x/Rock Large.glb",
+     "sha256": "c4e9f04c04419e67e919c4533dfd6044abc5f0640afa9d0e174cf474285d380c"
+    },
+    {
+     "path": "x/Round Rover.glb",
+     "sha256": "ea2c4a9973c34a11960aaae6773d5a132f6a8f03995e65ade25573b1edc24e76"
+    },
+    {
+     "path": "x/Rover-WRd1piJOfh.glb",
+     "sha256": "df1fd99793c1c2a6da7e50ee942531022021c21adbf77e844b6ff79c14ac5e6e"
+    }
+   ]
+  }
+ ]
+}

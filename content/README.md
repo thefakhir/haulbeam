@@ -13,6 +13,8 @@ weight and training, and upgrades; later zones, weather and the rest.
 | `economy.json5` | Scrap per second by rarity, the offline share and cap, and the bounds the economy simulation uses for terms later slices add. |
 | `dock.json5` | Pads, storage cap, plot count, pad size, the server part budget for 8 full docks, and the client's idle, Lite and perf-report numbers. |
 | `flags.json5` | Feature flag defaults (`debug.resetme`, `debug.grant`), the universes where debug commands may run (empty: nowhere) and the `/grant` limit. |
+| `art.json5` | Art to upload and use: each model (`.glb` under `art/out/`) and image (`.png`) by key, the account uploads go to, and which models each wreck type can look like. |
+| `generated/credits.json` | Written by `art/src/assets_manifest.py` from `art/assets.json`; the attribution list the Settings > Credits page shows. Do not edit by hand. |
 | `validate.ts` | Loads the files and validates them: shapes with the zod schemas in `tools/schema/`, then rules across fields and files (mass clamp order, wreck mass inside the clamp, unique ids, model and rarity references, the 12-part budget, pad and storage bounds; slice 3: wreck spawn weights sum to exactly 10000, mass bands rise and cover the mass clamp, the speed curve starts at pull 0 and never falls, the fastest tow stays under the overspeed clamp, the hysteresis release sits below the overload line, the Capacitor windows and cap fit together, upgrade costs and values rise, all costs stay below 2^53, and Dock Pads stays within the simulated pad count) and the economy simulation, which fails if the largest reachable rate, balance, offline claim or any intermediate product reaches 2^53. |
 
 `scripts/content.sh` validates everything and writes `src/shared/content/generated.ts`
@@ -20,3 +22,8 @@ weight and training, and upgrades; later zones, weather and the rest.
 file with the content change. `scripts/content.sh --check` fails if it is stale, and
 `scripts/build.sh` runs that check first. Zod and the codegen run only in Node at build time;
 nothing zod-related ships to Roblox.
+
+`scripts/content.sh` also runs `tools/artgen.ts`, which reads `art.json5`, the `.glb` files (slot
+names, colours and bounds) and the ids asphalt wrote to `art/ids/`, and writes `asphalt.toml` and
+`src/shared/generated/art.ts`. An asset with no id yet (not uploaded) gets id 0, and the game shows
+its primitive fallback.

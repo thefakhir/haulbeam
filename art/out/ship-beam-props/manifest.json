@@ -1,0 +1,1291 @@
+{
+ "family": "ship-beam-props",
+ "generated_by": "art/src/ship-beam-props/manifest.py",
+ "assets": [
+  {
+   "name": "ship_salvage_tug",
+   "output": "art/out/ship-beam-props/ship_salvage_tug.glb",
+   "output_sha256": "9b6001105ab03c84685b5a990d1ec088a37b1d2fa4d4f5253ca8cce2f18d5281",
+   "source_url": "https://github.com/KayKit-Game-Assets/KayKit-Space-Base-Bits-1.0",
+   "source_urls_all": [
+    "https://github.com/KayKit-Game-Assets/KayKit-Space-Base-Bits-1.0"
+   ],
+   "download_urls": [
+    "https://codeload.github.com/KayKit-Game-Assets/KayKit-Space-Base-Bits-1.0/zip/refs/heads/main (branch main, not pinned to a commit; sha256 of the files below pins the content)"
+   ],
+   "licence": "CC0-1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "licence_read_in": [
+    "art/vendor/kaykit-space-base-bits/extracted/KayKit-Space-Base-Bits-1.0-main/addons/kaykit_space_base_bits/Assets/LICENSE.txt"
+   ],
+   "author": "Kay Lousberg (www.kaylousberg.com)",
+   "pack": "KayKit Space Base Bits 1.0",
+   "attribution_text": "Contains KayKit Space Base Bits 1.0 by Kay Lousberg (www.kaylousberg.com) (CC0 1.0). Restyled for Haulbeam.",
+   "original_file": "vendor/kaykit-space-base-bits/extracted/KayKit-Space-Base-Bits-1.0-main/addons/kaykit_space_base_bits/Assets/gltf/lander_A.gltf",
+   "sha256": "630723b9703f9dbc74cd7d456f83b1173af08837713f6ca6d51bdf358e97a0a6",
+   "all_source_files": [
+    {
+     "file": "vendor/kaykit-space-base-bits/extracted/KayKit-Space-Base-Bits-1.0-main/addons/kaykit_space_base_bits/Assets/gltf/lander_A.gltf",
+     "sha256": "630723b9703f9dbc74cd7d456f83b1173af08837713f6ca6d51bdf358e97a0a6"
+    },
+    {
+     "file": "vendor/kaykit-space-base-bits/extracted/KayKit-Space-Base-Bits-1.0-main/addons/kaykit_space_base_bits/Assets/gltf/lander_A.bin",
+     "sha256": "951679da262411b504f2fda981b75b34f7a69326cde0ee1f9c14212a986190bc"
+    },
+    {
+     "file": "vendor/kaykit-space-base-bits/extracted/KayKit-Space-Base-Bits-1.0-main/addons/kaykit_space_base_bits/Assets/gltf/spacebits_texture.png",
+     "sha256": "f19fe5ced42f72104a3c2e9f15d591622723695dd461a380691a8a21ebb01ae9"
+    }
+   ],
+   "modifications": "Imported headless in Blender 5.3; transforms applied and hierarchy flattened; faces re-bucketed from the source colour (atlas texel or MTL colour) into the five HB_ slots (bible 7.2); all textures and UVs dropped; recoloured from palette.json; merge-by-distance; bevel where the triangle budget allowed; flat faces with smoothed bevels; grayscale vertex colour 'Col' baked (convex 1.00, flat 0.90, crevice/underside 0.72); split one object per slot; scaled to studs, base centre at the origin, front faces -Z; exported as one GLB. Recoloured to bone hull, dark-metal frame, hazard-amber marks, dark glass windows; added a cyan glow strip inside the window; scaled to 8 studs.",
+   "tris": 1476,
+   "kb": 78.6,
+   "objects": [
+    "glow_lights",
+    "primary_hull",
+    "trim_frame",
+    "glass_canopy",
+    "secondary_stripe"
+   ],
+   "size_studs_xyz": [
+    7.719,
+    6.743,
+    8.0
+   ],
+   "slot_colours_srgb": {
+    "glass": "#0E0824",
+    "glow": "#3FF0FF",
+    "primary": "#E6E2D6",
+    "secondary": "#FFB02E",
+    "trim": "#343A4E"
+   },
+   "slot_share": {
+    "glass": 0.056,
+    "glow": 0.066,
+    "primary": 0.518,
+    "secondary": 0.026,
+    "trim": 0.334
+   },
+   "beam_attachment": null,
+   "pivots": []
+  },
+  {
+   "name": "ship_beam_emitter",
+   "output": "art/out/ship-beam-props/ship_beam_emitter.glb",
+   "output_sha256": "34fb5f13cb70dd2ff917e93dee30b4c9e9a80538ce540b3a10cff6bff272c070",
+   "source_url": "https://opengameart.org/content/space-station-kit",
+   "source_urls_all": [
+    "https://opengameart.org/content/space-station-kit"
+   ],
+   "download_urls": [
+    "https://opengameart.org/sites/default/files/kenney_space-station-kit.zip"
+   ],
+   "licence": "CC0-1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "licence_read_in": [
+    "art/vendor/kenney-space-station-kit/extracted/License.txt"
+   ],
+   "author": "Kenney (www.kenney.nl)",
+   "pack": "Kenney Space Station Kit 1.0",
+   "attribution_text": "Contains Kenney Space Station Kit 1.0 by Kenney (www.kenney.nl) (CC0 1.0). Restyled for Haulbeam.",
+   "original_file": "vendor/kenney-space-station-kit/extracted/Models/GLB format/pipe-ring.glb",
+   "sha256": "5e5821b9e9579c60c1200414eece3d8ad3c5ffaa3488e9c3a172eb49700f64f8",
+   "all_source_files": [
+    {
+     "file": "vendor/kenney-space-station-kit/extracted/Models/GLB format/pipe-ring.glb",
+     "sha256": "5e5821b9e9579c60c1200414eece3d8ad3c5ffaa3488e9c3a172eb49700f64f8"
+    },
+    {
+     "file": "vendor/kenney-space-station-kit/extracted/Models/GLB format/Textures/colormap.png",
+     "sha256": "6ca023be9f12e8c2358fcf94320c8a894b4c05a3dd0bad1f5c268312053caca1"
+    }
+   ],
+   "modifications": "Imported headless in Blender 5.3; transforms applied and hierarchy flattened; faces re-bucketed from the source colour (atlas texel or MTL colour) into the five HB_ slots (bible 7.2); all textures and UVs dropped; recoloured from palette.json; merge-by-distance; bevel where the triangle budget allowed; flat faces with smoothed bevels; grayscale vertex colour 'Col' baked (convex 1.00, flat 0.90, crevice/underside 0.72); split one object per slot; scaled to studs, base centre at the origin, front faces -Z; exported as one GLB. Barrel is the Station Kit pipe-ring turned on its side and shortened; rear cap, grip block, front collar, three claw prongs, glowing core ring and lens, and a separate beam-attach disc are procedural (written in restyle.py).",
+   "tris": 1240,
+   "kb": 61.6,
+   "objects": [
+    "glow_core",
+    "primary_barrel",
+    "trim_prongs",
+    "glow_beam_attach"
+   ],
+   "size_studs_xyz": [
+    1.423,
+    1.751,
+    2.363
+   ],
+   "slot_colours_srgb": {
+    "glow": "#3FF0FF",
+    "primary": "#E6E2D6",
+    "trim": "#343A4E"
+   },
+   "slot_share": {
+    "glow": 0.091,
+    "primary": 0.37,
+    "trim": 0.539
+   },
+   "beam_attachment": {
+    "facing": "-Z",
+    "name": "BeamAttachment",
+    "object": "glow_beam_attach",
+    "point_glb": [
+     0.0,
+     1.0075,
+     -0.6665
+    ]
+   },
+   "pivots": []
+  },
+  {
+   "name": "avatar_hauler",
+   "output": "art/out/ship-beam-props/avatar_hauler.glb",
+   "output_sha256": "2a471d50f035576669a20e1f723471ed9b509e771104f277ce06be30d7b3c57d",
+   "source_url": "https://kenney.nl/assets/blocky-characters",
+   "source_urls_all": [
+    "https://kenney.nl/assets/blocky-characters"
+   ],
+   "download_urls": [
+    "https://kenney.nl/assets/blocky-characters (Download button; it hands out a signed link. File kenney_blocky-characters_20.zip, sha256 5e123859aa0c1598342b600c6db197024a1d63eb9ec531398b310725f589887e, fetched 2026-12-05)"
+   ],
+   "licence": "CC0-1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "licence_read_in": [
+    "art/vendor/kenney-blocky-characters/extracted/License.txt"
+   ],
+   "author": "Kenney (www.kenney.nl)",
+   "pack": "Kenney Blocky Characters 2.0",
+   "attribution_text": "Contains Kenney Blocky Characters 2.0 by Kenney (www.kenney.nl) (CC0 1.0). Restyled for Haulbeam.",
+   "original_file": "vendor/kenney-blocky-characters/extracted/Models/GLB format/character-a.glb",
+   "sha256": "8ee5dae167ec589863f6bba222467eb90ace8be357a4c5abfcab289290181616",
+   "all_source_files": [
+    {
+     "file": "vendor/kenney-blocky-characters/extracted/Models/GLB format/character-a.glb",
+     "sha256": "8ee5dae167ec589863f6bba222467eb90ace8be357a4c5abfcab289290181616"
+    }
+   ],
+   "modifications": "Imported headless in Blender 5.3; transforms applied and hierarchy flattened; faces re-bucketed from the source colour (atlas texel or MTL colour) into the five HB_ slots (bible 7.2); all textures and UVs dropped; recoloured from palette.json; merge-by-distance; bevel where the triangle budget allowed; flat faces with smoothed bevels; grayscale vertex colour 'Col' baked (convex 1.00, flat 0.90, crevice/underside 0.72); split one object per slot; scaled to studs, base centre at the origin, front faces -Z; exported as one GLB. MOCKUP AND THUMBNAIL ONLY: never uploaded to Roblox, where the player's own avatar is used. Kenney's six body boxes kept as the base (its face and clothes texture is not used; slots are set per part, not sampled); arms and legs split at the elbow and knee; posed braced and leaning back with the right arm raised; procedural suit parts added (backpack with a light, chest plate, belt, collar, shoulder pads, cuffs, gloves, knee pads, soles, helmet visor and ear pucks); scaled to 5 studs. A separate grip disc in the right hand marks where the beam emitter is held.",
+   "tris": 1756,
+   "kb": 117.7,
+   "objects": [
+    "glass_visor",
+    "primary_suit",
+    "secondary_panels",
+    "trim_joints",
+    "glow_lights",
+    "trim_grip"
+   ],
+   "size_studs_xyz": [
+    3.723,
+    5.057,
+    3.61
+   ],
+   "slot_colours_srgb": {
+    "glass": "#1B1E2B",
+    "glow": "#3FF0FF",
+    "primary": "#5C6680",
+    "secondary": "#E6E2D6",
+    "trim": "#343A4E"
+   },
+   "slot_share": {
+    "glass": 0.016,
+    "glow": 0.006,
+    "primary": 0.306,
+    "secondary": 0.342,
+    "trim": 0.331
+   },
+   "beam_attachment": {
+    "facing": "-Z",
+    "name": "GripAttachment",
+    "object": "trim_grip",
+    "point_glb": [
+     1.4672,
+     3.7327,
+     -1.6222
+    ]
+   },
+   "pivots": []
+  },
+  {
+   "name": "dock_platform",
+   "output": "art/out/ship-beam-props/dock_platform.glb",
+   "output_sha256": "7e77999581e98bd77ad30d307bd5f201369924c22e32e5aa8fe123f6dc14857e",
+   "source_url": "https://opengameart.org/content/space-station-kit",
+   "source_urls_all": [
+    "https://opengameart.org/content/space-station-kit"
+   ],
+   "download_urls": [
+    "https://opengameart.org/sites/default/files/kenney_space-station-kit.zip"
+   ],
+   "licence": "CC0-1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "licence_read_in": [
+    "art/vendor/kenney-space-station-kit/extracted/License.txt"
+   ],
+   "author": "Kenney (www.kenney.nl)",
+   "pack": "Kenney Space Station Kit 1.0",
+   "attribution_text": "Contains Kenney Space Station Kit 1.0 by Kenney (www.kenney.nl) (CC0 1.0). Restyled for Haulbeam.",
+   "original_file": "vendor/kenney-space-station-kit/extracted/Models/GLB format/floor-panel.glb",
+   "sha256": "5b9f1689347a1c490b8ddbf79f8741a6fcab1140ebcf62eb5853b36fbbdab53e",
+   "all_source_files": [
+    {
+     "file": "vendor/kenney-space-station-kit/extracted/Models/GLB format/floor-panel.glb",
+     "sha256": "5b9f1689347a1c490b8ddbf79f8741a6fcab1140ebcf62eb5853b36fbbdab53e"
+    },
+    {
+     "file": "vendor/kenney-space-station-kit/extracted/Models/GLB format/Textures/colormap.png",
+     "sha256": "6ca023be9f12e8c2358fcf94320c8a894b4c05a3dd0bad1f5c268312053caca1"
+    }
+   ],
+   "modifications": "Imported headless in Blender 5.3; transforms applied and hierarchy flattened; faces re-bucketed from the source colour (atlas texel or MTL colour) into the five HB_ slots (bible 7.2); all textures and UVs dropped; recoloured from palette.json; merge-by-distance; bevel where the triangle budget allowed; flat faces with smoothed bevels; grayscale vertex colour 'Col' baked (convex 1.00, flat 0.90, crevice/underside 0.72); split one object per slot; scaled to studs, base centre at the origin, front faces -Z; exported as one GLB. Floor panel scaled to a 12 x 12 x 1.2 stud deck; bone rim and cyan deck lines are procedural boxes.",
+   "tris": 1376,
+   "kb": 54.1,
+   "objects": [
+    "glow_deck_lines",
+    "secondary_deck",
+    "trim_under",
+    "primary_rim"
+   ],
+   "size_studs_xyz": [
+    12.851,
+    1.525,
+    12.8
+   ],
+   "slot_colours_srgb": {
+    "glow": "#3FF0FF",
+    "primary": "#E6E2D6",
+    "secondary": "#343A4E",
+    "trim": "#1B1E2B"
+   },
+   "slot_share": {
+    "glow": 0.027,
+    "primary": 0.256,
+    "secondary": 0.419,
+    "trim": 0.298
+   },
+   "beam_attachment": null,
+   "pivots": []
+  },
+  {
+   "name": "pad_dock",
+   "output": "art/out/ship-beam-props/pad_dock.glb",
+   "output_sha256": "4b8eac00da8cf57af583c6a09d017efb730232abe5547d9acee8e97434fc4563",
+   "source_url": "https://github.com/KayKit-Game-Assets/KayKit-Space-Base-Bits-1.0",
+   "source_urls_all": [
+    "https://github.com/KayKit-Game-Assets/KayKit-Space-Base-Bits-1.0"
+   ],
+   "download_urls": [
+    "https://codeload.github.com/KayKit-Game-Assets/KayKit-Space-Base-Bits-1.0/zip/refs/heads/main (branch main, not pinned to a commit; sha256 of the files below pins the content)"
+   ],
+   "licence": "CC0-1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "licence_read_in": [
+    "art/vendor/kaykit-space-base-bits/extracted/KayKit-Space-Base-Bits-1.0-main/addons/kaykit_space_base_bits/Assets/LICENSE.txt"
+   ],
+   "author": "Kay Lousberg (www.kaylousberg.com)",
+   "pack": "KayKit Space Base Bits 1.0",
+   "attribution_text": "Contains KayKit Space Base Bits 1.0 by Kay Lousberg (www.kaylousberg.com) (CC0 1.0). Restyled for Haulbeam.",
+   "original_file": "vendor/kaykit-space-base-bits/extracted/KayKit-Space-Base-Bits-1.0-main/addons/kaykit_space_base_bits/Assets/gltf/landingpad_small.gltf",
+   "sha256": "0b2d3294910e8c23798e2211a701c25a299b174fb7832b053555e42e7a38771b",
+   "all_source_files": [
+    {
+     "file": "vendor/kaykit-space-base-bits/extracted/KayKit-Space-Base-Bits-1.0-main/addons/kaykit_space_base_bits/Assets/gltf/landingpad_small.gltf",
+     "sha256": "0b2d3294910e8c23798e2211a701c25a299b174fb7832b053555e42e7a38771b"
+    },
+    {
+     "file": "vendor/kaykit-space-base-bits/extracted/KayKit-Space-Base-Bits-1.0-main/addons/kaykit_space_base_bits/Assets/gltf/landingpad_small.bin",
+     "sha256": "f5a293988a8115520192c337865c9daf9f52773cb4fefe7fb86f06a7d4c2eafc"
+    },
+    {
+     "file": "vendor/kaykit-space-base-bits/extracted/KayKit-Space-Base-Bits-1.0-main/addons/kaykit_space_base_bits/Assets/gltf/spacebits_texture.png",
+     "sha256": "f19fe5ced42f72104a3c2e9f15d591622723695dd461a380691a8a21ebb01ae9"
+    }
+   ],
+   "modifications": "Imported headless in Blender 5.3; transforms applied and hierarchy flattened; faces re-bucketed from the source colour (atlas texel or MTL colour) into the five HB_ slots (bible 7.2); all textures and UVs dropped; recoloured from palette.json; merge-by-distance; bevel where the triangle budget allowed; flat faces with smoothed bevels; grayscale vertex colour 'Col' baked (convex 1.00, flat 0.90, crevice/underside 0.72); split one object per slot; scaled to studs, base centre at the origin, front faces -Z; exported as one GLB. Scaled to a 6-stud pad; bumpers to bone, deck to dark metal; procedural cyan pad ring.",
+   "tris": 1030,
+   "kb": 50.8,
+   "objects": [
+    "glow_ring",
+    "secondary_deck",
+    "trim_under",
+    "primary_bumpers"
+   ],
+   "size_studs_xyz": [
+    6.0,
+    1.606,
+    6.0
+   ],
+   "slot_colours_srgb": {
+    "glow": "#3FF0FF",
+    "primary": "#E6E2D6",
+    "secondary": "#343A4E",
+    "trim": "#1B1E2B"
+   },
+   "slot_share": {
+    "glow": 0.041,
+    "primary": 0.466,
+    "secondary": 0.482,
+    "trim": 0.011
+   },
+   "beam_attachment": null,
+   "pivots": []
+  },
+  {
+   "name": "pad_relay",
+   "output": "art/out/ship-beam-props/pad_relay.glb",
+   "output_sha256": "87eb8f183dcd946a3b5732431044f01277a897d627afa433689095d4c2d6841d",
+   "source_url": "https://github.com/KayKit-Game-Assets/KayKit-Space-Base-Bits-1.0",
+   "source_urls_all": [
+    "https://github.com/KayKit-Game-Assets/KayKit-Space-Base-Bits-1.0",
+    "https://opengameart.org/content/space-station-kit"
+   ],
+   "download_urls": [
+    "https://codeload.github.com/KayKit-Game-Assets/KayKit-Space-Base-Bits-1.0/zip/refs/heads/main (branch main, not pinned to a commit; sha256 of the files below pins the content)",
+    "https://opengameart.org/sites/default/files/kenney_space-station-kit.zip"
+   ],
+   "licence": "CC0-1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "licence_read_in": [
+    "art/vendor/kaykit-space-base-bits/extracted/KayKit-Space-Base-Bits-1.0-main/addons/kaykit_space_base_bits/Assets/LICENSE.txt",
+    "art/vendor/kenney-space-station-kit/extracted/License.txt"
+   ],
+   "author": "Kay Lousberg (www.kaylousberg.com) + Kenney (www.kenney.nl)",
+   "pack": "KayKit Space Base Bits 1.0 + Kenney Space Station Kit 1.0",
+   "attribution_text": "Contains KayKit Space Base Bits 1.0 by Kay Lousberg (www.kaylousberg.com) and Kenney Space Station Kit 1.0 by Kenney (www.kenney.nl) (CC0 1.0). Restyled for Haulbeam.",
+   "original_file": "vendor/kaykit-space-base-bits/extracted/KayKit-Space-Base-Bits-1.0-main/addons/kaykit_space_base_bits/Assets/gltf/landingpad_large.gltf",
+   "sha256": "bf2c624804fa462cf3cbf464f3f4f9bf0aaae2e2d66280e218802d0c683ead02",
+   "all_source_files": [
+    {
+     "file": "vendor/kaykit-space-base-bits/extracted/KayKit-Space-Base-Bits-1.0-main/addons/kaykit_space_base_bits/Assets/gltf/landingpad_large.gltf",
+     "sha256": "bf2c624804fa462cf3cbf464f3f4f9bf0aaae2e2d66280e218802d0c683ead02"
+    },
+    {
+     "file": "vendor/kaykit-space-base-bits/extracted/KayKit-Space-Base-Bits-1.0-main/addons/kaykit_space_base_bits/Assets/gltf/landingpad_large.bin",
+     "sha256": "5f89a75d0e706d4a565c2757efd2026f40275d500302c95f0624365b7e5ca4dd"
+    },
+    {
+     "file": "vendor/kaykit-space-base-bits/extracted/KayKit-Space-Base-Bits-1.0-main/addons/kaykit_space_base_bits/Assets/gltf/spacebits_texture.png",
+     "sha256": "f19fe5ced42f72104a3c2e9f15d591622723695dd461a380691a8a21ebb01ae9"
+    },
+    {
+     "file": "vendor/kenney-space-station-kit/extracted/Models/GLB format/container-tall.glb",
+     "sha256": "e790f12cdab2e50d266d54e1bbb8a05a1cd77629a065254be3734a67b6053358"
+    },
+    {
+     "file": "vendor/kenney-space-station-kit/extracted/Models/GLB format/Textures/colormap.png",
+     "sha256": "6ca023be9f12e8c2358fcf94320c8a894b4c05a3dd0bad1f5c268312053caca1"
+    }
+   ],
+   "modifications": "Imported headless in Blender 5.3; transforms applied and hierarchy flattened; faces re-bucketed from the source colour (atlas texel or MTL colour) into the five HB_ slots (bible 7.2); all textures and UVs dropped; recoloured from palette.json; merge-by-distance; bevel where the triangle budget allowed; flat faces with smoothed bevels; grayscale vertex colour 'Col' baked (convex 1.00, flat 0.90, crevice/underside 0.72); split one object per slot; scaled to studs, base centre at the origin, front faces -Z; exported as one GLB. 8-stud pad; three Station Kit canisters reused as relay pylons with glow bands; two procedural cyan rings.",
+   "tris": 1978,
+   "kb": 94.4,
+   "objects": [
+    "glow_rings",
+    "primary_deck",
+    "trim_pylons",
+    "secondary_bumpers"
+   ],
+   "size_studs_xyz": [
+    8.0,
+    2.9,
+    8.467
+   ],
+   "slot_colours_srgb": {
+    "glow": "#3FF0FF",
+    "primary": "#5C6680",
+    "secondary": "#E6E2D6",
+    "trim": "#343A4E"
+   },
+   "slot_share": {
+    "glow": 0.086,
+    "primary": 0.38,
+    "secondary": 0.451,
+    "trim": 0.084
+   },
+   "beam_attachment": null,
+   "pivots": []
+  },
+  {
+   "name": "dock_registry_console",
+   "output": "art/out/ship-beam-props/dock_registry_console.glb",
+   "output_sha256": "6f5d85346b4b9be56c53dfa5131224915e7df96655fd108c16e911f2afff9cc3",
+   "source_url": "https://opengameart.org/content/space-station-kit",
+   "source_urls_all": [
+    "https://opengameart.org/content/space-station-kit"
+   ],
+   "download_urls": [
+    "https://opengameart.org/sites/default/files/kenney_space-station-kit.zip"
+   ],
+   "licence": "CC0-1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "licence_read_in": [
+    "art/vendor/kenney-space-station-kit/extracted/License.txt"
+   ],
+   "author": "Kenney (www.kenney.nl)",
+   "pack": "Kenney Space Station Kit 1.0",
+   "attribution_text": "Contains Kenney Space Station Kit 1.0 by Kenney (www.kenney.nl) (CC0 1.0). Restyled for Haulbeam.",
+   "original_file": "vendor/kenney-space-station-kit/extracted/Models/GLB format/computer-system.glb",
+   "sha256": "87666d5211fdce8830d1abf55fab16bc21d67714d78f9525f1399c33c4cb54bb",
+   "all_source_files": [
+    {
+     "file": "vendor/kenney-space-station-kit/extracted/Models/GLB format/computer-system.glb",
+     "sha256": "87666d5211fdce8830d1abf55fab16bc21d67714d78f9525f1399c33c4cb54bb"
+    },
+    {
+     "file": "vendor/kenney-space-station-kit/extracted/Models/GLB format/Textures/colormap.png",
+     "sha256": "6ca023be9f12e8c2358fcf94320c8a894b4c05a3dd0bad1f5c268312053caca1"
+    }
+   ],
+   "modifications": "Imported headless in Blender 5.3; transforms applied and hierarchy flattened; faces re-bucketed from the source colour (atlas texel or MTL colour) into the five HB_ slots (bible 7.2); all textures and UVs dropped; recoloured from palette.json; merge-by-distance; bevel where the triangle budget allowed; flat faces with smoothed bevels; grayscale vertex colour 'Col' baked (convex 1.00, flat 0.90, crevice/underside 0.72); split one object per slot; scaled to studs, base centre at the origin, front faces -Z; exported as one GLB. Scaled to 5 studs tall; screens turned to dark glass with three procedural cyan glow lines as screen content.",
+   "tris": 780,
+   "kb": 46.6,
+   "objects": [
+    "glow_screen",
+    "primary_body",
+    "glass_screen_glass",
+    "trim_frame"
+   ],
+   "size_studs_xyz": [
+    7.5,
+    5.0,
+    5.788
+   ],
+   "slot_colours_srgb": {
+    "glass": "#0E0824",
+    "glow": "#3FF0FF",
+    "primary": "#E6E2D6",
+    "trim": "#343A4E"
+   },
+   "slot_share": {
+    "glass": 0.029,
+    "glow": 0.008,
+    "primary": 0.639,
+    "trim": 0.323
+   },
+   "beam_attachment": null,
+   "pivots": []
+  },
+  {
+   "name": "kz4_exchange_stall",
+   "output": "art/out/ship-beam-props/kz4_exchange_stall.glb",
+   "output_sha256": "61770a3c5be9bb2535d8c4930289e9668f62301bee616d6255223decda0a8d32",
+   "source_url": "https://opengameart.org/content/space-station-kit",
+   "source_urls_all": [
+    "https://opengameart.org/content/space-station-kit"
+   ],
+   "download_urls": [
+    "https://opengameart.org/sites/default/files/kenney_space-station-kit.zip"
+   ],
+   "licence": "CC0-1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "licence_read_in": [
+    "art/vendor/kenney-space-station-kit/extracted/License.txt"
+   ],
+   "author": "Kenney (www.kenney.nl)",
+   "pack": "Kenney Space Station Kit 1.0",
+   "attribution_text": "Contains Kenney Space Station Kit 1.0 by Kenney (www.kenney.nl) (CC0 1.0). Restyled for Haulbeam.",
+   "original_file": "vendor/kenney-space-station-kit/extracted/Models/GLB format/table-display.glb",
+   "sha256": "6a078d92a273a95f82c2017038c15cf1fb534c0d5dbf4800ea014e63fed3edd3",
+   "all_source_files": [
+    {
+     "file": "vendor/kenney-space-station-kit/extracted/Models/GLB format/table-display.glb",
+     "sha256": "6a078d92a273a95f82c2017038c15cf1fb534c0d5dbf4800ea014e63fed3edd3"
+    },
+    {
+     "file": "vendor/kenney-space-station-kit/extracted/Models/GLB format/Textures/colormap.png",
+     "sha256": "6ca023be9f12e8c2358fcf94320c8a894b4c05a3dd0bad1f5c268312053caca1"
+    },
+    {
+     "file": "vendor/kenney-space-station-kit/extracted/Models/GLB format/computer-screen.glb",
+     "sha256": "dd2a95a9c46f430e6fd0d2af6c6a94b4542d0501dda2700504642cecc33369e3"
+    },
+    {
+     "file": "vendor/kenney-space-station-kit/extracted/Models/GLB format/Textures/colormap.png",
+     "sha256": "6ca023be9f12e8c2358fcf94320c8a894b4c05a3dd0bad1f5c268312053caca1"
+    },
+    {
+     "file": "vendor/kenney-space-station-kit/extracted/Models/GLB format/structure-panel.glb",
+     "sha256": "4544540913ac40e9a4363b8866a926e8a57d48cbadf92020491f20aa7817f641"
+    },
+    {
+     "file": "vendor/kenney-space-station-kit/extracted/Models/GLB format/Textures/colormap.png",
+     "sha256": "6ca023be9f12e8c2358fcf94320c8a894b4c05a3dd0bad1f5c268312053caca1"
+    }
+   ],
+   "modifications": "Imported headless in Blender 5.3; transforms applied and hierarchy flattened; faces re-bucketed from the source colour (atlas texel or MTL colour) into the five HB_ slots (bible 7.2); all textures and UVs dropped; recoloured from palette.json; merge-by-distance; bevel where the triangle budget allowed; flat faces with smoothed bevels; grayscale vertex colour 'Col' baked (convex 1.00, flat 0.90, crevice/underside 0.72); split one object per slot; scaled to studs, base centre at the origin, front faces -Z; exported as one GLB. Kitbash: counter, register screen and canopy from the Station Kit; back wall, ticker bezel, ticker strip and posts are procedural; KZ-4 mint is the one accent, KZ-4 glow on screens.",
+   "tris": 2301,
+   "kb": 115.8,
+   "objects": [
+    "glow_ticker",
+    "glass_screens",
+    "primary_counter",
+    "secondary_canopy",
+    "trim_frame"
+   ],
+   "size_studs_xyz": [
+    7.0,
+    6.992,
+    6.441
+   ],
+   "slot_colours_srgb": {
+    "glass": "#0E0824",
+    "glow": "#B8FFD9",
+    "primary": "#E6E2D6",
+    "secondary": "#46E6A1",
+    "trim": "#343A4E"
+   },
+   "slot_share": {
+    "glass": 0.041,
+    "glow": 0.022,
+    "primary": 0.423,
+    "secondary": 0.114,
+    "trim": 0.399
+   },
+   "beam_attachment": null,
+   "pivots": []
+  },
+  {
+   "name": "capacitor_rig",
+   "output": "art/out/ship-beam-props/capacitor_rig.glb",
+   "output_sha256": "b1628219340a120f1990290cd01fa58573a1c930a94af913af26d4351873bb47",
+   "source_url": "https://opengameart.org/content/space-kit",
+   "source_urls_all": [
+    "https://opengameart.org/content/space-kit",
+    "https://opengameart.org/content/space-station-kit"
+   ],
+   "download_urls": [
+    "https://opengameart.org/sites/default/files/space-kit-1.0.zip",
+    "https://opengameart.org/sites/default/files/kenney_space-station-kit.zip"
+   ],
+   "licence": "CC0-1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "licence_read_in": [
+    "art/vendor/kenney-space-kit/extracted/License.txt",
+    "art/vendor/kenney-space-station-kit/extracted/License.txt"
+   ],
+   "author": "Kenney (www.kenney.nl) + Kenney (www.kenney.nl)",
+   "pack": "Kenney Space Kit 1.0 + Kenney Space Station Kit 1.0",
+   "attribution_text": "Contains Kenney Space Kit 1.0 by Kenney (www.kenney.nl) and Kenney Space Station Kit 1.0 by Kenney (www.kenney.nl) (CC0 1.0). Restyled for Haulbeam.",
+   "original_file": "vendor/kenney-space-kit/extracted/Models/portal.obj",
+   "sha256": "105e49efbbeecc2d376caf27eb4abf6aeb4287cbed2a91f7d481f5f3e96e6300",
+   "all_source_files": [
+    {
+     "file": "vendor/kenney-space-kit/extracted/Models/portal.obj",
+     "sha256": "105e49efbbeecc2d376caf27eb4abf6aeb4287cbed2a91f7d481f5f3e96e6300"
+    },
+    {
+     "file": "vendor/kenney-space-kit/extracted/Models/portal.mtl",
+     "sha256": "021a3bbc880a07e9a93c02ddc4c8461b13d7c3d0fad348c640a00fc4c7461543"
+    },
+    {
+     "file": "vendor/kenney-space-station-kit/extracted/Models/GLB format/container-tall.glb",
+     "sha256": "e790f12cdab2e50d266d54e1bbb8a05a1cd77629a065254be3734a67b6053358"
+    },
+    {
+     "file": "vendor/kenney-space-station-kit/extracted/Models/GLB format/Textures/colormap.png",
+     "sha256": "6ca023be9f12e8c2358fcf94320c8a894b4c05a3dd0bad1f5c268312053caca1"
+    }
+   ],
+   "modifications": "Imported headless in Blender 5.3; transforms applied and hierarchy flattened; faces re-bucketed from the source colour (atlas texel or MTL colour) into the five HB_ slots (bible 7.2); all textures and UVs dropped; recoloured from palette.json; merge-by-distance; bevel where the triangle budget allowed; flat faces with smoothed bevels; grayscale vertex colour 'Col' baked (convex 1.00, flat 0.90, crevice/underside 0.72); split one object per slot; scaled to studs, base centre at the origin, front faces -Z; exported as one GLB. Kenney portal frame between two Station Kit canisters used as coils; portal membrane turned to dark glass; procedural cyan charge ring as its own object with its pivot at the ring centre.",
+   "tris": 2654,
+   "kb": 138.4,
+   "objects": [
+    "glass_field",
+    "primary_frame",
+    "trim_base",
+    "glow_coil_glow",
+    "secondary_coils",
+    "glow_charge_ring"
+   ],
+   "size_studs_xyz": [
+    12.403,
+    6.6,
+    4.387
+   ],
+   "slot_colours_srgb": {
+    "glass": "#0E0824",
+    "glow": "#3FF0FF",
+    "primary": "#E6E2D6",
+    "secondary": "#5C6680",
+    "trim": "#343A4E"
+   },
+   "slot_share": {
+    "glass": 0.032,
+    "glow": 0.158,
+    "primary": 0.209,
+    "secondary": 0.428,
+    "trim": 0.172
+   },
+   "beam_attachment": null,
+   "pivots": [
+    "glow_charge_ring"
+   ]
+  },
+  {
+   "name": "crate_tow",
+   "output": "art/out/ship-beam-props/crate_tow.glb",
+   "output_sha256": "16568ba2bcc5110abcf642ac2f8d2999b9d7efb3a9989bfd2c2c305acd9aebaf",
+   "source_url": "https://github.com/KayKit-Game-Assets/KayKit-Space-Base-Bits-1.0",
+   "source_urls_all": [
+    "https://github.com/KayKit-Game-Assets/KayKit-Space-Base-Bits-1.0"
+   ],
+   "download_urls": [
+    "https://codeload.github.com/KayKit-Game-Assets/KayKit-Space-Base-Bits-1.0/zip/refs/heads/main (branch main, not pinned to a commit; sha256 of the files below pins the content)"
+   ],
+   "licence": "CC0-1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "licence_read_in": [
+    "art/vendor/kaykit-space-base-bits/extracted/KayKit-Space-Base-Bits-1.0-main/addons/kaykit_space_base_bits/Assets/LICENSE.txt"
+   ],
+   "author": "Kay Lousberg (www.kaylousberg.com)",
+   "pack": "KayKit Space Base Bits 1.0",
+   "attribution_text": "Contains KayKit Space Base Bits 1.0 by Kay Lousberg (www.kaylousberg.com) (CC0 1.0). Restyled for Haulbeam.",
+   "original_file": "vendor/kaykit-space-base-bits/extracted/KayKit-Space-Base-Bits-1.0-main/addons/kaykit_space_base_bits/Assets/gltf/cargo_A_packed.gltf",
+   "sha256": "1aed2167450a444f5b2f5248384e8337ffac900f786248a4163462345dc883da",
+   "all_source_files": [
+    {
+     "file": "vendor/kaykit-space-base-bits/extracted/KayKit-Space-Base-Bits-1.0-main/addons/kaykit_space_base_bits/Assets/gltf/cargo_A_packed.gltf",
+     "sha256": "1aed2167450a444f5b2f5248384e8337ffac900f786248a4163462345dc883da"
+    },
+    {
+     "file": "vendor/kaykit-space-base-bits/extracted/KayKit-Space-Base-Bits-1.0-main/addons/kaykit_space_base_bits/Assets/gltf/cargo_A_packed.bin",
+     "sha256": "44fcb35f15fc00745175adc3c945a0d6d386ecee8e08685a92c749ddc8c7f732"
+    },
+    {
+     "file": "vendor/kaykit-space-base-bits/extracted/KayKit-Space-Base-Bits-1.0-main/addons/kaykit_space_base_bits/Assets/gltf/spacebits_texture.png",
+     "sha256": "f19fe5ced42f72104a3c2e9f15d591622723695dd461a380691a8a21ebb01ae9"
+    }
+   ],
+   "modifications": "Imported headless in Blender 5.3; transforms applied and hierarchy flattened; faces re-bucketed from the source colour (atlas texel or MTL colour) into the five HB_ slots (bible 7.2); all textures and UVs dropped; recoloured from palette.json; merge-by-distance; bevel where the triangle budget allowed; flat faces with smoothed bevels; grayscale vertex colour 'Col' baked (convex 1.00, flat 0.90, crevice/underside 0.72); split one object per slot; scaled to studs, base centre at the origin, front faces -Z; exported as one GLB. 3.6-stud daily towable crate (fits a 4-stud cell); strap and corner parts to dark metal; one procedural hazard-amber band (about 5% of surface).",
+   "tris": 548,
+   "kb": 26.7,
+   "objects": [
+    "secondary_stripe",
+    "trim_guards",
+    "primary_body"
+   ],
+   "size_studs_xyz": [
+    3.534,
+    3.645,
+    3.534
+   ],
+   "slot_colours_srgb": {
+    "primary": "#E6E2D6",
+    "secondary": "#FFB02E",
+    "trim": "#343A4E"
+   },
+   "slot_share": {
+    "primary": 0.587,
+    "secondary": 0.051,
+    "trim": 0.362
+   },
+   "beam_attachment": null,
+   "pivots": []
+  },
+  {
+   "name": "battery_tow",
+   "output": "art/out/ship-beam-props/battery_tow.glb",
+   "output_sha256": "ddf90ad0e3ce0a3f701e4c7f7dd58629f5f1f48dbaf9b6518e229bb4e8b7a05c",
+   "source_url": "https://opengameart.org/content/space-station-kit",
+   "source_urls_all": [
+    "https://opengameart.org/content/space-station-kit"
+   ],
+   "download_urls": [
+    "https://opengameart.org/sites/default/files/kenney_space-station-kit.zip"
+   ],
+   "licence": "CC0-1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "licence_read_in": [
+    "art/vendor/kenney-space-station-kit/extracted/License.txt"
+   ],
+   "author": "Kenney (www.kenney.nl)",
+   "pack": "Kenney Space Station Kit 1.0",
+   "attribution_text": "Contains Kenney Space Station Kit 1.0 by Kenney (www.kenney.nl) (CC0 1.0). Restyled for Haulbeam.",
+   "original_file": "vendor/kenney-space-station-kit/extracted/Models/GLB format/container.glb",
+   "sha256": "719b77f62979e9e02047489fcc1e86432be300ac35ed02fe496a2dfc6a3fcdd6",
+   "all_source_files": [
+    {
+     "file": "vendor/kenney-space-station-kit/extracted/Models/GLB format/container.glb",
+     "sha256": "719b77f62979e9e02047489fcc1e86432be300ac35ed02fe496a2dfc6a3fcdd6"
+    },
+    {
+     "file": "vendor/kenney-space-station-kit/extracted/Models/GLB format/Textures/colormap.png",
+     "sha256": "6ca023be9f12e8c2358fcf94320c8a894b4c05a3dd0bad1f5c268312053caca1"
+    }
+   ],
+   "modifications": "Imported headless in Blender 5.3; transforms applied and hierarchy flattened; faces re-bucketed from the source colour (atlas texel or MTL colour) into the five HB_ slots (bible 7.2); all textures and UVs dropped; recoloured from palette.json; merge-by-distance; bevel where the triangle budget allowed; flat faces with smoothed bevels; grayscale vertex colour 'Col' baked (convex 1.00, flat 0.90, crevice/underside 0.72); split one object per slot; scaled to studs, base centre at the origin, front faces -Z; exported as one GLB. 3-stud daily towable battery; light band to glow #7DFF6A (charged).",
+   "tris": 824,
+   "kb": 34.6,
+   "objects": [
+    "primary_shell",
+    "glow_charge_band",
+    "trim_caps"
+   ],
+   "size_studs_xyz": [
+    2.853,
+    3.041,
+    2.853
+   ],
+   "slot_colours_srgb": {
+    "glow": "#7DFF6A",
+    "primary": "#5C6680",
+    "trim": "#343A4E"
+   },
+   "slot_share": {
+    "glow": 0.142,
+    "primary": 0.569,
+    "trim": 0.289
+   },
+   "beam_attachment": null,
+   "pivots": []
+  },
+  {
+   "name": "debris_tank_cracked",
+   "output": "art/out/ship-beam-props/debris_tank_cracked.glb",
+   "output_sha256": "ba1b89a453cc4b4cfe4dda66832036fb0db327213012c0d641a24bf72fb3bc05",
+   "source_url": "https://opengameart.org/content/space-station-kit",
+   "source_urls_all": [
+    "https://opengameart.org/content/space-station-kit"
+   ],
+   "download_urls": [
+    "https://opengameart.org/sites/default/files/kenney_space-station-kit.zip"
+   ],
+   "licence": "CC0-1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "licence_read_in": [
+    "art/vendor/kenney-space-station-kit/extracted/License.txt"
+   ],
+   "author": "Kenney (www.kenney.nl)",
+   "pack": "Kenney Space Station Kit 1.0",
+   "attribution_text": "Contains Kenney Space Station Kit 1.0 by Kenney (www.kenney.nl) (CC0 1.0). Restyled for Haulbeam.",
+   "original_file": "vendor/kenney-space-station-kit/extracted/Models/GLB format/container-tall.glb",
+   "sha256": "e790f12cdab2e50d266d54e1bbb8a05a1cd77629a065254be3734a67b6053358",
+   "all_source_files": [
+    {
+     "file": "vendor/kenney-space-station-kit/extracted/Models/GLB format/container-tall.glb",
+     "sha256": "e790f12cdab2e50d266d54e1bbb8a05a1cd77629a065254be3734a67b6053358"
+    },
+    {
+     "file": "vendor/kenney-space-station-kit/extracted/Models/GLB format/Textures/colormap.png",
+     "sha256": "6ca023be9f12e8c2358fcf94320c8a894b4c05a3dd0bad1f5c268312053caca1"
+    }
+   ],
+   "modifications": "Imported headless in Blender 5.3; transforms applied and hierarchy flattened; faces re-bucketed from the source colour (atlas texel or MTL colour) into the five HB_ slots (bible 7.2); all textures and UVs dropped; recoloured from palette.json; merge-by-distance; bevel where the triangle budget allowed; flat faces with smoothed bevels; grayscale vertex colour 'Col' baked (convex 1.00, flat 0.90, crevice/underside 0.72); split one object per slot; scaled to studs, base centre at the origin, front faces -Z; exported as one GLB. Top torn off with a jagged plane cut (procedural, seeded), torn band in Trim.",
+   "tris": 344,
+   "kb": 20.5,
+   "objects": [
+    "primary_shell",
+    "trim_torn",
+    "secondary_bands"
+   ],
+   "size_studs_xyz": [
+    2.8,
+    3.364,
+    2.82
+   ],
+   "slot_colours_srgb": {
+    "primary": "#8C97AF",
+    "secondary": "#E6E2D6",
+    "trim": "#343A4E"
+   },
+   "slot_share": {
+    "primary": 0.356,
+    "secondary": 0.281,
+    "trim": 0.363
+   },
+   "beam_attachment": null,
+   "pivots": []
+  },
+  {
+   "name": "debris_pipe_elbow",
+   "output": "art/out/ship-beam-props/debris_pipe_elbow.glb",
+   "output_sha256": "d8117fecfd4c5e7f189f5a6fe97c1381bf50152080a2874ef70ac525a763e24f",
+   "source_url": "https://opengameart.org/content/space-station-kit",
+   "source_urls_all": [
+    "https://opengameart.org/content/space-station-kit"
+   ],
+   "download_urls": [
+    "https://opengameart.org/sites/default/files/kenney_space-station-kit.zip"
+   ],
+   "licence": "CC0-1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "licence_read_in": [
+    "art/vendor/kenney-space-station-kit/extracted/License.txt"
+   ],
+   "author": "Kenney (www.kenney.nl)",
+   "pack": "Kenney Space Station Kit 1.0",
+   "attribution_text": "Contains Kenney Space Station Kit 1.0 by Kenney (www.kenney.nl) (CC0 1.0). Restyled for Haulbeam.",
+   "original_file": "vendor/kenney-space-station-kit/extracted/Models/GLB format/pipe-bend.glb",
+   "sha256": "dcbb380dde0687af80f74a84c8fbd22efbb5dc007b822a6522577fba0fd0e676",
+   "all_source_files": [
+    {
+     "file": "vendor/kenney-space-station-kit/extracted/Models/GLB format/pipe-bend.glb",
+     "sha256": "dcbb380dde0687af80f74a84c8fbd22efbb5dc007b822a6522577fba0fd0e676"
+    },
+    {
+     "file": "vendor/kenney-space-station-kit/extracted/Models/GLB format/Textures/colormap.png",
+     "sha256": "6ca023be9f12e8c2358fcf94320c8a894b4c05a3dd0bad1f5c268312053caca1"
+    }
+   ],
+   "modifications": "Imported headless in Blender 5.3; transforms applied and hierarchy flattened; faces re-bucketed from the source colour (atlas texel or MTL colour) into the five HB_ slots (bible 7.2); all textures and UVs dropped; recoloured from palette.json; merge-by-distance; bevel where the triangle budget allowed; flat faces with smoothed bevels; grayscale vertex colour 'Col' baked (convex 1.00, flat 0.90, crevice/underside 0.72); split one object per slot; scaled to studs, base centre at the origin, front faces -Z; exported as one GLB. One end torn off with a jagged cut, torn band in Trim.",
+   "tris": 512,
+   "kb": 27.2,
+   "objects": [
+    "secondary_flange",
+    "primary_pipe",
+    "trim_torn"
+   ],
+   "size_studs_xyz": [
+    2.289,
+    3.0,
+    1.724
+   ],
+   "slot_colours_srgb": {
+    "primary": "#8C97AF",
+    "secondary": "#343A4E",
+    "trim": "#343A4E"
+   },
+   "slot_share": {
+    "primary": 0.362,
+    "secondary": 0.476,
+    "trim": 0.162
+   },
+   "beam_attachment": null,
+   "pivots": []
+  },
+  {
+   "name": "debris_dish_broken",
+   "output": "art/out/ship-beam-props/debris_dish_broken.glb",
+   "output_sha256": "64681f5bb9757a5d6d91877f6f41bbccf5f06886a66a3bedca748f2186bc74f5",
+   "source_url": "https://opengameart.org/content/space-kit",
+   "source_urls_all": [
+    "https://opengameart.org/content/space-kit"
+   ],
+   "download_urls": [
+    "https://opengameart.org/sites/default/files/space-kit-1.0.zip"
+   ],
+   "licence": "CC0-1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "licence_read_in": [
+    "art/vendor/kenney-space-kit/extracted/License.txt"
+   ],
+   "author": "Kenney (www.kenney.nl)",
+   "pack": "Kenney Space Kit 1.0",
+   "attribution_text": "Contains Kenney Space Kit 1.0 by Kenney (www.kenney.nl) (CC0 1.0). Restyled for Haulbeam.",
+   "original_file": "vendor/kenney-space-kit/extracted/Models/satelliteDish.obj",
+   "sha256": "a4e97837e3371746bc6264462aa3be51940a3c2ebd54d47cd92197f1e1d23174",
+   "all_source_files": [
+    {
+     "file": "vendor/kenney-space-kit/extracted/Models/satelliteDish.obj",
+     "sha256": "a4e97837e3371746bc6264462aa3be51940a3c2ebd54d47cd92197f1e1d23174"
+    },
+    {
+     "file": "vendor/kenney-space-kit/extracted/Models/satelliteDish.mtl",
+     "sha256": "91c11998854c0e97943d42559881f8cdf463cd7c96915b7a0352f1dfe01470a3"
+    }
+   ],
+   "modifications": "Imported headless in Blender 5.3; transforms applied and hierarchy flattened; faces re-bucketed from the source colour (atlas texel or MTL colour) into the five HB_ slots (bible 7.2); all textures and UVs dropped; recoloured from palette.json; merge-by-distance; bevel where the triangle budget allowed; flat faces with smoothed bevels; grayscale vertex colour 'Col' baked (convex 1.00, flat 0.90, crevice/underside 0.72); split one object per slot; scaled to studs, base centre at the origin, front faces -Z; exported as one GLB. Tilted as a wreck; one side torn with a jagged cut (no fill), torn band in Trim.",
+   "tris": 788,
+   "kb": 41.6,
+   "objects": [
+    "trim_mount",
+    "primary_dish"
+   ],
+   "size_studs_xyz": [
+    3.345,
+    3.709,
+    3.42
+   ],
+   "slot_colours_srgb": {
+    "primary": "#E6E2D6",
+    "trim": "#343A4E"
+   },
+   "slot_share": {
+    "primary": 0.938,
+    "trim": 0.062
+   },
+   "beam_attachment": null,
+   "pivots": []
+  },
+  {
+   "name": "hull_fragment_window",
+   "output": "art/out/ship-beam-props/hull_fragment_window.glb",
+   "output_sha256": "13fd08b83468babd559c3f2482b762604de1beed6242f0b3a16b8e10e6e9ad0f",
+   "source_url": "https://opengameart.org/content/space-station-kit",
+   "source_urls_all": [
+    "https://opengameart.org/content/space-station-kit"
+   ],
+   "download_urls": [
+    "https://opengameart.org/sites/default/files/kenney_space-station-kit.zip"
+   ],
+   "licence": "CC0-1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "licence_read_in": [
+    "art/vendor/kenney-space-station-kit/extracted/License.txt"
+   ],
+   "author": "Kenney (www.kenney.nl)",
+   "pack": "Kenney Space Station Kit 1.0",
+   "attribution_text": "Contains Kenney Space Station Kit 1.0 by Kenney (www.kenney.nl) (CC0 1.0). Restyled for Haulbeam.",
+   "original_file": "vendor/kenney-space-station-kit/extracted/Models/GLB format/wall-window.glb",
+   "sha256": "55053731040bad9e0a02cd5cbef4d6ce4516f40019d41488eb36a5bdebcda6f3",
+   "all_source_files": [
+    {
+     "file": "vendor/kenney-space-station-kit/extracted/Models/GLB format/wall-window.glb",
+     "sha256": "55053731040bad9e0a02cd5cbef4d6ce4516f40019d41488eb36a5bdebcda6f3"
+    },
+    {
+     "file": "vendor/kenney-space-station-kit/extracted/Models/GLB format/Textures/colormap.png",
+     "sha256": "6ca023be9f12e8c2358fcf94320c8a894b4c05a3dd0bad1f5c268312053caca1"
+    }
+   ],
+   "modifications": "Imported headless in Blender 5.3; transforms applied and hierarchy flattened; faces re-bucketed from the source colour (atlas texel or MTL colour) into the five HB_ slots (bible 7.2); all textures and UVs dropped; recoloured from palette.json; merge-by-distance; bevel where the triangle budget allowed; flat faces with smoothed bevels; grayscale vertex colour 'Col' baked (convex 1.00, flat 0.90, crevice/underside 0.72); split one object per slot; scaled to studs, base centre at the origin, front faces -Z; exported as one GLB. Scaled to 7 studs; window shutters to dark glass; top torn with a jagged cut.",
+   "tris": 438,
+   "kb": 25.1,
+   "objects": [
+    "secondary_frame_light",
+    "trim_torn",
+    "primary_plate",
+    "glass_porthole"
+   ],
+   "size_studs_xyz": [
+    7.19,
+    6.467,
+    2.1
+   ],
+   "slot_colours_srgb": {
+    "glass": "#0E0824",
+    "primary": "#8C97AF",
+    "secondary": "#E6E2D6",
+    "trim": "#343A4E"
+   },
+   "slot_share": {
+    "glass": 0.331,
+    "primary": 0.376,
+    "secondary": 0.016,
+    "trim": 0.278
+   },
+   "beam_attachment": null,
+   "pivots": []
+  },
+  {
+   "name": "hull_fragment_rib",
+   "output": "art/out/ship-beam-props/hull_fragment_rib.glb",
+   "output_sha256": "88e9a034536c425406025b83d3101c917d88a44baffb69b1ee026ab0a569720c",
+   "source_url": "https://opengameart.org/content/space-kit",
+   "source_urls_all": [
+    "https://opengameart.org/content/space-kit"
+   ],
+   "download_urls": [
+    "https://opengameart.org/sites/default/files/space-kit-1.0.zip"
+   ],
+   "licence": "CC0-1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "licence_read_in": [
+    "art/vendor/kenney-space-kit/extracted/License.txt"
+   ],
+   "author": "Kenney (www.kenney.nl)",
+   "pack": "Kenney Space Kit 1.0",
+   "attribution_text": "Contains Kenney Space Kit 1.0 by Kenney (www.kenney.nl) (CC0 1.0). Restyled for Haulbeam.",
+   "original_file": "vendor/kenney-space-kit/extracted/Models/metalStructureCross.obj",
+   "sha256": "ea805ae45c6933e14e49f4b516214e6a976669697c22b50a71a31f9afa4f7733",
+   "all_source_files": [
+    {
+     "file": "vendor/kenney-space-kit/extracted/Models/metalStructureCross.obj",
+     "sha256": "ea805ae45c6933e14e49f4b516214e6a976669697c22b50a71a31f9afa4f7733"
+    },
+    {
+     "file": "vendor/kenney-space-kit/extracted/Models/metalStructureCross.mtl",
+     "sha256": "0e9e806b43c05ad1cf31bd2395422334e61f22f486249b2de964105e0dcde7fb"
+    }
+   ],
+   "modifications": "Imported headless in Blender 5.3; transforms applied and hierarchy flattened; faces re-bucketed from the source colour (atlas texel or MTL colour) into the five HB_ slots (bible 7.2); all textures and UVs dropped; recoloured from palette.json; merge-by-distance; bevel where the triangle budget allowed; flat faces with smoothed bevels; grayscale vertex colour 'Col' baked (convex 1.00, flat 0.90, crevice/underside 0.72); split one object per slot; scaled to studs, base centre at the origin, front faces -Z; exported as one GLB. Scaled to 6 studs; one corner torn with a jagged diagonal cut.",
+   "tris": 1254,
+   "kb": 78.0,
+   "objects": [
+    "secondary_braces",
+    "trim_torn",
+    "primary_beams"
+   ],
+   "size_studs_xyz": [
+    6.258,
+    6.0,
+    6.234
+   ],
+   "slot_colours_srgb": {
+    "primary": "#8C97AF",
+    "secondary": "#5C6680",
+    "trim": "#343A4E"
+   },
+   "slot_share": {
+    "primary": 0.437,
+    "secondary": 0.385,
+    "trim": 0.178
+   },
+   "beam_attachment": null,
+   "pivots": []
+  },
+  {
+   "name": "collectible_core_shard",
+   "output": "art/out/ship-beam-props/collectible_core_shard.glb",
+   "output_sha256": "5c62385dbc01821e4e41ddc1b0f23b5802d0473249905fd1a17510359fdd150a",
+   "source_url": "https://opengameart.org/content/space-kit",
+   "source_urls_all": [
+    "https://opengameart.org/content/space-kit"
+   ],
+   "download_urls": [
+    "https://opengameart.org/sites/default/files/space-kit-1.0.zip"
+   ],
+   "licence": "CC0-1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "licence_read_in": [
+    "art/vendor/kenney-space-kit/extracted/License.txt"
+   ],
+   "author": "Kenney (www.kenney.nl)",
+   "pack": "Kenney Space Kit 1.0",
+   "attribution_text": "Contains Kenney Space Kit 1.0 by Kenney (www.kenney.nl) (CC0 1.0). Restyled for Haulbeam.",
+   "original_file": "vendor/kenney-space-kit/extracted/Models/meteorFullRound.obj",
+   "sha256": "e6be8e79d844768e3186c00d64ac1ef6ee1c19ea583b9b1acd481876534195d7",
+   "all_source_files": [
+    {
+     "file": "vendor/kenney-space-kit/extracted/Models/meteorFullRound.obj",
+     "sha256": "e6be8e79d844768e3186c00d64ac1ef6ee1c19ea583b9b1acd481876534195d7"
+    },
+    {
+     "file": "vendor/kenney-space-kit/extracted/Models/meteorFullRound.mtl",
+     "sha256": "c9b140ca6d2cbdaed001a2f1110a5c972d9a136f02a0e85dcb8c35b18a3ea20a"
+    }
+   ],
+   "modifications": "Imported headless in Blender 5.3; transforms applied and hierarchy flattened; faces re-bucketed from the source colour (atlas texel or MTL colour) into the five HB_ slots (bible 7.2); all textures and UVs dropped; recoloured from palette.json; merge-by-distance; bevel where the triangle budget allowed; flat faces with smoothed bevels; grayscale vertex colour 'Col' baked (convex 1.00, flat 0.90, crevice/underside 0.72); split one object per slot; scaled to studs, base centre at the origin, front faces -Z; exported as one GLB. Rock stretched into a crystal and made Glow #FF4FD8 (Core Shard); base, two cage rings and cap are procedural.",
+   "tris": 700,
+   "kb": 36.0,
+   "objects": [
+    "trim_cage",
+    "glow_crystal"
+   ],
+   "size_studs_xyz": [
+    1.32,
+    1.66,
+    1.32
+   ],
+   "slot_colours_srgb": {
+    "glow": "#FF4FD8",
+    "trim": "#343A4E"
+   },
+   "slot_share": {
+    "glow": 0.351,
+    "trim": 0.649
+   },
+   "beam_attachment": null,
+   "pivots": [
+    "glow_crystal"
+   ]
+  },
+  {
+   "name": "collectible_data_chip",
+   "output": "art/out/ship-beam-props/collectible_data_chip.glb",
+   "output_sha256": "0b26c682992accd15d9767492838b61f6e2260dd837a9191bf5bf1263ffe8049",
+   "source_url": "https://opengameart.org/content/space-station-kit",
+   "source_urls_all": [
+    "https://opengameart.org/content/space-station-kit"
+   ],
+   "download_urls": [
+    "https://opengameart.org/sites/default/files/kenney_space-station-kit.zip"
+   ],
+   "licence": "CC0-1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "licence_read_in": [
+    "art/vendor/kenney-space-station-kit/extracted/License.txt"
+   ],
+   "author": "Kenney (www.kenney.nl)",
+   "pack": "Kenney Space Station Kit 1.0",
+   "attribution_text": "Contains Kenney Space Station Kit 1.0 by Kenney (www.kenney.nl) (CC0 1.0). Restyled for Haulbeam.",
+   "original_file": "vendor/kenney-space-station-kit/extracted/Models/GLB format/structure-panel.glb",
+   "sha256": "4544540913ac40e9a4363b8866a926e8a57d48cbadf92020491f20aa7817f641",
+   "all_source_files": [
+    {
+     "file": "vendor/kenney-space-station-kit/extracted/Models/GLB format/structure-panel.glb",
+     "sha256": "4544540913ac40e9a4363b8866a926e8a57d48cbadf92020491f20aa7817f641"
+    },
+    {
+     "file": "vendor/kenney-space-station-kit/extracted/Models/GLB format/Textures/colormap.png",
+     "sha256": "6ca023be9f12e8c2358fcf94320c8a894b4c05a3dd0bad1f5c268312053caca1"
+    }
+   ],
+   "modifications": "Imported headless in Blender 5.3; transforms applied and hierarchy flattened; faces re-bucketed from the source colour (atlas texel or MTL colour) into the five HB_ slots (bible 7.2); all textures and UVs dropped; recoloured from palette.json; merge-by-distance; bevel where the triangle budget allowed; flat faces with smoothed bevels; grayscale vertex colour 'Col' baked (convex 1.00, flat 0.90, crevice/underside 0.72); split one object per slot; scaled to studs, base centre at the origin, front faces -Z; exported as one GLB. Panel scaled to a 1.2-stud chip; glow die, traces (legendary gold) and pins are procedural.",
+   "tris": 280,
+   "kb": 23.9,
+   "objects": [
+    "glow_traces",
+    "trim_pins",
+    "secondary_frame",
+    "primary_board"
+   ],
+   "size_studs_xyz": [
+    1.48,
+    0.342,
+    1.2
+   ],
+   "slot_colours_srgb": {
+    "glow": "#FFC23D",
+    "primary": "#343A4E",
+    "secondary": "#5C6680",
+    "trim": "#1B1E2B"
+   },
+   "slot_share": {
+    "glow": 0.139,
+    "primary": 0.187,
+    "secondary": 0.325,
+    "trim": 0.35
+   },
+   "beam_attachment": null,
+   "pivots": []
+  },
+  {
+   "name": "pickup_scrap_cluster",
+   "output": "art/out/ship-beam-props/pickup_scrap_cluster.glb",
+   "output_sha256": "f8c1333de35d8a63346c3ee3dd9a68a18c4b6e311eece3fc0a280ea2ed917e1d",
+   "source_url": "https://opengameart.org/content/space-kit",
+   "source_urls_all": [
+    "https://opengameart.org/content/space-kit"
+   ],
+   "download_urls": [
+    "https://opengameart.org/sites/default/files/space-kit-1.0.zip"
+   ],
+   "licence": "CC0-1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "licence_read_in": [
+    "art/vendor/kenney-space-kit/extracted/License.txt"
+   ],
+   "author": "Kenney (www.kenney.nl)",
+   "pack": "Kenney Space Kit 1.0",
+   "attribution_text": "Contains Kenney Space Kit 1.0 by Kenney (www.kenney.nl) (CC0 1.0). Restyled for Haulbeam.",
+   "original_file": "vendor/kenney-space-kit/extracted/Models/rocksSmallOre.obj",
+   "sha256": "a461af9f49fee32a13beeb90fe25d894789542f45aa99c3e6272d2d9d38cb48c",
+   "all_source_files": [
+    {
+     "file": "vendor/kenney-space-kit/extracted/Models/rocksSmallOre.obj",
+     "sha256": "a461af9f49fee32a13beeb90fe25d894789542f45aa99c3e6272d2d9d38cb48c"
+    },
+    {
+     "file": "vendor/kenney-space-kit/extracted/Models/rocksSmallOre.mtl",
+     "sha256": "78c8e84129b52d430cc71cf4ad4886be834a04aef47e40d3ede17abc4d54a1ba"
+    }
+   ],
+   "modifications": "Imported headless in Blender 5.3; transforms applied and hierarchy flattened; faces re-bucketed from the source colour (atlas texel or MTL colour) into the five HB_ slots (bible 7.2); all textures and UVs dropped; recoloured from palette.json; merge-by-distance; bevel where the triangle budget allowed; flat faces with smoothed bevels; grayscale vertex colour 'Col' baked (convex 1.00, flat 0.90, crevice/underside 0.72); split one object per slot; scaled to studs, base centre at the origin, front faces -Z; exported as one GLB. Rocks recoloured to hull metals (light tops, mid sides); ore gems to Glow #7DFF6A (Scrap).",
+   "tris": 300,
+   "kb": 20.6,
+   "objects": [
+    "glow_glints",
+    "secondary_chunk_sides",
+    "primary_chunks"
+   ],
+   "size_studs_xyz": [
+    1.647,
+    1.096,
+    1.8
+   ],
+   "slot_colours_srgb": {
+    "glow": "#7DFF6A",
+    "primary": "#8C97AF",
+    "secondary": "#5C6680"
+   },
+   "slot_share": {
+    "glow": 0.097,
+    "primary": 0.453,
+    "secondary": 0.45
+   },
+   "beam_attachment": null,
+   "pivots": []
+  },
+  {
+   "name": "pickup_power_cell",
+   "output": "art/out/ship-beam-props/pickup_power_cell.glb",
+   "output_sha256": "e52a7399a063692d03e249d364b09f057aa2bffb520759167d923749bca67c18",
+   "source_url": "https://opengameart.org/content/space-kit",
+   "source_urls_all": [
+    "https://opengameart.org/content/space-kit"
+   ],
+   "download_urls": [
+    "https://opengameart.org/sites/default/files/space-kit-1.0.zip"
+   ],
+   "licence": "CC0-1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "licence_read_in": [
+    "art/vendor/kenney-space-kit/extracted/License.txt"
+   ],
+   "author": "Kenney (www.kenney.nl)",
+   "pack": "Kenney Space Kit 1.0",
+   "attribution_text": "Contains Kenney Space Kit 1.0 by Kenney (www.kenney.nl) (CC0 1.0). Restyled for Haulbeam.",
+   "original_file": "vendor/kenney-space-kit/extracted/Models/barrel.obj",
+   "sha256": "d8670270d304e856e44be52e425c8834cdbd93bec4891ad8d34a41807f32cab5",
+   "all_source_files": [
+    {
+     "file": "vendor/kenney-space-kit/extracted/Models/barrel.obj",
+     "sha256": "d8670270d304e856e44be52e425c8834cdbd93bec4891ad8d34a41807f32cab5"
+    },
+    {
+     "file": "vendor/kenney-space-kit/extracted/Models/barrel.mtl",
+     "sha256": "9f6bf5f25ef414c1da3a9cafb91dc13ffa76b7eeaf83e5707408301a1ef9d7ce"
+    }
+   ],
+   "modifications": "Imported headless in Blender 5.3; transforms applied and hierarchy flattened; faces re-bucketed from the source colour (atlas texel or MTL colour) into the five HB_ slots (bible 7.2); all textures and UVs dropped; recoloured from palette.json; merge-by-distance; bevel where the triangle budget allowed; flat faces with smoothed bevels; grayscale vertex colour 'Col' baked (convex 1.00, flat 0.90, crevice/underside 0.72); split one object per slot; scaled to studs, base centre at the origin, front faces -Z; exported as one GLB. Barrel as a 1.5-stud Beam Power cell; procedural cyan charge band.",
+   "tris": 284,
+   "kb": 15.9,
+   "objects": [
+    "glow_charge",
+    "primary_shell",
+    "trim_caps"
+   ],
+   "size_studs_xyz": [
+    1.22,
+    1.5,
+    1.22
+   ],
+   "slot_colours_srgb": {
+    "glow": "#3FF0FF",
+    "primary": "#E6E2D6",
+    "trim": "#343A4E"
+   },
+   "slot_share": {
+    "glow": 0.101,
+    "primary": 0.674,
+    "trim": 0.225
+   },
+   "beam_attachment": null,
+   "pivots": []
+  }
+ ],
+ "rejected": [
+  {
+   "candidate": "Kenney Space Kit itemWeapon.obj",
+   "reason": "It is a gun. Bible 4.3: the emitter must read as a tool, not a weapon."
+  },
+  {
+   "candidate": "Kenney Space Kit spaceCraft1-6.obj",
+   "reason": "They read as fighter jets. The bible asks for a small parked tug with a rounded cab."
+  },
+  {
+   "candidate": "Kenney Space Kit console / consoleScreen / consoleCorner",
+   "reason": "Plain white blocks with little form; Station Kit computer-system reads better."
+  },
+  {
+   "candidate": "KayKit spacetruck",
+   "reason": "A wheeled ground truck. Wrong for a space tug; the lander has the rounded cab."
+  },
+  {
+   "candidate": "KayKit lights (dock lamp post)",
+   "reason": "Built and rendered in the first pass, then dropped: thin pole and arms (bible 1: no thin spindly parts)."
+  },
+  {
+   "candidate": "KayKit drill_structure legs as emitter prongs",
+   "reason": "Legs are long and thin and cannot be cut out cleanly by colour; prongs were modelled procedurally instead."
+  },
+  {
+   "candidate": "kenney.nl direct download",
+   "reason": "Not a licence rejection. The signed download link on kenney.nl was blocked by this session's permission check, so the same packs were taken from Kenney's own OpenGameArt uploads (licence read there and in License.txt)."
+  },
+  {
+   "candidate": "Poly Pizza, Quaternius, ambientCG",
+   "reason": "Not evaluated for this family: the three CC0 packs above covered every prop, and the bible prefers few authors per family."
+  }
+ ]
+}

@@ -1,0 +1,36 @@
+{
+ "generatedBy": "art/src/assets_manifest.py",
+ "sections": [
+  {
+   "title": "Attribution (CC BY)",
+   "lines": [
+    "\"Anti-Gravity Drone\" by Adam Marc Williams, https://poly.pizza/m/fiYuC73Xlwp, licensed under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/). Modified: restyled, recoloured, decimated and combined with new parts for Haulbeam.",
+    "\"Drobo\" by The Dive VR Arcade, https://poly.pizza/m/cUj6rDSUIhT, licensed under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/). Modified: restyled, recoloured, decimated and combined with new parts for Haulbeam.",
+    "\"Drone with Orb\" by Adam Marc Williams, https://poly.pizza/m/b3PED-Q3avi, licensed under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/). Modified: restyled, recoloured, decimated and combined with new parts for Haulbeam."
+   ]
+  },
+  {
+   "title": "Also built from (CC0 and other open licences)",
+   "lines": [
+    "Kenney Space Station Kit 1.0 by Kenney (www.kenney.nl) (CC0-1.0)",
+    "Quaternius Animated LowPoly Robot (Oct 2018) by Quaternius (quaternius.com) (CC0-1.0)",
+    "Quaternius Animated Mech Pack (March 2021) by Quaternius (quaternius.com) (CC0-1.0)",
+    "Quaternius Sci-Fi Essentials Kit (standard version) by Quaternius (quaternius.com) (CC0-1.0)",
+    "Quaternius Ultimate Space Kit by Quaternius (quaternius.com) (CC0-1.0)",
+    "Robot Enemy by Quaternius (quaternius.com) (CC0-1.0)",
+    "Robot Enemy Large by Quaternius (quaternius.com) (CC0-1.0)",
+    "KayKit Space Base Bits 1.0 by Kay Lousberg (www.kaylousberg.com) (CC0-1.0)",
+    "Kenney Blocky Characters 2.0 by Kenney (www.kenney.nl) (CC0-1.0)",
+    "Kenney Space Kit 1.0 by Kenney (www.kenney.nl) (CC0-1.0)",
+    "ambientCG DiamondPlate008A by ambientCG (Lennart Demes) (CC0-1.0)",
+    "ambientCG MetalPlates005 by ambientCG (Lennart Demes) (CC0-1.0)",
+    "ambientCG MetalPlates015A by ambientCG (Lennart Demes) (CC0-1.0)",
+    "ambientCG MetalWalkway013 by ambientCG (Lennart Demes) (CC0-1.0)",
+    "ambientCG Rock058 by ambientCG (Lennart Demes) (CC0-1.0)",
+    "Made in this repo (procedural) by Haulbeam (original work (procedural, this repo))",
+    "Michroma by The Michroma Project Authors (OFL-1.1)",
+    "Titillium Web by Accademia di Belle Arti di Urbino (OFL-1.1)"
+   ]
+  }
+ ]
+}

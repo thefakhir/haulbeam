@@ -1,0 +1,156 @@
+{
+  "meta": {
+    "name": "Haulbeam palette",
+    "version": 1,
+    "colorSpace": "sRGB hex, 8 bits per channel. Blender and glTF baseColorFactor / emissiveFactor need LINEAR values: c = h/255; lin = c/12.92 if c <= 0.04045 else ((c+0.055)/1.055)^2.4. Roblox Color3.fromHex takes these sRGB values unchanged.",
+    "rule": "Every hex written in BIBLE.md must exist in this file. This file wins on conflict.",
+    "bible": "BIBLE.md",
+    "readingRules": "Skip any key that starts with '_'. Values are hex strings unless the key says otherwise. In 'variants', the strings 'family.primary' and 'family.secondary' are references to the bot's own pair in 'families', not colours.",
+    "mythic": "rarity.mythic is RESERVED. PLAN.md has five tiers (C, U, R, E, L). Do not ship mythic content without a plan change. Its frame gradient is in 'rarityExtras'.",
+    "slotsNote": "'slots' holds the five material slots every restyled asset uses. Material names in the .glb are exactly the 'name' values. Slot hexes are defaults for neutral props; bots take primary and secondary from 'families'.",
+    "familiesNote": "Each family has one base pair. Per-model pairs (bible 2.6) are added by the robots agent under families.<family>.models.<model> and must be derived from the base pair."
+  },
+
+  "space": {
+    "zenith": "#05030D",
+    "deep": "#0E0824",
+    "mid": "#1C1045",
+    "horizon": "#34186B",
+    "nebula": "#8A2F9E",
+    "star": "#EAF2FF",
+    "planetShadow": "#1A1140",
+    "planetLit": "#7A5BD6",
+    "planetRing": "#C9B8FF",
+    "gradientStops": [
+      { "at": 0.0, "hex": "#05030D" },
+      { "at": 0.35, "hex": "#0E0824" },
+      { "at": 0.7, "hex": "#1C1045" },
+      { "at": 1.0, "hex": "#34186B" }
+    ]
+  },
+
+  "hull": {
+    "shadow": "#1B1E2B",
+    "dark": "#343A4E",
+    "mid": "#5C6680",
+    "light": "#8C97AF",
+    "paint": "#E6E2D6",
+    "hazard": "#FFB02E",
+    "deckGlow": "#3FF0FF"
+  },
+
+  "beam": {
+    "core": "#E8FEFF",
+    "main": "#3FF0FF",
+    "glow": "#18B8D8",
+    "deep": "#0A6F80",
+    "strain": "#FFB02E",
+    "overload": "#FF4A5C"
+  },
+
+  "rarity": {
+    "common": "#B8C0CC",
+    "uncommon": "#4ADE80",
+    "rare": "#B46BFF",
+    "epic": "#FF4FD8",
+    "legendary": "#FFC23D",
+    "mythic": "#FFFFFF"
+  },
+
+  "rarityExtras": {
+    "mythicGradient": ["#3FF0FF", "#FF4FD8", "#FFC23D"],
+    "epicShellAlpha": 0.25
+  },
+
+  "zones": {
+    "dockRing":      { "key": "#C9B8FF", "rim": "#3FF0FF", "ambient": "#2A1D5E", "fog": "#1C1045", "accent": "#FFB02E", "skyTop": "#05030D", "skyHorizon": "#34186B" },
+    "iceBelt":       { "key": "#CFEBFF", "rim": "#8FD8FF", "ambient": "#16304F", "fog": "#12304F", "accent": "#BFEFFF", "skyTop": "#030A14", "skyHorizon": "#1B4A73" },
+    "rustMoon":      { "key": "#FFC9A0", "rim": "#FF7A1A", "ambient": "#3B1D1A", "fog": "#3A1A14", "accent": "#D9703A", "skyTop": "#0D0507", "skyHorizon": "#6B2A1C" },
+    "neonNebula":    { "key": "#FFB8F0", "rim": "#FF4FD8", "ambient": "#3A0F52", "fog": "#3A0F52", "accent": "#C8FF4A", "skyTop": "#0A0318", "skyHorizon": "#8A2F9E" },
+    "derelictFleet": { "key": "#B9D4C8", "rim": "#7FA89A", "ambient": "#12211F", "fog": "#0F1F1E", "accent": "#FF6B3D", "skyTop": "#030807", "skyHorizon": "#1F3B36" },
+    "voidEdge":      { "key": "#B79CFF", "rim": "#8A3DFF", "ambient": "#0C0620", "fog": "#060212", "accent": "#F2ECFF", "skyTop": "#000000", "skyHorizon": "#1E0B4A" },
+    "derelictHull":  { "key": "#9FB4C8", "rim": "#FF6B3D", "ambient": "#0F1620", "fog": "#0B1118", "accent": "#3FF0FF", "skyTop": "#030508", "skyHorizon": "#17222E" }
+  },
+
+  "families": {
+    "scuttlers":  { "primary": "#C8612E", "secondary": "#2FB8A6", "models": { "rustback": { "primary": "#C8612E", "secondary": "#2FB8A6" }, "platebug": { "primary": "#EC9346", "secondary": "#008C70" } } },
+    "orbiters":   { "primary": "#58C7F2", "secondary": "#F1F5FA", "models": { "lens": { "primary": "#58C7F2", "secondary": "#F1F5FA" }, "halo": { "primary": "#3493C6", "secondary": "#BEC2C7" } } },
+    "walkers":    { "primary": "#F2C230", "secondary": "#2A2D38", "models": { "strider": { "primary": "#F2C230", "secondary": "#2A2D38" }, "stomper": { "primary": "#DD9203", "secondary": "#494C58" } } },
+    "driftlings": { "primary": "#E845B8", "secondary": "#8BE86A", "models": { "jelly": { "primary": "#E845B8", "secondary": "#8BE86A" }, "wisp": { "primary": "#F179F9", "secondary": "#25BE58" } } },
+    "haulers":    { "primary": "#7C8A3A", "secondary": "#FFAA2B", "models": { "dozer": { "primary": "#7C8A3A", "secondary": "#FFAA2B" }, "grabber": { "primary": "#8C9A49", "secondary": "#EA761D" } } },
+    "sentinels":  { "primary": "#ECEFF4", "secondary": "#E23B4E", "models": { "warden": { "primary": "#ECEFF4", "secondary": "#BC2821" }, "beacon": { "primary": "#BABDC1", "secondary": "#AC003C" } } }
+  },
+
+  "characters": {
+    "bolt9": { "primary": "#FF6B2C", "secondary": "#1F2A5C", "glow": "#FFD23D" },
+    "kz4":   { "primary": "#12241D", "secondary": "#46E6A1", "glow": "#B8FFD9" }
+  },
+
+  "slots": {
+    "primary":   { "name": "HB_Primary",   "hex": "#8C97AF", "roughness": 0.55, "metallic": 0.20 },
+    "secondary": { "name": "HB_Secondary", "hex": "#E6E2D6", "roughness": 0.60, "metallic": 0.00 },
+    "trim":      { "name": "HB_Trim",      "hex": "#343A4E", "roughness": 0.40, "metallic": 0.85 },
+    "glow":      { "name": "HB_Glow",      "hex": "#3FF0FF", "roughness": 0.50, "metallic": 0.00, "emissiveStrength": 4.0 },
+    "glass":     { "name": "HB_Glass",     "hex": "#0E0824", "roughness": 0.08, "metallic": 0.00, "alpha": 0.55 }
+  },
+
+  "variants": {
+    "standard":  { "primary": "family.primary", "secondary": "family.secondary" },
+    "chrome":    { "primary": "#D8DEE8", "secondary": "family.secondary", "roughness": 0.15, "metallic": 1.0 },
+    "inverted":  { "primary": "family.secondary", "secondary": "family.primary" },
+    "prototype": { "primary": "#14151C", "secondary": "#F2ECFF", "stripe": "#FFB02E", "glow": "#FFFFFF" }
+  },
+
+  "mutations": {
+    "frosted":     { "aura": "#BFEFFF", "bonusPct": 25 },
+    "rustedGold":  { "aura": "#D99A2B", "bonusPct": 50 },
+    "ionized":     { "aura": "#5C8BFF", "bonusPct": 75 },
+    "solarFlared": { "aura": "#FF7A1A", "bonusPct": 100 },
+    "voidTouched": { "aura": "#8A3DFF", "shell": "#0B0612", "bonusPct": 150 },
+    "echo":        { "aura": "#8CFFF0", "bonusPct": 60 }
+  },
+
+  "weather": {
+    "clear":        null,
+    "cryoDrift":    "#BFEFFF",
+    "ionStorm":     "#5C8BFF",
+    "meteorShower": "#D99A2B",
+    "solarFlare":   "#FF7A1A",
+    "voidEclipse":  "#8A3DFF",
+    "bonusStorm":   "#7DFF6A"
+  },
+
+  "ui": {
+    "bg": "#0B0816",
+    "surface1": "#151027",
+    "surface2": "#1D1636",
+    "surface3": "#2A2150",
+    "glassTint": "#150F2E",
+    "glassAlpha": 0.72,
+    "stroke": "#3A2F6B",
+    "strokeHi": "#7A6BD0",
+    "bevelLight": "#FFFFFF",
+    "bevelLightAlpha": 0.14,
+    "bevelDark": "#000000",
+    "bevelDarkAlpha": 0.35,
+    "textPrimary": "#F3F0FF",
+    "textSecondary": "#B5ADD9",
+    "textDisabled": "#6E678F",
+    "textOnAccent": "#0A0718",
+    "accent": "#3FF0FF",
+    "accentLip": "#0A6F80",
+    "success": "#7DFF6A",
+    "warn": "#FFB02E",
+    "danger": "#FF4A5C",
+    "scrap": "#7DFF6A",
+    "beamPower": "#3FF0FF",
+    "coreShard": "#FF4FD8"
+  },
+
+  "lighting": {
+    "keyDefault": "#C9B8FF",
+    "rimDefault": "#3FF0FF",
+    "fillDefault": "#2A1D5E",
+    "bloomTint": "#FFFFFF"
+  }
+}

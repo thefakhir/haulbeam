@@ -1,6 +1,7 @@
-// Wires the slice-1 client together: drifting wrecks, hold-to-tow input, the beam and the
-// "+1" toast. Slice 3 adds tension: each frame of a tow the client computes the same tension as
-// the server, tints the beam and passes it to the tension bar. Nothing that takes input or shows UI starts before the server marks the player
+// Wires the slice-1 client together: drifting wrecks, hold-to-tow input, the beam, the "+1"
+// toast and (slice 1b) the Settings screen. Slice 3 adds tension: each frame of a tow the client
+// computes the same tension as the server, tints the beam and passes it to the tension bar.
+// Nothing that takes input or shows UI starts before the server marks the player
 // Ready (world built, profile loaded, character spawned).
 
 import { Players, UserInputService } from "@rbxts/services";
@@ -12,6 +13,7 @@ import { startWreckDrift } from "./controllers/WreckDrift";
 import { createTowNet } from "./net/towNet";
 import { createBeamButton } from "./ui/BeamButton";
 import { createDockToast } from "./ui/DockToast";
+import { createSettings } from "./ui/Settings";
 
 /** Slice 3 hooks: the tension view and the overload bzzt (see trainingClient). */
 export interface TowHooks {
@@ -44,6 +46,7 @@ export function startTowClient(hooks?: TowHooks): void {
 		gui.Parent = player.WaitForChild("PlayerGui");
 
 		const toast = createDockToast(gui);
+		createSettings(gui);
 		const beam = createBeamFx(characterRoot);
 		// The rope of the current tow, reeling in like the server's (shared/tow/tension).
 		let reel: { wreckId: string; rope: ReelRope } | undefined;

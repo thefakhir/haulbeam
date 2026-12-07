@@ -6,8 +6,7 @@
 // primitive fallback from packages/primitive-bot-grammar, so the game never waits on a mesh.
 //
 // A source must not yield: it returns a cached template or undefined (still loading, pending
-// moderation, rejected or failed). Slice 1b's AssetLoader implements this interface over its
-// LoadAssetAsync cache and is plugged in by adding it to TEMPLATE_SOURCES.
+// moderation, rejected or failed). MeshTemplates.ts implements it over slice 1b's AssetLoader.
 
 export interface TemplateSource {
 	/** A short name for logs, such as "asset-loader". */

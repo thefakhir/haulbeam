@@ -26,6 +26,10 @@ import * as Profile from "./Profile";
 import { fireTowEvent, onClientRemote } from "./RemoteGuard";
 import { setTowedBy, typeOf, wrecks } from "./Spawn";
 import { WRECK_GROUP } from "./World";
+import { attachLook, isFallback } from "shared/art/attach";
+import { pickLook } from "shared/art/fit";
+import { WRECK_LOOKS } from "shared/generated/art";
+import { template } from "./AssetLoader";
 
 /** The zone id for tow_overload until slice 5 adds zones. */
 const ZONE_ID = "dock_ring";
@@ -106,6 +110,23 @@ function createPhysicalWreck(
 	return undefined;
 }
 
+/**
+ * Welds the wreck's mesh look onto the towed part (slice 1b): the same look the client drew while
+ * it drifted, picked from the wreck id. The part stays the hitbox and keeps its mass; the look is
+ * massless and non-colliding. Without a loaded mesh the part itself is the look (fallback).
+ */
+function dressWreck(p: Part, wreckId: string, wreckType: WreckType): void {
+	const [ok, err] = pcall(() => {
+		const key = pickLook(wreckId, WRECK_LOOKS[wreckType.id] ?? []);
+		if (key === undefined) return;
+		const t = template(key);
+		if (t === undefined || isFallback(t)) return;
+		// Hide the hitbox only when the look has parts, so a wreck is never invisible.
+		if (attachLook(p, key, t).size() > 0) p.Transparency = 1;
+	});
+	if (!ok) warn(`[Haulbeam] wreck look for ${wreckId} failed: ${tostring(err)}`);
+}
+
 function buildPhysicalWreck(
 	p: Part,
 	player: Player,
@@ -129,6 +150,7 @@ function buildPhysicalWreck(
 	p.SetAttribute(TOW_ATTR.speed, params.speed);
 	p.SetAttribute(TOW_ATTR.band, params.band);
 	setMass(p, params.mass);
+	dressWreck(p, wreckId, wreckType);
 
 	const a0 = new Instance("Attachment");
 	a0.Parent = p;

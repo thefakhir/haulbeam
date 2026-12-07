@@ -9,10 +9,11 @@
 --      unchanged; the migrations runner applies a test-only step.
 --   3. DataStore request rate limits (day-1 item 11): SetRateLimitForRequestType accepts the
 --      limits in DataStoreLimits (GetAsync, SetIncrementAsync; UpdateAsync is refused by Roblox).
---   4. BotBuilder builds the placeholder bot within 12 parts from the template sources or the
---      primitive fallback, at size 1.0 and 2.2, and the scrap cluster prop.
+--   4. After AssetLoader is Ready, BotBuilder builds the placeholder bot (scuttler_rustback) and
+--      the scrap cluster prop from their uploaded meshes, within 12 parts, at size 1.0 and 2.2,
+--      with a PrimaryPart and a reveal order on every part.
 --   5. Eight full docks (8 plots x 6 bots) plus their impostors stay within the server part
---      budget, and every pad has its Glow ring.
+--      budget, every pad has its Glow ring, and every bot stands on its pad.
 --   6. Income and offline maths, and the ledger invariants with a freeze on a large gap.
 --   7. Debug commands are off unless this universe is listed in content/flags.json5.
 -- Prints "SMOKE PASS" or one "SMOKE FAIL: ..." line per failed check, and returns true only when
@@ -22,6 +23,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 
 local BOOT_WAIT_SECONDS = 5
+local ART_WAIT_SECONDS = 60
 local REMOTE_NAMES = { "TowLock", "TowDrop", "DockClaim", "TowEvent", "ClaimOffline", "SetLite", "PerfReport" }
 
 local failures = {}
@@ -220,16 +222,30 @@ section("datastore limits", function()
 	end
 end)
 
--- 4. BotBuilder.
+-- 4. BotBuilder, after the art has loaded (Boot starts AssetLoader in its own thread).
 section("bot builder", function()
 	local builder = load(serverTs, { "services", "BotBuilder" })
 	if not (builder and generated) then
 		return
 	end
+	local artReady = waitFor(ART_WAIT_SECONDS, function()
+		local art = ReplicatedStorage:FindFirstChild("HaulbeamArt")
+		return art ~= nil and art:GetAttribute("Ready") == true
+	end)
+	check(artReady, "ReplicatedStorage.HaulbeamArt is Ready")
 	local small = builder.buildBot("scuttler_rustback", "C", 10000)
 	print("info: scuttler_rustback template source: " .. small.source)
+	check(small.source == "asset-loader", "the placeholder bot is the uploaded scuttler_rustback mesh")
 	check(builder.partCount(small.model) <= generated.DOCK.maxPartsPerBot, "the bot is within 12 parts")
-	check(builder.partCount(small.model) >= 8, "the bot has its parts")
+	check(builder.partCount(small.model) >= 1, "the bot has its parts")
+	check(small.model.PrimaryPart ~= nil, "the bot has a PrimaryPart (the client waits for it)")
+	local ordered = true
+	for _, d in small.model:GetDescendants() do
+		if d:IsA("BasePart") and typeof(d:GetAttribute("RevealOrder")) ~= "number" then
+			ordered = false
+		end
+	end
+	check(ordered, "every bot part has a RevealOrder")
 	local glow = 0
 	for _, d in small.model:GetDescendants() do
 		if d:IsA("BasePart") and d:GetAttribute("Slot") == "glow" then
@@ -244,6 +260,7 @@ section("bot builder", function()
 	check(builder.partCount(big.model) <= generated.DOCK.maxPartsPerBot, "the 2.2x bot is within 12 parts")
 	local scrap = builder.cloneTemplate(builder.SCRAP_CLUSTER_ASSET)
 	check(builder.partCount(scrap.model) >= 1, "the scrap cluster prop builds (" .. scrap.source .. ")")
+	check(scrap.source == "asset-loader", "the scrap cluster is the uploaded pickup_scrap_cluster mesh")
 	small.model:Destroy()
 	big.model:Destroy()
 	scrap.model:Destroy()
@@ -280,7 +297,8 @@ section("docks", function()
 			if impostor and impostor:IsA("BasePart") then
 				impostors += 1
 			end
-			for _, child in plot:GetChildren() do
+			-- A primitive pad's ring is a child of the plot; a mesh pad's is inside its Pad<n> model.
+			for _, child in plot:GetDescendants() do
 				if
 					child:IsA("BasePart")
 					and string.match(child.Name, "^PadRing")
@@ -293,15 +311,27 @@ section("docks", function()
 			for _, m in (folder and folder:GetChildren() or {}) do
 				botModels += 1
 				-- The bot stands on its pad: its lowest point is at the pad top (legs splay a little).
-				local pad = plot:FindFirstChild("Pad" .. tostring((m:GetAttribute("Pad") or 0) + 1))
+				local padIndex = m:GetAttribute("Pad") or 0
+				local pad = plot:FindFirstChild("Pad" .. tostring(padIndex + 1))
 				local cf, size = m:GetBoundingBox()
 				local bottom = cf.Position.Y - size.Y / 2
-				if pad and pad:IsA("BasePart") then
-					local padTop = pad.Position.Y + 0.2
+				if pad then
+					-- The pad's top: the bounding box of the primitive disc or of the pad mesh.
+					local padTop = 0
+					if pad:IsA("Model") then
+						local padCf, padSize = pad:GetBoundingBox()
+						padTop = padCf.Position.Y + padSize.Y / 2
+					elseif pad:IsA("BasePart") then
+						-- An upright cylinder: its height is Size.X.
+						padTop = pad.Position.Y + pad.Size.X / 2
+					end
 					if bottom < padTop - 0.2 or bottom > padTop + 0.5 then
 						standing = false
 						print(string.format("info: %s bottom %.2f, pad top %.2f", m.Name, bottom, padTop))
 					end
+				else
+					standing = false
+					print("info: " .. m.Name .. " has no pad")
 				end
 				local n = 0
 				for _, d in m:GetDescendants() do
