@@ -860,7 +860,7 @@ export const ART_MODELS: { readonly [K in ArtModelKey]: ArtModel } = {
 	beacon_mast: {
 		key: "beacon_mast",
 		path: "ship-beam-props/beacon_mast.glb",
-		assetId: 0,
+		assetId: 130129563150678,
 		parts: [
 			{ name: "glow_lamp", slot: "glow", colorHex: "#3FF0FF", alpha: 1 },
 			{ name: "primary_mast", slot: "primary", colorHex: "#8C97AF", alpha: 1 },
