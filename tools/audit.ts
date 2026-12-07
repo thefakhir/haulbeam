@@ -211,6 +211,19 @@ export function distribution(values: ReadonlyArray<number>): Distribution {
 	};
 }
 
+/**
+ * Parse failures that mean a profile's books are broken (a balance or ledger field that is not a
+ * safe whole number, or a missing ledger): what an exploit or a save bug would leave behind. They
+ * are reported as large violations with their key. Entries that are not profiles at all
+ * (not_an_envelope, no_data) are only counted under "skipped".
+ */
+export const CORRUPT_REASONS: ReadonlySet<string> = new Set(["bad_data", "no_ledger", "bad_ledger", "bad_scrap", "bad_bots"]);
+
+export interface CorruptProfile {
+	key: string;
+	reason: string;
+}
+
 export interface Violation {
 	key: string;
 	scrapDelta: number;
@@ -236,9 +249,14 @@ export interface AuditReport {
 		scrapViolations: number;
 		botViolations: number;
 		small: number;
+		/** Large invariant gaps plus corrupt profiles. */
 		large: number;
 		/** Keys of the profiles that break an invariant (local report only; never committed). */
 		violations: Array<Violation>;
+		/** Profiles whose books cannot be read (CORRUPT_REASONS); counted in large. */
+		corrupt: number;
+		/** Their keys and reasons (local report only; never committed). */
+		corruptProfiles: Array<CorruptProfile>;
 	};
 	drift: { profiles: number; total: number; maxAbs: number };
 	frozen: number;
@@ -260,6 +278,7 @@ export function buildReport(entries: ReadonlyArray<{ key: string; value: unknown
 	const skipped: Record<string, number> = {};
 	const schemas: Record<string, number> = {};
 	const violations: Array<Violation> = [];
+	const corruptProfiles: Array<CorruptProfile> = [];
 	const balances: Array<number> = [];
 	const botCounts: Array<number> = [];
 	let parsed = 0;
@@ -271,7 +290,8 @@ export function buildReport(entries: ReadonlyArray<{ key: string; value: unknown
 	for (const { key, value } of entries) {
 		const r = parseEnvelope(value);
 		if (!r.ok) {
-			skipped[r.reason] = (skipped[r.reason] ?? 0) + 1;
+			if (CORRUPT_REASONS.has(r.reason)) corruptProfiles.push({ key, reason: r.reason });
+			else skipped[r.reason] = (skipped[r.reason] ?? 0) + 1;
 			continue;
 		}
 		const p = r.profile;
@@ -293,6 +313,7 @@ export function buildReport(entries: ReadonlyArray<{ key: string; value: unknown
 		}
 	}
 	violations.sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
+	corruptProfiles.sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
 	return {
 		reportVersion: 1,
 		generatedAt: meta.generatedAt,
@@ -309,8 +330,10 @@ export function buildReport(entries: ReadonlyArray<{ key: string; value: unknown
 			scrapViolations: violations.filter((v) => v.scrapDelta !== 0).length,
 			botViolations: violations.filter((v) => v.botDelta !== 0).length,
 			small: violations.filter((v) => v.kind === "small").length,
-			large: violations.filter((v) => v.kind === "large").length,
+			large: violations.filter((v) => v.kind === "large").length + corruptProfiles.length,
 			violations,
+			corrupt: corruptProfiles.length,
+			corruptProfiles,
 		},
 		drift: { profiles: driftProfiles, total: driftTotal, maxAbs: driftMax },
 		frozen,
@@ -358,7 +381,8 @@ export function summary(r: AuditReport): string {
 	return [
 		`audit ${r.target} universe ${r.universeId}, ${r.store}, ${r.generatedAt}`,
 		`profiles: ${r.listed} listed${r.listComplete ? "" : " (listing stopped early)"}, ${r.sampled} sampled, ${r.parsed} parsed${skipped ? `, skipped: ${skipped}` : ""}`,
-		`invariants: ${r.invariants.scrapViolations} Scrap, ${r.invariants.botViolations} bot (${r.invariants.small} small, ${r.invariants.large} large)`,
+		`invariants: ${r.invariants.scrapViolations} Scrap, ${r.invariants.botViolations} bot (${r.invariants.small} small, ${r.invariants.large} large)` +
+			(r.invariants.corrupt > 0 ? `; ${r.invariants.corrupt} corrupt profiles (counted as large)` : ""),
 		`drift: ${r.drift.profiles} profiles, total ${r.drift.total}, max |drift| ${r.drift.maxAbs}`,
 		`frozen: ${r.frozen}; held by a server now: ${r.inSession}`,
 		`Scrap: total ${r.scrap.total}, Gini ${r.scrap.gini}; p10 ${d.p10}, p50 ${d.p50}, p90 ${d.p90}, p99 ${d.p99}, max ${d.max}`,

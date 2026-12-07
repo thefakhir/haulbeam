@@ -82,6 +82,8 @@ def day_row(when: dt.datetime, r: dict) -> dict:
         "scrapViolations": inv["scrapViolations"],
         "botViolations": inv["botViolations"],
         "largeViolations": inv["large"],
+        # Profiles whose books cannot be read; already counted in "large". Older reports lack it.
+        "corruptProfiles": inv.get("corrupt", 0),
         "driftProfiles": r["drift"]["profiles"],
         "frozen": r["frozen"],
     }
@@ -98,7 +100,8 @@ def snapshot(r: dict) -> dict:
         "parsed": r["parsed"],
         "skipped": r["skipped"],
         "schemas": r["schemas"],
-        "invariants": {k: inv[k] for k in ("scrapViolations", "botViolations", "small", "large")},
+        "invariants": {**{k: inv[k] for k in ("scrapViolations", "botViolations", "small", "large")},
+                       "corrupt": inv.get("corrupt", 0)},
         "drift": r["drift"],
         "frozen": r["frozen"],
         "scrap": r["scrap"],

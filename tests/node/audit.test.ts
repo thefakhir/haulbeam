@@ -92,7 +92,7 @@ describe("parseEnvelope", () => {
 		assert.equal(r.profile.botCount, 0);
 		assert.equal(r.profile.ledger.minted, 0);
 	});
-	it("skips entries that are not profiles, without throwing", () => {
+	it("tells non-profiles from profiles with corrupt books, without throwing", () => {
 		assert.deepEqual(parseEnvelope({ GlobalUpdates: [0, []] }), { ok: false, reason: "no_data" });
 		assert.deepEqual(parseEnvelope("x"), { ok: false, reason: "not_an_envelope" });
 		assert.deepEqual(parseEnvelope({ Data: { scrap: 1 } }), { ok: false, reason: "no_ledger" });
@@ -149,6 +149,8 @@ describe("buildReport on the fixture entries", () => {
 		assert.equal(report.sampled, 7);
 		assert.equal(report.parsed, 6);
 		assert.deepEqual(report.skipped, { no_data: 1 });
+		assert.equal(report.invariants.corrupt, 0);
+		assert.equal(report.invariants.large, 2);
 		assert.deepEqual(report.schemas, { "1": 6 });
 	});
 	it("reports both invariants with small and large gaps", () => {
@@ -159,6 +161,41 @@ describe("buildReport on the fixture entries", () => {
 		]);
 		assert.equal(report.invariants.scrapViolations, 2);
 		assert.equal(report.invariants.botViolations, 1);
+	});
+	it("reports profiles with corrupt books as large violations with their key", () => {
+		const base = JSON.parse(readFileSync(join(fixtureDir, "P_101.json"), "utf8")) as {
+			Data: Record<string, unknown> & { ledger: Record<string, unknown> };
+		};
+		const variant = (edit: (d: typeof base) => void) => {
+			const copy = JSON.parse(JSON.stringify(base)) as typeof base;
+			edit(copy);
+			return copy;
+		};
+		const extra = [
+			{ key: "P_901", value: variant((d) => (d.Data.scrap = 1.5)) },
+			{ key: "P_902", value: variant((d) => (d.Data.scrap = 1e300)) },
+			{ key: "P_903", value: variant((d) => (d.Data.scrap = "400")) },
+			{ key: "P_904", value: variant((d) => delete (d.Data as Record<string, unknown>).ledger) },
+			{ key: "P_905", value: variant((d) => (d.Data.ledger.xferIn = 2 ** 53)) },
+			{ key: "P_906", value: variant((d) => (d.Data.bots = 7)) },
+			{ key: "P_907", value: { GlobalUpdates: [0, []] } },
+		];
+		const r = buildReport([...fixtures(), ...extra], { ...meta, listed: 14 });
+		assert.deepEqual(r.invariants.corruptProfiles, [
+			{ key: "P_901", reason: "bad_scrap" },
+			{ key: "P_902", reason: "bad_scrap" },
+			{ key: "P_903", reason: "bad_scrap" },
+			{ key: "P_904", reason: "no_ledger" },
+			{ key: "P_905", reason: "bad_ledger" },
+			{ key: "P_906", reason: "bad_bots" },
+		]);
+		assert.equal(r.invariants.corrupt, 6);
+		assert.equal(r.invariants.large, 2 + 6);
+		assert.deepEqual(r.skipped, { no_data: 2 });
+		assert.equal(r.parsed, 6);
+		const text = summary(r);
+		assert.match(text, /\(1 small, 8 large\); 6 corrupt profiles \(counted as large\)/);
+		assert.doesNotMatch(text, /P_\d+/);
 	});
 	it("reports drift, freezes and held sessions", () => {
 		assert.deepEqual(report.drift, { profiles: 1, total: 30, maxAbs: 30 });

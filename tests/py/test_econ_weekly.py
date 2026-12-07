@@ -58,8 +58,24 @@ class EconWeekly(unittest.TestCase):
         doc = json.loads(text)
         self.assertIsNone(doc["previous"])
         self.assertEqual(doc["signals"]["largeViolationsThisWeek"], 1)
+        self.assertEqual(doc["days"][0]["corruptProfiles"], 0)
         self.assertIn("baseline", " ".join(doc["signals"]["actions"]))
         self.assertIn("investigate", out)
+
+    def test_corrupt_profiles_count_as_large_without_their_keys(self):
+        r = report(large=1)
+        r["invariants"]["violations"] = []
+        r["invariants"]["corrupt"] = 1
+        r["invariants"]["corruptProfiles"] = [{"key": "P_777777", "reason": "bad_scrap"}]
+        self.put("20261207T010000Z", r)
+        code, _ = self.run_main()
+        self.assertEqual(code, 0)
+        text = (self.out / "test-2026-W50.json").read_text()
+        self.assertNotIn("P_777777", text)
+        doc = json.loads(text)
+        self.assertEqual(doc["signals"]["largeViolationsThisWeek"], 1)
+        self.assertEqual(doc["days"][0]["corruptProfiles"], 1)
+        self.assertEqual(doc["latest"]["invariants"]["corrupt"], 1)
 
     def test_latest_report_of_the_week_is_the_snapshot(self):
         self.put("20261207T010000Z", report(gini=0.4))
