@@ -53,12 +53,14 @@ function pieceFrame(piece: StagePiece): CFrame {
 		.mul(CFrame.Angles(0, math.pi, 0));
 }
 
-function anchorAll(model: Instance): void {
+/** Anchors every part. Only the floor (`solid`) keeps collisions, so the posed avatar stands
+ *  on it instead of hanging in Freefall (which would fight the client's arm pose). */
+function anchorAll(model: Instance, solid = false): void {
 	for (const d of model.GetDescendants()) {
 		if (!d.IsA("BasePart")) continue;
 		d.Anchored = true;
-		d.CanCollide = false;
-		d.CanQuery = false;
+		d.CanCollide = solid;
+		d.CanQuery = solid;
 		d.CanTouch = false;
 	}
 }
@@ -89,12 +91,12 @@ function placeBot(piece: StagePiece, parent: Instance): Model | undefined {
 	return model;
 }
 
-function placeArt(key: ArtModelKey, at: CFrame, height: number, parent: Instance): Model | undefined {
+function placeArt(key: ArtModelKey, at: CFrame, height: number, parent: Instance, solid = false): Model | undefined {
 	const m = spawnArt(key, at, parent);
 	if (m === undefined) return undefined;
 	fitHeight(m, height);
 	m.PivotTo(at);
-	anchorAll(m);
+	anchorAll(m, solid);
 	return m;
 }
 
@@ -126,15 +128,22 @@ export function buildStage(name: string): Model {
 	// the dock strip: dock_platform tiles with their top at y = 0
 	for (const c of L.deckTiles) {
 		const at = new CFrame(world({ x: c.x, y: -L.deckTileSize.y, z: c.z }));
-		if (placeArt("dock_platform", at, L.deckTileSize.y, stage) === undefined) {
+		if (placeArt("dock_platform", at, L.deckTileSize.y, stage, true) === undefined) {
 			const slab = new Instance("Part");
-			slab.Anchored = true;
+			slab.Name = "DeckFallback";
 			slab.Size = v3(L.deckTileSize);
 			slab.Position = world(c);
 			slab.Color = DECK_FALLBACK;
 			slab.Parent = stage;
 		}
 	}
+	// An invisible floor under the avatar's mark, whatever the deck mesh's collision shape is.
+	const floor = new Instance("Part");
+	floor.Name = "AvatarFloor";
+	floor.Transparency = 1;
+	floor.Size = new Vector3(8, 1, 8);
+	floor.Position = world({ x: L.avatarFeet.x, y: L.avatarFeet.y - 0.5, z: L.avatarFeet.z });
+	floor.Parent = stage;
 	for (const pad of L.pads) placeArt("pad_dock", pieceFrame(pad), pad.height, stage);
 	for (const piece of L.docked) placeBot(piece, stage);
 	for (const piece of L.background) placeBot(piece, stage);
@@ -150,7 +159,13 @@ export function buildStage(name: string): Model {
 
 	lightAt("GoldBounce", L.goldLight, GOLD, 2, 22, stage);
 	lightAt("BeamRim", L.rimLight, CYAN, 1.5, 11, stage);
-	anchorAll(stage);
+	for (const d of stage.GetDescendants()) if (d.IsA("BasePart")) d.Anchored = true;
+	for (const f of [floor, ...stage.GetChildren().filter((c) => c.Name === "DeckFallback")]) {
+		if (f.IsA("BasePart")) {
+			f.CanCollide = true;
+			f.CanTouch = false;
+		}
+	}
 	// Stream the stage to this player whatever their distance; other players never get it.
 	stage.ModelStreamingMode = Enum.ModelStreamingMode.PersistentPerPlayer;
 	stage.Parent = Workspace;

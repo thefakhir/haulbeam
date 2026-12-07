@@ -686,6 +686,8 @@ def build(shot, aura_key):
     # mutation aura on the Strider (bible 5.4): soft glow, a ring at the feet, 12 sparks
     aura_objs = []
     if shot == "aura":
+        # its own generator, so the variant differs from the base frame by the aura alone
+        arnd = random.Random(23)
         hexa = P["mutations"][aura_key]["aura"]
         # Cycles has no tone mapping to soften a 33-stud sprite, so the glow is smaller and dimmer
         # than the mockup's (15 x scale at gain 0.5), or it washes the frame out of its three value groups.
@@ -695,8 +697,8 @@ def build(shot, aura_key):
         no_light(ro)
         aura_objs.append(ro)
         for i in range(12):
-            a, r, y, vv = rnd.random() * 6.283, 1.2 + rnd.random() * 1.1, rnd.random() * 4.6, 0.25 + rnd.random() * 0.4
-            size = 0.34 + rnd.random() * 0.3
+            a, r, y, vv = arnd.random() * 6.283, 1.2 + arnd.random() * 1.1, arnd.random() * 4.6, 0.25 + arnd.random() * 0.4
+            size = 0.34 + arnd.random() * 0.3
             yy = (y + T * vv) % 4.6
             pos = g_st @ Vector((math.cos(a + T * 0.4) * r, yy, math.sin(a + T * 0.4) * r))
             aura_objs.append(facing_card("spark%d" % i, CONV @ pos, size * st["s"], lin(hexa), 1.5 * 2.0 * math.sin(yy / 4.6 * math.pi), cam))

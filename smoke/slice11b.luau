@@ -8,7 +8,8 @@
 --   3. The stage builds, after the art is Ready: a Model in Workspace streamed per player, outside
 --      every zone, with the Strider (Legendary, about 9.9 studs tall, from its uploaded mesh),
 --      the Orbiter, the Driftling, two docked bots, the deck strip, the grip attachment and two
---      lights. Every bot stays within 12 objects. The stage is destroyed at the end.
+--      lights, and a collidable floor under the avatar's mark. Every bot stays within 12 objects.
+--      The stage is destroyed at the end.
 --   4. A test character (a plain R15-shaped rig built here, since there is no real one) is posed
 --      on the avatar mark, anchored, facing three-quarter back.
 -- What only a real player can check (the camera, the HUD, the beam, the arm pose, the launch-data
@@ -175,6 +176,8 @@ section("stage", function()
 		model:FindFirstChild("GoldBounce") ~= nil and model:FindFirstChild("BeamRim") ~= nil,
 		"both stage lights exist"
 	)
+	local floor = model:FindFirstChild("AvatarFloor")
+	check(floor ~= nil and floor:IsA("BasePart") and floor.CanCollide, "the avatar's mark has a collidable floor")
 	local outside = true
 	for _, d in model:GetDescendants() do
 		if d:IsA("BasePart") then

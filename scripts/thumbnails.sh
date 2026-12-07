@@ -38,14 +38,26 @@ while (($#)); do
 done
 
 BLENDER="${HB_BLENDER:-$HB_ROOT/art/tools/blender/blender}"
-hero() { "$BLENDER" --background --factory-startup --python art/src/hero/hero_frame.py -- "$@" | grep -E '^hero_frame:' || true; }
+# Blender exits 0 after a Python error unless told otherwise; --python-exit-code makes a crash fail.
+blender_hero() { "$BLENDER" --background --factory-startup --python-exit-code 1 --python art/src/hero/hero_frame.py -- "$@"; }
+hero() {
+  local log status
+  log="$(mktemp)"
+  status=0
+  blender_hero "$@" >"$log" 2>&1 || status=$?
+  grep -E '^hero_frame:' "$log" || true
+  ((status == 0)) || { tail -20 "$log" >&2; rm -f "$log"; die "hero_frame.py failed ($*)"; }
+  rm -f "$log"
+}
 need_blender() { [[ -x "$BLENDER" ]] || die "Blender not found at $BLENDER (see art/tools/README.md), or set HB_BLENDER."; }
 
 case "$MODE" in
   probe)
     need_blender
-    "$BLENDER" --background --factory-startup --python art/src/hero/hero_frame.py -- --probe >/dev/null \
-      || die "the hero layout is off bible 8 (see art/renders/hero/hero_base.json)"
+    rm -f art/renders/hero/hero_base.json
+    blender_hero --probe >/dev/null 2>&1 \
+      || die "the hero layout is off bible 8, or the script failed (see art/renders/hero/hero_base.json)"
+    [[ -f art/renders/hero/hero_base.json ]] || die "the probe wrote no art/renders/hero/hero_base.json"
     echo "hero layout: matches bible 8 within the tolerance"
     exit 0
     ;;
@@ -53,6 +65,8 @@ case "$MODE" in
     need_blender
     for shot in base aura icon; do
       info "hero_frame: $shot"
+      # A stale render from an earlier run must never stand in for this one.
+      rm -f "art/renders/hero/hero_$shot.png" "art/renders/hero/hero_$shot.json"
       hero --shot "$shot" --samples "$SAMPLES" --percent "$PERCENT" --aura "$AURA"
       [[ -f "art/renders/hero/hero_$shot.png" ]] || die "Blender did not write hero_$shot.png"
     done
