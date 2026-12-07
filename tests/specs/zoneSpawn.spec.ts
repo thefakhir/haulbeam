@@ -5,7 +5,8 @@ import { TOW } from "shared/content/generated";
 import { FAMILY_IDS, FamilyId, ZONE_IDS, ZONES, ZoneId } from "shared/content/generatedZones";
 import { DOCK_RING_SPAWN, dockBay } from "shared/towserver/rules";
 import { Vec3 } from "shared/tow/vec";
-import { arrivalPoint, gateVolume, insideBox, landmarkPoint, relayPadBay, zoneAt, zoneBounds } from "shared/zones/layout";
+import { insideBay } from "shared/towserver/validation";
+import { arrivalPoint, gateVolume, landmarkPoint, relayPadBay, zoneAt, zoneBounds } from "shared/zones/layout";
 import { FAMILY_PLACEHOLDER_PICKER } from "shared/zones/seams";
 import { massForRoll, pickFamily, rollZoneWreck, spawnerConfigFor, spawnerConfigs } from "shared/zones/spawn";
 import { describe, expect } from "./harness";
@@ -119,7 +120,7 @@ describe("spawner configs", (it) => {
 		expect(gateVolume("dock_ring")).toBe(undefined);
 	});
 	it("keep the home dock bay in Dock Ring", () => {
-		expect(insideBox(dockBay(TOW.dockBayRadiusStuds).centre, zoneBounds("dock_ring"))).toBe(true);
+		expect(insideBay(dockBay(TOW.dockBayRadiusStuds).centre, zoneBounds("dock_ring"))).toBe(true);
 	});
 	it("find no zone between zones", () => {
 		expect(zoneAt({ x: 400, y: 0, z: 0 })).toBe(undefined);

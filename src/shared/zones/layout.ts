@@ -3,6 +3,7 @@
 
 import { ZONE_IDS, ZONES, ZoneBox, ZoneId, ZoneVec } from "shared/content/generatedZones";
 import { BayVolume } from "shared/towserver/rules";
+import { insideBay } from "shared/towserver/validation";
 import { Vec3, add } from "shared/tow/vec";
 
 /** A local point of `zone` in world space. */
@@ -21,18 +22,10 @@ export function zoneBounds(zone: ZoneId): BayVolume {
 	return { centre: layout.origin, halfSize: layout.bounds };
 }
 
-export function insideBox(position: Vec3, box: BayVolume): boolean {
-	return (
-		math.abs(position.x - box.centre.x) <= box.halfSize.x &&
-		math.abs(position.y - box.centre.y) <= box.halfSize.y &&
-		math.abs(position.z - box.centre.z) <= box.halfSize.z
-	);
-}
-
 /** The zone containing a world position, or undefined between zones. Zones never overlap. */
 export function zoneAt(position: Vec3): ZoneId | undefined {
 	for (const id of ZONE_IDS) {
-		if (insideBox(position, zoneBounds(id))) return id;
+		if (insideBay(position, zoneBounds(id))) return id;
 	}
 	return undefined;
 }

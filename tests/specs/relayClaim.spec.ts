@@ -6,7 +6,14 @@ import { SERVER_TOW_RULES, dockBay } from "shared/towserver/rules";
 import { TowTrack, validateDockClaim } from "shared/towserver/validation";
 import { Vec3, add, vec } from "shared/tow/vec";
 import { relayPadBay } from "shared/zones/layout";
-import { planRelayPurchase, pickClaimTarget, relayPadAt, validateRelayClaim } from "shared/zones/relay";
+import {
+	inOwnedRelayPad,
+	isSoftRelayReject,
+	pickClaimTarget,
+	planRelayPurchase,
+	relayPadAt,
+	validateRelayClaim,
+} from "shared/zones/relay";
 import { InMemoryScrapLedger, InMemoryZoneProfiles, RecordingZoneAnalytics } from "shared/zones/seams";
 import { ZoneLogic } from "shared/zones/service";
 import { ZonePlayerState } from "shared/zones/state";
@@ -219,6 +226,29 @@ describe("claim target", (it) => {
 	});
 	it("never puts a pad inside the home dock bay", () => {
 		expect(relayPadAt(home.centre)).toBe(undefined);
+	});
+});
+
+describe("soft and hard relay rejects", (it) => {
+	it("keep the tow for slice 1's lag-shaped refusals only", () => {
+		expect(isSoftRelayReject("not_in_bay")).toBe(true);
+		expect(isSoftRelayReject("too_far_from_bay")).toBe(true);
+		expect(isSoftRelayReject("path_jump")).toBe(false);
+		expect(isSoftRelayReject("too_fast")).toBe(false);
+	});
+	it("treat the relay-only refusals as hard", () => {
+		expect(isSoftRelayReject("no_relay")).toBe(false);
+		expect(isSoftRelayReject("relay_not_owned")).toBe(false);
+		expect(isSoftRelayReject("zone_locked")).toBe(false);
+	});
+});
+
+describe("client claim trigger", (it) => {
+	it("fires only inside a pad the player owns", () => {
+		const pad = relayPadBay("dock_ring");
+		expect(inOwnedRelayPad(pad.centre, OWNS_DOCK_RING)).toBe(true);
+		expect(inOwnedRelayPad(pad.centre, OWNS_NOTHING)).toBe(false);
+		expect(inOwnedRelayPad(add(pad.centre, vec(0, 0, pad.halfSize.z + 3)), OWNS_DOCK_RING)).toBe(false);
 	});
 });
 

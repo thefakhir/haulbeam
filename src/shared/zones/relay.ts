@@ -10,9 +10,9 @@
 import { TowConstants } from "shared/content/generated";
 import { ZONE_IDS, ZONES, ZoneId } from "shared/content/generatedZones";
 import { BayVolume } from "shared/towserver/rules";
-import { TowRejectReason, TowTrack, validateDockClaim } from "shared/towserver/validation";
+import { TowRejectReason, TowTrack, insideBay, isSoftReject, validateDockClaim } from "shared/towserver/validation";
 import { Vec3 } from "shared/tow/vec";
-import { insideBox, relayPadBay } from "./layout";
+import { relayPadBay } from "./layout";
 import { SinkRequest, ZonePlayerState, hasRelay, hasZone, isZoneId, normalizeRelayList } from "./state";
 
 // ---- Buying a pad -------------------------------------------------------------------------
@@ -50,10 +50,28 @@ export type RelayVerdict =
 	| { readonly ok: true; readonly zone: ZoneId }
 	| { readonly ok: false; readonly reason: RelayRejectReason };
 
+/**
+ * Rejections that keep the tow going (the client may claim again): slice 1's soft reasons.
+ * The relay-only reasons are hard: owning the pad or opening the zone cannot happen mid-tow.
+ */
+export function isSoftRelayReject(reason: RelayRejectReason): boolean {
+	if (reason === "no_relay" || reason === "relay_not_owned" || reason === "zone_locked") return false;
+	return isSoftReject(reason);
+}
+
+/**
+ * Client side: true when the towed wreck sits in a Relay Pad the player owns, so the client
+ * sends DockClaim. The server decides with pickClaimTarget and validateRelayClaim.
+ */
+export function inOwnedRelayPad(position: Vec3, player: Pick<ZonePlayerState, "relays">): boolean {
+	const pad = relayPadAt(position);
+	return pad !== undefined && hasRelay(player, pad);
+}
+
 /** The zone whose Relay Pad bay contains a world position, if any. */
 export function relayPadAt(position: Vec3): ZoneId | undefined {
 	for (const id of ZONE_IDS) {
-		if (insideBox(position, relayPadBay(id))) return id;
+		if (insideBay(position, relayPadBay(id))) return id;
 	}
 	return undefined;
 }
@@ -113,13 +131,13 @@ export function pickClaimTarget(
 	dockBay: BayVolume,
 	player: Pick<ZonePlayerState, "relays">,
 ): ClaimTarget {
-	if (insideBox(wreckPosition, dockBay)) return { kind: "dock", bay: dockBay };
+	if (insideBay(wreckPosition, dockBay)) return { kind: "dock", bay: dockBay };
 	const pad = relayPadAt(wreckPosition);
 	if (pad !== undefined) return { kind: "relay", zone: pad };
 	// A wreck near but not in a pad it owns: aim at that pad so the soft not_in_bay applies.
 	for (const id of player.relays) {
 		const bay = relayPadBay(id);
-		if (insideBox(wreckPosition, { centre: bay.centre, halfSize: grow(bay.halfSize, NEAR_PAD_MARGIN) })) {
+		if (insideBay(wreckPosition, { centre: bay.centre, halfSize: grow(bay.halfSize, NEAR_PAD_MARGIN) })) {
 			return { kind: "relay", zone: id };
 		}
 	}

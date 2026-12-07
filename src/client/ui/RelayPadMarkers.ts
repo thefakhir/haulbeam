@@ -7,20 +7,26 @@
 import { ZoneId } from "shared/content/generatedZones";
 import { ZoneStateSource } from "shared/zones/seams";
 import { RelayPadView, relayPadViews } from "shared/zones/view";
-import { COLORS, uiFont } from "./theme";
+import { DEFAULT_ZONE_UI_THEME, ZoneUiTheme } from "./zoneUiTheme";
 
-const STATUS_COLOR: { readonly [K in RelayPadView["status"]]: Color3 } = {
-	owned: COLORS.beamPower,
-	for_sale: Color3.fromHex("#FFC23D"),
-	too_expensive: Color3.fromHex("#8A94A6"),
-	zone_locked: Color3.fromHex("#5C6680"),
-};
+function statusColor(theme: ZoneUiTheme, status: RelayPadView["status"]): Color3 {
+	if (status === "owned") return theme.padOwned;
+	if (status === "for_sale") return theme.padForSale;
+	if (status === "too_expensive") return theme.padTooExpensive;
+	return theme.padLocked;
+}
 
 export interface RelayPadMarkers {
 	destroy(): void;
 }
 
-function drawMarker(folder: Folder, guiFolder: Folder, view: RelayPadView, onBuy: (zone: ZoneId) => void): void {
+function drawMarker(
+	theme: ZoneUiTheme,
+	folder: Folder,
+	guiFolder: Folder,
+	view: RelayPadView,
+	onBuy: (zone: ZoneId) => void,
+): void {
 	const c = view.bay.centre;
 	const h = view.bay.halfSize;
 	const box = new Instance("Part");
@@ -30,7 +36,7 @@ function drawMarker(folder: Folder, guiFolder: Folder, view: RelayPadView, onBuy
 	box.CanQuery = false;
 	box.CanTouch = false;
 	box.Material = Enum.Material.ForceField;
-	box.Color = STATUS_COLOR[view.status];
+	box.Color = statusColor(theme, view.status);
 	box.Transparency = view.status === "owned" ? 0.4 : 0.7;
 	box.Size = new Vector3(h.x * 2, 0.4, h.z * 2);
 	box.CFrame = new CFrame(c.x, c.y - h.y, c.z);
@@ -49,9 +55,9 @@ function drawMarker(folder: Folder, guiFolder: Folder, view: RelayPadView, onBuy
 	const title = new Instance("TextLabel");
 	title.BackgroundTransparency = 1;
 	title.Size = new UDim2(1, 0, 0, 24);
-	title.FontFace = uiFont(Enum.FontWeight.Bold);
+	title.FontFace = theme.font(Enum.FontWeight.Bold);
 	title.TextSize = 18;
-	title.TextColor3 = COLORS.textPrimary;
+	title.TextColor3 = theme.text;
 	title.Text = view.title;
 	title.Parent = gui;
 
@@ -59,9 +65,9 @@ function drawMarker(folder: Folder, guiFolder: Folder, view: RelayPadView, onBuy
 	caption.BackgroundTransparency = 1;
 	caption.Position = UDim2.fromOffset(0, 24);
 	caption.Size = new UDim2(1, 0, 0, 22);
-	caption.FontFace = uiFont(Enum.FontWeight.SemiBold);
+	caption.FontFace = theme.font(Enum.FontWeight.SemiBold);
 	caption.TextSize = 15;
-	caption.TextColor3 = STATUS_COLOR[view.status];
+	caption.TextColor3 = statusColor(theme, view.status);
 	caption.Text = view.caption;
 	caption.Parent = gui;
 
@@ -71,9 +77,9 @@ function drawMarker(folder: Folder, guiFolder: Folder, view: RelayPadView, onBuy
 		button.Position = UDim2.fromOffset(20, 52);
 		button.Size = new UDim2(1, -40, 0, 36);
 		button.AutoButtonColor = view.buttonEnabled;
-		button.BackgroundColor3 = view.buttonEnabled ? COLORS.accent : COLORS.stroke;
-		button.TextColor3 = view.buttonEnabled ? COLORS.textOnAccent : COLORS.textPrimary;
-		button.FontFace = uiFont(Enum.FontWeight.Bold);
+		button.BackgroundColor3 = view.buttonEnabled ? theme.accent : theme.stroke;
+		button.TextColor3 = view.buttonEnabled ? theme.textOnAccent : theme.text;
+		button.FontFace = theme.font(Enum.FontWeight.Bold);
 		button.TextSize = 16;
 		button.Text = view.buttonLabel;
 		button.Parent = gui;
@@ -92,6 +98,7 @@ export function mountRelayPadMarkers(
 	guiParent: Instance,
 	source: ZoneStateSource,
 	onBuy: (zone: ZoneId) => void,
+	theme: ZoneUiTheme = DEFAULT_ZONE_UI_THEME,
 ): RelayPadMarkers {
 	const folder = new Instance("Folder");
 	folder.Name = "RelayPadMarkers";
@@ -102,7 +109,7 @@ export function mountRelayPadMarkers(
 	const redraw = () => {
 		folder.ClearAllChildren();
 		guiFolder.ClearAllChildren();
-		for (const view of relayPadViews(source.current())) drawMarker(folder, guiFolder, view, onBuy);
+		for (const view of relayPadViews(source.current())) drawMarker(theme, folder, guiFolder, view, onBuy);
 	};
 	redraw();
 	const stop = source.subscribe(redraw);

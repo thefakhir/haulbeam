@@ -14,7 +14,7 @@ lands.
 | Content | `content/zones.json5`: gates, fees, spawn tables in bp, mass bands, layout and Relay Pad prices |
 | Validation and codegen | `tools/schema/zones.ts`, `content/zones.ts`, `tools/codegen-zones.ts` writing `src/shared/content/generatedZones.ts`; `scripts/content.sh` runs it in both modes |
 | Pure logic | `src/shared/zones/`: `state.ts`, `gate.ts`, `relay.ts`, `layout.ts`, `spawn.ts`, `service.ts` (`ZoneLogic`), `remotes.ts`, `view.ts`, `seams.ts` |
-| Client UI (not mounted yet) | `src/client/ui/ZoneGatePanel.ts`, `src/client/ui/RelayPadMarkers.ts` |
+| Client UI (not mounted yet) | `src/client/ui/ZoneGatePanel.ts`, `src/client/ui/RelayPadMarkers.ts`, `src/client/ui/zoneUiTheme.ts` |
 | Lune specs | `tests/specs/zoneGate.spec.ts`, `zoneUnlock.spec.ts`, `relayClaim.spec.ts`, `zoneSpawn.spec.ts`, `zoneView.spec.ts` |
 | Node spec | `tests/node/zones.test.ts` |
 
@@ -27,6 +27,7 @@ lands.
 | `ZoneAnalyticsPort` (`zone_unlock`, economy sinks) | `RecordingZoneAnalytics` | `src/server/services/Analytics.ts` | 2 (or with the remotes) |
 | `ModelPicker.pick(family, roll)` | `FAMILY_PLACEHOLDER_PICKER` (returns the family id) | model table per family | 4, plus this slice's art |
 | `ZoneStateSource` (client: current state and changes) | `StaticZoneStateSource` | replicated profile values | 2 |
+| `ZoneUiTheme` (`src/client/ui/zoneUiTheme.ts`) | built from slice 1's `./theme` tokens | slice 1b's full theme | 1b |
 
 `ZonePlayerState` uses the profile's own field names (`beamPower`, `scrap`, `zones`, `relays`), so a
 loaded profile already has the right shape.
@@ -74,48 +75,54 @@ Do these in order after slices 1b, 2 and 3 have merged into the stack. After eac
    - Widen `logTowReject` to take `RelayRejectReason` (a superset of `TowRejectReason`).
    - No Lune spec, because these are Roblox API calls; check the event names in the smoke run.
 
-8. **Relay docking (`src/server/services/Tow.ts`, the DockClaim handler).** Slice 3 also edits this file.
-   - Before the dock check, call `pickClaimTarget(wreckPosition, dockBay(...), profile)`:
-     - `"dock"`: run the existing `validateDockClaim`.
-     - `"relay"`: call `ZoneLogic.checkRelayClaim` once. It runs slice 1's validator on the pad's bay and adds the claim-time sample to the track.
-     - `"none"`: run the existing check, which answers `not_in_bay`.
-   - Use `isSoftReject` for relay refusals too.
-   - A relay acceptance goes down the same reward path as a dock (reboot into a Bot, slice 2). No Scrap is charged for docking on a pad.
-   - Spec: a relay case in the Tow handler spec, if slice 2 or 3 adds one. Otherwise `relayClaim.spec.ts` covers the rules.
+8. **Relay docking on the server (`src/server/services/Dock.ts`, `handleClaim`).** Slice 3 may also edit this file.
+   - Today `handleClaim` calls `validateDockClaim` with `DOCK_BAY` from `World.ts`. Before that call, run `pickClaimTarget(wreckPosition, DOCK_BAY, profile)`:
+     - `"dock"`: keep the existing `validateDockClaim` call.
+     - `"relay"`: call `ZoneLogic.checkRelayClaim` once instead. It runs slice 1's validator on the pad's bay and adds the claim-time sample to the track.
+     - `"none"`: keep the existing call, which answers `not_in_bay` (soft).
+   - For relay refusals, use `isSoftRelayReject` (in `relay.ts`) where the dock path uses `isSoftReject`. Slice 1's function only takes slice 1's reasons.
+   - On acceptance, both paths run the same `finishTow`, `removeWreck` and (after slice 2) reboot into a Bot. Docking on a pad charges no Scrap.
+   - Spec: a relay case in a Dock handler spec, if slice 2 or 3 adds one. Otherwise `relayClaim.spec.ts` covers the rules.
 
-9. **Per-zone spawners (`src/server/services/Spawn.ts`).**
-   - Replace the single Dock Ring `WreckTable` with one per `spawnerConfigs()`, taking `targetWrecks` and `intervalSeconds` from each config.
-   - Wreck ids must stay unique across tables and match `^w%d+$` (`isWreckId`), so share one counter.
-   - At spawn, call `rollZoneWreck(zone, rng)`, then `ModelPicker.pick`, then slice 4's rarity, size and variant rolls. Use the rolled mass for slice 3's tow limits.
-   - Carry `config.massBand` and the zone into `tow_overload{zone, massBand}`.
-   - Spec: per-zone cases in `tests/specs/wreckSpawn.spec.ts`. `zoneSpawn.spec.ts` already checks that Dock Ring still equals `DOCK_RING_SPAWN`.
+9. **Relay docking on the client (`src/client/controllers/TowInput.ts`).**
+   - Today the client fires `DockClaim` only while the wreck is inside the `DockBay` part. Relay docking needs the client to fire it inside an owned pad too.
+   - Add `|| inOwnedRelayPad(pos, source.current())` from `relay.ts`, reading the same `ZoneStateSource` as step 14. Keep the existing repeat interval.
+   - Spec: `relayClaim.spec.ts` covers `inOwnedRelayPad`.
 
-10. **Model picker (slice 4 and this slice's art).**
+10. **Per-zone spawners (`src/server/services/Spawn.ts`).**
+    - Replace the single Dock Ring `WreckTable` with one per `spawnerConfigs()`, taking `targetWrecks` and `intervalSeconds` from each config.
+    - Each `WreckTable` numbers its own wrecks `w1`, `w2`, and so on, so two tables would issue the same ids. Give the tables a shared id source, or keep one table with per-entry spawn rules. Ids must still match `^w%d+$` (`isWreckId`).
+    - At spawn, call `rollZoneWreck(zone, rng)`, then `ModelPicker.pick`, then slice 4's rarity, size and variant rolls. Use the rolled mass for slice 3's tow limits.
+    - Carry `config.massBand` and the zone into `tow_overload{zone, massBand}`.
+    - Spec: per-zone cases in `tests/specs/wreckSpawn.spec.ts`. `zoneSpawn.spec.ts` already checks that Dock Ring still equals `DOCK_RING_SPAWN`.
+
+11. **Model picker (slice 4 and this slice's art).**
     - Implement `ModelPicker` over the model table: per family, a bp table of models.
     - In `content/zones.ts`, check that every family in a spawn table has at least one model.
     - Spec: a "every zone's families resolve to models" case in `zoneSpawn.spec.ts`.
 
-11. **Zone access and world (slice 1b's `AssetLoader` and world build).**
+12. **Zone access and world (slice 1b's `AssetLoader` and world build).**
     - Build each zone at its `layout.origin`. Put the set pieces near `landmarkPoint` and a gate structure at `gateVolume`. Draw `pad_relay` (with its primitive fallback) at `relayPadBay` for owned pads.
     - Enforce access on the server. Every few ticks, `zoneAt(characterPosition)` must be a zone the player has (`hasZone`); otherwise send them back to `arrivalPoint` of a zone they have.
     - The client draws the gate barrier. Per-player collision is not needed for the check.
     - Spec: add a small pure `canEnter(state, position)` helper beside `layout.ts`, with its spec, when this is wired.
 
-12. **ZoneLook (slice 1b).** On the client, call `zoneAt(characterPosition)`, throttled, and swap the look when the zone changes. Ice Belt and Rust Moon look values come with this slice's art.
+13. **ZoneLook (slice 1b).** On the client, call `zoneAt(characterPosition)`, throttled, and swap the look when the zone changes. Ice Belt and Rust Moon look values come with this slice's art.
 
-13. **Client UI.**
+14. **Client UI.**
     - Implement `ZoneStateSource` from the values slice 2 replicates (Scrap, Beam Power, zones, relays).
     - In `src/client/main.client.ts`, mount:
       - `mountZoneGatePanel(screenGui, source, fireUnlock)`, shown near a gate;
       - `mountRelayPadMarkers(workspaceFolder, playerGui, source, fireBuy)`.
-    - If slice 1b's theme renames anything, switch both components to it.
+    - Both components take a `ZoneUiTheme` (`src/client/ui/zoneUiTheme.ts`). Its default reads today's `./theme`; when slice 1b's theme lands, change only that file.
     - Spec: `zoneView.spec.ts` covers all the wording and rules. Check that the buttons work in the TEST play-through.
 
-14. **Later: Decommission (W1).** It resets `zones` to the starting zone and keeps `relays`. The relay check already refuses a pad whose zone is closed (`zone_locked`), so nothing changes here.
+15. **Later: Decommission (W1).** It resets `zones` to the starting zone and keeps `relays`. The relay check already refuses a pad whose zone is closed (`zone_locked`), so nothing changes here.
 
 ## Not in this branch
 
 These parts of slice 5 still to come:
 - the art: 15 new bot models, `pad_relay`, the Ice Belt and Rust Moon set pieces, surfaces, skies and lighting;
 - the smoke checks: BotBuilder builds all 25 models, and the zone look swaps on entry;
-- the `zone_unlock` event wiring (step 7).
+- the `zone_unlock` event wiring (step 7);
+- a run of the two client components in Roblox: they compile and lint, but have never been mounted, so button input on the Relay Pad cards is untested.
