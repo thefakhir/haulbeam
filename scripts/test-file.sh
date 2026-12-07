@@ -7,7 +7,15 @@
 #        test-file.sh tests/py/test_check_licences.py (a Python spec for the art tools, run with unittest)
 # TypeScript specs are compiled first (tsconfig.spec.json -> out-test/), so results never
 # come from stale output. Exits non-zero if any test fails.
+#
+# --record (first argument) also stores the result for the current commit in
+# build/specs/<commit>.json (git-ignored), for the release spec run (release-specs.sh). It refuses
+# when tracked files have uncommitted changes, or when the spec file is not committed, because the
+# result would not belong to the commit.
 source "$(dirname "$0")/toolchain.sh"
+
+RECORD=0
+if [[ "${1:-}" == "--record" ]]; then RECORD=1; shift; fi
 
 if (($# == 0)); then
   die "name the spec file to run, for example: scripts/test-file.sh tests/specs/formulas.spec.ts (running every spec at once is not allowed locally)"
@@ -30,6 +38,11 @@ for f in "$@"; do
     *) die "not a spec file: $f (expected tests/specs/*.spec.ts, tests/lune/*.luau, tests/node/*.test.ts or tests/py/test_*.py)" ;;
   esac
 done
+
+if ((RECORD)); then
+  source "$HB_ROOT/scripts/lib-release.sh"
+  REC_COMMIT="$(spec_record_commit "${1#./}")"
+fi
 
 status=0
 if ((${#specs[@]} + ${#scripts[@]})); then
@@ -59,4 +72,9 @@ for py in "${py_specs[@]}"; do
   info "python3 -I $py"
   python3 -I "$py" -v || status=1
 done
+if ((RECORD)); then
+  # Recorded after the run; the check that the result belongs to HEAD happened before it.
+  spec_record_add "$REC_COMMIT" "${1#./}" "$(if ((status)); then echo fail; else echo pass; fi)"
+  info "recorded $(if ((status)); then echo fail; else echo pass; fi) for ${1#./} at ${REC_COMMIT:0:12}"
+fi
 exit "$status"

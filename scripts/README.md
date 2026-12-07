@@ -24,7 +24,7 @@ Install [Rokit](https://github.com/rojo-rbx/rokit) for your user, and Node.js 20
 | `bootstrap.sh` | Installs the pinned tools (`rokit install`) and node packages (`pnpm install --frozen-lockfile`). |
 | `build.sh` | Compiles with roblox-ts and builds `build/haulbeam.rbxl` with Rojo. `--xml` writes a readable `.rbxlx` instead. |
 | `lint.sh [path...]` | tsc and eslint for TypeScript; selene and `stylua --check` for hand-written Luau. With no path, lints files changed on this branch. |
-| `test-file.sh <spec>` | Compiles the specs and runs one named file in Lune (`tests/specs/*.spec.ts` or `tests/lune/*.luau`), or in Node for build-time tools (`tests/node/*.test.ts`, with `node:test`), or in Python for the art tools (`tests/py/test_*.py`). Refuses to run with no file or with more than one. |
+| `test-file.sh <spec>` | Compiles the specs and runs one named file in Lune (`tests/specs/*.spec.ts` or `tests/lune/*.luau`), or in Node for build-time tools (`tests/node/*.test.ts`, with `node:test`), or in Python for the art tools (`tests/py/test_*.py`). Refuses to run with no file or with more than one. `--record` (first) also stores the result for the current commit in `build/specs/<commit>.json` (git-ignored) for the release spec run; it refuses on a checkout with uncommitted changes. |
 | `content.sh [--check]` | Validates `content/` (zod schemas and cross-file rules) and writes `src/shared/content/generated.ts`. `--check` writes nothing and fails if the generated file is stale; `build.sh` runs it first. |
 | `check.sh [spec...]` | The pre-PR gate: `content.sh --check`, `tools/py/ref_rng.py --check`, `build.sh`, `lint.sh` on the files changed on this branch against `main`, then `test-file.sh` on each named spec file, one per run. When `art/` changed (or with `--all`) it also runs the art checks: palette, the family check scripts, licences, credits, the chevron texture, a report of art not yet uploaded, and the contact-sheet renders if Blender is installed. Ends with a pass/fail/skip table to paste into the PR body. Needs no keys. |
 | `assets-sync.sh [--dry-run\|--poll]` | Uploads new or changed art (the `.glb` and `.png` files listed in `content/art.json5`) to Roblox with asphalt, always with an expected price of 0, then reruns `content.sh` so `src/shared/generated/art.ts` has the new ids. It reads the upload quota first. `--dry-run` lists what would upload; `--poll` reads each asset's moderation state into `build/asset-states.json`. Needs `ASSETS`. |
@@ -43,3 +43,11 @@ v="$(publish-test.sh build/haulbeam.rbxl)" && smoke-test.sh --version "$v" smoke
 ```
 
 More scripts arrive with later slices (release specs, publish to PROD).
+
+## Release to PROD
+
+PROD gets exactly the place file that passed in TEST, after the user approves the release.
+
+1. From `main` after the merge: `build.sh`, then `publish-test.sh build/haulbeam.rbxl` and `smoke-test.sh --version N` for every script in `smoke/` (a script with a `-- release: optional` line near its top, like the one-time `asset-probe.luau`, is not required). Each result lands in `build/releases/<commit>.json`.
+2. `release-specs.sh [--commit <sha>]` lists the spec files with no green result recorded for the commit. Run each one on its own, through the machine's test lock, with `test-file.sh --record <file>`, until the list is empty. It never runs a spec itself.
+3. `publish-prod.sh [--dry-run] build/haulbeam.rbxl` refuses unless the build record for `HEAD` was made from a clean checkout, has this file's sha256, has a last result of `pass` for every required smoke script, and the release spec run is complete and green (the checks are in `tools/release.ts`). Then it prints the PROD universe and place, the commit and the TEST version, and asks for a typed confirmation, `PROD <placeId> <commit>`. That confirmation stands for the user's approval: the operator types it only after the user has approved this release in the session. There is no `--yes`. `--dry-run` runs the same checks and prints the request without sending it or needing the key. Needs `HB_PROD_UNIVERSE_ID`, `HB_PROD_PLACE_ID`, `HB_TEST_PLACE_ID` and `PROD_PUBLISH` (scope in `.envrc.secrets.example`).
