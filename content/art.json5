@@ -100,7 +100,9 @@
     // The beam's scrolling chevrons (art/src/ui/beam_chevron.py).
     { key: "beam_chevron", path: "ui/beam_chevron.png" },
     // Slice 4: rarity card frames and the family emblems of the shipped families
-    // (art/src/ui/decals.py). The reveal card draws its frame from UI shapes until these load.
+    // (art/src/ui/decals.py). The reveal card shows the emblems; it still draws its frame from UI
+    // shapes and does not load the frame images yet. They are uploaded now so a later UI pass can
+    // use them without a new upload.
     { key: "frame_common", path: "ui/frame_common.png" },
     { key: "frame_uncommon", path: "ui/frame_uncommon.png" },
     { key: "frame_rare", path: "ui/frame_rare.png" },

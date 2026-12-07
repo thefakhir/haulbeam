@@ -4,7 +4,8 @@
 // - idle breathing (±0.15 stud bob, 2-3 s period, offset per bot) for docks within
 //   dock.idleRadiusStuds of the camera, moved with Workspace:BulkMoveTo; dock.liteIdleHz in Lite;
 // - beyond that radius the dock's bots are hidden and its one-part impostor is shown;
-// - the rarity extras (Epic shell, Legendary pulse and light), redone when Lite mode changes.
+// - the rarity extras (Epic shell, Legendary pulse and light), redone when Lite mode changes and
+//   taken off while a dock is far (a hidden bot keeps no light, pulse or pulse budget slot).
 // The name card shows over other players' bots; the owner sees the reveal card instead.
 // All of this is local to this client; the server's parts never move.
 import { Players, RunService, TweenService, Workspace } from "@rbxts/services";
@@ -46,7 +47,11 @@ interface IdleBot {
 	readonly period: number;
 	readonly phase: number;
 	revealing: boolean;
+	/** True while the bot's dock is beyond dock.idleRadiusStuds: hidden, with no rarity extras. */
+	far: boolean;
 }
+
+const NO_LOOK: AppliedLook = { shells: [], remove: () => undefined };
 
 function botParts(model: Model): Array<BasePart> {
 	const out = new Array<BasePart>();
@@ -104,13 +109,20 @@ function onOwnDock(model: Model): boolean {
 	return plot !== undefined && plot.GetAttribute(PLOT_ATTR.owner) === Players.LocalPlayer.UserId;
 }
 
-/** Drops a bot's rarity extras and adds them again for the current Lite mode. */
-function redoLook(bot: IdleBot, lite: boolean, budget: PulseBudget): void {
+/** Takes a bot's rarity extras off (shells, light, pulse and its budget slot). */
+function dropLook(bot: IdleBot): void {
 	bot.look.remove();
 	while (bot.parts.size() > bot.ownParts) {
 		bot.parts.pop();
 		bot.base.pop();
 	}
+	bot.look = NO_LOOK;
+}
+
+/** Drops a bot's rarity extras and adds them again for the current Lite mode (not while far). */
+function redoLook(bot: IdleBot, lite: boolean, budget: PulseBudget): void {
+	dropLook(bot);
+	if (bot.far) return;
 	bot.look = applyRarityLook(bot.model, bot.parts, lite, budget);
 	for (const s of bot.look.shells) {
 		bot.parts.push(s.part);
@@ -187,10 +199,11 @@ export function startFleetView(lite: LiteMode): void {
 			parts,
 			base: parts.map((p) => p.CFrame),
 			ownParts: parts.size(),
-			look: { shells: [], remove: () => undefined },
+			look: NO_LOOK,
 			period: 2 + h,
 			phase: h * math.pi * 2,
 			revealing: false,
+			far: false,
 		};
 		bots.set(model, bot);
 		const at = model.GetAttribute(BOT_ATTR.rebootAt);
@@ -249,7 +262,14 @@ export function startFleetView(lite: LiteMode): void {
 					if (isNear) near.add(plot);
 					else near.delete(plot);
 					for (const [model, bot] of bots) {
-						if (model.IsDescendantOf(plot) && !bot.revealing) setHidden(bot.parts, !isNear);
+						if (!model.IsDescendantOf(plot) || bot.revealing) continue;
+						if (bot.far === isNear) {
+							// The extras come off when the dock goes far and back on when it comes near.
+							bot.far = !isNear;
+							if (bot.far) dropLook(bot);
+							else redoLook(bot, lite.isLite(), budget);
+						}
+						setHidden(bot.parts, !isNear);
 					}
 					if (impostor && impostor.IsA("BasePart")) {
 						impostor.Transparency = !isNear && hasBots ? IMPOSTOR_TRANSPARENCY : 1;

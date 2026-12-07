@@ -121,8 +121,8 @@ export function canAccept(player: Player): boolean {
 }
 
 /** Sends the reveal to the player and logs funnel steps 4 (reveal_seen) and 6 (rare_docked). */
-function reveal(player: Player, uid: string, roll: BotRoll, rateBp: number): void {
-	remoteEvent(REVEAL_REMOTE_NAME)?.FireClient(player, buildRevealPayload({ id: uid, roll, rateBp }));
+function reveal(player: Player, uid: string, roll: BotRoll, rateBp: number, stored: boolean): void {
+	remoteEvent(REVEAL_REMOTE_NAME)?.FireClient(player, buildRevealPayload({ id: uid, roll, rateBp, stored }));
 	reportReveal(
 		{
 			revealSeen() {
@@ -151,7 +151,9 @@ export function onDocked(player: Player, wreckId: string, beamPowerGain: number)
 	const result = rebootBot(data, bot, guidIds, capsOf(data), beamPowerGain);
 	if (result.ok) {
 		refresh(player, result.uid);
-		if (roll) reveal(player, result.uid, roll, botRateBp(bot, ECONOMY));
+		// A bot sent to storage earns nothing: the card says so instead of showing a rate.
+		const stored = result.placed === "storage";
+		if (roll) reveal(player, result.uid, roll, stored ? 0 : botRateBp(bot, ECONOMY), stored);
 	}
 	return result;
 }
