@@ -41,8 +41,11 @@ export interface BeamFx {
 	/** Show the beam from the character to the given attachment. */
 	show(target: Attachment): void;
 	hide(): void;
-	/** Colour and width for a tension (0 = slack). Called every frame while towing. */
-	setTension(tension: number): void;
+	/**
+	 * Colour and width for a tension (0 = slack). Called every frame while towing. In Lite mode the
+	 * colour still shifts, but the width jitter and halo flicker are off.
+	 */
+	setTension(tension: number, lite?: boolean): void;
 }
 
 const STRAIN = Color3.fromHex("#FFB02E");
@@ -85,20 +88,20 @@ export function createBeamFx(getCharacterRoot: () => BasePart | undefined): Beam
 		return a;
 	}
 
-	function setTension(tension: number) {
+	function setTension(tension: number, lite = false) {
 		const [halo, main, core] = [beams[0], beams[1], beams[2]];
 		const strained = tension >= TOW.strainTension;
 		const color = tensionColor(tension);
 		main.Color = new ColorSequence(color);
 		halo.Color = new ColorSequence(strained ? color : COLORS.beamGlow);
-		const jitter = strained ? 1 + (math.random() * 2 - 1) * WIDTH_JITTER : 1;
+		const jitter = strained && !lite ? 1 + (math.random() * 2 - 1) * WIDTH_JITTER : 1;
 		const scales = [HALO_SCALE, 1, CORE_SCALE];
 		beams.forEach((beam, i) => {
 			beam.Width0 = WIDTH_EMITTER * scales[i] * jitter;
 			beam.Width1 = WIDTH_WRECK * scales[i] * jitter;
 		});
 		// Above overload the halo flickers: the warning before the drop.
-		const flicker = tension > TOW.overloadTension && math.random() < 0.5;
+		const flicker = !lite && tension > TOW.overloadTension && math.random() < 0.5;
 		halo.Transparency = new NumberSequence(flicker ? 1 : HALO_TRANSPARENCY);
 		core.Enabled = main.Enabled;
 	}
@@ -122,8 +125,8 @@ export function createBeamFx(getCharacterRoot: () => BasePart | undefined): Beam
 			}
 			setTension(0);
 		},
-		setTension(tension) {
-			setTension(tension);
+		setTension(tension, lite) {
+			setTension(tension, lite);
 		},
 	};
 }

@@ -33,5 +33,6 @@ export function startTrainingClient(lite: LiteMode): TowHooks {
 	return {
 		onTension: (tension, band) => view?.update(tension, band),
 		onOverload: () => view?.bzzt(),
+		isLite: () => lite.isLite(),
 	};
 }

@@ -18,6 +18,8 @@ export interface TowHooks {
 	/** Every frame while towing: the tension and the wreck's mass band; undefined when not towing. */
 	readonly onTension: (tension: number | undefined, band: string) => void;
 	readonly onOverload: () => void;
+	/** True in Lite mode: the beam drops its tension jitter and flicker. */
+	readonly isLite: () => boolean;
 }
 
 function waitForReady(player: Player): void {
@@ -67,7 +69,7 @@ export function startTowClient(hooks?: TowHooks): void {
 				if (reel === undefined || reel.wreckId !== wreckId) reel = { wreckId, rope: new ReelRope(rope) };
 				const d = root.Position.sub(part.Position).Magnitude;
 				const tension = tensionOf(d, reel.rope.update(d), tolerance);
-				beam.setTension(tension);
+				beam.setTension(tension, hooks?.isLite() ?? false);
 				hooks?.onTension(tension, typeIs(band, "string") ? band : "");
 			},
 		});

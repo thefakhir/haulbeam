@@ -259,15 +259,25 @@ section("capacitor", function()
 	charge:press(10)
 	local miss = charge:release(10.1)
 	check(miss ~= nil and miss.grade == "miss" and miss.gain == 0, "a short tap misses")
-	local total = r.gain
-	local t = 20
-	for _ = 1, 40 do
-		charge:press(t)
-		local res = charge:release(t + C.targetHoldSeconds)
-		total += if res then res.gain else 0
+	-- A fresh rig: a minute and more of perfect charges never holds more than the cap in any
+	-- 60 seconds, and some charges come back "capped".
+	local fresh = capacitor.CapacitorCharge.new(C)
+	local t = 100
+	local within = true
+	local cappedSeen = false
+	for _ = 1, 60 do
+		fresh:press(t)
+		local res = fresh:release(t + C.targetHoldSeconds)
+		if res and res.grade == "capped" then
+			cappedSeen = true
+		end
+		if fresh:gainedWithin(t + C.targetHoldSeconds) > C.perMinuteCap then
+			within = false
+		end
 		t += C.targetHoldSeconds + C.cooldownSeconds + 0.01
 	end
-	check(total <= C.perMinuteCap, "a minute of perfect charges stops at the cap (" .. total .. ")")
+	check(within, "perfect charges never hold more than the cap in any 60 seconds")
+	check(cappedSeen, "past the cap a charge comes back capped")
 end)
 
 -- 7. Upgrades through the ledger.
