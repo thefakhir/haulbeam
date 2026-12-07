@@ -1,0 +1,54 @@
+// Art the game loads at runtime: which files in art/out/ are uploaded (asphalt.toml is generated
+// from this list) and the key the code uses for each. Paths are relative to art/out/.
+// tools/artgen.ts reads each .glb to record its parts, their material slot and colour, and its
+// bounds, so the loader can colour the parts without trusting names.
+{
+  // The Roblox account that owns the uploads. It must be the account that owns both experiences,
+  // or LoadAssetAsync refuses the assets (plan 3.5). Not a secret: it is shown on the game page.
+  uploadCreator: { type: "user", id: 12139220816 },
+  models: [
+    // Dock Ring: dock, pads, tug and the player's beam emitter.
+    { key: "dock_platform", path: "ship-beam-props/dock_platform.glb" },
+    { key: "pad_dock", path: "ship-beam-props/pad_dock.glb" },
+    { key: "ship_salvage_tug", path: "ship-beam-props/ship_salvage_tug.glb" },
+    { key: "ship_beam_emitter", path: "ship-beam-props/ship_beam_emitter.glb" },
+    // Wreck looks for the slice-1 hull_fragment wreck type.
+    { key: "hull_fragment_window", path: "ship-beam-props/hull_fragment_window.glb" },
+    { key: "hull_fragment_rib", path: "ship-beam-props/hull_fragment_rib.glb" },
+    { key: "debris_dish_broken", path: "ship-beam-props/debris_dish_broken.glb" },
+    { key: "debris_pipe_elbow", path: "ship-beam-props/debris_pipe_elbow.glb" },
+    { key: "debris_tank_cracked", path: "ship-beam-props/debris_tank_cracked.glb" },
+    // Dock Ring set pieces.
+    { key: "env_station_chunk_a", path: "environment/env_station_chunk_a.glb" },
+    { key: "env_station_chunk_b", path: "environment/env_station_chunk_b.glb" },
+    { key: "env_asteroid_dock", path: "environment/env_asteroid_dock.glb" },
+    { key: "env_ring_station", path: "environment/env_ring_station.glb" },
+    { key: "env_planet_ringed", path: "environment/env_planet_ringed.glb" },
+  ],
+  images: [
+    // Dock Ring sky faces (art/src/environment/sky.py).
+    { key: "sky_dockRing_Bk", path: "environment/sky/dockRing/sky_dockRing_Bk.png" },
+    { key: "sky_dockRing_Dn", path: "environment/sky/dockRing/sky_dockRing_Dn.png" },
+    { key: "sky_dockRing_Ft", path: "environment/sky/dockRing/sky_dockRing_Ft.png" },
+    { key: "sky_dockRing_Lf", path: "environment/sky/dockRing/sky_dockRing_Lf.png" },
+    { key: "sky_dockRing_Rt", path: "environment/sky/dockRing/sky_dockRing_Rt.png" },
+    { key: "sky_dockRing_Up", path: "environment/sky/dockRing/sky_dockRing_Up.png" },
+    // Surface colour maps, tiled on the deck with Texture objects. Only the colour maps:
+    // SurfaceAppearance from an uploaded image id is refused (art/design/roblox-constraints.md).
+    { key: "deck_tread_color", path: "environment/materials/deck_tread/deck_tread_color.png" },
+    { key: "hull_plating_color", path: "environment/materials/hull_plating/hull_plating_color.png" },
+    // The beam's scrolling chevrons (art/src/ui/beam_chevron.py).
+    { key: "beam_chevron", path: "ui/beam_chevron.png" },
+  ],
+  // Wreck type id (content/wrecks.json5) -> the models its wrecks can look like. The hitbox stays
+  // the wreck type's box; the mesh is scaled to fit it (shared/art/fit.ts).
+  wreckLooks: {
+    hull_fragment: [
+      "hull_fragment_window",
+      "hull_fragment_rib",
+      "debris_dish_broken",
+      "debris_pipe_elbow",
+      "debris_tank_cracked",
+    ],
+  },
+}

@@ -1,0 +1,2125 @@
+{
+ "generated_by": "art/src/assets_manifest.py",
+ "date": "2026-12-05",
+ "policy": "CC0 or public domain first. CC-BY 3.0/4.0 only with author and URL recorded. No NC, ND, SA, personal-use-only, editorial-only, unclear provenance or ripped game meshes.",
+ "counts": {
+  "sources": 21,
+  "assets": 63,
+  "need_attribution": 3
+ },
+ "sources": [
+  {
+   "id": "polypizza-amw-anti-gravity-drone",
+   "pack": "Anti-Gravity Drone",
+   "author": "Adam Marc Williams",
+   "licence": "CC-BY-3.0",
+   "licence_url": "https://creativecommons.org/licenses/by/3.0/",
+   "source_url": "https://poly.pizza/m/fiYuC73Xlwp",
+   "other_urls": [],
+   "vendor_dir": "art/vendor/polypizza-amw-anti-gravity-drone",
+   "licence_evidence": "Poly Pizza model page: 'Creative Commons Attribution' (CC-BY 3.0); snapshot saved as _page_snapshot.html",
+   "kinds": [
+    "Robots"
+   ],
+   "used_by": [
+    "driftling_wisp"
+   ],
+   "attribution_text": "\"Anti-Gravity Drone\" by Adam Marc Williams, https://poly.pizza/m/fiYuC73Xlwp, licensed under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/). Modified: restyled, recoloured, decimated and combined with new parts for Haulbeam.",
+   "needs_attribution": true
+  },
+  {
+   "id": "polypizza-divevr-drobo",
+   "pack": "Drobo",
+   "author": "The Dive VR Arcade",
+   "licence": "CC-BY-3.0",
+   "licence_url": "https://creativecommons.org/licenses/by/3.0/",
+   "source_url": "https://poly.pizza/m/cUj6rDSUIhT",
+   "other_urls": [],
+   "vendor_dir": "art/vendor/polypizza-divevr-drobo",
+   "licence_evidence": "Poly Pizza model page: 'Creative Commons Attribution' (CC-BY 3.0); snapshot saved as _page_snapshot.html",
+   "kinds": [
+    "Robots"
+   ],
+   "used_by": [
+    "kz4"
+   ],
+   "attribution_text": "\"Drobo\" by The Dive VR Arcade, https://poly.pizza/m/cUj6rDSUIhT, licensed under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/). Modified: restyled, recoloured, decimated and combined with new parts for Haulbeam.",
+   "needs_attribution": true
+  },
+  {
+   "id": "polypizza-amw-drone-with-orb",
+   "pack": "Drone with Orb",
+   "author": "Adam Marc Williams",
+   "licence": "CC-BY-3.0",
+   "licence_url": "https://creativecommons.org/licenses/by/3.0/",
+   "source_url": "https://poly.pizza/m/b3PED-Q3avi",
+   "other_urls": [],
+   "vendor_dir": "art/vendor/polypizza-amw-drone-with-orb",
+   "licence_evidence": "Poly Pizza model page: 'Creative Commons Attribution' (CC-BY 3.0); snapshot saved as _page_snapshot.html",
+   "kinds": [
+    "Robots"
+   ],
+   "used_by": [
+    "driftling_jelly"
+   ],
+   "attribution_text": "\"Drone with Orb\" by Adam Marc Williams, https://poly.pizza/m/b3PED-Q3avi, licensed under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/). Modified: restyled, recoloured, decimated and combined with new parts for Haulbeam.",
+   "needs_attribution": true
+  },
+  {
+   "id": "kenney-space-station-kit",
+   "pack": "Kenney Space Station Kit 1.0",
+   "author": "Kenney (www.kenney.nl)",
+   "licence": "CC0-1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source_url": "https://kenney.nl/assets/space-station-kit",
+   "other_urls": [
+    "https://opengameart.org/content/space-station-kit"
+   ],
+   "vendor_dir": "art/vendor/kenney-space-station-kit",
+   "licence_evidence": "extracted/License.txt in the zip says 'License: (Creative Commons Zero, CC0)' (read again on 2026-12-05 for the Sentinel segments) Licence file read: art/vendor/kenney-space-station-kit/extracted/License.txt",
+   "kinds": [
+    "Robots",
+    "Ship, beam, props"
+   ],
+   "used_by": [
+    "sentinel_beacon",
+    "sentinel_warden",
+    "ship_beam_emitter",
+    "dock_platform",
+    "pad_relay",
+    "dock_registry_console",
+    "kz4_exchange_stall",
+    "capacitor_rig",
+    "battery_tow",
+    "debris_tank_cracked",
+    "debris_pipe_elbow",
+    "hull_fragment_window",
+    "collectible_data_chip"
+   ],
+   "attribution_text": null,
+   "needs_attribution": false
+  },
+  {
+   "id": "quaternius-animated-robot",
+   "pack": "Quaternius Animated LowPoly Robot (Oct 2018)",
+   "author": "Quaternius (quaternius.com)",
+   "licence": "CC0-1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source_url": "https://quaternius.com/packs/animatedrobot.html",
+   "other_urls": [
+    "https://opengameart.org/content/animated-lowpoly-robot"
+   ],
+   "vendor_dir": "art/vendor/quaternius-animated-robot",
+   "licence_evidence": "License.txt in the zip says CC0 1.0 Universal; OGA page licence field: CC0; quaternius.com page: CC0",
+   "kinds": [
+    "Robots"
+   ],
+   "used_by": [
+    "bolt9"
+   ],
+   "attribution_text": null,
+   "needs_attribution": false
+  },
+  {
+   "id": "quaternius-animated-mech-pack",
+   "pack": "Quaternius Animated Mech Pack (March 2021)",
+   "author": "Quaternius (quaternius.com)",
+   "licence": "CC0-1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source_url": "https://quaternius.com/packs/animatedmech.html",
+   "other_urls": [
+    "https://opengameart.org/node/126992"
+   ],
+   "vendor_dir": "art/vendor/quaternius-animated-mech-pack",
+   "licence_evidence": "License.txt in the zip says CC0 1.0 Universal; OGA page licence field: CC0; quaternius.com page: CC0",
+   "kinds": [
+    "Robots"
+   ],
+   "used_by": [
+    "walker_strider"
+   ],
+   "attribution_text": null,
+   "needs_attribution": false
+  },
+  {
+   "id": "quaternius-scifi-essentials-kit",
+   "pack": "Quaternius Sci-Fi Essentials Kit (standard version)",
+   "author": "Quaternius (quaternius.com)",
+   "licence": "CC0-1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source_url": "https://quaternius.com/packs/scifiessentialskit.html",
+   "other_urls": [
+    "https://opengameart.org/content/sci-fi-essentials-kit"
+   ],
+   "vendor_dir": "art/vendor/quaternius-scifi-essentials-kit",
+   "licence_evidence": "x/License_Standard.txt in the zip says CC0 1.0 Universal; OGA page licence field: CC0",
+   "kinds": [
+    "Robots"
+   ],
+   "used_by": [
+    "orbiter_lens",
+    "scuttler_rustback",
+    "scuttler_platebug"
+   ],
+   "attribution_text": null,
+   "needs_attribution": false
+  },
+  {
+   "id": "quaternius-ultimate-space-kit",
+   "pack": "Quaternius Ultimate Space Kit",
+   "author": "Quaternius (quaternius.com)",
+   "licence": "CC0-1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source_url": "https://quaternius.com/packs/ultimatespacekit.html",
+   "other_urls": [
+    "https://poly.pizza/bundle/Ultimate-Space-Kit-YWh743lqGX"
+   ],
+   "vendor_dir": "art/vendor/quaternius-ultimate-space-kit",
+   "licence_evidence": "Page snapshots saved in vendor/quaternius-ultimate-space-kit/_licence_evidence/ on 2026-12-05: quaternius.com pack page (CC0), the Poly Pizza bundle page and the two model pages ('Public Domain (CC0)'). The two files used were downloaded again from Poly Pizza's Quaternius account and are byte-identical (sha256) to the copies in the zip; see EVIDENCE.txt there. The zip itself has no licence file. Page snapshots saved in vendor/quaternius-ultimate-space-kit/_licence_evidence/ on 2026-12-05: quaternius.com pack page (CC0), the Poly Pizza bundle page and the three planet model pages ('Public Domain (CC0)'). The zip has no licence file.",
+   "kinds": [
+    "Robots",
+    "Environment"
+   ],
+   "used_by": [
+    "hauler_grabber",
+    "hauler_dozer",
+    "env_asteroid_rust",
+    "env_planet_ice",
+    "env_planet_ringed",
+    "env_planet_rustmoon"
+   ],
+   "attribution_text": null,
+   "needs_attribution": false
+  },
+  {
+   "id": "polypizza-quaternius-robot-enemy",
+   "pack": "Robot Enemy",
+   "author": "Quaternius (quaternius.com)",
+   "licence": "CC0-1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source_url": "https://poly.pizza/m/1gNo5ezvmr",
+   "other_urls": [],
+   "vendor_dir": "art/vendor/polypizza-quaternius-robot-enemy",
+   "licence_evidence": "Poly Pizza model page: 'Public Domain (CC0)'; snapshot saved as _page_snapshot.html",
+   "kinds": [
+    "Robots"
+   ],
+   "used_by": [
+    "walker_stomper"
+   ],
+   "attribution_text": null,
+   "needs_attribution": false
+  },
+  {
+   "id": "polypizza-quaternius-robot-enemy-large",
+   "pack": "Robot Enemy Large",
+   "author": "Quaternius (quaternius.com)",
+   "licence": "CC0-1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source_url": "https://poly.pizza/m/mPDR0L5uKx",
+   "other_urls": [],
+   "vendor_dir": "art/vendor/polypizza-quaternius-robot-enemy-large",
+   "licence_evidence": "Poly Pizza model page: 'Public Domain (CC0)'; snapshot saved as _page_snapshot.html",
+   "kinds": [
+    "Robots"
+   ],
+   "used_by": [
+    "orbiter_halo"
+   ],
+   "attribution_text": null,
+   "needs_attribution": false
+  },
+  {
+   "id": "kaykit-space-base-bits",
+   "pack": "KayKit Space Base Bits 1.0",
+   "author": "Kay Lousberg (www.kaylousberg.com)",
+   "licence": "CC0-1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source_url": "https://github.com/KayKit-Game-Assets/KayKit-Space-Base-Bits-1.0",
+   "other_urls": [
+    "https://poly.pizza/bundle/Space-Bits-k0H16lrI3q"
+   ],
+   "vendor_dir": "art/vendor/kaykit-space-base-bits",
+   "licence_evidence": "Licence file read: art/vendor/kaykit-space-base-bits/extracted/KayKit-Space-Base-Bits-1.0-main/addons/kaykit_space_base_bits/Assets/LICENSE.txt License.txt inside the zip (CC0) and poly.pizza bundle page (CC0), read 2026-12-05",
+   "kinds": [
+    "Ship, beam, props",
+    "Environment"
+   ],
+   "used_by": [
+    "ship_salvage_tug",
+    "pad_dock",
+    "pad_relay",
+    "crate_tow",
+    "env_rust_crawler"
+   ],
+   "attribution_text": null,
+   "needs_attribution": false
+  },
+  {
+   "id": "kenney-blocky-characters",
+   "pack": "Kenney Blocky Characters 2.0",
+   "author": "Kenney (www.kenney.nl)",
+   "licence": "CC0-1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source_url": "https://kenney.nl/assets/blocky-characters",
+   "other_urls": [],
+   "vendor_dir": "art/vendor/kenney-blocky-characters",
+   "licence_evidence": "Licence file read: art/vendor/kenney-blocky-characters/extracted/License.txt",
+   "kinds": [
+    "Ship, beam, props"
+   ],
+   "used_by": [
+    "avatar_hauler"
+   ],
+   "attribution_text": null,
+   "needs_attribution": false
+  },
+  {
+   "id": "kenney-space-kit",
+   "pack": "Kenney Space Kit 1.0",
+   "author": "Kenney (www.kenney.nl)",
+   "licence": "CC0-1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source_url": "https://kenney.nl/assets/space-kit",
+   "other_urls": [
+    "https://opengameart.org/content/space-kit"
+   ],
+   "vendor_dir": "art/vendor/kenney-space-kit",
+   "licence_evidence": "Licence file read: art/vendor/kenney-space-kit/extracted/License.txt vendor/kenney-space-kit/extracted/License.txt read 2026-12-05 (CC0); kenney.nl page read via WebFetch 2026-12-05 (CC0)",
+   "kinds": [
+    "Ship, beam, props",
+    "Environment"
+   ],
+   "used_by": [
+    "capacitor_rig",
+    "debris_dish_broken",
+    "hull_fragment_rib",
+    "collectible_core_shard",
+    "pickup_scrap_cluster",
+    "pickup_power_cell",
+    "env_asteroid_dock",
+    "env_asteroid_ice",
+    "env_asteroid_ore",
+    "env_crater_rust",
+    "env_hull_wreck",
+    "env_ice_shard",
+    "env_ring_station",
+    "env_rust_crawler",
+    "env_sign_tower",
+    "env_station_chunk_a",
+    "env_station_chunk_b"
+   ],
+   "attribution_text": null,
+   "needs_attribution": false
+  },
+  {
+   "id": "ambientcg-diamondplate008a",
+   "pack": "ambientCG DiamondPlate008A",
+   "author": "ambientCG (Lennart Demes)",
+   "licence": "CC0-1.0",
+   "licence_url": "https://docs.ambientcg.com/license/",
+   "source_url": "https://ambientcg.com/view?id=DiamondPlate008A",
+   "other_urls": [],
+   "vendor_dir": "art/vendor/ambientcg-diamondplate008a",
+   "licence_evidence": "Snapshots saved 2026-12-05 in art/vendor/ambientcg-diamondplate008a/: _page_snapshot.html (asset page, 'Public Domain license') and _licence_page_snapshot.html (docs.ambientcg.com/license, CC0 1.0 Universal).",
+   "kinds": [
+    "Materials"
+   ],
+   "used_by": [
+    "deck_tread"
+   ],
+   "attribution_text": null,
+   "needs_attribution": false
+  },
+  {
+   "id": "ambientcg-metalplates005",
+   "pack": "ambientCG MetalPlates005",
+   "author": "ambientCG (Lennart Demes)",
+   "licence": "CC0-1.0",
+   "licence_url": "https://docs.ambientcg.com/license/",
+   "source_url": "https://ambientcg.com/view?id=MetalPlates005",
+   "other_urls": [],
+   "vendor_dir": "art/vendor/ambientcg-metalplates005",
+   "licence_evidence": "Snapshots saved 2026-12-05 in art/vendor/ambientcg-metalplates005/: _page_snapshot.html (asset page, 'Public Domain license') and _licence_page_snapshot.html (docs.ambientcg.com/license, CC0 1.0 Universal).",
+   "kinds": [
+    "Materials"
+   ],
+   "used_by": [
+    "hull_plating"
+   ],
+   "attribution_text": null,
+   "needs_attribution": false
+  },
+  {
+   "id": "ambientcg-metalplates015a",
+   "pack": "ambientCG MetalPlates015A",
+   "author": "ambientCG (Lennart Demes)",
+   "licence": "CC0-1.0",
+   "licence_url": "https://docs.ambientcg.com/license/",
+   "source_url": "https://ambientcg.com/view?id=MetalPlates015A",
+   "other_urls": [],
+   "vendor_dir": "art/vendor/ambientcg-metalplates015a",
+   "licence_evidence": "Snapshots saved 2026-12-05 in art/vendor/ambientcg-metalplates015a/: _page_snapshot.html (asset page, 'Public Domain license') and _licence_page_snapshot.html (docs.ambientcg.com/license, CC0 1.0 Universal).",
+   "kinds": [
+    "Materials"
+   ],
+   "used_by": [
+    "hull_hexpanel"
+   ],
+   "attribution_text": null,
+   "needs_attribution": false
+  },
+  {
+   "id": "ambientcg-metalwalkway013",
+   "pack": "ambientCG MetalWalkway013",
+   "author": "ambientCG (Lennart Demes)",
+   "licence": "CC0-1.0",
+   "licence_url": "https://docs.ambientcg.com/license/",
+   "source_url": "https://ambientcg.com/view?id=MetalWalkway013",
+   "other_urls": [],
+   "vendor_dir": "art/vendor/ambientcg-metalwalkway013",
+   "licence_evidence": "Snapshots saved 2026-12-05 in art/vendor/ambientcg-metalwalkway013/: _page_snapshot.html (asset page, 'Public Domain license') and _licence_page_snapshot.html (docs.ambientcg.com/license, CC0 1.0 Universal).",
+   "kinds": [
+    "Materials"
+   ],
+   "used_by": [
+    "grating"
+   ],
+   "attribution_text": null,
+   "needs_attribution": false
+  },
+  {
+   "id": "ambientcg-rock058",
+   "pack": "ambientCG Rock058",
+   "author": "ambientCG (Lennart Demes)",
+   "licence": "CC0-1.0",
+   "licence_url": "https://docs.ambientcg.com/license/",
+   "source_url": "https://ambientcg.com/view?id=Rock058",
+   "other_urls": [],
+   "vendor_dir": "art/vendor/ambientcg-rock058",
+   "licence_evidence": "Snapshots saved 2026-12-05 in art/vendor/ambientcg-rock058/: _page_snapshot.html (asset page, 'Public Domain license') and _licence_page_snapshot.html (docs.ambientcg.com/license, CC0 1.0 Universal).",
+   "kinds": [
+    "Materials"
+   ],
+   "used_by": [
+    "rock"
+   ],
+   "attribution_text": null,
+   "needs_attribution": false
+  },
+  {
+   "id": "haulbeam-procedural",
+   "pack": "Made in this repo (procedural)",
+   "author": "Haulbeam",
+   "licence": "original work (procedural, this repo)",
+   "licence_url": null,
+   "source_url": null,
+   "other_urls": [],
+   "vendor_dir": null,
+   "licence_evidence": "Generated by art/src/environment/restyle.py, art/src/environment/sky.py and art/src/ui/beam_chevron.py. No sourced meshes or images.",
+   "kinds": [
+    "Environment",
+    "Skies"
+   ],
+   "used_by": [
+    "env_ribcage_module",
+    "env_ring_gate",
+    "sky_dockRing",
+    "sky_iceBelt",
+    "sky_rustMoon",
+    "sky_neonNebula",
+    "sky_derelictFleet",
+    "sky_voidEdge",
+    "ui_beam_chevron"
+   ],
+   "attribution_text": null,
+   "needs_attribution": false
+  },
+  {
+   "id": "font-michroma",
+   "pack": "Michroma",
+   "author": "The Michroma Project Authors",
+   "licence": "OFL-1.1",
+   "licence_url": "https://openfontlicense.org",
+   "source_url": "https://github.com/google/fonts/tree/main/ofl/michroma",
+   "other_urls": [],
+   "vendor_dir": "art/tools/fonts/michroma",
+   "licence_evidence": "Licence text: art/tools/fonts/michroma/OFL.txt. No Reserved Font Name is declared.",
+   "kinds": [
+    "Fonts"
+   ],
+   "used_by": [
+    "wordmark, titles"
+   ],
+   "attribution_text": "Copyright 2011 The Michroma Project Authors. SIL Open Font License 1.1.",
+   "needs_attribution": false
+  },
+  {
+   "id": "font-titillium-web",
+   "pack": "Titillium Web",
+   "author": "Accademia di Belle Arti di Urbino",
+   "licence": "OFL-1.1",
+   "licence_url": "https://openfontlicense.org",
+   "source_url": "https://github.com/google/fonts/tree/main/ofl/titilliumweb",
+   "other_urls": [],
+   "vendor_dir": "art/tools/fonts/titilliumweb",
+   "licence_evidence": "Licence text: art/tools/fonts/titilliumweb/OFL.txt. No Reserved Font Name is declared.",
+   "kinds": [
+    "Fonts"
+   ],
+   "used_by": [
+    "all other text"
+   ],
+   "attribution_text": "Copyright (c) 2009-2011 by Accademia di Belle Arti di Urbino and students of MA course of Visual design. SIL Open Font License 1.1.",
+   "needs_attribution": false
+  }
+ ],
+ "assets": [
+  {
+   "name": "scuttler_rustback",
+   "family": "robots",
+   "tris": 1948,
+   "licences": [
+    "CC0-1.0"
+   ],
+   "needs_attribution": false,
+   "sources": [
+    "quaternius-scifi-essentials-kit"
+   ],
+   "modifications": "QuadShell body only (thin legs dropped), decimated, palette remap to 5 slots; new chunky splayed legs x4 (teal upper legs, dark knees), round eyes on dark plates, antenna",
+   "files": [
+    {
+     "path": "art/out/robots/scuttler_rustback.glb",
+     "sha256": "0f781f8c98e6bcf47e9f5a735eed949e93686d5e7b42618533bf74f41e06f777"
+    }
+   ]
+  },
+  {
+   "name": "scuttler_platebug",
+   "family": "robots",
+   "tris": 1982,
+   "licences": [
+    "CC0-1.0"
+   ],
+   "needs_attribution": false,
+   "sources": [
+    "quaternius-scifi-essentials-kit"
+   ],
+   "modifications": "Trilobite body only, decimated, remap; new legs x6 (crab spread), large round eyes, dorsal crest",
+   "files": [
+    {
+     "path": "art/out/robots/scuttler_platebug.glb",
+     "sha256": "739b20fe82b27863edef34b7ddf2a7f708ead584957dd76a7c24f3f1da761a99"
+    }
+   ]
+  },
+  {
+   "name": "orbiter_lens",
+   "family": "robots",
+   "tris": 1604,
+   "licences": [
+    "CC0-1.0"
+   ],
+   "needs_attribution": false,
+   "sources": [
+    "quaternius-scifi-essentials-kit"
+   ],
+   "modifications": "EyeDrone sphere, decimated, remap; new lens plate + glow lens + glass cap, one tilted ring, white thruster + thin glow ring",
+   "files": [
+    {
+     "path": "art/out/robots/orbiter_lens.glb",
+     "sha256": "fa6adc23f1706ef5d76e0c28a84b8b5b072e914eb86ce15802ef2b1af2197130"
+    }
+   ]
+  },
+  {
+   "name": "orbiter_halo",
+   "family": "robots",
+   "tris": 1756,
+   "licences": [
+    "CC0-1.0"
+   ],
+   "needs_attribution": false,
+   "sources": [
+    "polypizza-quaternius-robot-enemy-large"
+   ],
+   "modifications": "Robot Enemy Large: sphere only (legs dropped), remap (its own eye becomes the dark backing); new glow lens, two crossed rings, crooked antenna, thruster",
+   "files": [
+    {
+     "path": "art/out/robots/orbiter_halo.glb",
+     "sha256": "301ff8b60f8fac8667179c0819378bc968e7d5e251f83cc98ee37960589793ed"
+    }
+   ]
+  },
+  {
+   "name": "walker_strider",
+   "family": "robots",
+   "tris": 2532,
+   "licences": [
+    "CC0-1.0"
+   ],
+   "needs_attribution": false,
+   "sources": [
+    "quaternius-animated-mech-pack"
+   ],
+   "modifications": "Leela mech in rest pose (armature removed), colours sampled from its texture and remapped (browns and every grey above the hips -> yellow, greys on the legs -> charcoal), texture dropped; new horizontal visor bar, antenna",
+   "files": [
+    {
+     "path": "art/out/robots/walker_strider.glb",
+     "sha256": "15115cde95d17384d058c07e0d0056a7f8209ca77677f050cc32f6bbf3be19b3"
+    }
+   ]
+  },
+  {
+   "name": "walker_stomper",
+   "family": "robots",
+   "tris": 1612,
+   "licences": [
+    "CC0-1.0"
+   ],
+   "needs_attribution": false,
+   "sources": [
+    "polypizza-quaternius-robot-enemy"
+   ],
+   "modifications": "Robot Enemy: legs cut off, torso kept and remapped (all three body paints -> primary, dark -> secondary); new box legs, hips and feet, visor bar, back pack",
+   "files": [
+    {
+     "path": "art/out/robots/walker_stomper.glb",
+     "sha256": "5a666c923ea23b87e7b37f047dd08dc30e0c9600a2cda58df1e4c59f5171520d"
+    }
+   ]
+  },
+  {
+   "name": "driftling_jelly",
+   "family": "robots",
+   "tris": 1940,
+   "licences": [
+    "CC-BY-3.0"
+   ],
+   "needs_attribution": true,
+   "sources": [
+    "polypizza-amw-drone-with-orb"
+   ],
+   "modifications": "Drone with Orb saucer (centre cut under the new bell), remap; new primary bell dome with a dark collar, glass crown + glow core, tall oval eyes, 5 hanging tentacles with dark tips",
+   "files": [
+    {
+     "path": "art/out/robots/driftling_jelly.glb",
+     "sha256": "7c5c2d553373c82ec7291085b123f5e1f350df2404949264a9a53ac0011bdacc"
+    }
+   ]
+  },
+  {
+   "name": "driftling_wisp",
+   "family": "robots",
+   "tris": 1870,
+   "licences": [
+    "CC-BY-3.0"
+   ],
+   "needs_attribution": true,
+   "sources": [
+    "polypizza-amw-anti-gravity-drone"
+   ],
+   "modifications": "Anti-Gravity Drone saucer, remap (cyan pods -> dark metal); new tall glass dome with a heart and tall oval eyes, 3 curling tentacles with glow tips",
+   "files": [
+    {
+     "path": "art/out/robots/driftling_wisp.glb",
+     "sha256": "3e2a1bbd8e4126936e9324d5295ec8cc6227f14cdfd8a471436d7b35cb5ce442"
+    }
+   ]
+  },
+  {
+   "name": "hauler_dozer",
+   "family": "robots",
+   "tris": 1680,
+   "licences": [
+    "CC0-1.0"
+   ],
+   "needs_attribution": false,
+   "sources": [
+    "quaternius-ultimate-space-kit"
+   ],
+   "modifications": "Rover_2 body from Ultimate Space Kit (wheels dropped), colours sampled from its atlas, texture dropped; new low treads under deep fenders + hubs, amber cab roof, amber front dozer blade with a glow strip, cab light",
+   "files": [
+    {
+     "path": "art/out/robots/hauler_dozer.glb",
+     "sha256": "52910e3e6b7406ac820860a00ac06ee9b273dfb231831b548c163a92b850e10d"
+    }
+   ]
+  },
+  {
+   "name": "hauler_grabber",
+   "family": "robots",
+   "tris": 1856,
+   "licences": [
+    "CC0-1.0"
+   ],
+   "needs_attribution": false,
+   "sources": [
+    "quaternius-ultimate-space-kit"
+   ],
+   "modifications": "Round Rover body (wheels dropped, squashed to 74% height so the bot is 3 tall by 5 long), atlas colours remapped; new low treads under deep fenders, claw arm with a glow tip (pivot object), round cab light",
+   "files": [
+    {
+     "path": "art/out/robots/hauler_grabber.glb",
+     "sha256": "bff1b78ae75f63ef757a8ef41ad42e19727d2e9d64b7492fd475a284d6d48490"
+    }
+   ]
+  },
+  {
+   "name": "sentinel_warden",
+   "family": "robots",
+   "tris": 1408,
+   "licences": [
+    "CC0-1.0"
+   ],
+   "needs_attribution": false,
+   "sources": [
+    "kenney-space-station-kit"
+   ],
+   "modifications": "Kenney Space Station Kit canisters (container-tall + container) stacked as totem segments, colours sampled from the atlas and remapped (body -> white, bands -> red), one-segment bevel; new plinth, dark collars, head with slit eye and side shields, crest, glow seams. (The first pass used Quaternius barrels; they crumpled when decimated and were dropped.)",
+   "files": [
+    {
+     "path": "art/out/robots/sentinel_warden.glb",
+     "sha256": "698cabf0caba79c9f6e7cc5bfbaf801ad4db5b82a5cbba570185a4274ec9ded2"
+    }
+   ]
+  },
+  {
+   "name": "sentinel_beacon",
+   "family": "robots",
+   "tris": 1632,
+   "licences": [
+    "CC0-1.0"
+   ],
+   "needs_attribution": false,
+   "sources": [
+    "kenney-space-station-kit"
+   ],
+   "modifications": "Kenney Space Station Kit canister (container) x3, squashed and tapered, remapped, one-segment bevel; new skirt with 3 fins, dark collars, head with slit eye, glass lamp dome + glow lamp, glow seams",
+   "files": [
+    {
+     "path": "art/out/robots/sentinel_beacon.glb",
+     "sha256": "714313277828d34b934f9307922287b0600565dff57f78cb6b9f7ad884522f53"
+    }
+   ]
+  },
+  {
+   "name": "bolt9",
+   "family": "robots",
+   "tris": 2500,
+   "licences": [
+    "CC0-1.0"
+   ],
+   "needs_attribution": false,
+   "sources": [
+    "quaternius-animated-robot"
+   ],
+   "modifications": "Animated Robot in rest pose (armature removed), materials mapped Main->primary, Grey->secondary, Black->trim; new half-lidded eyes with lids, raised brow plate, crooked antenna, two dents",
+   "files": [
+    {
+     "path": "art/out/robots/bolt9.glb",
+     "sha256": "138e7dbf7a0cc2665012581513f5947803580070e92731e1da33526565d51904"
+    }
+   ]
+  },
+  {
+   "name": "kz4",
+   "family": "robots",
+   "tris": 1408,
+   "licences": [
+    "CC-BY-3.0"
+   ],
+   "needs_attribution": true,
+   "sources": [
+    "polypizza-divevr-drobo"
+   ],
+   "modifications": "Drobo used as the flat head (rotated, red screen -> trim), remapped; new kiosk body, mint stripe, counter, till glow, ticker-strip visor, four small arms",
+   "files": [
+    {
+     "path": "art/out/robots/kz4.glb",
+     "sha256": "fc660aed7dfa791a86aee0e62d2ec9fb800cb77fc4b42de546dd8dc270784208"
+    }
+   ]
+  },
+  {
+   "name": "ship_salvage_tug",
+   "family": "ship-beam-props",
+   "tris": 1476,
+   "licences": [
+    "CC0-1.0"
+   ],
+   "needs_attribution": false,
+   "sources": [
+    "kaykit-space-base-bits"
+   ],
+   "modifications": "Imported headless in Blender 5.3; transforms applied and hierarchy flattened; faces re-bucketed from the source colour (atlas texel or MTL colour) into the five HB_ slots (bible 7.2); all textures and UVs dropped; recoloured from palette.json; merge-by-distance; bevel where the triangle budget allowed; flat faces with smoothed bevels; grayscale vertex colour 'Col' baked (convex 1.00, flat 0.90, crevice/underside 0.72); split one object per slot; scaled to studs, base centre at the origin, front faces -Z; exported as one GLB. Recoloured to bone hull, dark-metal frame, hazard-amber marks, dark glass windows; added a cyan glow strip inside the window; scaled to 8 studs.",
+   "files": [
+    {
+     "path": "art/out/ship-beam-props/ship_salvage_tug.glb",
+     "sha256": "9b6001105ab03c84685b5a990d1ec088a37b1d2fa4d4f5253ca8cce2f18d5281"
+    }
+   ]
+  },
+  {
+   "name": "ship_beam_emitter",
+   "family": "ship-beam-props",
+   "tris": 1240,
+   "licences": [
+    "CC0-1.0"
+   ],
+   "needs_attribution": false,
+   "sources": [
+    "kenney-space-station-kit"
+   ],
+   "modifications": "Imported headless in Blender 5.3; transforms applied and hierarchy flattened; faces re-bucketed from the source colour (atlas texel or MTL colour) into the five HB_ slots (bible 7.2); all textures and UVs dropped; recoloured from palette.json; merge-by-distance; bevel where the triangle budget allowed; flat faces with smoothed bevels; grayscale vertex colour 'Col' baked (convex 1.00, flat 0.90, crevice/underside 0.72); split one object per slot; scaled to studs, base centre at the origin, front faces -Z; exported as one GLB. Barrel is the Station Kit pipe-ring turned on its side and shortened; rear cap, grip block, front collar, three claw prongs, glowing core ring and lens, and a separate beam-attach disc are procedural (written in restyle.py).",
+   "files": [
+    {
+     "path": "art/out/ship-beam-props/ship_beam_emitter.glb",
+     "sha256": "34fb5f13cb70dd2ff917e93dee30b4c9e9a80538ce540b3a10cff6bff272c070"
+    }
+   ]
+  },
+  {
+   "name": "avatar_hauler",
+   "family": "ship-beam-props",
+   "tris": 1756,
+   "licences": [
+    "CC0-1.0"
+   ],
+   "needs_attribution": false,
+   "sources": [
+    "kenney-blocky-characters"
+   ],
+   "modifications": "Imported headless in Blender 5.3; transforms applied and hierarchy flattened; faces re-bucketed from the source colour (atlas texel or MTL colour) into the five HB_ slots (bible 7.2); all textures and UVs dropped; recoloured from palette.json; merge-by-distance; bevel where the triangle budget allowed; flat faces with smoothed bevels; grayscale vertex colour 'Col' baked (convex 1.00, flat 0.90, crevice/underside 0.72); split one object per slot; scaled to studs, base centre at the origin, front faces -Z; exported as one GLB. MOCKUP AND THUMBNAIL ONLY: never uploaded to Roblox, where the player's own avatar is used. Kenney's six body boxes kept as the base (its face and clothes texture is not used; slots are set per part, not sampled); arms and legs split at the elbow and knee; posed braced and leaning back with the right arm raised; procedural suit parts added (backpack with a light, chest plate, belt, collar, shoulder pads, cuffs, gloves, knee pads, soles, helmet visor and ear pucks); scaled to 5 studs. A separate grip disc in the right hand marks where the beam emitter is held.",
+   "files": [
+    {
+     "path": "art/out/ship-beam-props/avatar_hauler.glb",
+     "sha256": "2a471d50f035576669a20e1f723471ed9b509e771104f277ce06be30d7b3c57d"
+    }
+   ]
+  },
+  {
+   "name": "dock_platform",
+   "family": "ship-beam-props",
+   "tris": 1376,
+   "licences": [
+    "CC0-1.0"
+   ],
+   "needs_attribution": false,
+   "sources": [
+    "kenney-space-station-kit"
+   ],
+   "modifications": "Imported headless in Blender 5.3; transforms applied and hierarchy flattened; faces re-bucketed from the source colour (atlas texel or MTL colour) into the five HB_ slots (bible 7.2); all textures and UVs dropped; recoloured from palette.json; merge-by-distance; bevel where the triangle budget allowed; flat faces with smoothed bevels; grayscale vertex colour 'Col' baked (convex 1.00, flat 0.90, crevice/underside 0.72); split one object per slot; scaled to studs, base centre at the origin, front faces -Z; exported as one GLB. Floor panel scaled to a 12 x 12 x 1.2 stud deck; bone rim and cyan deck lines are procedural boxes.",
+   "files": [
+    {
+     "path": "art/out/ship-beam-props/dock_platform.glb",
+     "sha256": "7e77999581e98bd77ad30d307bd5f201369924c22e32e5aa8fe123f6dc14857e"
+    }
+   ]
+  },
+  {
+   "name": "pad_dock",
+   "family": "ship-beam-props",
+   "tris": 1030,
+   "licences": [
+    "CC0-1.0"
+   ],
+   "needs_attribution": false,
+   "sources": [
+    "kaykit-space-base-bits"
+   ],
+   "modifications": "Imported headless in Blender 5.3; transforms applied and hierarchy flattened; faces re-bucketed from the source colour (atlas texel or MTL colour) into the five HB_ slots (bible 7.2); all textures and UVs dropped; recoloured from palette.json; merge-by-distance; bevel where the triangle budget allowed; flat faces with smoothed bevels; grayscale vertex colour 'Col' baked (convex 1.00, flat 0.90, crevice/underside 0.72); split one object per slot; scaled to studs, base centre at the origin, front faces -Z; exported as one GLB. Scaled to a 6-stud pad; bumpers to bone, deck to dark metal; procedural cyan pad ring.",
+   "files": [
+    {
+     "path": "art/out/ship-beam-props/pad_dock.glb",
+     "sha256": "4b8eac00da8cf57af583c6a09d017efb730232abe5547d9acee8e97434fc4563"
+    }
+   ]
+  },
+  {
+   "name": "pad_relay",
+   "family": "ship-beam-props",
+   "tris": 1978,
+   "licences": [
+    "CC0-1.0"
+   ],
+   "needs_attribution": false,
+   "sources": [
+    "kaykit-space-base-bits",
+    "kenney-space-station-kit"
+   ],
+   "modifications": "Imported headless in Blender 5.3; transforms applied and hierarchy flattened; faces re-bucketed from the source colour (atlas texel or MTL colour) into the five HB_ slots (bible 7.2); all textures and UVs dropped; recoloured from palette.json; merge-by-distance; bevel where the triangle budget allowed; flat faces with smoothed bevels; grayscale vertex colour 'Col' baked (convex 1.00, flat 0.90, crevice/underside 0.72); split one object per slot; scaled to studs, base centre at the origin, front faces -Z; exported as one GLB. 8-stud pad; three Station Kit canisters reused as relay pylons with glow bands; two procedural cyan rings.",
+   "files": [
+    {
+     "path": "art/out/ship-beam-props/pad_relay.glb",
+     "sha256": "87eb8f183dcd946a3b5732431044f01277a897d627afa433689095d4c2d6841d"
+    }
+   ]
+  },
+  {
+   "name": "dock_registry_console",
+   "family": "ship-beam-props",
+   "tris": 780,
+   "licences": [
+    "CC0-1.0"
+   ],
+   "needs_attribution": false,
+   "sources": [
+    "kenney-space-station-kit"
+   ],
+   "modifications": "Imported headless in Blender 5.3; transforms applied and hierarchy flattened; faces re-bucketed from the source colour (atlas texel or MTL colour) into the five HB_ slots (bible 7.2); all textures and UVs dropped; recoloured from palette.json; merge-by-distance; bevel where the triangle budget allowed; flat faces with smoothed bevels; grayscale vertex colour 'Col' baked (convex 1.00, flat 0.90, crevice/underside 0.72); split one object per slot; scaled to studs, base centre at the origin, front faces -Z; exported as one GLB. Scaled to 5 studs tall; screens turned to dark glass with three procedural cyan glow lines as screen content.",
+   "files": [
+    {
+     "path": "art/out/ship-beam-props/dock_registry_console.glb",
+     "sha256": "6f5d85346b4b9be56c53dfa5131224915e7df96655fd108c16e911f2afff9cc3"
+    }
+   ]
+  },
+  {
+   "name": "kz4_exchange_stall",
+   "family": "ship-beam-props",
+   "tris": 2301,
+   "licences": [
+    "CC0-1.0"
+   ],
+   "needs_attribution": false,
+   "sources": [
+    "kenney-space-station-kit"
+   ],
+   "modifications": "Imported headless in Blender 5.3; transforms applied and hierarchy flattened; faces re-bucketed from the source colour (atlas texel or MTL colour) into the five HB_ slots (bible 7.2); all textures and UVs dropped; recoloured from palette.json; merge-by-distance; bevel where the triangle budget allowed; flat faces with smoothed bevels; grayscale vertex colour 'Col' baked (convex 1.00, flat 0.90, crevice/underside 0.72); split one object per slot; scaled to studs, base centre at the origin, front faces -Z; exported as one GLB. Kitbash: counter, register screen and canopy from the Station Kit; back wall, ticker bezel, ticker strip and posts are procedural; KZ-4 mint is the one accent, KZ-4 glow on screens.",
+   "files": [
+    {
+     "path": "art/out/ship-beam-props/kz4_exchange_stall.glb",
+     "sha256": "61770a3c5be9bb2535d8c4930289e9668f62301bee616d6255223decda0a8d32"
+    }
+   ]
+  },
+  {
+   "name": "capacitor_rig",
+   "family": "ship-beam-props",
+   "tris": 2654,
+   "licences": [
+    "CC0-1.0"
+   ],
+   "needs_attribution": false,
+   "sources": [
+    "kenney-space-kit",
+    "kenney-space-station-kit"
+   ],
+   "modifications": "Imported headless in Blender 5.3; transforms applied and hierarchy flattened; faces re-bucketed from the source colour (atlas texel or MTL colour) into the five HB_ slots (bible 7.2); all textures and UVs dropped; recoloured from palette.json; merge-by-distance; bevel where the triangle budget allowed; flat faces with smoothed bevels; grayscale vertex colour 'Col' baked (convex 1.00, flat 0.90, crevice/underside 0.72); split one object per slot; scaled to studs, base centre at the origin, front faces -Z; exported as one GLB. Kenney portal frame between two Station Kit canisters used as coils; portal membrane turned to dark glass; procedural cyan charge ring as its own object with its pivot at the ring centre.",
+   "files": [
+    {
+     "path": "art/out/ship-beam-props/capacitor_rig.glb",
+     "sha256": "b1628219340a120f1990290cd01fa58573a1c930a94af913af26d4351873bb47"
+    }
+   ]
+  },
+  {
+   "name": "crate_tow",
+   "family": "ship-beam-props",
+   "tris": 548,
+   "licences": [
+    "CC0-1.0"
+   ],
+   "needs_attribution": false,
+   "sources": [
+    "kaykit-space-base-bits"
+   ],
+   "modifications": "Imported headless in Blender 5.3; transforms applied and hierarchy flattened; faces re-bucketed from the source colour (atlas texel or MTL colour) into the five HB_ slots (bible 7.2); all textures and UVs dropped; recoloured from palette.json; merge-by-distance; bevel where the triangle budget allowed; flat faces with smoothed bevels; grayscale vertex colour 'Col' baked (convex 1.00, flat 0.90, crevice/underside 0.72); split one object per slot; scaled to studs, base centre at the origin, front faces -Z; exported as one GLB. 3.6-stud daily towable crate (fits a 4-stud cell); strap and corner parts to dark metal; one procedural hazard-amber band (about 5% of surface).",
+   "files": [
+    {
+     "path": "art/out/ship-beam-props/crate_tow.glb",
+     "sha256": "16568ba2bcc5110abcf642ac2f8d2999b9d7efb3a9989bfd2c2c305acd9aebaf"
+    }
+   ]
+  },
+  {
+   "name": "battery_tow",
+   "family": "ship-beam-props",
+   "tris": 824,
+   "licences": [
+    "CC0-1.0"
+   ],
+   "needs_attribution": false,
+   "sources": [
+    "kenney-space-station-kit"
+   ],
+   "modifications": "Imported headless in Blender 5.3; transforms applied and hierarchy flattened; faces re-bucketed from the source colour (atlas texel or MTL colour) into the five HB_ slots (bible 7.2); all textures and UVs dropped; recoloured from palette.json; merge-by-distance; bevel where the triangle budget allowed; flat faces with smoothed bevels; grayscale vertex colour 'Col' baked (convex 1.00, flat 0.90, crevice/underside 0.72); split one object per slot; scaled to studs, base centre at the origin, front faces -Z; exported as one GLB. 3-stud daily towable battery; light band to glow #7DFF6A (charged).",
+   "files": [
+    {
+     "path": "art/out/ship-beam-props/battery_tow.glb",
+     "sha256": "ddf90ad0e3ce0a3f701e4c7f7dd58629f5f1f48dbaf9b6518e229bb4e8b7a05c"
+    }
+   ]
+  },
+  {
+   "name": "debris_tank_cracked",
+   "family": "ship-beam-props",
+   "tris": 344,
+   "licences": [
+    "CC0-1.0"
+   ],
+   "needs_attribution": false,
+   "sources": [
+    "kenney-space-station-kit"
+   ],
+   "modifications": "Imported headless in Blender 5.3; transforms applied and hierarchy flattened; faces re-bucketed from the source colour (atlas texel or MTL colour) into the five HB_ slots (bible 7.2); all textures and UVs dropped; recoloured from palette.json; merge-by-distance; bevel where the triangle budget allowed; flat faces with smoothed bevels; grayscale vertex colour 'Col' baked (convex 1.00, flat 0.90, crevice/underside 0.72); split one object per slot; scaled to studs, base centre at the origin, front faces -Z; exported as one GLB. Top torn off with a jagged plane cut (procedural, seeded), torn band in Trim.",
+   "files": [
+    {
+     "path": "art/out/ship-beam-props/debris_tank_cracked.glb",
+     "sha256": "ba1b89a453cc4b4cfe4dda66832036fb0db327213012c0d641a24bf72fb3bc05"
+    }
+   ]
+  },
+  {
+   "name": "debris_pipe_elbow",
+   "family": "ship-beam-props",
+   "tris": 512,
+   "licences": [
+    "CC0-1.0"
+   ],
+   "needs_attribution": false,
+   "sources": [
+    "kenney-space-station-kit"
+   ],
+   "modifications": "Imported headless in Blender 5.3; transforms applied and hierarchy flattened; faces re-bucketed from the source colour (atlas texel or MTL colour) into the five HB_ slots (bible 7.2); all textures and UVs dropped; recoloured from palette.json; merge-by-distance; bevel where the triangle budget allowed; flat faces with smoothed bevels; grayscale vertex colour 'Col' baked (convex 1.00, flat 0.90, crevice/underside 0.72); split one object per slot; scaled to studs, base centre at the origin, front faces -Z; exported as one GLB. One end torn off with a jagged cut, torn band in Trim.",
+   "files": [
+    {
+     "path": "art/out/ship-beam-props/debris_pipe_elbow.glb",
+     "sha256": "d8117fecfd4c5e7f189f5a6fe97c1381bf50152080a2874ef70ac525a763e24f"
+    }
+   ]
+  },
+  {
+   "name": "debris_dish_broken",
+   "family": "ship-beam-props",
+   "tris": 788,
+   "licences": [
+    "CC0-1.0"
+   ],
+   "needs_attribution": false,
+   "sources": [
+    "kenney-space-kit"
+   ],
+   "modifications": "Imported headless in Blender 5.3; transforms applied and hierarchy flattened; faces re-bucketed from the source colour (atlas texel or MTL colour) into the five HB_ slots (bible 7.2); all textures and UVs dropped; recoloured from palette.json; merge-by-distance; bevel where the triangle budget allowed; flat faces with smoothed bevels; grayscale vertex colour 'Col' baked (convex 1.00, flat 0.90, crevice/underside 0.72); split one object per slot; scaled to studs, base centre at the origin, front faces -Z; exported as one GLB. Tilted as a wreck; one side torn with a jagged cut (no fill), torn band in Trim.",
+   "files": [
+    {
+     "path": "art/out/ship-beam-props/debris_dish_broken.glb",
+     "sha256": "64681f5bb9757a5d6d91877f6f41bbccf5f06886a66a3bedca748f2186bc74f5"
+    }
+   ]
+  },
+  {
+   "name": "hull_fragment_window",
+   "family": "ship-beam-props",
+   "tris": 438,
+   "licences": [
+    "CC0-1.0"
+   ],
+   "needs_attribution": false,
+   "sources": [
+    "kenney-space-station-kit"
+   ],
+   "modifications": "Imported headless in Blender 5.3; transforms applied and hierarchy flattened; faces re-bucketed from the source colour (atlas texel or MTL colour) into the five HB_ slots (bible 7.2); all textures and UVs dropped; recoloured from palette.json; merge-by-distance; bevel where the triangle budget allowed; flat faces with smoothed bevels; grayscale vertex colour 'Col' baked (convex 1.00, flat 0.90, crevice/underside 0.72); split one object per slot; scaled to studs, base centre at the origin, front faces -Z; exported as one GLB. Scaled to 7 studs; window shutters to dark glass; top torn with a jagged cut.",
+   "files": [
+    {
+     "path": "art/out/ship-beam-props/hull_fragment_window.glb",
+     "sha256": "13fd08b83468babd559c3f2482b762604de1beed6242f0b3a16b8e10e6e9ad0f"
+    }
+   ]
+  },
+  {
+   "name": "hull_fragment_rib",
+   "family": "ship-beam-props",
+   "tris": 1254,
+   "licences": [
+    "CC0-1.0"
+   ],
+   "needs_attribution": false,
+   "sources": [
+    "kenney-space-kit"
+   ],
+   "modifications": "Imported headless in Blender 5.3; transforms applied and hierarchy flattened; faces re-bucketed from the source colour (atlas texel or MTL colour) into the five HB_ slots (bible 7.2); all textures and UVs dropped; recoloured from palette.json; merge-by-distance; bevel where the triangle budget allowed; flat faces with smoothed bevels; grayscale vertex colour 'Col' baked (convex 1.00, flat 0.90, crevice/underside 0.72); split one object per slot; scaled to studs, base centre at the origin, front faces -Z; exported as one GLB. Scaled to 6 studs; one corner torn with a jagged diagonal cut.",
+   "files": [
+    {
+     "path": "art/out/ship-beam-props/hull_fragment_rib.glb",
+     "sha256": "88e9a034536c425406025b83d3101c917d88a44baffb69b1ee026ab0a569720c"
+    }
+   ]
+  },
+  {
+   "name": "collectible_core_shard",
+   "family": "ship-beam-props",
+   "tris": 700,
+   "licences": [
+    "CC0-1.0"
+   ],
+   "needs_attribution": false,
+   "sources": [
+    "kenney-space-kit"
+   ],
+   "modifications": "Imported headless in Blender 5.3; transforms applied and hierarchy flattened; faces re-bucketed from the source colour (atlas texel or MTL colour) into the five HB_ slots (bible 7.2); all textures and UVs dropped; recoloured from palette.json; merge-by-distance; bevel where the triangle budget allowed; flat faces with smoothed bevels; grayscale vertex colour 'Col' baked (convex 1.00, flat 0.90, crevice/underside 0.72); split one object per slot; scaled to studs, base centre at the origin, front faces -Z; exported as one GLB. Rock stretched into a crystal and made Glow #FF4FD8 (Core Shard); base, two cage rings and cap are procedural.",
+   "files": [
+    {
+     "path": "art/out/ship-beam-props/collectible_core_shard.glb",
+     "sha256": "5c62385dbc01821e4e41ddc1b0f23b5802d0473249905fd1a17510359fdd150a"
+    }
+   ]
+  },
+  {
+   "name": "collectible_data_chip",
+   "family": "ship-beam-props",
+   "tris": 280,
+   "licences": [
+    "CC0-1.0"
+   ],
+   "needs_attribution": false,
+   "sources": [
+    "kenney-space-station-kit"
+   ],
+   "modifications": "Imported headless in Blender 5.3; transforms applied and hierarchy flattened; faces re-bucketed from the source colour (atlas texel or MTL colour) into the five HB_ slots (bible 7.2); all textures and UVs dropped; recoloured from palette.json; merge-by-distance; bevel where the triangle budget allowed; flat faces with smoothed bevels; grayscale vertex colour 'Col' baked (convex 1.00, flat 0.90, crevice/underside 0.72); split one object per slot; scaled to studs, base centre at the origin, front faces -Z; exported as one GLB. Panel scaled to a 1.2-stud chip; glow die, traces (legendary gold) and pins are procedural.",
+   "files": [
+    {
+     "path": "art/out/ship-beam-props/collectible_data_chip.glb",
+     "sha256": "0b26c682992accd15d9767492838b61f6e2260dd837a9191bf5bf1263ffe8049"
+    }
+   ]
+  },
+  {
+   "name": "pickup_scrap_cluster",
+   "family": "ship-beam-props",
+   "tris": 300,
+   "licences": [
+    "CC0-1.0"
+   ],
+   "needs_attribution": false,
+   "sources": [
+    "kenney-space-kit"
+   ],
+   "modifications": "Imported headless in Blender 5.3; transforms applied and hierarchy flattened; faces re-bucketed from the source colour (atlas texel or MTL colour) into the five HB_ slots (bible 7.2); all textures and UVs dropped; recoloured from palette.json; merge-by-distance; bevel where the triangle budget allowed; flat faces with smoothed bevels; grayscale vertex colour 'Col' baked (convex 1.00, flat 0.90, crevice/underside 0.72); split one object per slot; scaled to studs, base centre at the origin, front faces -Z; exported as one GLB. Rocks recoloured to hull metals (light tops, mid sides); ore gems to Glow #7DFF6A (Scrap).",
+   "files": [
+    {
+     "path": "art/out/ship-beam-props/pickup_scrap_cluster.glb",
+     "sha256": "f8c1333de35d8a63346c3ee3dd9a68a18c4b6e311eece3fc0a280ea2ed917e1d"
+    }
+   ]
+  },
+  {
+   "name": "pickup_power_cell",
+   "family": "ship-beam-props",
+   "tris": 284,
+   "licences": [
+    "CC0-1.0"
+   ],
+   "needs_attribution": false,
+   "sources": [
+    "kenney-space-kit"
+   ],
+   "modifications": "Imported headless in Blender 5.3; transforms applied and hierarchy flattened; faces re-bucketed from the source colour (atlas texel or MTL colour) into the five HB_ slots (bible 7.2); all textures and UVs dropped; recoloured from palette.json; merge-by-distance; bevel where the triangle budget allowed; flat faces with smoothed bevels; grayscale vertex colour 'Col' baked (convex 1.00, flat 0.90, crevice/underside 0.72); split one object per slot; scaled to studs, base centre at the origin, front faces -Z; exported as one GLB. Barrel as a 1.5-stud Beam Power cell; procedural cyan charge band.",
+   "files": [
+    {
+     "path": "art/out/ship-beam-props/pickup_power_cell.glb",
+     "sha256": "e52a7399a063692d03e249d364b09f057aa2bffb520759167d923749bca67c18"
+    }
+   ]
+  },
+  {
+   "name": "env_asteroid_dock",
+   "family": "environment",
+   "tris": 196,
+   "licences": [
+    "CC0-1.0"
+   ],
+   "needs_attribution": false,
+   "sources": [
+    "kenney-space-kit"
+   ],
+   "modifications": "Kenney meteorFull; facets split into two tones. Restyled by art/src/environment/restyle.py: remapped to the five HB_* slots with palette.json colours, images and UVs dropped, scaled to studs, origin at base centre (lowest Y=0), split one object per slot, flat shading on rocks/planets/ice and smooth-by-angle 30 deg elsewhere (only the procedural boxes get a real bevel; source meshes are not bevelled), grey vertex-colour bake 'Col', exported +Y up.",
+   "files": [
+    {
+     "path": "art/out/environment/env_asteroid_dock.glb",
+     "sha256": "04dce05ece430ef629673c80ebfb76d969526388c86ad9d9554c6082217fd813"
+    }
+   ]
+  },
+  {
+   "name": "env_asteroid_ice",
+   "family": "environment",
+   "tris": 158,
+   "licences": [
+    "CC0-1.0"
+   ],
+   "needs_attribution": false,
+   "sources": [
+    "kenney-space-kit"
+   ],
+   "modifications": "Kenney meteorFullRound stretched, plus procedural ice crystals. Restyled by art/src/environment/restyle.py: remapped to the five HB_* slots with palette.json colours, images and UVs dropped, scaled to studs, origin at base centre (lowest Y=0), split one object per slot, flat shading on rocks/planets/ice and smooth-by-angle 30 deg elsewhere (only the procedural boxes get a real bevel; source meshes are not bevelled), grey vertex-colour bake 'Col', exported +Y up.",
+   "files": [
+    {
+     "path": "art/out/environment/env_asteroid_ice.glb",
+     "sha256": "a0dd1809db29bc4b262e13529e2e69ddbcd45b481094fdd7ea1d4fd4405c3c42"
+    }
+   ]
+  },
+  {
+   "name": "env_asteroid_ore",
+   "family": "environment",
+   "tris": 332,
+   "licences": [
+    "CC0-1.0"
+   ],
+   "needs_attribution": false,
+   "sources": [
+    "kenney-space-kit"
+   ],
+   "modifications": "Kenney rocksTallOre; ore becomes Scrap-green glow crystals. Restyled by art/src/environment/restyle.py: remapped to the five HB_* slots with palette.json colours, images and UVs dropped, scaled to studs, origin at base centre (lowest Y=0), split one object per slot, flat shading on rocks/planets/ice and smooth-by-angle 30 deg elsewhere (only the procedural boxes get a real bevel; source meshes are not bevelled), grey vertex-colour bake 'Col', exported +Y up.",
+   "files": [
+    {
+     "path": "art/out/environment/env_asteroid_ore.glb",
+     "sha256": "fdd4315a1cacac0edd3e2239b4b4d8136f22b7804bed362ceb95f98f7635b01a"
+    }
+   ]
+  },
+  {
+   "name": "env_asteroid_rust",
+   "family": "environment",
+   "tris": 222,
+   "licences": [
+    "CC0-1.0"
+   ],
+   "needs_attribution": false,
+   "sources": [
+    "quaternius-ultimate-space-kit"
+   ],
+   "modifications": "Quaternius Rock Large (atlas colours bucketed by luminance). Restyled by art/src/environment/restyle.py: remapped to the five HB_* slots with palette.json colours, images and UVs dropped, scaled to studs, origin at base centre (lowest Y=0), split one object per slot, flat shading on rocks/planets/ice and smooth-by-angle 30 deg elsewhere (only the procedural boxes get a real bevel; source meshes are not bevelled), grey vertex-colour bake 'Col', exported +Y up.",
+   "files": [
+    {
+     "path": "art/out/environment/env_asteroid_rust.glb",
+     "sha256": "6753d4e0286caa1d5e52f27aeac81528850907bae218b213bbcee98b03348bc3"
+    }
+   ]
+  },
+  {
+   "name": "env_crater_rust",
+   "family": "environment",
+   "tris": 436,
+   "licences": [
+    "CC0-1.0"
+   ],
+   "needs_attribution": false,
+   "sources": [
+    "kenney-space-kit"
+   ],
+   "modifications": "Kenney craterLarge + crater + rocksSmall kitbash. Restyled by art/src/environment/restyle.py: remapped to the five HB_* slots with palette.json colours, images and UVs dropped, scaled to studs, origin at base centre (lowest Y=0), split one object per slot, flat shading on rocks/planets/ice and smooth-by-angle 30 deg elsewhere (only the procedural boxes get a real bevel; source meshes are not bevelled), grey vertex-colour bake 'Col', exported +Y up.",
+   "files": [
+    {
+     "path": "art/out/environment/env_crater_rust.glb",
+     "sha256": "8fd2490f7d58d2725745ed9350de633fdc3dbbe7349a05f8386cb7461b45d8a1"
+    }
+   ]
+  },
+  {
+   "name": "env_hull_wreck",
+   "family": "environment",
+   "tris": 2102,
+   "licences": [
+    "CC0-1.0"
+   ],
+   "needs_attribution": false,
+   "sources": [
+    "kenney-space-kit"
+   ],
+   "modifications": "Kenney spaceCraft6 scaled up, stretched 2x nose-to-tail and broken in half (torn Trim edges). Restyled by art/src/environment/restyle.py: remapped to the five HB_* slots with palette.json colours, images and UVs dropped, scaled to studs, origin at base centre (lowest Y=0), split one object per slot, flat shading on rocks/planets/ice and smooth-by-angle 30 deg elsewhere (only the procedural boxes get a real bevel; source meshes are not bevelled), grey vertex-colour bake 'Col', exported +Y up.",
+   "files": [
+    {
+     "path": "art/out/environment/env_hull_wreck.glb",
+     "sha256": "206f0830b0741015d287266121eedd0a4d7f6115472f2eca09666a341b716ede"
+    }
+   ]
+  },
+  {
+   "name": "env_ice_shard",
+   "family": "environment",
+   "tris": 462,
+   "licences": [
+    "CC0-1.0"
+   ],
+   "needs_attribution": false,
+   "sources": [
+    "kenney-space-kit"
+   ],
+   "modifications": "Procedural split ice shard + Kenney spaceCraft3 frozen inside. Restyled by art/src/environment/restyle.py: remapped to the five HB_* slots with palette.json colours, images and UVs dropped, scaled to studs, origin at base centre (lowest Y=0), split one object per slot, flat shading on rocks/planets/ice and smooth-by-angle 30 deg elsewhere (only the procedural boxes get a real bevel; source meshes are not bevelled), grey vertex-colour bake 'Col', exported +Y up.",
+   "files": [
+    {
+     "path": "art/out/environment/env_ice_shard.glb",
+     "sha256": "d193239e2f2d6fa738227dcdccc4708a0175276dc5a891ae0af9faa6c6af4f17"
+    }
+   ]
+  },
+  {
+   "name": "env_planet_ice",
+   "family": "environment",
+   "tris": 2606,
+   "licences": [
+    "CC0-1.0"
+   ],
+   "needs_attribution": false,
+   "sources": [
+    "quaternius-ultimate-space-kit"
+   ],
+   "modifications": "Quaternius Planet, ice palette, thin ring. Restyled by art/src/environment/restyle.py: remapped to the five HB_* slots with palette.json colours, images and UVs dropped, scaled to studs, origin at base centre (lowest Y=0), split one object per slot, flat shading on rocks/planets/ice and smooth-by-angle 30 deg elsewhere (only the procedural boxes get a real bevel; source meshes are not bevelled), grey vertex-colour bake 'Col', exported +Y up.",
+   "files": [
+    {
+     "path": "art/out/environment/env_planet_ice.glb",
+     "sha256": "6700632e402bac903c2ca46a1a270f1bc8dc3ed8cdda5fbe8a3e48fc8ee7310e"
+    }
+   ]
+  },
+  {
+   "name": "env_planet_ringed",
+   "family": "environment",
+   "tris": 3646,
+   "licences": [
+    "CC0-1.0"
+   ],
+   "needs_attribution": false,
+   "sources": [
+    "quaternius-ultimate-space-kit"
+   ],
+   "modifications": "Quaternius Planet mesh, one paint colour with three soft baked-grey bands + procedural two-band ring. Restyled by art/src/environment/restyle.py: remapped to the five HB_* slots with palette.json colours, images and UVs dropped, scaled to studs, origin at base centre (lowest Y=0), split one object per slot, flat shading on rocks/planets/ice and smooth-by-angle 30 deg elsewhere (only the procedural boxes get a real bevel; source meshes are not bevelled), grey vertex-colour bake 'Col', exported +Y up.",
+   "files": [
+    {
+     "path": "art/out/environment/env_planet_ringed.glb",
+     "sha256": "afbfa87fb6747266c0ec91b53d1c0d7bfb37767123bb2acdcd64d0de85fab190"
+    }
+   ]
+  },
+  {
+   "name": "env_planet_rustmoon",
+   "family": "environment",
+   "tris": 1864,
+   "licences": [
+    "CC0-1.0"
+   ],
+   "needs_attribution": false,
+   "sources": [
+    "quaternius-ultimate-space-kit"
+   ],
+   "modifications": "Quaternius Planet (cratered), rust palette. Restyled by art/src/environment/restyle.py: remapped to the five HB_* slots with palette.json colours, images and UVs dropped, scaled to studs, origin at base centre (lowest Y=0), split one object per slot, flat shading on rocks/planets/ice and smooth-by-angle 30 deg elsewhere (only the procedural boxes get a real bevel; source meshes are not bevelled), grey vertex-colour bake 'Col', exported +Y up.",
+   "files": [
+    {
+     "path": "art/out/environment/env_planet_rustmoon.glb",
+     "sha256": "89f8192d298e2b7cb16e6bc350b89d4fdfb74b070eaadc2cf8d75bc8b063391c"
+    }
+   ]
+  },
+  {
+   "name": "env_ribcage_module",
+   "family": "environment",
+   "tris": 1048,
+   "licences": [
+    "original work (procedural, this repo)"
+   ],
+   "needs_attribution": false,
+   "sources": [
+    "haulbeam-procedural"
+   ],
+   "modifications": "Procedural Colossus ribcage module (rib arch + spine), repeatable every 16 studs. Restyled by art/src/environment/restyle.py: remapped to the five HB_* slots with palette.json colours, images and UVs dropped, scaled to studs, origin at base centre (lowest Y=0), split one object per slot, flat shading on rocks/planets/ice and smooth-by-angle 30 deg elsewhere (only the procedural boxes get a real bevel; source meshes are not bevelled), grey vertex-colour bake 'Col', exported +Y up.",
+   "files": [
+    {
+     "path": "art/out/environment/env_ribcage_module.glb",
+     "sha256": "0a44978c741862365ee76acb8ace5de54c1d94d08c3e89e4693b4c6fc9212f40"
+    }
+   ]
+  },
+  {
+   "name": "env_ring_gate",
+   "family": "environment",
+   "tris": 2172,
+   "licences": [
+    "original work (procedural, this repo)"
+   ],
+   "needs_attribution": false,
+   "sources": [
+    "haulbeam-procedural"
+   ],
+   "modifications": "Procedural cracked ring gate: 18 chunky segments, two missing, two adrift. Restyled by art/src/environment/restyle.py: remapped to the five HB_* slots with palette.json colours, images and UVs dropped, scaled to studs, origin at base centre (lowest Y=0), split one object per slot, flat shading on rocks/planets/ice and smooth-by-angle 30 deg elsewhere (only the procedural boxes get a real bevel; source meshes are not bevelled), grey vertex-colour bake 'Col', exported +Y up.",
+   "files": [
+    {
+     "path": "art/out/environment/env_ring_gate.glb",
+     "sha256": "4f4ba65251b678e93b57818ff5ab1882c90e4f0180f2b02292b263f3e90f1fe2"
+    }
+   ]
+  },
+  {
+   "name": "env_ring_station",
+   "family": "environment",
+   "tris": 6640,
+   "licences": [
+    "CC0-1.0"
+   ],
+   "needs_attribution": false,
+   "sources": [
+    "kenney-space-kit"
+   ],
+   "modifications": "Procedural ring hull + Kenney stationLarge habitat pods and pipe struts. Restyled by art/src/environment/restyle.py: remapped to the five HB_* slots with palette.json colours, images and UVs dropped, scaled to studs, origin at base centre (lowest Y=0), split one object per slot, flat shading on rocks/planets/ice and smooth-by-angle 30 deg elsewhere (only the procedural boxes get a real bevel; source meshes are not bevelled), grey vertex-colour bake 'Col', exported +Y up.",
+   "files": [
+    {
+     "path": "art/out/environment/env_ring_station.glb",
+     "sha256": "fa0a0f30cb671eb40a4a3a5f75d46264d454ab0dd77eae1464ef4a6bdb6a1b65"
+    }
+   ]
+  },
+  {
+   "name": "env_rust_crawler",
+   "family": "environment",
+   "tris": 5000,
+   "licences": [
+    "CC0-1.0"
+   ],
+   "needs_attribution": false,
+   "sources": [
+    "kaykit-space-base-bits",
+    "kenney-space-kit"
+   ],
+   "modifications": "KayKit spacetruck_large + drill_structure, half-buried, with Kenney rocks rubble. Restyled by art/src/environment/restyle.py: remapped to the five HB_* slots with palette.json colours, images and UVs dropped, scaled to studs, origin at base centre (lowest Y=0), split one object per slot, flat shading on rocks/planets/ice and smooth-by-angle 30 deg elsewhere (only the procedural boxes get a real bevel; source meshes are not bevelled), grey vertex-colour bake 'Col', exported +Y up.",
+   "files": [
+    {
+     "path": "art/out/environment/env_rust_crawler.glb",
+     "sha256": "fc0d73913b516142e03e3c31e819e6296234b90bf6f277070c968da7bb0b5620"
+    }
+   ]
+  },
+  {
+   "name": "env_sign_tower",
+   "family": "environment",
+   "tris": 2004,
+   "licences": [
+    "CC0-1.0"
+   ],
+   "needs_attribution": false,
+   "sources": [
+    "kenney-space-kit"
+   ],
+   "modifications": "Kenney metalStructure stack + procedural glow sign bars. Restyled by art/src/environment/restyle.py: remapped to the five HB_* slots with palette.json colours, images and UVs dropped, scaled to studs, origin at base centre (lowest Y=0), split one object per slot, flat shading on rocks/planets/ice and smooth-by-angle 30 deg elsewhere (only the procedural boxes get a real bevel; source meshes are not bevelled), grey vertex-colour bake 'Col', exported +Y up.",
+   "files": [
+    {
+     "path": "art/out/environment/env_sign_tower.glb",
+     "sha256": "03ddddd4c2ab8def3500c0f9bb339796fa89c45dd5e18a434d002afd83499099"
+    }
+   ]
+  },
+  {
+   "name": "env_station_chunk_a",
+   "family": "environment",
+   "tris": 424,
+   "licences": [
+    "CC0-1.0"
+   ],
+   "needs_attribution": false,
+   "sources": [
+    "kenney-space-kit"
+   ],
+   "modifications": "Kenney stationLarge, torn open (Trim jagged edge). Restyled by art/src/environment/restyle.py: remapped to the five HB_* slots with palette.json colours, images and UVs dropped, scaled to studs, origin at base centre (lowest Y=0), split one object per slot, flat shading on rocks/planets/ice and smooth-by-angle 30 deg elsewhere (only the procedural boxes get a real bevel; source meshes are not bevelled), grey vertex-colour bake 'Col', exported +Y up.",
+   "files": [
+    {
+     "path": "art/out/environment/env_station_chunk_a.glb",
+     "sha256": "7e72b92060b7bd1d0ac4ce52e5a4fd64c1e4bdff2ff041696c05143f6139e609"
+    }
+   ]
+  },
+  {
+   "name": "env_station_chunk_b",
+   "family": "environment",
+   "tris": 900,
+   "licences": [
+    "CC0-1.0"
+   ],
+   "needs_attribution": false,
+   "sources": [
+    "kenney-space-kit"
+   ],
+   "modifications": "Kenney buildingCorridor + pipeStraight + satelliteDishLarge kitbash, torn. Restyled by art/src/environment/restyle.py: remapped to the five HB_* slots with palette.json colours, images and UVs dropped, scaled to studs, origin at base centre (lowest Y=0), split one object per slot, flat shading on rocks/planets/ice and smooth-by-angle 30 deg elsewhere (only the procedural boxes get a real bevel; source meshes are not bevelled), grey vertex-colour bake 'Col', exported +Y up.",
+   "files": [
+    {
+     "path": "art/out/environment/env_station_chunk_b.glb",
+     "sha256": "d23584fbeab44ffaee7c05ac83626b09dd8f460b943ba91eb21064037c3fcb8e"
+    }
+   ]
+  },
+  {
+   "name": "material_hull_plating",
+   "family": "environment",
+   "tris": null,
+   "licences": [
+    "CC0-1.0"
+   ],
+   "needs_attribution": false,
+   "sources": [
+    "ambientcg-metalplates005"
+   ],
+   "modifications": "Colour converted to a clean grey master (luminance, re-levelled, low contrast, AO multiplied in where present) for runtime zone tinting; roughness re-ranged into the bible band; metalness scaled; NormalGL copied; grating keeps opacity in alpha. 1024 px. art/src/environment/materials.py",
+   "files": [
+    {
+     "path": "art/out/environment/materials/hull_plating/hull_plating_color.png",
+     "sha256": "c78faece654396ef819c49807af822164b053d2ec4d6bbba9ebe39367fd12f60"
+    },
+    {
+     "path": "art/out/environment/materials/hull_plating/hull_plating_normal.png",
+     "sha256": "b6f8c021f6297b3d182b313d73833ed363edd72cf8683b75be546730b8a84071"
+    },
+    {
+     "path": "art/out/environment/materials/hull_plating/hull_plating_rough.png",
+     "sha256": "1f2c05f43792f109fe5ef9b6ce0490c0d31e1bf50403289a51f79889a34a91ae"
+    },
+    {
+     "path": "art/out/environment/materials/hull_plating/hull_plating_metal.png",
+     "sha256": "cb89d4e837068d49e485a2a38a095d4836c3d79b4a151157bacf72c65441d789"
+    }
+   ]
+  },
+  {
+   "name": "material_hull_hexpanel",
+   "family": "environment",
+   "tris": null,
+   "licences": [
+    "CC0-1.0"
+   ],
+   "needs_attribution": false,
+   "sources": [
+    "ambientcg-metalplates015a"
+   ],
+   "modifications": "Colour converted to a clean grey master (luminance, re-levelled, low contrast, AO multiplied in where present) for runtime zone tinting; roughness re-ranged into the bible band; metalness scaled; NormalGL copied; grating keeps opacity in alpha. 1024 px. art/src/environment/materials.py",
+   "files": [
+    {
+     "path": "art/out/environment/materials/hull_hexpanel/hull_hexpanel_color.png",
+     "sha256": "8540a7572e53b2ffd8c85ee8a74aee83496e4b699e16055de35080eef3ec99a4"
+    },
+    {
+     "path": "art/out/environment/materials/hull_hexpanel/hull_hexpanel_normal.png",
+     "sha256": "afdaeeaddfa617b4679a4b52da2e75896b25fed4be8571f27bb568f370736267"
+    },
+    {
+     "path": "art/out/environment/materials/hull_hexpanel/hull_hexpanel_rough.png",
+     "sha256": "6f8bbde9efc1a3265edf5a574ad7ad9f1ebaedd37815dd1c34d9db2e4692d90e"
+    },
+    {
+     "path": "art/out/environment/materials/hull_hexpanel/hull_hexpanel_metal.png",
+     "sha256": "290c84e6997798fc5ba564ff6b78d9bd64fdecd15bb79e486357a00a752d3b6d"
+    }
+   ]
+  },
+  {
+   "name": "material_grating",
+   "family": "environment",
+   "tris": null,
+   "licences": [
+    "CC0-1.0"
+   ],
+   "needs_attribution": false,
+   "sources": [
+    "ambientcg-metalwalkway013"
+   ],
+   "modifications": "Colour converted to a clean grey master (luminance, re-levelled, low contrast, AO multiplied in where present) for runtime zone tinting; roughness re-ranged into the bible band; metalness scaled; NormalGL copied; grating keeps opacity in alpha. 1024 px. art/src/environment/materials.py",
+   "files": [
+    {
+     "path": "art/out/environment/materials/grating/grating_color.png",
+     "sha256": "bd975b93bf39517b0ba6b1c50d3f3e61abc50d7c60a6cfe5305211674865111f"
+    },
+    {
+     "path": "art/out/environment/materials/grating/grating_normal.png",
+     "sha256": "08d811dff2c1a377268ad27fe8d6d8bbee75abfa11d00a7a163a7c7b92e2fcdf"
+    },
+    {
+     "path": "art/out/environment/materials/grating/grating_rough.png",
+     "sha256": "dc85e597c1649c306e8478fb1026ea1b5c80eafc230b186a2905d3f5deb6fab8"
+    },
+    {
+     "path": "art/out/environment/materials/grating/grating_metal.png",
+     "sha256": "d17a9c503273af3be28ff12873f771ff4c7ef4f82ffeec93a834b48d4c0307fa"
+    }
+   ]
+  },
+  {
+   "name": "material_deck_tread",
+   "family": "environment",
+   "tris": null,
+   "licences": [
+    "CC0-1.0"
+   ],
+   "needs_attribution": false,
+   "sources": [
+    "ambientcg-diamondplate008a"
+   ],
+   "modifications": "Colour converted to a clean grey master (luminance, re-levelled, low contrast, AO multiplied in where present) for runtime zone tinting; roughness re-ranged into the bible band; metalness scaled; NormalGL copied; grating keeps opacity in alpha. 1024 px. art/src/environment/materials.py",
+   "files": [
+    {
+     "path": "art/out/environment/materials/deck_tread/deck_tread_color.png",
+     "sha256": "b61fb2479b47ac0bf96ce7996373b58221c65d3f75c4633dc079a9449cd19844"
+    },
+    {
+     "path": "art/out/environment/materials/deck_tread/deck_tread_normal.png",
+     "sha256": "d559aa9eb18bbe966a3c46db48179432bdd7cd6844eeb92e816658aa44e5a184"
+    },
+    {
+     "path": "art/out/environment/materials/deck_tread/deck_tread_rough.png",
+     "sha256": "cd782d278f3786207b81eadce4e00fa4cc2d67135d64c97e405b530ab627c9be"
+    },
+    {
+     "path": "art/out/environment/materials/deck_tread/deck_tread_metal.png",
+     "sha256": "2f68654f6d1dffd1d6d4005cacfc4f7014a55f06b49e8aabbcbdb636d00de80b"
+    }
+   ]
+  },
+  {
+   "name": "material_rock",
+   "family": "environment",
+   "tris": null,
+   "licences": [
+    "CC0-1.0"
+   ],
+   "needs_attribution": false,
+   "sources": [
+    "ambientcg-rock058"
+   ],
+   "modifications": "Colour converted to a clean grey master (luminance, re-levelled, low contrast, AO multiplied in where present) for runtime zone tinting; roughness re-ranged into the bible band; metalness scaled; NormalGL copied; grating keeps opacity in alpha. 1024 px. art/src/environment/materials.py",
+   "files": [
+    {
+     "path": "art/out/environment/materials/rock/rock_color.png",
+     "sha256": "541e6b6a353c17d39f2ce210c18376914905cd77258f4f2afc61c8820ea366b2"
+    },
+    {
+     "path": "art/out/environment/materials/rock/rock_normal.png",
+     "sha256": "d2d701789cfd1279790dc42e7f7adebb7fb2167389f54271e236318f2b0353ae"
+    },
+    {
+     "path": "art/out/environment/materials/rock/rock_rough.png",
+     "sha256": "2a3ffcc18bed48be25fb7aad4afd4503e7ea1de909a7987f7650a1ee1ebf569d"
+    },
+    {
+     "path": "art/out/environment/materials/rock/rock_metal.png",
+     "sha256": "b423c3205b957f68b072235b9343520f84b1adde4b216bd44893a20e9398f704"
+    }
+   ]
+  },
+  {
+   "name": "sky_dockRing",
+   "family": "environment",
+   "tris": null,
+   "licences": [
+    "original work (procedural, this repo)"
+   ],
+   "needs_attribution": false,
+   "sources": [
+    "haulbeam-procedural"
+   ],
+   "modifications": "Generated by art/src/environment/sky.py: six cube faces (1024 px) and an equirect preview.",
+   "files": [
+    {
+     "path": "art/out/environment/sky/dockRing/sky_dockRing_Bk.png",
+     "sha256": "9367a4383ca157a1efa55215479a55f52ffb98e505b0b6053a1270e8063ffa71"
+    },
+    {
+     "path": "art/out/environment/sky/dockRing/sky_dockRing_Dn.png",
+     "sha256": "b53e3f7a6606af4a1659678771addb98b1442bb4fde010969955ea878d1b1fba"
+    },
+    {
+     "path": "art/out/environment/sky/dockRing/sky_dockRing_Ft.png",
+     "sha256": "47096912ae36bb1b9391f153e7764f1ba81a922a9ab4fe7ca04a22ff84bd9d8a"
+    },
+    {
+     "path": "art/out/environment/sky/dockRing/sky_dockRing_Lf.png",
+     "sha256": "900f5cd707effa4ab26c5e2fbc648d8c8162541f623e3982034230b09f93eda3"
+    },
+    {
+     "path": "art/out/environment/sky/dockRing/sky_dockRing_Rt.png",
+     "sha256": "bc4721cbc2dd8f2f48ecaa1866cf1d98f6e7224afdfa3901d62e7c3d296930f1"
+    },
+    {
+     "path": "art/out/environment/sky/dockRing/sky_dockRing_Up.png",
+     "sha256": "c07e63724fc455cb0780c134451ade975d70a7abebea3fe0b1ce7487e48d44fc"
+    },
+    {
+     "path": "art/out/environment/sky/dockRing/sky_dockRing_equirect.png",
+     "sha256": "44662c2ba1dcf6f54ddef727c6a04cf7315b435840560621f243368cac2cb2f6"
+    },
+    {
+     "path": "art/out/environment/sky/dockRing/sky_dockRing_equirect_web.jpg",
+     "sha256": "2eee93f8ede8529bb857a45c014f7cfd726db658ce983f701ef01f30955d80ed"
+    }
+   ]
+  },
+  {
+   "name": "sky_iceBelt",
+   "family": "environment",
+   "tris": null,
+   "licences": [
+    "original work (procedural, this repo)"
+   ],
+   "needs_attribution": false,
+   "sources": [
+    "haulbeam-procedural"
+   ],
+   "modifications": "Generated by art/src/environment/sky.py: six cube faces (1024 px) and an equirect preview.",
+   "files": [
+    {
+     "path": "art/out/environment/sky/iceBelt/sky_iceBelt_Bk.png",
+     "sha256": "ba35138fb024152e9cb8e5032b2c54e0597e3bfdd23082e6d5bce6d724929fd6"
+    },
+    {
+     "path": "art/out/environment/sky/iceBelt/sky_iceBelt_Dn.png",
+     "sha256": "e1bcd5815545f3b60132562d25123c5942516cca4fd779964915cdc680701753"
+    },
+    {
+     "path": "art/out/environment/sky/iceBelt/sky_iceBelt_Ft.png",
+     "sha256": "a84155bfb1dcc28f77c2fdfda264d26596e9594e518393affec231b84c28dbde"
+    },
+    {
+     "path": "art/out/environment/sky/iceBelt/sky_iceBelt_Lf.png",
+     "sha256": "46ee7bb901196e7a655f97600661532ff82e91fe7bd37ca30d8d94e051231aee"
+    },
+    {
+     "path": "art/out/environment/sky/iceBelt/sky_iceBelt_Rt.png",
+     "sha256": "b7b53a25306a954d6dbd82f44ff968a8ef0c2f9b065a6514bded1e84a7d505e8"
+    },
+    {
+     "path": "art/out/environment/sky/iceBelt/sky_iceBelt_Up.png",
+     "sha256": "00d08ecdce7e8e995512f0971983a4b6308e2eca78bff48783ea3adf5d020d3d"
+    },
+    {
+     "path": "art/out/environment/sky/iceBelt/sky_iceBelt_equirect.png",
+     "sha256": "fec8dbba67870a3d54b7cbcd372dab1b750b28d35ee555c15e27fcf0f75a82a5"
+    }
+   ]
+  },
+  {
+   "name": "sky_rustMoon",
+   "family": "environment",
+   "tris": null,
+   "licences": [
+    "original work (procedural, this repo)"
+   ],
+   "needs_attribution": false,
+   "sources": [
+    "haulbeam-procedural"
+   ],
+   "modifications": "Generated by art/src/environment/sky.py: six cube faces (1024 px) and an equirect preview.",
+   "files": [
+    {
+     "path": "art/out/environment/sky/rustMoon/sky_rustMoon_Bk.png",
+     "sha256": "2a63a2038f70cbcfe93cf8e56fdf5db5d5f8a44426fab0e11951d588e20bd58f"
+    },
+    {
+     "path": "art/out/environment/sky/rustMoon/sky_rustMoon_Dn.png",
+     "sha256": "5794b7dffec3a33228a5bc4d15094fdaf7bbf5b14ab5d33e86d5cb7abe56b4a4"
+    },
+    {
+     "path": "art/out/environment/sky/rustMoon/sky_rustMoon_Ft.png",
+     "sha256": "140111d7f9071c1308a1340883e5dd351735b87ee2a4f8d4c0d0b83a91e3b005"
+    },
+    {
+     "path": "art/out/environment/sky/rustMoon/sky_rustMoon_Lf.png",
+     "sha256": "d6f2f4cd3b0a2959d07914d9b3a889c25b676a0c5def4c8aa66bffc8483dbc45"
+    },
+    {
+     "path": "art/out/environment/sky/rustMoon/sky_rustMoon_Rt.png",
+     "sha256": "58862257283633434e0e785f076066fcbc48048495c0da6ab12bef11b07e598d"
+    },
+    {
+     "path": "art/out/environment/sky/rustMoon/sky_rustMoon_Up.png",
+     "sha256": "5ece8f1fecd7d22ce7c6defd88149b215d4d8c6f3ba36581e82fb4bd675fbecd"
+    },
+    {
+     "path": "art/out/environment/sky/rustMoon/sky_rustMoon_equirect.png",
+     "sha256": "b15b87f4b13959865cf689a2918c7b4ac4334dbfa8b8591a91ece7c435ab06ae"
+    }
+   ]
+  },
+  {
+   "name": "sky_neonNebula",
+   "family": "environment",
+   "tris": null,
+   "licences": [
+    "original work (procedural, this repo)"
+   ],
+   "needs_attribution": false,
+   "sources": [
+    "haulbeam-procedural"
+   ],
+   "modifications": "Generated by art/src/environment/sky.py: six cube faces (1024 px) and an equirect preview.",
+   "files": [
+    {
+     "path": "art/out/environment/sky/neonNebula/sky_neonNebula_Bk.png",
+     "sha256": "4cbd1766a84aa9b668500930af28f545c0e84d478b06d72db8ccacbc0a8f1bc2"
+    },
+    {
+     "path": "art/out/environment/sky/neonNebula/sky_neonNebula_Dn.png",
+     "sha256": "68ac74f1532a445d92f11870e3aa694c74faab60667bc4794a1c6198fdf1ce57"
+    },
+    {
+     "path": "art/out/environment/sky/neonNebula/sky_neonNebula_Ft.png",
+     "sha256": "bd1ea0c0d69ba3db6f15fe734b418c8e942ddfb869e484dcc3ad17609806eb04"
+    },
+    {
+     "path": "art/out/environment/sky/neonNebula/sky_neonNebula_Lf.png",
+     "sha256": "c882b9bb5e88aaa036c878db1b78cdb012d84281bdc554cd304ff3c639287db5"
+    },
+    {
+     "path": "art/out/environment/sky/neonNebula/sky_neonNebula_Rt.png",
+     "sha256": "6297d2fcbc44cf3967f4482f7959a77f9988aeb02f92cee322fa353ef1023f2e"
+    },
+    {
+     "path": "art/out/environment/sky/neonNebula/sky_neonNebula_Up.png",
+     "sha256": "c117c8f44cea2bbfefd28de53ff83ea9bba39c09f83b7a26dc0492b15932cc01"
+    },
+    {
+     "path": "art/out/environment/sky/neonNebula/sky_neonNebula_equirect.png",
+     "sha256": "1a4b0106274e53ba3afa4575d1ee1dcf4b0e5fda784fa66de939979c26915e02"
+    }
+   ]
+  },
+  {
+   "name": "sky_derelictFleet",
+   "family": "environment",
+   "tris": null,
+   "licences": [
+    "original work (procedural, this repo)"
+   ],
+   "needs_attribution": false,
+   "sources": [
+    "haulbeam-procedural"
+   ],
+   "modifications": "Generated by art/src/environment/sky.py: six cube faces (1024 px) and an equirect preview.",
+   "files": [
+    {
+     "path": "art/out/environment/sky/derelictFleet/sky_derelictFleet_Bk.png",
+     "sha256": "6500292318ac4e488feafdb232081c25844a0d36e8f0e344281d93980efe8c85"
+    },
+    {
+     "path": "art/out/environment/sky/derelictFleet/sky_derelictFleet_Dn.png",
+     "sha256": "3837db5a74f2f93dc0a8b1535c6094b949307e86a4ab38c0d285cfe4b0b633e2"
+    },
+    {
+     "path": "art/out/environment/sky/derelictFleet/sky_derelictFleet_Ft.png",
+     "sha256": "b8ddf616f361251e32d5c12f328380bb438357c905d6e9170f5a1ad461ffc2ba"
+    },
+    {
+     "path": "art/out/environment/sky/derelictFleet/sky_derelictFleet_Lf.png",
+     "sha256": "7c2e8c4da3c5d6ac696d082e56d47e8eb1e02e0c888ee27176f41bc711ccda4b"
+    },
+    {
+     "path": "art/out/environment/sky/derelictFleet/sky_derelictFleet_Rt.png",
+     "sha256": "98c1a7db07c6b226cd3c6bbe3590abdb1c47d3a8602c0152ed2830c06aae96bf"
+    },
+    {
+     "path": "art/out/environment/sky/derelictFleet/sky_derelictFleet_Up.png",
+     "sha256": "a6c72a0d3b36a38fa33fa2faea2fb6cb9b4b5997293840e22fa2bbe9afd9c01f"
+    },
+    {
+     "path": "art/out/environment/sky/derelictFleet/sky_derelictFleet_equirect.png",
+     "sha256": "f00b5adf367cf9701739224a29ed6e6f283a1a0a78a7c5eb75bee8ac59f38d0f"
+    }
+   ]
+  },
+  {
+   "name": "sky_voidEdge",
+   "family": "environment",
+   "tris": null,
+   "licences": [
+    "original work (procedural, this repo)"
+   ],
+   "needs_attribution": false,
+   "sources": [
+    "haulbeam-procedural"
+   ],
+   "modifications": "Generated by art/src/environment/sky.py: six cube faces (1024 px) and an equirect preview.",
+   "files": [
+    {
+     "path": "art/out/environment/sky/voidEdge/sky_voidEdge_Bk.png",
+     "sha256": "db2f8e982b538beab65316fd87ae5ff0203eff1b0db907af39387280a14c9c8b"
+    },
+    {
+     "path": "art/out/environment/sky/voidEdge/sky_voidEdge_Dn.png",
+     "sha256": "87658cfaf8e619d7f15fe7179e5874c38663d3254302928d9c1e7eaacee0a9f4"
+    },
+    {
+     "path": "art/out/environment/sky/voidEdge/sky_voidEdge_Ft.png",
+     "sha256": "2b8820485511c958d9eedce701926a71ccb1dd352a83764ff0110086ac5cac6f"
+    },
+    {
+     "path": "art/out/environment/sky/voidEdge/sky_voidEdge_Lf.png",
+     "sha256": "a6cdc7fc98ed0a888eae1f455e2cc9706ce3b0e7f7b7fa174b057fda2413d6a8"
+    },
+    {
+     "path": "art/out/environment/sky/voidEdge/sky_voidEdge_Rt.png",
+     "sha256": "55ca46f2f983a1223509cc053f572c0c77a01d97406d6aedf3cf92cf54a8d2df"
+    },
+    {
+     "path": "art/out/environment/sky/voidEdge/sky_voidEdge_Up.png",
+     "sha256": "c9ffba4ae5b58d9ed0e5844f7c446b1b861f8fa4c20053b6c3ac6aec9db7e75e"
+    },
+    {
+     "path": "art/out/environment/sky/voidEdge/sky_voidEdge_equirect.png",
+     "sha256": "eebc4f6372c5794d4569fd6c7413e4c665e422bc6302c6e5db8797fa59390b94"
+    }
+   ]
+  },
+  {
+   "name": "ui_beam_chevron",
+   "family": "ui",
+   "tris": null,
+   "licences": [
+    "original work (procedural, this repo)"
+   ],
+   "needs_attribution": false,
+   "sources": [
+    "haulbeam-procedural"
+   ],
+   "modifications": "Generated by art/src/ui/beam_chevron.py: white chevrons on transparent, tinted by Beam.Color.",
+   "files": [
+    {
+     "path": "art/out/ui/beam_chevron.png",
+     "sha256": "4aa79b5d8a5eaf10cb45f642a2992aec8de3014a0febca2a2c7c49c989487187"
+    }
+   ]
+  }
+ ],
+ "rejected": [
+  {
+   "name": "Quaternius Sci-Fi Essentials Kit: Prop_Barrel1, Prop_Barrel2_Closed (as Sentinel segments)",
+   "url": "https://quaternius.com/packs/scifiessentialskit.html",
+   "licence": "CC0",
+   "reason": "Licence fine, and used in the first pass. They are 2,348 and 4,180 triangles; collapse-decimating them to fit the 2,000 budget crumpled the surface, and planar dissolve alone could not get under about 900 and 1,500. Replaced by Kenney canisters (88 and 116 triangles).",
+   "family": "robots"
+  },
+  {
+   "name": "Kenney Robot pack 3D (OGA, pixelmannen)",
+   "url": "https://opengameart.org/content/robot-pack-3d",
+   "licence": "CC0",
+   "reason": "Two humanoid models that rely on textures for form; humanoid robots are off-bible. Not downloaded.",
+   "family": "robots"
+  },
+  {
+   "name": "Quaternius Animated Mech Pack: George, Mike, Stan",
+   "url": "https://opengameart.org/node/126992",
+   "licence": "CC0",
+   "reason": "Licence fine. Thin spindly legs and arms that fail the 'thinnest part >= 8% of height' rule; only Leela (chunky) was used.",
+   "family": "robots"
+  },
+  {
+   "name": "Quaternius Ultimate Space Kit: Mech (4 animal-pilot mechs)",
+   "url": "https://quaternius.com/packs/ultimatespacekit.html",
+   "licence": "CC0",
+   "reason": "Licence fine. Each mech carries an animal pilot (frog, panda, bee, flamingo) merged into the same mesh; reads as that pack's characters.",
+   "family": "robots"
+  },
+  {
+   "name": "Quaternius Ultimate Space Kit: Enemy Flying / Large / Small",
+   "url": "https://quaternius.com/packs/ultimatespacekit.html",
+   "licence": "CC0",
+   "reason": "Organic aliens, not robots.",
+   "family": "robots"
+  },
+  {
+   "name": "Quaternius Robot Enemy Legs Gun / Flying Gun (Poly Pizza)",
+   "url": "https://poly.pizza/m/lFZfDh2hzP",
+   "licence": "CC0",
+   "reason": "Carry guns; the game avoids weapons (bible 4.3). Downloaded for review, then deleted.",
+   "family": "robots"
+  },
+  {
+   "name": "Quaternius Robot Enemy Flying (Poly Pizza)",
+   "url": "https://poly.pizza/m/lF3jeRJwiH",
+   "licence": "CC0",
+   "reason": "Fine, but too close to the Orbiter cores already chosen. Downloaded for review, then deleted.",
+   "family": "robots"
+  },
+  {
+   "name": "Bot Drone (Dave404, Poly Pizza)",
+   "url": "https://poly.pizza/m/2iyQx2YscRq",
+   "licence": "CC-BY 3.0",
+   "reason": "13.6k tris in 50 parts, spiky; would need a rebuild to hit 2k. Downloaded for review, then deleted.",
+   "family": "robots"
+  },
+  {
+   "name": "Little Drone (Nick Olson, Poly Pizza)",
+   "url": "https://poly.pizza/m/dJ9mjQQqDQJ",
+   "licence": "CC-BY 3.0",
+   "reason": "Realistic quadcopter with thin rotor arms; off-style. Downloaded for review, then deleted.",
+   "family": "robots"
+  },
+  {
+   "name": "Grabbot 1.0 (Tim Rizzo, Poly Pizza)",
+   "url": "https://poly.pizza/m/a9PLvIN6LCk",
+   "licence": "CC-BY 3.0",
+   "reason": "39.7k tris in 132 parts. Downloaded for review, then deleted.",
+   "family": "robots"
+  },
+  {
+   "name": "MechQuadruped (3Donimus, Poly Pizza)",
+   "url": "https://poly.pizza/m/5x1hRpbmdfo",
+   "licence": "CC-BY 3.0",
+   "reason": "59.6k tris, fine greebles, realistic. Downloaded for review, then deleted.",
+   "family": "robots"
+  },
+  {
+   "name": "Robocat (Jordan Hill, Poly Pizza)",
+   "url": "https://poly.pizza/m/d78wyEWCmTC",
+   "licence": "CC-BY 3.0",
+   "reason": "Includes a character figure and a display base; off-brief. Downloaded for review, then deleted.",
+   "family": "robots"
+  },
+  {
+   "name": "deep space robot (Tom De Wispelaere, Poly Pizza)",
+   "url": "https://poly.pizza/m/5jewvww0dlc",
+   "licence": "CC-BY 3.0",
+   "reason": "20k tris humanoid mech. Downloaded for review, then deleted.",
+   "family": "robots"
+  },
+  {
+   "name": "toy robot (Tiff Eidmann, Poly Pizza)",
+   "url": "https://poly.pizza/m/5tzTpu3fNHs",
+   "licence": "CC-BY 3.0",
+   "reason": "Humanoid toy with thin limbs; humanoids are off-bible. Downloaded for review, then deleted.",
+   "family": "robots"
+  },
+  {
+   "name": "Carl (Matt Connors, Poly Pizza)",
+   "url": "https://poly.pizza/m/1BQyXYZ9LPz",
+   "licence": "CC-BY 3.0",
+   "reason": "Humanoid, thin limbs, named character. Downloaded for review, then deleted.",
+   "family": "robots"
+  },
+  {
+   "name": "Robot (Polygonal Mind, Poly Pizza)",
+   "url": "https://poly.pizza/m/ejDr8lRglP",
+   "licence": "CC0",
+   "reason": "Humanoid avatar that depends on a texture atlas; off-bible. Downloaded for review, then deleted.",
+   "family": "robots"
+  },
+  {
+   "name": "Robot Kit v.1 (Jarlan Perez, Poly Pizza)",
+   "url": "https://poly.pizza/m/9L2Lt-sxzdp",
+   "licence": "CC-BY 3.0",
+   "reason": "76k tris parts sheet. Downloaded for review, then deleted.",
+   "family": "robots"
+  },
+  {
+   "name": "CGTrader / Fab / Unity Asset Store robot packs seen in search",
+   "url": "",
+   "licence": "store licences / unclear",
+   "reason": "Not CC0 or CC-BY; not downloaded.",
+   "family": "robots"
+  },
+  {
+   "candidate": "Kenney Space Kit itemWeapon.obj",
+   "reason": "It is a gun. Bible 4.3: the emitter must read as a tool, not a weapon.",
+   "family": "ship-beam-props"
+  },
+  {
+   "candidate": "Kenney Space Kit spaceCraft1-6.obj",
+   "reason": "They read as fighter jets. The bible asks for a small parked tug with a rounded cab.",
+   "family": "ship-beam-props"
+  },
+  {
+   "candidate": "Kenney Space Kit console / consoleScreen / consoleCorner",
+   "reason": "Plain white blocks with little form; Station Kit computer-system reads better.",
+   "family": "ship-beam-props"
+  },
+  {
+   "candidate": "KayKit spacetruck",
+   "reason": "A wheeled ground truck. Wrong for a space tug; the lander has the rounded cab.",
+   "family": "ship-beam-props"
+  },
+  {
+   "candidate": "KayKit lights (dock lamp post)",
+   "reason": "Built and rendered in the first pass, then dropped: thin pole and arms (bible 1: no thin spindly parts).",
+   "family": "ship-beam-props"
+  },
+  {
+   "candidate": "KayKit drill_structure legs as emitter prongs",
+   "reason": "Legs are long and thin and cannot be cut out cleanly by colour; prongs were modelled procedurally instead.",
+   "family": "ship-beam-props"
+  },
+  {
+   "candidate": "kenney.nl direct download",
+   "reason": "Not a licence rejection. The signed download link on kenney.nl was blocked by this session's permission check, so the same packs were taken from Kenney's own OpenGameArt uploads (licence read there and in License.txt).",
+   "family": "ship-beam-props"
+  },
+  {
+   "candidate": "Poly Pizza, Quaternius, ambientCG",
+   "reason": "Not evaluated for this family: the three CC0 packs above covered every prop, and the bible prefers few authors per family.",
+   "family": "ship-beam-props"
+  },
+  {
+   "name": "ambientCG MetalPlates012, MetalPlates014, MetalPlates017A, MetalPlates003, MetalWalkway010, Rock030, Rock035, DiamondPlate others",
+   "source_url": "https://ambientcg.com",
+   "licence": "CC0",
+   "reason": "Viewed as thumbnails: 012 rust streaks, 014 grimy, 017A busy hex grid (015A kept instead), 003 riveted grime, Walkway010 near-duplicate of 013, Rock030/035 dark mossy; 058 kept.",
+   "family": "environment"
+  },
+  {
+   "name": "Poly Haven rock models (moon_rock_01..07, boulders, cliffs)",
+   "source_url": "https://polyhaven.com/models/rocks",
+   "licence": "CC0",
+   "reason": "Licence fine, style not: photo-scanned, 6k to 2.8M triangles. Bible 7.1 rejects photo-scanned assets.",
+   "family": "environment"
+  },
+  {
+   "name": "ambientCG MetalPlates010/011/013, PaintedMetal006-017",
+   "source_url": "https://ambientcg.com",
+   "licence": "CC0",
+   "reason": "Judged from ambientCG API tags (rust, rusted, painted, scratched) without viewing: rust, paint chips and grime. Bible 1 rejects gritty realism and dirt maps.",
+   "family": "environment"
+  },
+  {
+   "name": "ambientCG MetalPlates006/008/009",
+   "source_url": "https://ambientcg.com",
+   "licence": "CC0",
+   "reason": "Mirror-chrome look; panels too busy once greyed.",
+   "family": "environment"
+  },
+  {
+   "name": "ambientCG Rock064, Ground068/111",
+   "source_url": "https://ambientcg.com",
+   "licence": "CC0",
+   "reason": "Judged from API tags (moss, debris, dirt) without viewing; reads as Earth ground.",
+   "family": "environment"
+  },
+  {
+   "name": "Quaternius planets B7xd3SZq0z, EC1Lk2IamI, rYguWNNPvA",
+   "source_url": "https://poly.pizza/bundle/Ultimate-Space-Kit-YWh743lqGX",
+   "licence": "CC0",
+   "reason": "10.5k-10.9k triangles each and spiky or lumpy silhouettes; lighter planets chosen.",
+   "family": "environment"
+  },
+  {
+   "name": "Quaternius planet 4NxxeyYMPJ (first rust moon pick)",
+   "source_url": "https://poly.pizza/bundle/Ultimate-Space-Kit-YWh743lqGX",
+   "licence": "CC0",
+   "reason": "Two huge crater holes read as a skull at preview size; replaced by pHZz4EMvVM.",
+   "family": "environment"
+  },
+  {
+   "name": "Kenney Space Station Kit",
+   "source_url": "https://kenney.nl/assets/space-station-kit",
+   "licence": "CC0",
+   "reason": "Licence fine (License.txt read). Interior furniture/walls; belongs to the props/ship families, not exterior set pieces.",
+   "family": "environment"
+  },
+  {
+   "name": "OpenGameArt mirrors of Kenney packs",
+   "source_url": "https://opengameart.org/content/space-kit",
+   "licence": "unknown",
+   "reason": "Page returned HTTP 403; licence page not readable, so not used.",
+   "family": "environment"
+  },
+  {
+   "name": "Photo or HDRI skyboxes (Poly Haven HDRIs)",
+   "source_url": "https://polyhaven.com/hdris",
+   "licence": "CC0",
+   "reason": "Bible 5.3 and 7.1: skies are generated by our own script; no photo skyboxes.",
+   "family": "environment"
+  }
+ ]
+}

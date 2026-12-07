@@ -13,6 +13,7 @@ const FUNNEL_STEPS = {
 export type FunnelStep = keyof typeof FUNNEL_STEPS;
 
 const FIELD_1 = Enum.AnalyticsCustomFieldKeys.CustomField01.Name;
+const FIELD_2 = Enum.AnalyticsCustomFieldKeys.CustomField02.Name;
 
 /** userId -> funnel steps already logged this session. */
 const logged = new Map<number, Set<FunnelStep>>();
@@ -46,8 +47,6 @@ export function logRemoteReject(player: Player, remoteName: string): void {
 	);
 }
 
-const FIELD_2 = Enum.AnalyticsCustomFieldKeys.CustomField02.Name;
-
 /** A failed ledger audit: kind is "small" (recorded in drift) or "freeze". */
 export function logLedgerViolation(player: Player, kind: "small" | "freeze"): void {
 	safely("ledger_violation", () =>
@@ -60,6 +59,30 @@ export function logPerfBucket(player: Player, fpsBucket: string, device: string)
 	safely("perf_bucket", () =>
 		AnalyticsService.LogCustomEvent(player, "perf_bucket", 1, { [FIELD_1]: fpsBucket, [FIELD_2]: device }),
 	);
+}
+
+/**
+ * An art asset is on its fallback (plan 1b analytics: asset_fallback{assetId, reason}). Logged
+ * once per model per server at boot. LogCustomEvent needs a player, so the event is stored and
+ * sent with the first player who joins.
+ */
+const pendingFallbacks = new Array<{ assetId: number; reason: string }>();
+
+export function logAssetFallback(assetId: number, reason: string): void {
+	pendingFallbacks.push({ assetId, reason });
+}
+
+/** Sends the stored asset_fallback events with this player (the first to join). */
+export function flushAssetFallbacks(player: Player): void {
+	while (pendingFallbacks.size() > 0) {
+		const e = pendingFallbacks.remove(0)!;
+		safely("asset_fallback", () =>
+			AnalyticsService.LogCustomEvent(player, "asset_fallback", 1, {
+				[FIELD_1]: tostring(e.assetId),
+				[FIELD_2]: e.reason,
+			}),
+		);
+	}
 }
 
 export function forgetPlayer(player: Player): void {

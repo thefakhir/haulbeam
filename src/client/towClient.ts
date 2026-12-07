@@ -1,5 +1,5 @@
-// Wires the slice-1 client together: drifting wrecks, hold-to-tow input, the beam and the
-// "+1" toast. Nothing that takes input or shows UI starts before the server marks the player
+// Wires the slice-1 client together: drifting wrecks, hold-to-tow input, the beam, the "+1"
+// toast and (slice 1b) the Settings screen. Nothing that takes input or shows UI starts before the server marks the player
 // Ready (world built, profile loaded, character spawned).
 
 import { Players, UserInputService } from "@rbxts/services";
@@ -10,6 +10,7 @@ import { startWreckDrift } from "./controllers/WreckDrift";
 import { createTowNet } from "./net/towNet";
 import { createBeamButton } from "./ui/BeamButton";
 import { createDockToast } from "./ui/DockToast";
+import { createSettings } from "./ui/Settings";
 
 function waitForReady(player: Player): void {
 	while (player.GetAttribute(ATTR_READY) !== true) {
@@ -33,6 +34,7 @@ export function startTowClient(): void {
 		gui.Parent = player.WaitForChild("PlayerGui");
 
 		const toast = createDockToast(gui);
+		createSettings(gui);
 		const input = startTowInput({
 			drift,
 			beam: createBeamFx(characterRoot),

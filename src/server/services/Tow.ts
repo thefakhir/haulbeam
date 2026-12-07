@@ -16,6 +16,10 @@ import { logFunnel, logTowReject } from "./Analytics";
 import { fireTowEvent, onClientRemote } from "./RemoteGuard";
 import { setTowedBy, wrecks } from "./Spawn";
 import { WRECK_GROUP } from "./World";
+import { attachLook, isFallback } from "shared/art/attach";
+import { pickLook } from "shared/art/fit";
+import { WRECK_LOOKS } from "shared/generated/art";
+import { template } from "./AssetLoader";
 
 export interface ActiveTow {
 	readonly wreckId: string;
@@ -71,6 +75,23 @@ function createPhysicalWreck(player: Player, wreckId: string, at: Vec3, root: Ba
 	return undefined;
 }
 
+/**
+ * Welds the wreck's mesh look onto the towed part (slice 1b): the same look the client drew while
+ * it drifted, picked from the wreck id. The part stays the hitbox and keeps its mass; the look is
+ * massless and non-colliding. Without a loaded mesh the part itself is the look (fallback).
+ */
+function dressWreck(p: Part, wreckId: string): void {
+	const [ok, err] = pcall(() => {
+		const key = pickLook(wreckId, WRECK_LOOKS[WRECK_TYPE.id] ?? []);
+		if (key === undefined) return;
+		const t = template(key);
+		if (t === undefined || isFallback(t)) return;
+		// Hide the hitbox only when the look has parts, so a wreck is never invisible.
+		if (attachLook(p, key, t).size() > 0) p.Transparency = 1;
+	});
+	if (!ok) warn(`[Haulbeam] wreck look for ${wreckId} failed: ${tostring(err)}`);
+}
+
 function buildPhysicalWreck(p: Part, player: Player, wreckId: string, at: Vec3, root: BasePart): void {
 	const s = WRECK_TYPE.sizeStuds;
 	p.Name = wreckId;
@@ -81,6 +102,7 @@ function buildPhysicalWreck(p: Part, player: Player, wreckId: string, at: Vec3, 
 	p.Anchored = false;
 	p.SetAttribute(ATTR_WRECK_ID, wreckId);
 	clampMass(p);
+	dressWreck(p, wreckId);
 
 	const a0 = new Instance("Attachment");
 	a0.Parent = p;

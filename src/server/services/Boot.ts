@@ -4,8 +4,11 @@
 // profile cannot load is kicked and never gets a character.
 import { Players } from "@rbxts/services";
 import { ATTR_READY } from "shared/tow/contract";
-import { forgetPlayer, logFunnel } from "./Analytics";
+import { flushAssetFallbacks, forgetPlayer, logFunnel } from "./Analytics";
+import { loadAll } from "./AssetLoader";
 import * as Debug from "./Debug";
+import { dressDockRing } from "./DockRingArt";
+import { attachEmitter } from "./Emitter";
 import * as Dock from "./Dock";
 import * as Fleet from "./Fleet";
 import * as Income from "./Income";
@@ -34,6 +37,7 @@ function loadCharacter(player: Player): void {
 
 function onCharacter(player: Player, character: Model): void {
 	setCharacterGroup(character);
+	attachEmitter(character);
 	const humanoid = character.WaitForChild("Humanoid", 10);
 	if (humanoid && humanoid.IsA("Humanoid")) {
 		humanoid.Died.Connect(() => {
@@ -48,6 +52,7 @@ function onCharacter(player: Player, character: Model): void {
 }
 
 function onPlayer(player: Player): void {
+	flushAssetFallbacks(player);
 	player.CharacterAdded.Connect((character) => onCharacter(player, character));
 	task.spawn(() => {
 		const loaded = Profile.load(player);
@@ -56,8 +61,26 @@ function onPlayer(player: Player): void {
 	});
 }
 
+let artStarted = false;
+
+/**
+ * Loads the art and dresses the Dock Ring (slice 1b). It yields while models load, so it runs in
+ * its own thread: the primitive world from buildWorld is playable meanwhile, and every piece of
+ * art has a fallback. Safe to call more than once.
+ */
+export function startArt(): void {
+	if (artStarted) return;
+	artStarted = true;
+	task.spawn(() => {
+		loadAll();
+		dressDockRing();
+		for (const player of Players.GetPlayers()) flushAssetFallbacks(player);
+	});
+}
+
 export function boot(): void {
 	buildWorld();
+	startArt();
 	createRemotes();
 	Profile.start();
 	Fleet.start();

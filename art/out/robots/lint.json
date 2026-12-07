@@ -1,0 +1,1454 @@
+{
+ "summary": {
+  "scuttler_rustback": {
+   "tris": 1948,
+   "kb": 111.33984375,
+   "objects": 4,
+   "shares": {
+    "glow": 0.026,
+    "primary": 0.589,
+    "secondary": 0.232,
+    "trim": 0.153
+   }
+  },
+  "scuttler_platebug": {
+   "tris": 1982,
+   "kb": 107.578125,
+   "objects": 4,
+   "shares": {
+    "glow": 0.024,
+    "primary": 0.516,
+    "secondary": 0.277,
+    "trim": 0.183
+   }
+  },
+  "orbiter_lens": {
+   "tris": 1604,
+   "kb": 108.6015625,
+   "objects": 6,
+   "shares": {
+    "glass": 0.063,
+    "glow": 0.058,
+    "primary": 0.404,
+    "secondary": 0.284,
+    "trim": 0.191
+   }
+  },
+  "orbiter_halo": {
+   "tris": 1756,
+   "kb": 95.8671875,
+   "objects": 6,
+   "shares": {
+    "glow": 0.055,
+    "primary": 0.465,
+    "secondary": 0.293,
+    "trim": 0.187
+   }
+  },
+  "walker_strider": {
+   "tris": 2532,
+   "kb": 145.16796875,
+   "objects": 4,
+   "shares": {
+    "glow": 0.024,
+    "primary": 0.573,
+    "secondary": 0.291,
+    "trim": 0.112
+   }
+  },
+  "walker_stomper": {
+   "tris": 1612,
+   "kb": 79.4140625,
+   "objects": 4,
+   "shares": {
+    "glow": 0.027,
+    "primary": 0.551,
+    "secondary": 0.293,
+    "trim": 0.128
+   }
+  },
+  "driftling_jelly": {
+   "tris": 1940,
+   "kb": 93.46875,
+   "objects": 5,
+   "shares": {
+    "glass": 0.062,
+    "glow": 0.051,
+    "primary": 0.592,
+    "secondary": 0.15,
+    "trim": 0.146
+   }
+  },
+  "driftling_wisp": {
+   "tris": 1870,
+   "kb": 87.01953125,
+   "objects": 5,
+   "shares": {
+    "glass": 0.191,
+    "glow": 0.046,
+    "primary": 0.371,
+    "secondary": 0.232,
+    "trim": 0.16
+   }
+  },
+  "hauler_dozer": {
+   "tris": 1680,
+   "kb": 99.32421875,
+   "objects": 4,
+   "shares": {
+    "glow": 0.024,
+    "primary": 0.511,
+    "secondary": 0.267,
+    "trim": 0.198
+   }
+  },
+  "hauler_grabber": {
+   "tris": 1856,
+   "kb": 111.2578125,
+   "objects": 8,
+   "shares": {
+    "glow": 0.025,
+    "primary": 0.546,
+    "secondary": 0.234,
+    "trim": 0.196
+   }
+  },
+  "sentinel_warden": {
+   "tris": 1408,
+   "kb": 71.80859375,
+   "objects": 4,
+   "shares": {
+    "glow": 0.028,
+    "primary": 0.605,
+    "secondary": 0.243,
+    "trim": 0.124
+   }
+  },
+  "sentinel_beacon": {
+   "tris": 1632,
+   "kb": 77.171875,
+   "objects": 5,
+   "shares": {
+    "glass": 0.024,
+    "glow": 0.029,
+    "primary": 0.61,
+    "secondary": 0.222,
+    "trim": 0.116
+   }
+  },
+  "bolt9": {
+   "tris": 2500,
+   "kb": 197.625,
+   "objects": 4,
+   "shares": {
+    "glow": 0.039,
+    "primary": 0.505,
+    "secondary": 0.297,
+    "trim": 0.16
+   }
+  },
+  "kz4": {
+   "tris": 1408,
+   "kb": 78.03125,
+   "objects": 4,
+   "shares": {
+    "glow": 0.023,
+    "primary": 0.579,
+    "secondary": 0.205,
+    "trim": 0.193
+   }
+  }
+ },
+ "results": [
+  [
+   "OK",
+   "scuttler_rustback",
+   "size 111 KB (target < 300)"
+  ],
+  [
+   "OK",
+   "scuttler_rustback",
+   "images in file: 0"
+  ],
+  [
+   "OK",
+   "scuttler_rustback",
+   "no skins/animations"
+  ],
+  [
+   "OK",
+   "scuttler_rustback",
+   "no root node / parenting"
+  ],
+  [
+   "OK",
+   "scuttler_rustback",
+   "materials only HB_* slots"
+  ],
+  [
+   "OK",
+   "scuttler_rustback",
+   "one material per object"
+  ],
+  [
+   "OK",
+   "scuttler_rustback",
+   "objects 4 (max 12)"
+  ],
+  [
+   "OK",
+   "scuttler_rustback",
+   "COLOR_0 vertex shading on every primitive"
+  ],
+  [
+   "OK",
+   "scuttler_rustback",
+   "COLOR_0 range 0.720..1.000, grey=True (want 0.72..1.00, R=G=B)"
+  ],
+  [
+   "OK",
+   "scuttler_rustback",
+   "tris 1948 (budget 2000)"
+  ],
+  [
+   "OK",
+   "scuttler_rustback",
+   "height 2.50 (want 2.50 +-2%)"
+  ],
+  [
+   "OK",
+   "scuttler_rustback",
+   "lowest Y 0.000"
+  ],
+  [
+   "OK",
+   "scuttler_rustback",
+   "bbox centre X 0.000 Z 0.000"
+  ],
+  [
+   "OK",
+   "scuttler_rustback",
+   "glow centroid Z -0.68 (must be < 0, faces -Z)"
+  ],
+  [
+   "OK",
+   "scuttler_rustback",
+   "slot shares prim 59%, seco 23%, trim 15%, glow 3%, glas 0%"
+  ],
+  [
+   "OK",
+   "scuttler_rustback",
+   "thinnest object bbox side 1.08 (trim_frame); 8% of height = 0.20"
+  ],
+  [
+   "WARN",
+   "scuttler_rustback",
+   "no masks yet (run render.py)"
+  ],
+  [
+   "OK",
+   "scuttler_platebug",
+   "size 108 KB (target < 300)"
+  ],
+  [
+   "OK",
+   "scuttler_platebug",
+   "images in file: 0"
+  ],
+  [
+   "OK",
+   "scuttler_platebug",
+   "no skins/animations"
+  ],
+  [
+   "OK",
+   "scuttler_platebug",
+   "no root node / parenting"
+  ],
+  [
+   "OK",
+   "scuttler_platebug",
+   "materials only HB_* slots"
+  ],
+  [
+   "OK",
+   "scuttler_platebug",
+   "one material per object"
+  ],
+  [
+   "OK",
+   "scuttler_platebug",
+   "objects 4 (max 12)"
+  ],
+  [
+   "OK",
+   "scuttler_platebug",
+   "COLOR_0 vertex shading on every primitive"
+  ],
+  [
+   "OK",
+   "scuttler_platebug",
+   "COLOR_0 range 0.746..1.000, grey=True (want 0.72..1.00, R=G=B)"
+  ],
+  [
+   "OK",
+   "scuttler_platebug",
+   "tris 1982 (budget 2000)"
+  ],
+  [
+   "OK",
+   "scuttler_platebug",
+   "height 2.50 (want 2.50 +-2%)"
+  ],
+  [
+   "OK",
+   "scuttler_platebug",
+   "lowest Y 0.000"
+  ],
+  [
+   "OK",
+   "scuttler_platebug",
+   "bbox centre X 0.000 Z 0.000"
+  ],
+  [
+   "OK",
+   "scuttler_platebug",
+   "glow centroid Z -2.73 (must be < 0, faces -Z)"
+  ],
+  [
+   "OK",
+   "scuttler_platebug",
+   "slot shares prim 52%, seco 28%, trim 18%, glow 2%, glas 0%"
+  ],
+  [
+   "OK",
+   "scuttler_platebug",
+   "thinnest object bbox side 0.98 (primary_body); 8% of height = 0.20"
+  ],
+  [
+   "WARN",
+   "scuttler_platebug",
+   "no masks yet (run render.py)"
+  ],
+  [
+   "OK",
+   "orbiter_lens",
+   "size 109 KB (target < 300)"
+  ],
+  [
+   "OK",
+   "orbiter_lens",
+   "images in file: 0"
+  ],
+  [
+   "OK",
+   "orbiter_lens",
+   "no skins/animations"
+  ],
+  [
+   "OK",
+   "orbiter_lens",
+   "no root node / parenting"
+  ],
+  [
+   "OK",
+   "orbiter_lens",
+   "materials only HB_* slots"
+  ],
+  [
+   "OK",
+   "orbiter_lens",
+   "one material per object"
+  ],
+  [
+   "OK",
+   "orbiter_lens",
+   "objects 6 (max 12)"
+  ],
+  [
+   "OK",
+   "orbiter_lens",
+   "COLOR_0 vertex shading on every primitive"
+  ],
+  [
+   "OK",
+   "orbiter_lens",
+   "COLOR_0 range 0.720..1.000, grey=True (want 0.72..1.00, R=G=B)"
+  ],
+  [
+   "OK",
+   "orbiter_lens",
+   "tris 1604 (budget 2000)"
+  ],
+  [
+   "OK",
+   "orbiter_lens",
+   "height 3.00 (want 3.00 +-2%)"
+  ],
+  [
+   "OK",
+   "orbiter_lens",
+   "lowest Y 0.000"
+  ],
+  [
+   "OK",
+   "orbiter_lens",
+   "bbox centre X -0.000 Z 0.000"
+  ],
+  [
+   "OK",
+   "orbiter_lens",
+   "glow centroid Z -0.60 (must be < 0, faces -Z)"
+  ],
+  [
+   "OK",
+   "orbiter_lens",
+   "slot shares prim 40%, seco 28%, trim 19%, glow 6%, glas 6%"
+  ],
+  [
+   "OK",
+   "orbiter_lens",
+   "thinnest object bbox side 0.43 (glass_dome); 8% of height = 0.24"
+  ],
+  [
+   "WARN",
+   "orbiter_lens",
+   "no masks yet (run render.py)"
+  ],
+  [
+   "OK",
+   "orbiter_halo",
+   "size 96 KB (target < 300)"
+  ],
+  [
+   "OK",
+   "orbiter_halo",
+   "images in file: 0"
+  ],
+  [
+   "OK",
+   "orbiter_halo",
+   "no skins/animations"
+  ],
+  [
+   "OK",
+   "orbiter_halo",
+   "no root node / parenting"
+  ],
+  [
+   "OK",
+   "orbiter_halo",
+   "materials only HB_* slots"
+  ],
+  [
+   "OK",
+   "orbiter_halo",
+   "one material per object"
+  ],
+  [
+   "OK",
+   "orbiter_halo",
+   "objects 6 (max 12)"
+  ],
+  [
+   "OK",
+   "orbiter_halo",
+   "COLOR_0 vertex shading on every primitive"
+  ],
+  [
+   "OK",
+   "orbiter_halo",
+   "COLOR_0 range 0.781..1.000, grey=True (want 0.72..1.00, R=G=B)"
+  ],
+  [
+   "OK",
+   "orbiter_halo",
+   "tris 1756 (budget 2000)"
+  ],
+  [
+   "OK",
+   "orbiter_halo",
+   "height 3.00 (want 3.00 +-2%)"
+  ],
+  [
+   "OK",
+   "orbiter_halo",
+   "lowest Y 0.000"
+  ],
+  [
+   "OK",
+   "orbiter_halo",
+   "bbox centre X 0.000 Z 0.000"
+  ],
+  [
+   "OK",
+   "orbiter_halo",
+   "glow centroid Z -0.60 (must be < 0, faces -Z)"
+  ],
+  [
+   "OK",
+   "orbiter_halo",
+   "slot shares prim 46%, seco 29%, trim 19%, glow 5%, glas 0%"
+  ],
+  [
+   "OK",
+   "orbiter_halo",
+   "thinnest object bbox side 1.12 (secondary_panels); 8% of height = 0.24"
+  ],
+  [
+   "WARN",
+   "orbiter_halo",
+   "no masks yet (run render.py)"
+  ],
+  [
+   "OK",
+   "walker_strider",
+   "size 145 KB (target < 300)"
+  ],
+  [
+   "OK",
+   "walker_strider",
+   "images in file: 0"
+  ],
+  [
+   "OK",
+   "walker_strider",
+   "no skins/animations"
+  ],
+  [
+   "OK",
+   "walker_strider",
+   "no root node / parenting"
+  ],
+  [
+   "OK",
+   "walker_strider",
+   "materials only HB_* slots"
+  ],
+  [
+   "OK",
+   "walker_strider",
+   "one material per object"
+  ],
+  [
+   "OK",
+   "walker_strider",
+   "objects 4 (max 12)"
+  ],
+  [
+   "OK",
+   "walker_strider",
+   "COLOR_0 vertex shading on every primitive"
+  ],
+  [
+   "OK",
+   "walker_strider",
+   "COLOR_0 range 0.720..1.000, grey=True (want 0.72..1.00, R=G=B)"
+  ],
+  [
+   "OK",
+   "walker_strider",
+   "tris 2532 (budget 4000)"
+  ],
+  [
+   "OK",
+   "walker_strider",
+   "height 4.50 (want 4.50 +-2%)"
+  ],
+  [
+   "OK",
+   "walker_strider",
+   "lowest Y 0.000"
+  ],
+  [
+   "OK",
+   "walker_strider",
+   "bbox centre X 0.000 Z -0.000"
+  ],
+  [
+   "OK",
+   "walker_strider",
+   "glow centroid Z -0.37 (must be < 0, faces -Z)"
+  ],
+  [
+   "OK",
+   "walker_strider",
+   "slot shares prim 57%, seco 29%, trim 11%, glow 2%, glas 0%"
+  ],
+  [
+   "OK",
+   "walker_strider",
+   "thinnest object bbox side 1.42 (trim_frame); 8% of height = 0.36"
+  ],
+  [
+   "WARN",
+   "walker_strider",
+   "no masks yet (run render.py)"
+  ],
+  [
+   "OK",
+   "walker_stomper",
+   "size 79 KB (target < 300)"
+  ],
+  [
+   "OK",
+   "walker_stomper",
+   "images in file: 0"
+  ],
+  [
+   "OK",
+   "walker_stomper",
+   "no skins/animations"
+  ],
+  [
+   "OK",
+   "walker_stomper",
+   "no root node / parenting"
+  ],
+  [
+   "OK",
+   "walker_stomper",
+   "materials only HB_* slots"
+  ],
+  [
+   "OK",
+   "walker_stomper",
+   "one material per object"
+  ],
+  [
+   "OK",
+   "walker_stomper",
+   "objects 4 (max 12)"
+  ],
+  [
+   "OK",
+   "walker_stomper",
+   "COLOR_0 vertex shading on every primitive"
+  ],
+  [
+   "OK",
+   "walker_stomper",
+   "COLOR_0 range 0.720..1.000, grey=True (want 0.72..1.00, R=G=B)"
+  ],
+  [
+   "OK",
+   "walker_stomper",
+   "tris 1612 (budget 2000)"
+  ],
+  [
+   "OK",
+   "walker_stomper",
+   "height 4.50 (want 4.50 +-2%)"
+  ],
+  [
+   "OK",
+   "walker_stomper",
+   "lowest Y 0.000"
+  ],
+  [
+   "OK",
+   "walker_stomper",
+   "bbox centre X -0.000 Z -0.000"
+  ],
+  [
+   "OK",
+   "walker_stomper",
+   "glow centroid Z -1.64 (must be < 0, faces -Z)"
+  ],
+  [
+   "OK",
+   "walker_stomper",
+   "slot shares prim 55%, seco 29%, trim 13%, glow 3%, glas 0%"
+  ],
+  [
+   "OK",
+   "walker_stomper",
+   "thinnest object bbox side 1.93 (trim_frame); 8% of height = 0.36"
+  ],
+  [
+   "WARN",
+   "walker_stomper",
+   "no masks yet (run render.py)"
+  ],
+  [
+   "OK",
+   "driftling_jelly",
+   "size 93 KB (target < 300)"
+  ],
+  [
+   "OK",
+   "driftling_jelly",
+   "images in file: 0"
+  ],
+  [
+   "OK",
+   "driftling_jelly",
+   "no skins/animations"
+  ],
+  [
+   "OK",
+   "driftling_jelly",
+   "no root node / parenting"
+  ],
+  [
+   "OK",
+   "driftling_jelly",
+   "materials only HB_* slots"
+  ],
+  [
+   "OK",
+   "driftling_jelly",
+   "one material per object"
+  ],
+  [
+   "OK",
+   "driftling_jelly",
+   "objects 5 (max 12)"
+  ],
+  [
+   "OK",
+   "driftling_jelly",
+   "COLOR_0 vertex shading on every primitive"
+  ],
+  [
+   "OK",
+   "driftling_jelly",
+   "COLOR_0 range 0.779..1.000, grey=True (want 0.72..1.00, R=G=B)"
+  ],
+  [
+   "OK",
+   "driftling_jelly",
+   "tris 1940 (budget 2000)"
+  ],
+  [
+   "OK",
+   "driftling_jelly",
+   "height 3.50 (want 3.50 +-2%)"
+  ],
+  [
+   "OK",
+   "driftling_jelly",
+   "lowest Y 0.000"
+  ],
+  [
+   "OK",
+   "driftling_jelly",
+   "bbox centre X 0.000 Z 0.000"
+  ],
+  [
+   "OK",
+   "driftling_jelly",
+   "glow centroid Z -0.35 (must be < 0, faces -Z)"
+  ],
+  [
+   "OK",
+   "driftling_jelly",
+   "slot shares prim 59%, seco 15%, trim 15%, glow 5%, glas 6%"
+  ],
+  [
+   "OK",
+   "driftling_jelly",
+   "thinnest object bbox side 0.52 (glass_dome); 8% of height = 0.28"
+  ],
+  [
+   "WARN",
+   "driftling_jelly",
+   "no masks yet (run render.py)"
+  ],
+  [
+   "OK",
+   "driftling_wisp",
+   "size 87 KB (target < 300)"
+  ],
+  [
+   "OK",
+   "driftling_wisp",
+   "images in file: 0"
+  ],
+  [
+   "OK",
+   "driftling_wisp",
+   "no skins/animations"
+  ],
+  [
+   "OK",
+   "driftling_wisp",
+   "no root node / parenting"
+  ],
+  [
+   "OK",
+   "driftling_wisp",
+   "materials only HB_* slots"
+  ],
+  [
+   "OK",
+   "driftling_wisp",
+   "one material per object"
+  ],
+  [
+   "OK",
+   "driftling_wisp",
+   "objects 5 (max 12)"
+  ],
+  [
+   "OK",
+   "driftling_wisp",
+   "COLOR_0 vertex shading on every primitive"
+  ],
+  [
+   "OK",
+   "driftling_wisp",
+   "COLOR_0 range 0.730..1.000, grey=True (want 0.72..1.00, R=G=B)"
+  ],
+  [
+   "OK",
+   "driftling_wisp",
+   "tris 1870 (budget 2000)"
+  ],
+  [
+   "OK",
+   "driftling_wisp",
+   "height 3.50 (want 3.50 +-2%)"
+  ],
+  [
+   "OK",
+   "driftling_wisp",
+   "lowest Y 0.000"
+  ],
+  [
+   "OK",
+   "driftling_wisp",
+   "bbox centre X -0.000 Z 0.000"
+  ],
+  [
+   "OK",
+   "driftling_wisp",
+   "glow centroid Z -0.16 (must be < 0, faces -Z)"
+  ],
+  [
+   "OK",
+   "driftling_wisp",
+   "slot shares prim 37%, seco 23%, trim 16%, glow 5%, glas 19%"
+  ],
+  [
+   "OK",
+   "driftling_wisp",
+   "thinnest object bbox side 1.15 (trim_frame); 8% of height = 0.28"
+  ],
+  [
+   "WARN",
+   "driftling_wisp",
+   "no masks yet (run render.py)"
+  ],
+  [
+   "OK",
+   "hauler_dozer",
+   "size 99 KB (target < 300)"
+  ],
+  [
+   "OK",
+   "hauler_dozer",
+   "images in file: 0"
+  ],
+  [
+   "OK",
+   "hauler_dozer",
+   "no skins/animations"
+  ],
+  [
+   "OK",
+   "hauler_dozer",
+   "no root node / parenting"
+  ],
+  [
+   "OK",
+   "hauler_dozer",
+   "materials only HB_* slots"
+  ],
+  [
+   "OK",
+   "hauler_dozer",
+   "one material per object"
+  ],
+  [
+   "OK",
+   "hauler_dozer",
+   "objects 4 (max 12)"
+  ],
+  [
+   "OK",
+   "hauler_dozer",
+   "COLOR_0 vertex shading on every primitive"
+  ],
+  [
+   "OK",
+   "hauler_dozer",
+   "COLOR_0 range 0.739..1.000, grey=True (want 0.72..1.00, R=G=B)"
+  ],
+  [
+   "OK",
+   "hauler_dozer",
+   "tris 1680 (budget 2000)"
+  ],
+  [
+   "OK",
+   "hauler_dozer",
+   "height 3.00 (want 3.00 +-2%)"
+  ],
+  [
+   "OK",
+   "hauler_dozer",
+   "lowest Y 0.000"
+  ],
+  [
+   "OK",
+   "hauler_dozer",
+   "length 4.89 (bible 5.0)"
+  ],
+  [
+   "OK",
+   "hauler_dozer",
+   "bbox centre X 0.000 Z 0.000"
+  ],
+  [
+   "OK",
+   "hauler_dozer",
+   "glow centroid Z -1.89 (must be < 0, faces -Z)"
+  ],
+  [
+   "OK",
+   "hauler_dozer",
+   "slot shares prim 51%, seco 27%, trim 20%, glow 2%, glas 0%"
+  ],
+  [
+   "OK",
+   "hauler_dozer",
+   "thinnest object bbox side 2.26 (trim_frame); 8% of height = 0.24"
+  ],
+  [
+   "WARN",
+   "hauler_dozer",
+   "no masks yet (run render.py)"
+  ],
+  [
+   "OK",
+   "hauler_grabber",
+   "size 111 KB (target < 300)"
+  ],
+  [
+   "OK",
+   "hauler_grabber",
+   "images in file: 0"
+  ],
+  [
+   "OK",
+   "hauler_grabber",
+   "no skins/animations"
+  ],
+  [
+   "OK",
+   "hauler_grabber",
+   "no root node / parenting"
+  ],
+  [
+   "OK",
+   "hauler_grabber",
+   "materials only HB_* slots"
+  ],
+  [
+   "OK",
+   "hauler_grabber",
+   "one material per object"
+  ],
+  [
+   "OK",
+   "hauler_grabber",
+   "objects 8 (max 12)"
+  ],
+  [
+   "OK",
+   "hauler_grabber",
+   "COLOR_0 vertex shading on every primitive"
+  ],
+  [
+   "OK",
+   "hauler_grabber",
+   "COLOR_0 range 0.720..1.000, grey=True (want 0.72..1.00, R=G=B)"
+  ],
+  [
+   "OK",
+   "hauler_grabber",
+   "tris 1856 (budget 2000)"
+  ],
+  [
+   "OK",
+   "hauler_grabber",
+   "height 3.00 (want 3.00 +-2%)"
+  ],
+  [
+   "OK",
+   "hauler_grabber",
+   "lowest Y 0.000"
+  ],
+  [
+   "OK",
+   "hauler_grabber",
+   "length 4.77 (bible 5.0)"
+  ],
+  [
+   "OK",
+   "hauler_grabber",
+   "bbox centre X -0.000 Z 0.000"
+  ],
+  [
+   "OK",
+   "hauler_grabber",
+   "glow centroid Z -0.97 (must be < 0, faces -Z)"
+  ],
+  [
+   "OK",
+   "hauler_grabber",
+   "slot shares prim 55%, seco 23%, trim 20%, glow 2%, glas 0%"
+  ],
+  [
+   "OK",
+   "hauler_grabber",
+   "thinnest object bbox side 0.35 (trim_arm); 8% of height = 0.24"
+  ],
+  [
+   "WARN",
+   "hauler_grabber",
+   "no masks yet (run render.py)"
+  ],
+  [
+   "OK",
+   "sentinel_warden",
+   "size 72 KB (target < 300)"
+  ],
+  [
+   "OK",
+   "sentinel_warden",
+   "images in file: 0"
+  ],
+  [
+   "OK",
+   "sentinel_warden",
+   "no skins/animations"
+  ],
+  [
+   "OK",
+   "sentinel_warden",
+   "no root node / parenting"
+  ],
+  [
+   "OK",
+   "sentinel_warden",
+   "materials only HB_* slots"
+  ],
+  [
+   "OK",
+   "sentinel_warden",
+   "one material per object"
+  ],
+  [
+   "OK",
+   "sentinel_warden",
+   "objects 4 (max 12)"
+  ],
+  [
+   "OK",
+   "sentinel_warden",
+   "COLOR_0 vertex shading on every primitive"
+  ],
+  [
+   "OK",
+   "sentinel_warden",
+   "COLOR_0 range 0.782..1.000, grey=True (want 0.72..1.00, R=G=B)"
+  ],
+  [
+   "OK",
+   "sentinel_warden",
+   "tris 1408 (budget 2000)"
+  ],
+  [
+   "OK",
+   "sentinel_warden",
+   "height 5.00 (want 5.00 +-2%)"
+  ],
+  [
+   "OK",
+   "sentinel_warden",
+   "lowest Y 0.000"
+  ],
+  [
+   "OK",
+   "sentinel_warden",
+   "bbox centre X -0.000 Z 0.000"
+  ],
+  [
+   "OK",
+   "sentinel_warden",
+   "glow centroid Z -0.57 (must be < 0, faces -Z)"
+  ],
+  [
+   "OK",
+   "sentinel_warden",
+   "slot shares prim 60%, seco 24%, trim 12%, glow 3%, glas 0%"
+  ],
+  [
+   "OK",
+   "sentinel_warden",
+   "thinnest object bbox side 0.96 (trim_frame); 8% of height = 0.40"
+  ],
+  [
+   "WARN",
+   "sentinel_warden",
+   "no masks yet (run render.py)"
+  ],
+  [
+   "OK",
+   "sentinel_beacon",
+   "size 77 KB (target < 300)"
+  ],
+  [
+   "OK",
+   "sentinel_beacon",
+   "images in file: 0"
+  ],
+  [
+   "OK",
+   "sentinel_beacon",
+   "no skins/animations"
+  ],
+  [
+   "OK",
+   "sentinel_beacon",
+   "no root node / parenting"
+  ],
+  [
+   "OK",
+   "sentinel_beacon",
+   "materials only HB_* slots"
+  ],
+  [
+   "OK",
+   "sentinel_beacon",
+   "one material per object"
+  ],
+  [
+   "OK",
+   "sentinel_beacon",
+   "objects 5 (max 12)"
+  ],
+  [
+   "OK",
+   "sentinel_beacon",
+   "COLOR_0 vertex shading on every primitive"
+  ],
+  [
+   "OK",
+   "sentinel_beacon",
+   "COLOR_0 range 0.781..1.000, grey=True (want 0.72..1.00, R=G=B)"
+  ],
+  [
+   "OK",
+   "sentinel_beacon",
+   "tris 1632 (budget 2000)"
+  ],
+  [
+   "OK",
+   "sentinel_beacon",
+   "height 5.00 (want 5.00 +-2%)"
+  ],
+  [
+   "OK",
+   "sentinel_beacon",
+   "lowest Y 0.000"
+  ],
+  [
+   "OK",
+   "sentinel_beacon",
+   "bbox centre X 0.000 Z 0.000"
+  ],
+  [
+   "OK",
+   "sentinel_beacon",
+   "glow centroid Z -0.58 (must be < 0, faces -Z)"
+  ],
+  [
+   "OK",
+   "sentinel_beacon",
+   "slot shares prim 61%, seco 22%, trim 12%, glow 3%, glas 2%"
+  ],
+  [
+   "OK",
+   "sentinel_beacon",
+   "thinnest object bbox side 0.63 (glass_dome); 8% of height = 0.40"
+  ],
+  [
+   "WARN",
+   "sentinel_beacon",
+   "no masks yet (run render.py)"
+  ],
+  [
+   "OK",
+   "bolt9",
+   "size 198 KB (target < 300)"
+  ],
+  [
+   "OK",
+   "bolt9",
+   "images in file: 0"
+  ],
+  [
+   "OK",
+   "bolt9",
+   "no skins/animations"
+  ],
+  [
+   "OK",
+   "bolt9",
+   "no root node / parenting"
+  ],
+  [
+   "OK",
+   "bolt9",
+   "materials only HB_* slots"
+  ],
+  [
+   "OK",
+   "bolt9",
+   "one material per object"
+  ],
+  [
+   "OK",
+   "bolt9",
+   "objects 4 (max 12)"
+  ],
+  [
+   "OK",
+   "bolt9",
+   "COLOR_0 vertex shading on every primitive"
+  ],
+  [
+   "OK",
+   "bolt9",
+   "COLOR_0 range 0.720..1.000, grey=True (want 0.72..1.00, R=G=B)"
+  ],
+  [
+   "OK",
+   "bolt9",
+   "tris 2500 (budget 3000)"
+  ],
+  [
+   "OK",
+   "bolt9",
+   "height 5.00 (want 5.00 +-2%)"
+  ],
+  [
+   "OK",
+   "bolt9",
+   "lowest Y 0.000"
+  ],
+  [
+   "OK",
+   "bolt9",
+   "bbox centre X 0.000 Z 0.000"
+  ],
+  [
+   "OK",
+   "bolt9",
+   "glow centroid Z -0.91 (must be < 0, faces -Z)"
+  ],
+  [
+   "OK",
+   "bolt9",
+   "slot shares prim 50%, seco 30%, trim 16%, glow 4%, glas 0%"
+  ],
+  [
+   "OK",
+   "bolt9",
+   "thinnest object bbox side 1.46 (trim_frame); 8% of height = 0.40"
+  ],
+  [
+   "WARN",
+   "bolt9",
+   "no masks yet (run render.py)"
+  ],
+  [
+   "OK",
+   "kz4",
+   "size 78 KB (target < 300)"
+  ],
+  [
+   "OK",
+   "kz4",
+   "images in file: 0"
+  ],
+  [
+   "OK",
+   "kz4",
+   "no skins/animations"
+  ],
+  [
+   "OK",
+   "kz4",
+   "no root node / parenting"
+  ],
+  [
+   "OK",
+   "kz4",
+   "materials only HB_* slots"
+  ],
+  [
+   "OK",
+   "kz4",
+   "one material per object"
+  ],
+  [
+   "OK",
+   "kz4",
+   "objects 4 (max 12)"
+  ],
+  [
+   "OK",
+   "kz4",
+   "COLOR_0 vertex shading on every primitive"
+  ],
+  [
+   "OK",
+   "kz4",
+   "COLOR_0 range 0.720..1.000, grey=True (want 0.72..1.00, R=G=B)"
+  ],
+  [
+   "OK",
+   "kz4",
+   "tris 1408 (budget 3000)"
+  ],
+  [
+   "OK",
+   "kz4",
+   "height 4.00 (want 4.00 +-2%)"
+  ],
+  [
+   "OK",
+   "kz4",
+   "lowest Y 0.000"
+  ],
+  [
+   "OK",
+   "kz4",
+   "bbox centre X 0.000 Z 0.000"
+  ],
+  [
+   "OK",
+   "kz4",
+   "glow centroid Z -0.64 (must be < 0, faces -Z)"
+  ],
+  [
+   "OK",
+   "kz4",
+   "slot shares prim 58%, seco 20%, trim 19%, glow 2%, glas 0%"
+  ],
+  [
+   "OK",
+   "kz4",
+   "thinnest object bbox side 1.67 (trim_frame); 8% of height = 0.32"
+  ],
+  [
+   "WARN",
+   "kz4",
+   "no masks yet (run render.py)"
+  ],
+  [
+   "OK",
+   "scuttlers",
+   "siblings platebug/rustback dE primary 20.2 secondary 17.6 (one must be >= 20)"
+  ],
+  [
+   "OK",
+   "scuttlers",
+   "platebug primary vs beam dE 99.9"
+  ],
+  [
+   "OK",
+   "scuttlers",
+   "rustback primary vs beam dE 106.6"
+  ],
+  [
+   "OK",
+   "orbiters",
+   "siblings halo/lens dE primary 20.1 secondary 18.1 (one must be >= 20)"
+  ],
+  [
+   "OK",
+   "orbiters",
+   "halo primary vs beam dE 43.0"
+  ],
+  [
+   "OK",
+   "orbiters",
+   "lens primary vs beam dE 25.0"
+  ],
+  [
+   "OK",
+   "walkers",
+   "siblings stomper/strider dE primary 21.1 secondary 13.9 (one must be >= 20)"
+  ],
+  [
+   "OK",
+   "walkers",
+   "stomper primary vs beam dE 109.7"
+  ],
+  [
+   "OK",
+   "walkers",
+   "strider primary vs beam dE 102.7"
+  ],
+  [
+   "OK",
+   "driftlings",
+   "siblings jelly/wisp dE primary 23.3 secondary 22.1 (one must be >= 20)"
+  ],
+  [
+   "OK",
+   "driftlings",
+   "jelly primary vs beam dE 115.0"
+  ],
+  [
+   "OK",
+   "driftlings",
+   "wisp primary vs beam dE 106.1"
+  ],
+  [
+   "OK",
+   "haulers",
+   "siblings dozer/grabber dE primary 6.1 secondary 24.3 (one must be >= 20)"
+  ],
+  [
+   "OK",
+   "haulers",
+   "dozer primary vs beam dE 71.5"
+  ],
+  [
+   "OK",
+   "haulers",
+   "grabber primary vs beam dE 68.9"
+  ],
+  [
+   "OK",
+   "sentinels",
+   "siblings beacon/warden dE primary 17.9 secondary 24.5 (one must be >= 20)"
+  ],
+  [
+   "OK",
+   "sentinels",
+   "beacon primary vs beam dE 43.1"
+  ],
+  [
+   "OK",
+   "sentinels",
+   "warden primary vs beam dE 42.4"
+  ]
+ ]
+}

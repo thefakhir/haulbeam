@@ -1,0 +1,25 @@
+Licence evidence for Quaternius Ultimate Space Kit. Saved 2026-12-05 with curl. These HTML files are page snapshots (data only).
+
+Pages:
+  quaternius.com_ultimatespacekit.html      https://quaternius.com/packs/ultimatespacekit.html  (author's own page; states CC0)
+  poly.pizza_bundle_Ultimate-Space-Kit.html https://poly.pizza/bundle/Ultimate-Space-Kit-YWh743lqGX  (each model card: CC0 1.0)
+  poly.pizza_m_<id>.html                    https://poly.pizza/m/<id>  (each says 'Public Domain (CC0)')
+  opengameart_...html                       https://opengameart.org/content/ultimate-space-kit-by-quaternius  (third-party re-upload; licence field CC0)
+
+Byte check: the five files the game uses were downloaded again from poly.pizza (static.poly.pizza) and compared
+with the copies in ../x/. sha256 of fresh download, then of the vendor copy:
+  Rover-WRd1piJOfh.glb
+    fresh  df1fd99793c1c2a6da7e50ee942531022021c21adbf77e844b6ff79c14ac5e6e
+    vendor df1fd99793c1c2a6da7e50ee942531022021c21adbf77e844b6ff79c14ac5e6e  MATCH
+  Round Rover.glb
+    fresh  ea2c4a9973c34a11960aaae6773d5a132f6a8f03995e65ade25573b1edc24e76
+    vendor ea2c4a9973c34a11960aaae6773d5a132f6a8f03995e65ade25573b1edc24e76  MATCH
+  Planet-IVnmauIgWX.glb
+    fresh  62c75de310774a4ebc70e3046c2d18d349341dc69fcefa6fb1f4bb4df4e0fc6d
+    vendor 62c75de310774a4ebc70e3046c2d18d349341dc69fcefa6fb1f4bb4df4e0fc6d  MATCH
+  Planet-pHZz4EMvVM.glb
+    fresh  cd82db8ade5349da5184d25530e5698bb44764ab8a712dfe5d679056ff4645c3
+    vendor cd82db8ade5349da5184d25530e5698bb44764ab8a712dfe5d679056ff4645c3  MATCH
+  Planet-5zzi8WUMXj.glb
+    fresh  38c6c8cc0856c9fa088bee93a92d750ac4b7fdcf20596ef9498a46c004277611
+    vendor 38c6c8cc0856c9fa088bee93a92d750ac4b7fdcf20596ef9498a46c004277611  MATCH

@@ -40,6 +40,7 @@ for f in "${files[@]}"; do
   f="${f#./}"
   case "$f" in
     out/* | out-test/* | include/* | build/* | node_modules/* | */node_modules/* | .git/*) continue ;;
+    art/ids/*) continue ;; # written by asphalt (scripts/assets-sync.sh)
     *.ts | *.tsx) ts+=("$f") ;;
     *.luau | *.lua) lua+=("$f") ;;
   esac
