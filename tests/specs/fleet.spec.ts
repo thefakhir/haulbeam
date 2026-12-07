@@ -6,6 +6,7 @@ import { DOCK, PLACEHOLDER_ROLLS } from "shared/content/generated";
 import { debugAllowed, parseGrant } from "shared/fleet/debugGate";
 import { BEAM_POWER_PER_TOW, canReboot, dockedBots, placeholderBot, pruneDocked, rebootBot } from "shared/fleet/fleet";
 import { freePlot, padOffset, plotOrigin, plotSize } from "shared/fleet/layout";
+import { maxPadCount } from "shared/training/upgrades";
 import {
 	LiteDetector,
 	deviceClass,
@@ -87,8 +88,10 @@ describe("reboot", (it) => {
 });
 
 describe("dock layout", (it) => {
+	// Slice 3: plots are laid out for the most pads the Dock Pads upgrade gives (12).
+	const MAX = maxPadCount(DOCK);
 	it("gives each of the 8 plots its own place, clear of the others", () => {
-		const size = plotSize(DOCK.padCount, DOCK.padSpacingStuds);
+		const size = plotSize(MAX, DOCK.padSpacingStuds);
 		for (let i = 0; i < DOCK.plotCount; i++) {
 			for (let j = i + 1; j < DOCK.plotCount; j++) {
 				const a = plotOrigin(i);
@@ -98,17 +101,27 @@ describe("dock layout", (it) => {
 			}
 		}
 	});
-	it("keeps pads inside the plot and apart from each other", () => {
-		const size = plotSize(DOCK.padCount, DOCK.padSpacingStuds);
-		for (let p = 0; p < DOCK.padCount; p++) {
-			const o = padOffset(p, DOCK.padCount, DOCK.padSpacingStuds);
+	it("keeps all 12 pads inside the plot and apart from each other", () => {
+		expect(MAX).toBe(12);
+		const size = plotSize(MAX, DOCK.padSpacingStuds);
+		for (let p = 0; p < MAX; p++) {
+			const o = padOffset(p, MAX, DOCK.padSpacingStuds);
 			expect(math.abs(o.x) + DOCK.padDiameterStuds / 2 <= size.x / 2).toBe(true);
 			expect(math.abs(o.z) + DOCK.padDiameterStuds / 2 <= size.z / 2).toBe(true);
-			for (let q = p + 1; q < DOCK.padCount; q++) {
-				const r = padOffset(q, DOCK.padCount, DOCK.padSpacingStuds);
+			for (let q = p + 1; q < MAX; q++) {
+				const r = padOffset(q, MAX, DOCK.padSpacingStuds);
 				const d = math.sqrt((o.x - r.x) ** 2 + (o.z - r.z) ** 2);
 				expect(d >= DOCK.padDiameterStuds).toBe(true);
 			}
+		}
+	});
+	it("keeps the plots on the deck and clear of the wreck lanes and the dock bay", () => {
+		const size = plotSize(MAX, DOCK.padSpacingStuds);
+		for (let i = 0; i < DOCK.plotCount; i++) {
+			const o = plotOrigin(i);
+			// The deck spans x -80..80; wrecks rest within 30 studs of x = 0; the bay is at x = 0.
+			expect(math.abs(o.x) + size.x / 2 <= 80).toBe(true);
+			expect(math.abs(o.x) - size.x / 2 >= 30).toBe(true);
 		}
 	});
 	it("hands out the lowest free plot", () => {

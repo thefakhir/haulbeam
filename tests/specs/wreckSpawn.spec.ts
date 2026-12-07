@@ -2,7 +2,7 @@
 // wrecks, ids and drift specs, so the path the server validates against is the path every
 // client draws (both use shared/tow/drift).
 import { DOCK_RING_SPAWN } from "shared/towserver/rules";
-import { WreckTable, seedRng, specFromSeed } from "shared/towserver/wreckTable";
+import { WreckSpawnType, WreckTable, seedRng, specFromSeed, typeIndexForSeed } from "shared/towserver/wreckTable";
 import { sampleDrift } from "shared/tow/drift";
 import { distance } from "shared/tow/vec";
 import { FakeClock } from "./fakes/fakeClock";
@@ -10,6 +10,12 @@ import { describe, expect } from "./harness";
 
 const R = DOCK_RING_SPAWN;
 const LOOK = { amplitude: 3, period: 12 };
+/** Slice 3: three types with basis-point spawn weights. */
+const TYPES: ReadonlyArray<WreckSpawnType> = [
+	{ id: "light", weightBp: 6000, look: LOOK },
+	{ id: "medium", weightBp: 2800, look: { amplitude: 2.5, period: 14 } },
+	{ id: "heavy", weightBp: 1200, look: { amplitude: 2, period: 16 } },
+];
 
 describe("seed generator", (it) => {
 	it("gives the pinned xorshift32 sequence for seed 1", () => {
@@ -107,5 +113,47 @@ describe("wreck table", (it) => {
 		expect(gone[0]).toBe(a.id);
 		expect(wt.count()).toBe(1);
 		expect(wt.get(b.id) !== undefined).toBe(true);
+	});
+});
+
+describe("typed wreck spawning (slice 3)", (it) => {
+	it("gives every wreck a type, the same one for the same server seed", () => {
+		const t1 = new WreckTable(77, new FakeClock(0), R, LOOK, TYPES);
+		const t2 = new WreckTable(77, new FakeClock(0), R, LOOK, TYPES);
+		let same = true;
+		for (let i = 0; i < 50; i++) {
+			const a = t1.spawn();
+			const b = t2.spawn();
+			if (a.typeId === undefined || a.typeId !== b.typeId) same = false;
+		}
+		expect(same).toBe(true);
+	});
+	it("leaves drift seeds as they were before types existed", () => {
+		const plain = new WreckTable(4242, new FakeClock(0), R, LOOK);
+		const typed = new WreckTable(4242, new FakeClock(0), R, LOOK, TYPES);
+		let same = true;
+		for (let i = 0; i < 20; i++) if (plain.spawn().spec.seed !== typed.spawn().spec.seed) same = false;
+		expect(same).toBe(true);
+	});
+	it("uses the type's drift look", () => {
+		const wt = new WreckTable(5, new FakeClock(0), R, LOOK, TYPES);
+		let ok = true;
+		for (let i = 0; i < 40; i++) {
+			const w = wt.spawn();
+			const spawnType = TYPES.find((t) => t.id === w.typeId);
+			if (spawnType === undefined || w.spec.amplitude !== spawnType.look.amplitude) ok = false;
+		}
+		expect(ok).toBe(true);
+	});
+	it("spawns each type at close to its basis-point weight", () => {
+		const weights = TYPES.map((t) => t.weightBp);
+		const counts = [0, 0, 0];
+		const n = 20000;
+		const rng = seedRng(99);
+		for (let i = 0; i < n; i++) counts[typeIndexForSeed(rng.nextU32(), weights)] += 1;
+		for (let i = 0; i < 3; i++) {
+			const share = (counts[i] / n) * 10000;
+			expect(math.abs(share - weights[i]) < 150).toBe(true);
+		}
 	});
 });

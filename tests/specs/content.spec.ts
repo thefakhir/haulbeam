@@ -2,6 +2,7 @@
 // The validation rules themselves are specced in Node: tests/node/content.test.ts.
 import {
 	BOT_MODELS,
+	CAPACITOR,
 	DOCK,
 	ECONOMY,
 	FLAG_DEFAULTS,
@@ -9,6 +10,9 @@ import {
 	RARITIES,
 	RARITY_IDS,
 	TOW,
+	TRAINING,
+	UPGRADES,
+	UPGRADE_IDS,
 	WRECK_TYPE_IDS,
 	WRECK_TYPES,
 } from "shared/content/generated";
@@ -20,11 +24,17 @@ describe("generated content", (it) => {
 		expect(TOW.dockMaxCharacterDistanceStuds).toBe(20);
 		expect(TOW.minElapsedTimeFactor).toBe(0.9);
 	});
-	it("has one wreck type, looked up by id", () => {
-		expect(WRECK_TYPE_IDS.size()).toBe(1);
+	it("has the slice-1 wreck type first, then the slice-3 medium and heavy ones", () => {
+		expect(WRECK_TYPE_IDS.size()).toBe(3);
 		const wreck = WRECK_TYPES[WRECK_TYPE_IDS[0]];
 		expect(wreck.id).toBe("hull_fragment");
 		expect(wreck.sizeStuds.x > 0).toBe(true);
+		expect(WRECK_TYPES.debris_tank_cracked.mass > WRECK_TYPES.hull_fragment.mass).toBe(true);
+	});
+	it("has wreck spawn weights that sum to 10000 basis points", () => {
+		let total = 0;
+		for (const id of WRECK_TYPE_IDS) total += WRECK_TYPES[id].spawnWeightBp;
+		expect(total).toBe(10000);
 	});
 	it("keeps wreck mass inside the tow clamp", () => {
 		for (const id of WRECK_TYPE_IDS) {
@@ -53,5 +63,25 @@ describe("generated fleet content", (it) => {
 	it("has the debug flags", () => {
 		expect(typeIs(FLAG_DEFAULTS["debug.grant"], "boolean")).toBe(true);
 		expect(typeIs(FLAG_DEFAULTS["debug.resetme"], "boolean")).toBe(true);
+	});
+});
+
+describe("generated training content", (it) => {
+	it("has the three mass bands, lightest first", () => {
+		expect(TRAINING.massBands.size()).toBe(3);
+		expect(TRAINING.massBands[0].id).toBe("light");
+		expect(TRAINING.massBands[2].id).toBe("heavy");
+	});
+	it("has the speed curve, the Capacitor and the tension numbers", () => {
+		expect(TRAINING.speedCurve[0].pull).toBe(0);
+		expect(CAPACITOR.perMinuteCap >= CAPACITOR.perfectGain).toBe(true);
+		expect(TOW.overloadTension).toBe(1);
+		expect(TOW.overloadSeconds).toBe(1.5);
+		expect(TOW.overloadWindowSeconds).toBe(2);
+	});
+	it("has the four upgrades, with Dock Pads ending at 12", () => {
+		expect(UPGRADE_IDS.size()).toBe(4);
+		const pads = UPGRADES.pad_slots.levels;
+		expect(pads[pads.size() - 1].value).toBe(12);
 	});
 });

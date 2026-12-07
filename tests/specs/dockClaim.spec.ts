@@ -7,7 +7,9 @@ import {
 	validateDockClaim,
 	validateTowLock,
 } from "shared/towserver/validation";
-import { TOW, TowConstants } from "shared/content/generated";
+import { TOW, TRAINING, TowConstants, UPGRADES, WRECK_TYPES } from "shared/content/generated";
+import { newProfile } from "shared/profile/schema";
+import { towParamsFor, towRulesFor } from "shared/training/upgrades";
 import { Vec3, vec } from "shared/tow/vec";
 import { describe, expect } from "./harness";
 
@@ -299,5 +301,56 @@ describe("sliding speed window (content tow constants)", (it) => {
 			TOW,
 		);
 		expect(reasonOf(v)).toBe("ok");
+	});
+});
+
+describe("per-tow rules (slice 3: mass against Beam Power)", (it) => {
+	const realBay = dockBay(TOW.dockBayRadiusStuds);
+	const bayCentre = realBay.centre;
+	const from = vec(bayCentre.x, bayCentre.y, bayCentre.z + 60);
+	const nearBay = vec(bayCentre.x, bayCentre.y - 3, bayCentre.z + 10);
+
+	/** A straight 60-stud tow at `speed` under `rules`; claims at the end. */
+	function towAt(rules: TowConstants, speed: number): string {
+		const track = new TowTrack(0, from, rules, SERVER_TOW_RULES);
+		let t = 0;
+		let z = from.z;
+		while (z > bayCentre.z) {
+			t += 0.1;
+			z = math.max(bayCentre.z, z - speed * 0.1);
+			track.add(vec(from.x, from.y, z), t);
+		}
+		return reasonOf(
+			validateDockClaim({ track, wreckPosition: bayCentre, characterPosition: nearBay, bay: realBay, now: t + 0.05 }, rules),
+		);
+	}
+
+	it("a heavy wreck towed at its own slow speed docks", () => {
+		const params = towParamsFor(newProfile(), WRECK_TYPES.debris_tank_cracked.mass, TOW, TRAINING);
+		expect(towAt(towRulesFor(params, TOW), params.speed)).toBe("ok");
+	});
+	it("a heavy wreck moved at the light-wreck speed is a jump under its own rules", () => {
+		const heavy = towParamsFor(newProfile(), WRECK_TYPES.debris_tank_cracked.mass, TOW, TRAINING);
+		const light = towParamsFor(newProfile(), WRECK_TYPES.hull_fragment.mass, TOW, TRAINING);
+		expect(towAt(towRulesFor(heavy, TOW), light.speed)).toBe("path_jump");
+	});
+	it("a light wreck with the top Tow Speed level docks at its full speed", () => {
+		const data = newProfile();
+		data.upgrades.tow_speed = UPGRADES.tow_speed.levels.size();
+		const params = towParamsFor(data, WRECK_TYPES.hull_fragment.mass, TOW, TRAINING);
+		expect(params.speed > TOW.towSpeedStudsPerSecond * TOW.maxPathStepFactor).toBe(true);
+		expect(towAt(towRulesFor(params, TOW), params.speed)).toBe("ok");
+		// Under the base content speed the same honest tow would be thrown out.
+		expect(towAt(TOW, params.speed)).toBe("path_jump");
+	});
+	it("Beam Length widens the lock reach for that tow only", () => {
+		const data = newProfile();
+		data.upgrades.beam_length = 2;
+		const rules = towRulesFor(towParamsFor(data, 5, TOW, TRAINING), TOW);
+		expect(maxLockDistance(rules)).toBe(maxLockDistance(TOW) + UPGRADES.beam_length.levels[1].value);
+		const at = vec(0, 0, maxLockDistance(TOW) + 1);
+		const input = { wreckPosition: at, wreckClaimed: false, playerAlreadyTowing: false, characterPosition: vec(0, 0, 0) };
+		expect(reasonOf(validateTowLock(input, TOW))).toBe("out_of_range");
+		expect(reasonOf(validateTowLock(input, rules))).toBe("ok");
 	});
 });
