@@ -6,11 +6,10 @@
 // exactly while the player tows, which is when this meter moves), the zone result line and the
 // toasts. The space left of the Scrap counter goes to the weather bar and the space right of it
 // to the +Scrap and Beam Power pops, so the meter sits under the band instead.
-// Known clash to settle when this lands on the tow tutorial: its guide panel is also top centre
-// from y 120 and shows only during a new player's first tows. Then hide this meter while the
-// guide panel is visible (or move the guide below y 162), and keep BAND_BOTTOM in step with the
-// tension bar.
-import { RunService, Workspace } from "@rbxts/services";
+// The first-time guide panel (ui/TutorialGuide) is also top centre from y 120 and shows only during
+// a new player's first tows, so this meter hides while that panel is visible. Keep BAND_BOTTOM in
+// step with the tension bar.
+import { Players, RunService, Workspace } from "@rbxts/services";
 import { DRIVE_ATTR, meterText } from "shared/drive/contract";
 import { COLORS, GLASS_TRANSPARENCY, uiFont } from "./theme";
 
@@ -19,6 +18,9 @@ const BAND_BOTTOM = 116;
 const GAP = 8;
 const WIDTH = 260;
 const HEIGHT = 30;
+
+/** Name of the first-time guide's panel (ui/TutorialGuide), in the main HUD's ScreenGui. */
+const GUIDE_PANEL_NAME = "TutorialGuide";
 
 function num(folder: Instance, name: string): number {
 	const v = folder.GetAttribute(name);
@@ -62,8 +64,20 @@ export function createDriveMeter(gui: ScreenGui, folder: Instance): void {
 	label.ZIndex = 2;
 	label.Parent = panel;
 
+	// The guide panel lives in another ScreenGui; look it up by name and keep it once found.
+	let guide: GuiObject | undefined;
+	const guideShowing = (): boolean => {
+		if (guide === undefined || guide.Parent === undefined) {
+			const playerGui = Players.LocalPlayer.FindFirstChildOfClass("PlayerGui");
+			const found = playerGui?.FindFirstChild(GUIDE_PANEL_NAME, true);
+			guide = found !== undefined && found.IsA("GuiObject") ? found : undefined;
+		}
+		return guide !== undefined && guide.Visible;
+	};
+
 	let lastText = "";
 	const draw = () => {
+		panel.Visible = !guideShowing();
 		const points = num(folder, DRIVE_ATTR.points);
 		const target = math.max(1, num(folder, DRIVE_ATTR.target));
 		const left = num(folder, DRIVE_ATTR.stormEndsAt) - Workspace.GetServerTimeNow();
