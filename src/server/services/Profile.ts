@@ -20,6 +20,10 @@ const SESSION_ENDED_MESSAGE = "Your data was opened in another server. Please re
 
 const store = ProfileStore.New<ProfileV1>(STORE_NAME, newProfile());
 const sessions = new Map<number, ProfileSession>();
+/** User ids whose profile is loading or loaded in this server: a second load would fight the first. */
+const loading = new Set<number>();
+/** User ids whose session this server ended on purpose (leave or a failed join), so no kick. */
+const endingHere = new Set<number>();
 
 export function profileKey(userId: number): string {
 	return `P_${userId}`;
@@ -62,6 +66,18 @@ export function publishAttributes(player: Player): void {
  * Yields while ProfileStore loads.
  */
 export function load(player: Player): { session: ProfileSession; lastSeenBefore: number } | undefined {
+	if (loading.has(player.UserId) || sessions.has(player.UserId)) {
+		warn(`[Haulbeam] profile for ${player.UserId} is already loading in this server; second load ignored`);
+		return undefined;
+	}
+	loading.add(player.UserId);
+	const [ok, result] = pcall(() => loadOnce(player));
+	if (!sessions.has(player.UserId)) loading.delete(player.UserId);
+	if (!ok) throw result;
+	return result;
+}
+
+function loadOnce(player: Player): { session: ProfileSession; lastSeenBefore: number } | undefined {
 	const profile = store.StartSessionAsync(profileKey(player.UserId), {
 		Cancel: () => player.Parent !== Players,
 	}) as ProfileStore.Profile<ProfileV1> | undefined;
@@ -93,6 +109,9 @@ export function load(player: Player): { session: ProfileSession; lastSeenBefore:
 	}
 	profile.OnSessionEnd.Connect(() => {
 		sessions.delete(player.UserId);
+		loading.delete(player.UserId);
+		// Ended by this server (leave or failed join): that path already chose the message.
+		if (endingHere.delete(player.UserId)) return;
 		if (player.Parent === Players) player.Kick(SESSION_ENDED_MESSAGE);
 	});
 	sessions.set(player.UserId, opened.session);
@@ -106,6 +125,8 @@ export function release(player: Player): void {
 	const session = sessions.get(player.UserId);
 	if (!session) return;
 	sessions.delete(player.UserId);
+	loading.delete(player.UserId);
+	endingHere.add(player.UserId);
 	session.profile.EndSession();
 }
 

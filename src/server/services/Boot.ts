@@ -55,7 +55,16 @@ function onCharacter(player: Player, character: Model): void {
 	logFunnel(player, "spawn");
 }
 
-function onPlayer(player: Player): void {
+// Players whose join has started. With deferred signals, PlayerAdded can still fire for a player
+// that the GetPlayers() loop in boot() already handled (the first player starts the server, so
+// they are often in the list while the server boots). A second join would load the profile a
+// second time, and its failure path would end the first, good session.
+const joined = new Set<Player>();
+
+/** Runs the join steps once per player, however many times it is called. */
+export function onPlayer(player: Player): void {
+	if (joined.has(player)) return;
+	joined.add(player);
 	flushAssetFallbacks(player);
 	player.CharacterAdded.Connect((character) => onCharacter(player, character));
 	task.spawn(() => {
@@ -116,7 +125,10 @@ export function boot(): void {
 	Training.start();
 
 	Players.PlayerAdded.Connect(onPlayer);
-	Players.PlayerRemoving.Connect(forgetPlayer);
+	Players.PlayerRemoving.Connect((player) => {
+		joined.delete(player);
+		forgetPlayer(player);
+	});
 	// Players who joined before this script ran.
 	for (const player of Players.GetPlayers()) onPlayer(player);
 }
