@@ -22,6 +22,9 @@
     // Scrap pickup (the Scrap icon and the offline claim screen).
     { key: "scuttler_rustback", path: "robots/scuttler_rustback.glb" },
     { key: "pickup_scrap_cluster", path: "ship-beam-props/pickup_scrap_cluster.glb" },
+    // Slice 3: the Capacitor Rig and the Beam Power pickup (the gain pop).
+    { key: "capacitor_rig", path: "ship-beam-props/capacitor_rig.glb" },
+    { key: "pickup_power_cell", path: "ship-beam-props/pickup_power_cell.glb" },
     // Dock Ring set pieces.
     { key: "env_station_chunk_a", path: "environment/env_station_chunk_a.glb" },
     { key: "env_station_chunk_b", path: "environment/env_station_chunk_b.glb" },
@@ -46,13 +49,10 @@
   ],
   // Wreck type id (content/wrecks.json5) -> the models its wrecks can look like. The hitbox stays
   // the wreck type's box; the mesh is scaled to fit it (shared/art/fit.ts).
+  // Slice 3 adds a wreck type per mass band; the pipe and the tank are their own types now.
   wreckLooks: {
-    hull_fragment: [
-      "hull_fragment_window",
-      "hull_fragment_rib",
-      "debris_dish_broken",
-      "debris_pipe_elbow",
-      "debris_tank_cracked",
-    ],
+    hull_fragment: ["hull_fragment_window", "hull_fragment_rib", "debris_dish_broken"],
+    debris_pipe_elbow: ["debris_pipe_elbow"],
+    debris_tank_cracked: ["debris_tank_cracked"],
   },
 }

@@ -5,7 +5,7 @@
 /** The five material slots of the art bible (3.1). */
 export type SlotName = "primary" | "secondary" | "trim" | "glow" | "glass";
 
-export type ArtModelKey = "dock_platform" | "pad_dock" | "ship_salvage_tug" | "ship_beam_emitter" | "hull_fragment_window" | "hull_fragment_rib" | "debris_dish_broken" | "debris_pipe_elbow" | "debris_tank_cracked" | "scuttler_rustback" | "pickup_scrap_cluster" | "env_station_chunk_a" | "env_station_chunk_b" | "env_asteroid_dock" | "env_ring_station" | "env_planet_ringed";
+export type ArtModelKey = "dock_platform" | "pad_dock" | "ship_salvage_tug" | "ship_beam_emitter" | "hull_fragment_window" | "hull_fragment_rib" | "debris_dish_broken" | "debris_pipe_elbow" | "debris_tank_cracked" | "scuttler_rustback" | "pickup_scrap_cluster" | "capacitor_rig" | "pickup_power_cell" | "env_station_chunk_a" | "env_station_chunk_b" | "env_asteroid_dock" | "env_ring_station" | "env_planet_ringed";
 export type ArtImageKey = "sky_dockRing_Bk" | "sky_dockRing_Dn" | "sky_dockRing_Ft" | "sky_dockRing_Lf" | "sky_dockRing_Rt" | "sky_dockRing_Up" | "deck_tread_color" | "hull_plating_color" | "beam_chevron";
 
 /** One mesh object of a model: its slot and its colour from the .glb (sRGB #RRGGBB). */
@@ -48,6 +48,8 @@ export const ART_MODEL_KEYS: ReadonlyArray<ArtModelKey> = [
 	"debris_tank_cracked",
 	"scuttler_rustback",
 	"pickup_scrap_cluster",
+	"capacitor_rig",
+	"pickup_power_cell",
 	"env_station_chunk_a",
 	"env_station_chunk_b",
 	"env_asteroid_dock",
@@ -194,6 +196,33 @@ export const ART_MODELS: { readonly [K in ArtModelKey]: ArtModel } = {
 		boundsMin: { x: -0.823, y: 0, z: -0.9 },
 		boundsMax: { x: 0.823, y: 1.096, z: 0.9 },
 	},
+	capacitor_rig: {
+		key: "capacitor_rig",
+		path: "ship-beam-props/capacitor_rig.glb",
+		assetId: 138101453905998,
+		parts: [
+			{ name: "glass_field", slot: "glass", colorHex: "#0E0824", alpha: 0.55 },
+			{ name: "glow_charge_ring", slot: "glow", colorHex: "#3FF0FF", alpha: 1 },
+			{ name: "glow_coil_glow", slot: "glow", colorHex: "#3FF0FF", alpha: 1 },
+			{ name: "primary_frame", slot: "primary", colorHex: "#E6E2D6", alpha: 1 },
+			{ name: "secondary_coils", slot: "secondary", colorHex: "#5C6680", alpha: 1 },
+			{ name: "trim_base", slot: "trim", colorHex: "#343A4E", alpha: 1 },
+		],
+		boundsMin: { x: -6.202, y: 0, z: -2.193 },
+		boundsMax: { x: 6.202, y: 6.6, z: 2.193 },
+	},
+	pickup_power_cell: {
+		key: "pickup_power_cell",
+		path: "ship-beam-props/pickup_power_cell.glb",
+		assetId: 87688181261769,
+		parts: [
+			{ name: "glow_charge", slot: "glow", colorHex: "#3FF0FF", alpha: 1 },
+			{ name: "primary_shell", slot: "primary", colorHex: "#E6E2D6", alpha: 1 },
+			{ name: "trim_caps", slot: "trim", colorHex: "#343A4E", alpha: 1 },
+		],
+		boundsMin: { x: -0.61, y: 0, z: -0.61 },
+		boundsMax: { x: 0.61, y: 1.5, z: 0.61 },
+	},
 	env_station_chunk_a: {
 		key: "env_station_chunk_a",
 		path: "environment/env_station_chunk_a.glb",
@@ -273,7 +302,9 @@ export const ART_IMAGES: { readonly [K in ArtImageKey]: ArtImage } = {
 
 /** Wreck type id -> the models its wrecks can look like (content/art.json5). */
 export const WRECK_LOOKS: { readonly [wreckType: string]: ReadonlyArray<ArtModelKey> } = {
-	hull_fragment: ["hull_fragment_window", "hull_fragment_rib", "debris_dish_broken", "debris_pipe_elbow", "debris_tank_cracked"],
+	debris_pipe_elbow: ["debris_pipe_elbow"],
+	debris_tank_cracked: ["debris_tank_cracked"],
+	hull_fragment: ["hull_fragment_window", "hull_fragment_rib", "debris_dish_broken"],
 };
 
 /** Settings -> Credits (generated from art/assets.json by art/src/assets_manifest.py). */
