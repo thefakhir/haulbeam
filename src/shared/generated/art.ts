@@ -5,7 +5,7 @@
 /** The five material slots of the art bible (3.1). */
 export type SlotName = "primary" | "secondary" | "trim" | "glow" | "glass";
 
-export type ArtModelKey = "dock_platform" | "pad_dock" | "ship_salvage_tug" | "ship_beam_emitter" | "hull_fragment_window" | "hull_fragment_rib" | "debris_dish_broken" | "debris_pipe_elbow" | "debris_tank_cracked" | "scuttler_rustback" | "pickup_scrap_cluster" | "capacitor_rig" | "pickup_power_cell" | "scuttler_platebug" | "scuttler_spindle" | "scuttler_pincer" | "scuttler_dishback" | "walker_stomper" | "walker_hopper" | "walker_brawler" | "walker_trekker" | "walker_strider" | "orbiter_lens" | "orbiter_halo" | "orbiter_pip" | "orbiter_gyro" | "orbiter_shard" | "hauler_dozer" | "hauler_grabber" | "hauler_scooper" | "hauler_lifter" | "hauler_driller" | "driftling_jelly" | "driftling_wisp" | "driftling_lantern" | "driftling_bell" | "driftling_bloom" | "pad_relay" | "env_ice_shard" | "env_ice_floe" | "env_asteroid_ice" | "env_planet_ice" | "env_rust_crawler" | "env_rust_mesa" | "env_crater_rust" | "env_asteroid_rust" | "env_planet_rustmoon" | "env_station_chunk_a" | "env_station_chunk_b" | "env_asteroid_dock" | "env_ring_station" | "env_planet_ringed" | "dock_registry_console" | "suit_kit" | "dock_home";
+export type ArtModelKey = "dock_platform" | "pad_dock" | "ship_salvage_tug" | "ship_beam_emitter" | "hull_fragment_window" | "hull_fragment_rib" | "debris_dish_broken" | "debris_pipe_elbow" | "debris_tank_cracked" | "scuttler_rustback" | "pickup_scrap_cluster" | "capacitor_rig" | "pickup_power_cell" | "scuttler_platebug" | "scuttler_spindle" | "scuttler_pincer" | "scuttler_dishback" | "walker_stomper" | "walker_hopper" | "walker_brawler" | "walker_trekker" | "walker_strider" | "orbiter_lens" | "orbiter_halo" | "orbiter_pip" | "orbiter_gyro" | "orbiter_shard" | "hauler_dozer" | "hauler_grabber" | "hauler_scooper" | "hauler_lifter" | "hauler_driller" | "driftling_jelly" | "driftling_wisp" | "driftling_lantern" | "driftling_bell" | "driftling_bloom" | "pad_relay" | "env_ice_shard" | "env_ice_floe" | "env_asteroid_ice" | "env_planet_ice" | "env_rust_crawler" | "env_rust_mesa" | "env_crater_rust" | "env_asteroid_rust" | "env_planet_rustmoon" | "env_station_chunk_a" | "env_station_chunk_b" | "env_asteroid_dock" | "env_ring_station" | "env_planet_ringed" | "dock_registry_console" | "suit_kit" | "dock_home" | "kz4" | "kz4_exchange_stall";
 export type ArtImageKey = "sky_dockRing_Bk" | "sky_dockRing_Dn" | "sky_dockRing_Ft" | "sky_dockRing_Lf" | "sky_dockRing_Rt" | "sky_dockRing_Up" | "deck_tread_color" | "hull_plating_color" | "sky_iceBelt_Bk" | "sky_iceBelt_Dn" | "sky_iceBelt_Ft" | "sky_iceBelt_Lf" | "sky_iceBelt_Rt" | "sky_iceBelt_Up" | "sky_rustMoon_Bk" | "sky_rustMoon_Dn" | "sky_rustMoon_Ft" | "sky_rustMoon_Lf" | "sky_rustMoon_Rt" | "sky_rustMoon_Up" | "grating_color" | "rock_color" | "beam_chevron" | "frame_common" | "frame_uncommon" | "frame_rare" | "frame_epic" | "frame_legendary" | "emblem_scuttlers" | "emblem_walkers" | "emblem_orbiters" | "emblem_haulers" | "emblem_driftlings" | "backdrop_bh_disk" | "backdrop_bh_core";
 
 /** One mesh object of a model: its slot and its colour from the .glb (sRGB #RRGGBB). */
@@ -92,6 +92,8 @@ export const ART_MODEL_KEYS: ReadonlyArray<ArtModelKey> = [
 	"dock_registry_console",
 	"suit_kit",
 	"dock_home",
+	"kz4",
+	"kz4_exchange_stall",
 ];
 
 export const ART_MODELS: { readonly [K in ArtModelKey]: ArtModel } = {
@@ -826,6 +828,33 @@ export const ART_MODELS: { readonly [K in ArtModelKey]: ArtModel } = {
 		],
 		boundsMin: { x: -15.2, y: 0, z: -19.21 },
 		boundsMax: { x: 15.2, y: 21.92, z: 19.21 },
+	},
+	kz4: {
+		key: "kz4",
+		path: "robots/kz4.glb",
+		assetId: 86698936275527,
+		parts: [
+			{ name: "glow_eyes", slot: "glow", colorHex: "#B8FFD9", alpha: 1 },
+			{ name: "primary_body", slot: "primary", colorHex: "#12241D", alpha: 1 },
+			{ name: "secondary_panels", slot: "secondary", colorHex: "#46E6A1", alpha: 1 },
+			{ name: "trim_frame", slot: "trim", colorHex: "#343A4E", alpha: 1 },
+		],
+		boundsMin: { x: -1.9, y: 0, z: -0.979 },
+		boundsMax: { x: 1.9, y: 4, z: 0.979 },
+	},
+	kz4_exchange_stall: {
+		key: "kz4_exchange_stall",
+		path: "ship-beam-props/kz4_exchange_stall.glb",
+		assetId: 135526417585727,
+		parts: [
+			{ name: "glass_screens", slot: "glass", colorHex: "#0E0824", alpha: 0.55 },
+			{ name: "glow_ticker", slot: "glow", colorHex: "#B8FFD9", alpha: 1 },
+			{ name: "primary_counter", slot: "primary", colorHex: "#E6E2D6", alpha: 1 },
+			{ name: "secondary_canopy", slot: "secondary", colorHex: "#46E6A1", alpha: 1 },
+			{ name: "trim_frame", slot: "trim", colorHex: "#343A4E", alpha: 1 },
+		],
+		boundsMin: { x: -3.5, y: 0, z: -3.221 },
+		boundsMax: { x: 3.5, y: 6.992, z: 3.221 },
 	},
 };
 
