@@ -14,13 +14,16 @@ Cycles on CPU, low samples + OpenImageDenoise. Standard view transform so the
 palette hexes are kept.
 """
 import bpy, json, math, os, sys
-from mathutils import Vector
+from mathutils import Vector, Matrix
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ART = os.path.normpath(os.path.join(HERE, "..", ".."))
 OUT = os.path.join(ART, "out", "robots")
 REN = os.path.join(ART, "renders", "robots")
 PAL = json.load(open(os.path.join(ART, "design", "palette.json")))
+# How rarity shows at runtime (art/src/robots/rarity_looks.py); only the --rarity previews read it.
+RARITY_PATH = os.path.join(ART, "design", "rarity-looks.json")
+RARITY = json.load(open(RARITY_PATH)) if os.path.exists(RARITY_PATH) else None
 LOG = json.load(open(os.path.join(OUT, "build_log.json")))
 
 
@@ -290,10 +293,94 @@ def masks(name):
         render_to(os.path.join(REN, "masks", "%s_%s.png" % (name, view)))
 
 
+def _mix_white(hexc, t):
+    """lerp toward white in sRGB (what Color3:Lerp does on a MeshPart), then to linear."""
+    h = hexc.lstrip("#")
+    c = [int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)]
+    c = [x * (1 - t) + t for x in c]
+    return lin("#%02X%02X%02X" % tuple(round(x * 255) for x in c))
+
+
+def rarity(name, info, tier):
+    """Preview of the runtime rarity look from design/rarity-looks.json on the shipped mesh:
+    eye glow in the tier colour, Epic = one see-through shell (clones of the primary object,
+    25% opacity, x1.06 about each clone's centre), Legendary = pulse peak + PointLight.
+    Render only: nothing here is exported."""
+    spec = RARITY["tiers"][tier]
+    objs, mn, mx = load(name)
+    glow_name = PAL["slots"]["glow"]["name"]
+    prim_name = PAL["slots"]["primary"]["name"]
+    lerp = spec.get("pulse", {}).get("glowLerpToWhite", [0, spec["glowLerpToWhite"]])[1] if "pulse" in spec else spec["glowLerpToWhite"]
+    gcol = _mix_white(spec["glow"], lerp)
+    for o in objs:
+        for sl in o.material_slots:
+            if sl.material.name.startswith(glow_name):
+                b = sl.material.node_tree.nodes.get("Principled BSDF")
+                b.inputs["Emission Color"].default_value = gcol
+                # art-director pass: the GLB carries emission strength 4, which clips every tier colour to white under
+                # the Standard view transform. hero() already lowers it to 1.0; the rarity preview must do the same.
+                b.inputs["Emission Strength"].default_value = 1.0
+    if "shell" in spec:
+        sh = spec["shell"]
+        m = bpy.data.materials.new("shell")
+        b = m.node_tree.nodes.get("Principled BSDF")
+        b.inputs["Base Color"].default_value = lin(sh["color"])
+        b.inputs["Emission Color"].default_value = lin(sh["color"])
+        b.inputs["Emission Strength"].default_value = 0.08  # a faint sheen, like ForceField; the paint shows through
+        b.inputs["Alpha"].default_value = 1 - sh["transparency"]
+        b.inputs["Roughness"].default_value = 0.3
+        # Roblox meshes are single-sided: hide the shell's back faces so it is ONE 25% layer, not two
+        nt = m.node_tree
+        out = nt.nodes.get("Material Output")
+        geo = nt.nodes.new("ShaderNodeNewGeometry")
+        tr = nt.nodes.new("ShaderNodeBsdfTransparent")
+        mixs = nt.nodes.new("ShaderNodeMixShader")
+        nt.links.new(geo.outputs["Backfacing"], mixs.inputs[0])
+        nt.links.new(b.outputs[0], mixs.inputs[1])
+        nt.links.new(tr.outputs[0], mixs.inputs[2])
+        nt.links.new(mixs.outputs[0], out.inputs[0])
+        for o in [o for o in objs if any(s.material.name.startswith(prim_name) for s in o.material_slots)]:
+            c = o.copy(); c.data = o.data.copy()
+            bpy.context.scene.collection.objects.link(c)
+            pts = [c.matrix_world @ Vector(v) for v in c.bound_box]
+            ctr = sum(pts, Vector()) / 8
+            c.data.materials.clear(); c.data.materials.append(m)
+            c.data.transform(Matrix.Translation(-(c.matrix_world.inverted() @ ctr)))
+            c.data.transform(Matrix.Scale(sh["scale"], 4))
+            c.data.transform(Matrix.Translation(c.matrix_world.inverted() @ ctr))
+            c.visible_shadow = False
+    sc = bpy.context.scene
+    setup_cycles(sc, 512, 32)
+    floating = info["family"] in ("orbiters", "driftlings")
+    lit = PAL["zones"]["dockRing"] if "dockRing" in PAL["zones"] else list(PAL["zones"].values())[0]
+    pad_floor(sc, mn, mx, spec["glow"], floating)
+    cam, c, r, d = hero_camera(sc, mn, mx)
+    backdrop(sc, cam, c, d, spec["glow"])
+    key_e = 320 * r * r
+    add_light("key", "AREA", c + Vector((-1.0, 1.0, 1.4)).normalized() * r * 3.2, c, lin(lit["key"]), key_e, size=r * 1.6)
+    add_light("rim", "AREA", c + Vector((1.1, -1.0, 0.8)).normalized() * r * 3.0, c, lin(lit["rim"]), key_e * 1.5, size=r * 1.0)
+    if "pointLight" in spec:
+        gl = [o for o in objs if any(s.material.name.startswith(glow_name) for s in o.material_slots)]
+        pts = [o.matrix_world @ Vector(v) for o in gl for v in o.bound_box]
+        gc = sum(pts, Vector()) / len(pts)
+        L = bpy.data.lights.new("pl", "POINT")
+        L.color = lin(spec["pointLight"]["color"])[:3]
+        L.energy = 8 * r * r  # low enough that the eyes keep the tier gold (bible 2.7: rarity lives in the eye colour)
+        L.shadow_soft_size = 0.2
+        lo = bpy.data.objects.new("pl", L)
+        sc.collection.objects.link(lo)
+        lo.location = gc + Vector((0, 0.6, 0))  # just in front of the eyes (bot faces +Y in Blender)
+    w = bpy.data.worlds.new("w")
+    sc.world = w
+    w.node_tree.nodes["Background"].inputs[0].default_value = lin(lit["ambient"])
+    w.node_tree.nodes["Background"].inputs[1].default_value = 2.2
+    render_to(os.path.join(REN, "%s_%s.png" % (name, tier)))
+
+
 def main():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     which = [a for a in argv if not a.startswith("--")]
-    only = [a[2:] for a in argv if a.startswith("--")]  # --hero --lite --masks
+    only = [a[2:] for a in argv if a.startswith("--")]  # --hero --lite --masks --rarity (opt-in)
     names = which or list(LOG)
     for n in names:
         info = LOG[n]
@@ -303,6 +390,9 @@ def main():
             lite(n, info)
         if not only or "masks" in only:
             masks(n)
+        if "rarity" in only and RARITY and info["family"] != "characters":
+            for tier in ("epic", "legendary"):
+                rarity(n, info, tier)
         print("RENDERED", n)
 
 

@@ -436,14 +436,48 @@ def place(objs, rot=(0, 0, 0), height=None, width=None, depth=None, at=(0, 0, 0)
     return s
 
 
+def keep_islands(obj, fn):
+    """Drop whole loose parts (linked face islands) of a source mesh, in the
+    source's own coordinates, before it is placed. fn(centre, size, tris) -> keep?
+    Rigid kit meshes (the Quaternius mechs) are built from separate pieces, so cutting
+    by island leaves clean edges where a plane cut would leave ragged ones."""
+    bm = bmesh.new(); bm.from_mesh(obj.data)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-4)
+    bm.faces.ensure_lookup_table()
+    seen, kill = set(), []
+    for f in bm.faces:
+        if f.index in seen:
+            continue
+        stack, comp = [f], []
+        seen.add(f.index)
+        while stack:
+            g = stack.pop(); comp.append(g)
+            for e in g.edges:
+                for h in e.link_faces:
+                    if h.index not in seen:
+                        seen.add(h.index); stack.append(h)
+        pts = [v.co for g in comp for v in g.verts]
+        mn = Vector([min(p[i] for p in pts) for i in range(3)])
+        mx = Vector([max(p[i] for p in pts) for i in range(3)])
+        if not fn((mn + mx) / 2, mx - mn, sum(len(g.verts) - 2 for g in comp)):
+            kill += comp
+    bmesh.ops.delete(bm, geom=kill, context="FACES")
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
+    bm.to_mesh(obj.data); bm.free()
+
+
 def source(rel, mats, name, classify=None, include=None, exclude=("Icosphere",), rot=(0, 0, 0),
-           height=None, width=None, depth=None, at=(0, 0, 0), tris=None, cut=None, post=None, zscale=1.0, cut_z=None):
-    """Import one vendor file, place it, remap to slots, decimate. Returns one object."""
+           height=None, width=None, depth=None, at=(0, 0, 0), tris=None, cut=None, post=None, zscale=1.0, cut_z=None,
+           keep=None):
+    """Import one vendor file, place it, remap to slots, decimate. Returns one object.
+    keep: island filter in source coordinates, see keep_islands()."""
     path = os.path.join(VENDOR, rel)
     objs = import_meshes(path, include, exclude)
     if not objs:
         raise RuntimeError("no meshes from " + rel)
     obj = join(objs, "src_" + name)
+    if keep:
+        keep_islands(obj, keep)
     place([obj], rot, height, width, depth, at)
     if zscale != 1.0:  # squash about the base (keeps `at` as the bottom)
         obj.data.transform(Matrix.Translation(Vector(at)) @ Matrix.Diagonal((1, 1, zscale, 1)) @ Matrix.Translation(-Vector(at)))
@@ -476,7 +510,7 @@ def source(rel, mats, name, classify=None, include=None, exclude=("Icosphere",),
 
 
 # ----------------------------------------------------------------- procedural parts
-def _finish_part(obj, slot, mats, name, bevel=True, smooth=False):
+def _finish_part(obj, slot, mats, name, bevel=True, smooth=False, segs=None):
     obj.data.materials.clear()
     obj.data.materials.append(mats[slot])
     obj.name = name
@@ -488,7 +522,7 @@ def _finish_part(obj, slot, mats, name, bevel=True, smooth=False):
         short = max(d[0], 1e-3)
         m = obj.modifiers.new("bev", "BEVEL")
         m.width = 0.04 * short
-        m.segments = 2 if short >= 0.4 else 1  # LOD: small parts get a single chamfer
+        m.segments = segs or (2 if short >= 0.4 else 1)  # LOD: small parts get a single chamfer (segs forces it)
         m.limit_method = "ANGLE"
         m.angle_limit = math.radians(50)
         m.harden_normals = True
@@ -511,21 +545,21 @@ def _xf(obj, loc, rot, scale):
     obj.location = (0, 0, 0)
 
 
-def box(mats, slot, name, size, loc, rot=(0, 0, 0), bevel=True):
+def box(mats, slot, name, size, loc, rot=(0, 0, 0), bevel=True, segs=None):
     bpy.ops.mesh.primitive_cube_add(size=1)
     o = bpy.context.active_object
     _xf(o, loc, rot, size)
-    return _finish_part(o, slot, mats, name, bevel)
+    return _finish_part(o, slot, mats, name, bevel, segs=segs)
 
 
-def cyl(mats, slot, name, r, depth, loc, rot=(0, 0, 0), verts=12, scale=(1, 1, 1), bevel=True, r2=None):
+def cyl(mats, slot, name, r, depth, loc, rot=(0, 0, 0), verts=12, scale=(1, 1, 1), bevel=True, r2=None, segs=None):
     if r2 is None:
         bpy.ops.mesh.primitive_cylinder_add(vertices=verts, radius=r, depth=depth)
     else:
         bpy.ops.mesh.primitive_cone_add(vertices=verts, radius1=r, radius2=r2, depth=depth)
     o = bpy.context.active_object
     _xf(o, loc, rot, scale)
-    return _finish_part(o, slot, mats, name, bevel)
+    return _finish_part(o, slot, mats, name, bevel, segs=segs)
 
 
 def sphere(mats, slot, name, r, loc, scale=(1, 1, 1), rot=(0, 0, 0), seg=16, rings=8, cut_below=None):
@@ -777,7 +811,7 @@ def eye_pair(mats, x, y, z, r, back=1.35, shape="round", name="eye"):
     return parts
 
 
-def strut(mats, slot, name, a, b, thick):
+def strut(mats, slot, name, a, b, thick, segs=None):
     """A square strut from point a to b."""
     a, b = Vector(a), Vector(b)
     d = b - a
@@ -786,10 +820,10 @@ def strut(mats, slot, name, a, b, thick):
     o.data.transform(Matrix.Diagonal((thick, thick, d.length + thick * 0.6, 1)))
     o.data.transform(d.normalized().to_track_quat("Z", "Y").to_matrix().to_4x4())
     o.data.transform(Matrix.Translation((a + b) / 2))
-    return _finish_part(o, slot, mats, name)
+    return _finish_part(o, slot, mats, name, segs=segs)
 
 
-def leg_splay(mats, n, body_r, z_hip, foot_r, slot="primary", thick=0.28, foot_slot="secondary", start_deg=0, front_arc=None, lift=0.35, upper_slot="trim", knee_slot=None):
+def leg_splay(mats, n, body_r, z_hip, foot_r, slot="primary", thick=0.28, foot_slot="secondary", start_deg=0, front_arc=None, lift=0.35, upper_slot="trim", knee_slot=None, segs=None):
     """n chunky splayed legs around the body (the Scuttler counted feature)."""
     parts = []
     for i in range(n):
@@ -804,8 +838,8 @@ def leg_splay(mats, n, body_r, z_hip, foot_r, slot="primary", thick=0.28, foot_s
         hip = (dx * body_r * 0.75, dy * body_r * 0.75, z_hip)
         knee = Vector((dx * (body_r + 0.5), dy * (body_r + 0.5), z_hip + lift))
         foot = (dx * foot_r, dy * foot_r, 0.2)
-        parts.append(strut(mats, upper_slot, "leg_upper", hip, knee, thick))
-        parts.append(strut(mats, slot, "leg_lower", knee, foot, thick * 0.9))
+        parts.append(strut(mats, upper_slot, "leg_upper", hip, knee, thick, segs=segs))
+        parts.append(strut(mats, slot, "leg_lower", knee, foot, thick * 0.9, segs=segs))
         parts.append(sphere(mats, knee_slot or foot_slot, "knee", thick * 0.78, knee, seg=6, rings=4))
         parts.append(cyl(mats, foot_slot, "foot", thick * 0.95, 0.3, (foot[0], foot[1], 0.15), verts=6, bevel=False))
     return parts
@@ -1130,14 +1164,215 @@ def build_kz4(m):
     return parts
 
 
+# ---------------------------------------------------------------- Dock Ring models added in slice 4
+# Six new models, three per family. Each one is a new CC0 source, or a base mesh already
+# used by a sibling with a different counted feature (bible 4.1: Scuttler legs, Walker leg style).
+# COUNTED records that feature per model; manifest.py copies it into manifest-slice4.json.
+K_BITS = "kaykit-space-base-bits/extracted/KayKit-Space-Base-Bits-1.0-main/addons/kaykit_space_base_bits/Assets/gltf/"
+MECH_TEX = "quaternius-animated-mech-pack/x/Animated Mech Pack - March 2021/Textures/"
+
+COUNTED = {
+    "scuttler_spindle": {"legs": 8, "tool": None, "base_mesh": "Enemy_QuadShell (as rustback)", "differs_by": "8 legs in a ring (rustback 4, platebug 6, pincer 4 + claws, dishback 4 + dish)"},
+    "scuttler_pincer": {"legs": 4, "tool": "two front pincers", "base_mesh": "Enemy_Trilobite (as platebug)", "differs_by": "4 legs plus a pair of front pincers (platebug: 6 legs, no tool)"},
+    "scuttler_dishback": {"legs": 4, "tool": "dorsal dish", "base_mesh": "KayKit lander_A (new source)", "differs_by": "new body (octagonal lander, its stub landing legs removed) on 4 splayed legs with a dish on its back"},
+    "walker_hopper": {"legs": 2, "leg_style": "reverse-knee (digitigrade struts, splayed toes)", "base_mesh": "Quaternius mech Stan, shoulders + head only (new source)", "differs_by": "back-bent knees on long struts (strider: Leela's own legs; stomper: straight box legs)"},
+    "walker_brawler": {"legs": 2, "leg_style": "short piston pillars on wide disc feet", "base_mesh": "Quaternius mech Mike, torso only (new source)", "differs_by": "stubby pillar legs with piston collars and round pad feet"},
+    "walker_trekker": {"legs": 2, "leg_style": "angled struts ending in small tread pods", "base_mesh": "Robot Enemy torso (as stomper)", "differs_by": "tread-pod feet on angled struts instead of stomper's box legs; shoulder lamp"},
+}
+
+
+def leg_ring(m, n, body_r, z_hip, foot_r, thick, start_deg, lift=0.35, upper="secondary", lower="primary", knee="trim", foot="trim"):
+    """n splayed legs, one cheap leg each (struts + low-poly knee and foot) so 8 legs fit 2,000 tris."""
+    parts = []
+    for i in range(n):
+        ang = math.radians(start_deg + i * 360 / n)
+        dx, dy = math.cos(ang), math.sin(ang)
+        hip = (dx * body_r * 0.7, dy * body_r * 0.7, z_hip)
+        kn = (dx * (body_r + 0.45), dy * (body_r + 0.45), z_hip + lift)
+        ft = (dx * foot_r, dy * foot_r, 0.18)
+        parts.append(strut(m, upper if isinstance(upper, str) else upper[i % len(upper)], "leg_upper", hip, kn, thick, segs=1))
+        parts.append(strut(m, lower, "leg_lower", kn, ft, thick * 0.9, segs=1))
+        parts.append(sphere(m, knee, "knee", thick * 0.75, kn, seg=6, rings=3))
+        parts.append(cyl(m, foot, "foot", thick * 0.9, 0.26, (ft[0], ft[1], 0.13), verts=6, bevel=False))
+    return parts
+
+
+# ---------------------------------------------------------------- Scuttlers
+def build_scuttler_spindle(m):
+    """QuadShell body low and wide on a ring of 8 legs; no antenna, a glow dorsal strip instead."""
+    body = source(Q_SCIFI + "Enemy_QuadShell.gltf", m, "body", include=["QuadShell_Body"],
+                  width=2.4, at=(0, 0, 0.95), tris=380, zscale=0.85,
+                  classify={"trim_lum": 0.05, "smooth": 2, "grey_as": "primary", "midgrey_as": "primary",
+                            "region": [(lambda c, n, col: hsl(col)[1] > 0.35 and 20 < hsl(col)[0] < 60, "secondary")]})
+    parts = [body]
+    # art-director pass: legs 0.25 -> 0.33 thick (they vanished at 64 px)
+    parts += leg_ring(m, 8, 0.95, 1.1, 2.05, 0.33, start_deg=22.5, lift=0.42, knee="secondary", upper=("secondary", "primary"))  # every other thigh is body red: keeps Primary above 50%
+    y = min(front_y(body, 0.42, 1.45), front_y(body, -0.42, 1.45))
+    parts += eye_pair(m, 0.42, y - 0.12, 1.5, 0.27)  # pushed forward so the front legs and nose do not cover them
+    top = bbox([body])[1].z
+    parts.append(box(m, "secondary", "spine_plate", (0.34, 1.2, 0.1), (0, 0.25, top + 0.02)))
+    parts.append(box(m, "glow", "spine", (0.18, 1.0, 0.08), (0, 0.25, top + 0.08), bevel=False))
+    return parts
+
+
+def pincer(m, sx, base, reach):
+    """One front pincer: arm strut, a fat claw block and two short jaws."""
+    bx, by, bz = base
+    elbow = (bx + sx * 0.45, by - reach * 0.45, bz + 0.55)
+    hand = (bx + sx * 0.2, by - reach, bz + 0.35)
+    p = [strut(m, "secondary", "claw_arm", base, elbow, 0.3, segs=1),
+         strut(m, "secondary", "claw_fore", elbow, hand, 0.36, segs=1),
+         box(m, "primary", "claw_hand", (0.62, 0.62, 0.55), hand, segs=1),
+         # two big jaws open in a V, outer one longer: reads as a pincer at 64 px
+         strut(m, "primary", "claw_jaw", (hand[0] + sx * 0.12, hand[1] - 0.2, hand[2]), (hand[0] + sx * 0.32, hand[1] - 0.85, hand[2] + 0.1), 0.26, segs=1),
+         strut(m, "trim", "claw_jaw", (hand[0] - sx * 0.12, hand[1] - 0.2, hand[2]), (hand[0] - sx * 0.22, hand[1] - 0.6, hand[2] - 0.05), 0.2, segs=1)]
+    return p
+
+
+def build_scuttler_pincer(m):
+    """Trilobite body on 4 legs, two front pincers (the tool), no crest."""
+    body = source(Q_SCIFI + "Enemy_Trilobite.gltf", m, "body", include=["Trilobite_Body"],
+                  width=2.7, at=(0, 0.25, 0.75), tris=290,
+                  classify={"trim_lum": 0.004, "smooth": 2, "grey_as": "primary", "midgrey_as": "primary",
+                            "region": [(lambda c, n, col: n.z > 0.85 and c.x * c.x + (c.y - 0.25) ** 2 < 0.12, "secondary")]})
+    parts = [body]
+    parts += leg_splay(m, 4, 1.0, 0.9, 1.85, front_arc=60, thick=0.26, lift=0.32, slot="primary",
+                       foot_slot="trim", upper_slot="secondary", knee_slot="trim", segs=1)
+    bmn, bmx = bbox([body])
+    for sx in (-1, 1):
+        parts += pincer(m, sx, (sx * 0.8, bmn.y + 0.5, 0.95), 1.25)
+    y = front_y(body, 0.0, 1.05, r=0.5)
+    parts += eye_pair(m, 0.44, y + 0.04, 1.12, 0.27)
+    return parts
+
+
+def build_scuttler_dishback(m):
+    """KayKit lander body, its stub landing legs removed, carried on 4 splayed legs; dish on the back (the tool).
+    Art-director pass: on its own stubs it sat on the deck like a pod and read as a Hauler, not a Scuttler
+    (bible 4.1: low wedge, legs splayed). The body is now lifted and squashed, with daylight under it."""
+    def no_stub_legs(c, size, tris):  # source coordinates, Z up: the corner leg pieces and the door ramp
+        if c.z < 0.3 and abs(c.x) > 0.3 and abs(c.y) > 0.3:
+            return False
+        return not (c.z < 0.2 and abs(c.y) > 0.5)
+    lift = 0.42
+    body = source(K_BITS + "lander_A.gltf", m, "body", height=1.5, at=(0, 0, lift), tris=None, zscale=0.72, keep=no_stub_legs,
+                  classify={"trim_lum": 0.06, "grey_as": "primary", "midgrey_as": "primary", "chroma_as": "secondary",
+                            "primary_hint": "light",
+                            # the white roof cap becomes a Secondary panel (bible 3.1: Secondary 15-30%)
+                            "region": [(lambda c, n, col: c.z > lift + 0.66 and n.z > 0.6 and luminance(col) > 0.45, "secondary")]})
+    parts = [body]
+    # short thick legs tucked close: the body, not the legs, stays the biggest mass
+    parts += leg_ring(m, 4, 0.62, lift + 0.3, 1.3, 0.3, start_deg=45, lift=0.2, upper="primary", lower="primary", knee="trim", foot="secondary")
+    ez = lift + 0.66
+    y = min(front_y(body, 0.43, ez, r=0.15), front_y(body, -0.43, ez, r=0.15))
+    parts += eye_pair(m, 0.4, y, ez, 0.2)
+    return parts
+
+
+# ---------------------------------------------------------------- Walkers
+def visor(m, y, z, w, h=0.5):
+    return [box(m, "trim", "visor_plate", (w, 0.26, h), (0, y + 0.02, z)),
+            box(m, "glow", "visor", (w * 0.86, 0.12, h * 0.52), (0, y - 0.12, z), bevel=False)]
+
+
+def build_walker_hopper(m):
+    """Stan's shoulders and head on a hip block and two reverse-knee legs (built in Stan's own units)."""
+    # keep the head, chest, shoulder plates and spine; drop arms, legs and the two small eye lenses
+    body = source(Q_MECH + "Stan.obj", m, "body", height=2.7, at=(0, 0, 3.0), tris=850,
+                  keep=lambda c, s, t: c.z > 4.75 and abs(c.x) < 1.25 and t != 206,
+                  classify={"tex": os.path.join(VENDOR, MECH_TEX + "Stan_Texture.png"), "trim_lum": 0.045, "primary_hint": "chromatic",
+                            "grey_as": "primary", "midgrey_as": "primary", "smooth": 2})
+    parts = [body]
+    bmn, bmx = bbox([body])
+    hz = bmn.z  # bottom of the kept torso
+    parts.append(box(m, "secondary", "hip", (1.8, 1.25, 0.6), (0, 0.2, hz + 0.05)))
+    hipz = hz - 0.1
+    for sx in (-1, 1):
+        x = sx * 0.62
+        hip = (x, 0.15, hipz)
+        knee = (sx * 0.8, 1.25, 1.75)   # knee bends BACK (the bot faces -Y): digitigrade
+        ankle = (sx * 0.76, -0.1, 0.5)
+        parts.append(sphere(m, "trim", "hip_joint", 0.36, hip, seg=8, rings=4))
+        parts.append(strut(m, "primary", "thigh", hip, knee, 0.58, segs=1))
+        parts.append(sphere(m, "trim", "knee", 0.34, knee, seg=8, rings=4))
+        parts.append(strut(m, "secondary", "shin", knee, ankle, 0.48, segs=1))
+        parts.append(box(m, "secondary", "ankle", (0.52, 0.52, 0.48), ankle))
+        for k, ang in enumerate((-28, 0, 28)):  # three splayed toes
+            a = math.radians(ang)
+            tip = (ankle[0] + math.sin(a) * 0.75, ankle[1] - math.cos(a) * 0.75, 0.12)
+            parts.append(strut(m, "trim" if ang == 0 else "primary", "toe", (ankle[0], ankle[1], 0.3), tip, 0.46, segs=1))
+    vz = 4.72  # on the chest plate, under the small sensor head
+    y = front_y(body, 0, vz, r=0.35)
+    parts += visor(m, y, vz, 1.9, 0.88)
+    return parts
+
+
+def build_walker_brawler(m):
+    """Mike's round torso (arms and legs cut off) on two short piston pillars with disc feet."""
+    # keep head, chest, shoulder pads and balls, belly disc and hip plates; drop arms, legs and eye lenses
+    body = source(Q_MECH + "Mike.obj", m, "body", at=(0, 0, 2.73), tris=950,
+                  keep=lambda c, s, t: c.z > 2.95 and abs(c.x) < 1.2 and not (t == 206 and c.z > 4.8),
+                  classify={"tex": os.path.join(VENDOR, MECH_TEX + "Mike_Texture.png"), "trim_lum": 0.045, "primary_hint": "chromatic",
+                            "grey_as": "primary", "midgrey_as": "primary", "smooth": 2,
+                            "region": [(lambda c, n, col: abs(c.x) > 0.88 and c.z > 3.6, "secondary")]})
+    body.data.transform(Matrix.Translation((0, 0, -0.9)))  # short legs: top-heavy
+    parts = [body]
+    bmn, bmx = bbox([body])
+    hipz = bmn.z + 0.05
+    for sx in (-1, 1):
+        x = sx * 0.72
+        parts.append(cyl(m, "trim", "hip_drum", 0.38, 0.6, (x, 0.0, hipz), rot=(0, 90, 0), verts=10))
+        parts.append(cyl(m, "primary", "pillar", 0.42, hipz - 0.45, (x, 0.0, (hipz + 0.45) / 2), verts=10))
+        parts.append(cyl(m, "secondary", "piston_collar", 0.5, 0.3, (x, 0.0, hipz * 0.55), verts=10))
+        parts.append(cyl(m, "secondary", "foot", 0.72, 0.42, (x, -0.1, 0.21), verts=12))
+    vz = bmx.z - 0.5
+    y = front_y(body, 0, vz, r=0.35)
+    parts += visor(m, y, vz, 1.75, 0.72)
+    return parts
+
+
+def build_walker_trekker(m):
+    """Robot Enemy torso (as stomper) on angled struts that end in small tread pods; shoulder lamp."""
+    body = source("polypizza-quaternius-robot-enemy/quaternius-robot-enemy.glb", m, "body",
+                  height=3.0, at=(0, 0, 0), tris=800,
+                  classify={"matmap": [("^Eye$", "glow"), ("^Dark$", "secondary"), ("^Main$", "primary"), ("^Main2$", "primary"), ("^Edge$", "primary")]},
+                  cut_z=1.6)
+    body.data.transform(Matrix.Translation((0, 0, 0.05)))
+    parts = [body]
+    bmn, bmx = bbox([body])
+    hipz = bmn.z + 0.1
+    for sx in (-1, 1):
+        hip = (sx * 0.55, 0.05, hipz)
+        pod = (sx * 0.85, 0.0, 0.42)
+        parts.append(box(m, "secondary", "hip", (0.5, 0.55, 0.4), hip))
+        parts.append(strut(m, "primary", "strut", hip, (pod[0], pod[1], pod[2] + 0.3), 0.42))
+        parts.append(box(m, "trim", "tread", (0.5, 1.45, 0.3), (pod[0], pod[1], 0.15)))
+        parts.append(box(m, "primary", "pod", (0.62, 1.3, 0.42), (pod[0], pod[1], 0.45)))
+        for k in (-1, 1):
+            parts.append(cyl(m, "secondary", "hub", 0.15, 0.66, (pod[0], pod[1] + k * 0.45, 0.2), rot=(0, 90, 0), verts=8, bevel=False))
+    vz = bmn.z + (bmx.z - bmn.z) * 0.62
+    y = front_y(body, 0, vz, r=0.3)
+    parts += visor(m, y, vz, 1.45, 0.42)
+    parts.append(box(m, "secondary", "lamp_mount", (0.3, 0.3, 0.5), (-0.95, 0.1, bmx.z - 0.25)))
+    parts.append(cyl(m, "trim", "lamp", 0.24, 0.3, (-0.95, -0.05, bmx.z + 0.05), rot=(90, 0, 0), verts=10))
+    parts.append(cyl(m, "glow", "lamp_lens", 0.17, 0.08, (-0.95, -0.22, bmx.z + 0.05), rot=(90, 0, 0), verts=10, bevel=False))
+    return parts
+
+
 ROSTER = {
     # name: (family, model, rarity, height, tri budget, builder, pivots)
     "scuttler_rustback": ("scuttlers", "rustback", "common", 2.5, 2000, build_scuttler_rustback, {}),
     "scuttler_platebug": ("scuttlers", "platebug", "uncommon", 2.5, 2000, build_scuttler_platebug, {}),
+    "scuttler_spindle": ("scuttlers", "spindle", "rare", 2.5, 2000, build_scuttler_spindle, {}),
+    "scuttler_pincer": ("scuttlers", "pincer", "epic", 2.5, 2000, build_scuttler_pincer, {}),
+    "scuttler_dishback": ("scuttlers", "dishback", "legendary", 2.5, 2000, build_scuttler_dishback, {}),
     "orbiter_lens": ("orbiters", "lens", "uncommon", 3.0, 2000, build_orbiter_lens, {"ring": (0, 0, 1.5)}),
     "orbiter_halo": ("orbiters", "halo", "rare", 3.0, 2000, build_orbiter_halo, {"ring_a": (0, 0, 1.5), "ring_b": (0, 0, 1.5)}),
     "walker_strider": ("walkers", "strider", "legendary", 4.5, 4000, build_walker_strider, {}),
     "walker_stomper": ("walkers", "stomper", "common", 4.5, 2000, build_walker_stomper, {}),
+    "walker_hopper": ("walkers", "hopper", "uncommon", 4.5, 2000, build_walker_hopper, {}),
+    "walker_brawler": ("walkers", "brawler", "rare", 4.5, 2000, build_walker_brawler, {}),
+    "walker_trekker": ("walkers", "trekker", "epic", 4.5, 2000, build_walker_trekker, {}),
     "driftling_jelly": ("driftlings", "jelly", "rare", 3.5, 2000, build_driftling_jelly, {}),
     "driftling_wisp": ("driftlings", "wisp", "epic", 3.5, 2000, build_driftling_wisp, {}),
     "hauler_dozer": ("haulers", "dozer", "uncommon", 3.0, 2000, build_hauler_dozer, {}),

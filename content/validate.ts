@@ -8,24 +8,22 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import JSON5 from "json5";
 import { type Content, contentSchema } from "../tools/schema/content";
+import { COLLECTION_FILES, collectionChecks } from "./collection";
 
 /** The content files read so far, by key in Content. */
 export const CONTENT_FILES = {
 	tow: "tow.json5",
 	wrecks: "wrecks.json5",
-	bots: "bots.json5",
 	economy: "economy.json5",
 	dock: "dock.json5",
 	flags: "flags.json5",
 	training: "training.json5",
 	upgrades: "upgrades.json5",
+	...COLLECTION_FILES,
 } as const;
 
 /** 2^53: every stored amount and every intermediate product must stay below it. */
 export const SAFE_LIMIT = 2 ** 53;
-
-/** Parts the primitive grammar uses for a bot besides its legs (packages/primitive-bot-grammar). */
-export const GRAMMAR_FIXED_PARTS = 8;
 
 export type ValidationResult = { ok: true; content: Content } | { ok: false; errors: string[] };
 
@@ -95,6 +93,7 @@ function crossChecks(content: Content): string[] {
 	errors.push(...trainingChecks(content));
 	errors.push(...upgradeChecks(content));
 	errors.push(...economySim(content).errors);
+	errors.push(...collectionChecks(content));
 	return errors;
 }
 
@@ -219,34 +218,40 @@ function fleetChecks(content: Content): string[] {
 	const errors: string[] = [];
 	const { bots, economy, dock } = content;
 
-	const rarityIds = new Set<string>();
-	for (const rarity of bots.rarities) {
-		if (rarityIds.has(rarity.id)) errors.push(`bots.rarities: duplicate rarity ${rarity.id}`);
-		rarityIds.add(rarity.id);
-	}
+	const { rarities, sizes, variants } = content;
+	const rarityIds = new Set<string>(rarities.rarities.map((r) => r.id));
 	for (const id of Object.keys(economy.baseByRarity)) {
-		if (!rarityIds.has(id)) errors.push(`economy.baseByRarity.${id}: no such rarity in bots.rarities`);
+		if (!rarityIds.has(id)) errors.push(`economy.baseByRarity.${id}: no such rarity in rarities.json5`);
+	}
+	for (const r of rarities.rarities) {
+		if (!(r.id in economy.baseByRarity)) errors.push(`rarities.rarities (${r.id}): no economy.baseByRarity entry`);
+		// Rates are basis points of Scrap per second, so a small base never floors to 0/s; a zero
+		// base would.
+		else if (!(economy.baseByRarity[r.id] > 0)) errors.push(`economy.baseByRarity.${r.id}: a bot of this tier would earn 0/s`);
 	}
 
-	const modelIds = new Set<string>();
 	bots.models.forEach((model, i) => {
 		const where = `bots.models.${i} (${model.id})`;
-		if (modelIds.has(model.id)) errors.push(`${where}: duplicate id`);
-		modelIds.add(model.id);
-		const parts = GRAMMAR_FIXED_PARTS + model.legs;
-		if (parts > dock.maxPartsPerBot) {
-			errors.push(`${where}: the primitive grammar would build ${parts} parts, above ${dock.maxPartsPerBot}`);
-		}
 		if (model.legs % 2 !== 0) errors.push(`${where}: legs must be even (one pair per side)`);
 	});
-	if (!modelIds.has(bots.placeholder.model)) {
+	const placeholderModel = bots.models.find((m) => m.id === bots.placeholder.model);
+	if (placeholderModel === undefined) {
 		errors.push(`bots.placeholder.model: ${bots.placeholder.model} is not in bots.models`);
+	} else if (placeholderModel.rarity !== bots.placeholder.rarity) {
+		errors.push(`bots.placeholder.rarity: ${bots.placeholder.rarity} is not the model's tier (${placeholderModel.rarity})`);
 	}
-	if (!rarityIds.has(bots.placeholder.rarity)) {
-		errors.push(`bots.placeholder.rarity: ${bots.placeholder.rarity} is not in bots.rarities`);
+	if (!sizes.sizes.some((sz) => sz.multiplierBp === bots.placeholder.sizeBp)) {
+		errors.push(`bots.placeholder.sizeBp (${bots.placeholder.sizeBp}) is not the multiplier of any size in sizes.json5`);
 	}
-	if (bots.placeholder.sizeBp > economy.sim.maxSizeBp) {
-		errors.push(`bots.placeholder.sizeBp (${bots.placeholder.sizeBp}) is above economy.sim.maxSizeBp`);
+	if (!variants.variants.some((v) => v.id === bots.placeholder.variant)) {
+		errors.push(`bots.placeholder.variant: ${bots.placeholder.variant} is not in variants.json5`);
+	}
+	// The economy simulation must cover the largest size and variant the tables can roll.
+	const maxSize = Math.max(...sizes.sizes.map((sz) => sz.multiplierBp));
+	if (maxSize > economy.sim.maxSizeBp) errors.push(`sizes: the largest multiplier (${maxSize}) is above economy.sim.maxSizeBp`);
+	const maxVariant = Math.max(...variants.variants.map((v) => v.multiplierBp));
+	if (maxVariant > economy.sim.maxVariantBp) {
+		errors.push(`variants: the largest multiplier (${maxVariant}) is above economy.sim.maxVariantBp`);
 	}
 
 	if (dock.padCount > economy.sim.maxPads) {

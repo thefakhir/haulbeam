@@ -9,7 +9,9 @@ const FUNNEL_STEPS = {
 	spawn: 1,
 	first_lock: 2,
 	first_dock: 3,
+	reveal_seen: 4,
 	capacitor_used: 5,
+	rare_docked: 6,
 	first_upgrade: 7,
 } as const;
 export type FunnelStep = keyof typeof FUNNEL_STEPS;

@@ -3,7 +3,8 @@
 // released after errors), a double claim while the first is suspended, and the server dispatch
 // (preconditions, then the mutex) that RemoteGuard uses.
 // Run: scripts/test-file.sh tests/specs/fleetRemotes.spec.ts
-import { PLACEHOLDER_ROLLS, ECONOMY } from "shared/content/generated";
+import { ECONOMY } from "shared/content/generated";
+import { PLACEHOLDER_ROLLS } from "shared/content/generatedCollection";
 import { applyOffline, claimOffline, dockRateBp } from "shared/economy/income";
 import { placeholderBot, rebootBot } from "shared/fleet/fleet";
 import { CountingIds } from "shared/ids";

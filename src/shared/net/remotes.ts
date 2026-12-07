@@ -4,6 +4,7 @@
 // Pure: no Roblox services. The server wires these in src/server/services/RemoteGuard.ts.
 // Remote and folder names come from shared/tow/contract, which the client uses too.
 
+import { REVEAL_REMOTE_NAME } from "shared/collection/reveal";
 import { FLEET_REMOTES } from "shared/fleet/contract";
 import { isDeviceClass, isFpsBucket } from "shared/fleet/perf";
 import { isLiteSetting } from "shared/profile/schema";
@@ -171,6 +172,7 @@ export const CLIENT_REMOTES = [
  */
 export const SERVER_EVENT_NAMES = [
 	TOW_REMOTES.towEvent,
+	REVEAL_REMOTE_NAME,
 	TRAINING_REMOTES.capacitorResult,
 	TRAINING_REMOTES.upgradeResult,
 ] as const;

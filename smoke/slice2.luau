@@ -110,6 +110,7 @@ section("boot", function()
 end)
 
 local generated = load(shared, { "content", "generated" })
+local collection = load(shared, { "content", "generatedCollection" })
 local schema = load(shared, { "profile", "schema" })
 local session = load(shared, { "profile", "session" })
 local migrate = load(shared, { "profile", "migrate" })
@@ -141,8 +142,8 @@ section("profiles", function()
 	fixture.ledger.minted = { tow_income = 120, offline = 30 }
 	fixture.ledger.botsMinted = 2
 	fixture.bots = {
-		a1 = fleet.placeholderBot(generated.PLACEHOLDER_ROLLS),
-		a2 = fleet.placeholderBot(generated.PLACEHOLDER_ROLLS),
+		a1 = fleet.placeholderBot(collection.PLACEHOLDER_ROLLS),
+		a2 = fleet.placeholderBot(collection.PLACEHOLDER_ROLLS),
 	}
 	fixture.docked = { "a1", "a2" }
 	local savedLastSeen = os.time() - 3600
@@ -278,7 +279,7 @@ section("docks", function()
 		for pad = 0, dock.padCount - 1 do
 			table.insert(bots, {
 				uid = string.format("smoke-%d-%d", i, pad),
-				bot = fleet.placeholderBot(generated.PLACEHOLDER_ROLLS),
+				bot = fleet.placeholderBot(collection.PLACEHOLDER_ROLLS),
 				pad = pad,
 			})
 		end
@@ -364,7 +365,7 @@ section("economy", function()
 	for _ = 1, 6 do
 		fleet.rebootBot(
 			data,
-			fleet.placeholderBot(generated.PLACEHOLDER_ROLLS),
+			fleet.placeholderBot(collection.PLACEHOLDER_ROLLS),
 			uids,
 			{ padCount = 6, storageCap = 300 }
 		)

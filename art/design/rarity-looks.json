@@ -1,0 +1,182 @@
+{
+  "schema": 1,
+  "generatedBy": "art/src/robots/rarity_looks.py",
+  "rule": "Rarity never changes HB_Primary or HB_Secondary paint (bible 2.7). It sets the HB_Glow colour on every glow object, plus the Epic shell or the Legendary pulse. Variants and mutations are separate layers (bible 2.7) and are not in this file.",
+  "glowFormula": "glowColor = lerp(tier.glow, #FFFFFF, glowLerpToWhite); applied as MeshPart.Color on HB_Glow objects (Neon)",
+  "wreckGlow": "#343A4E",
+  "wreckNote": "A drifting wreck shows dim eyes in the trim colour; the tier glow turns on at reboot (bible 4.2).",
+  "tiers": {
+    "common": {
+      "glow": "#B8C0CC",
+      "glowLerpToWhite": 0.0
+    },
+    "uncommon": {
+      "glow": "#4ADE80",
+      "glowLerpToWhite": 0.0
+    },
+    "rare": {
+      "glow": "#B46BFF",
+      "glowLerpToWhite": 0.18,
+      "note": "Brighter eyes: the Glow colour is lerped 18% toward white (Neon reads brighter); no other change."
+    },
+    "epic": {
+      "glow": "#FF4FD8",
+      "glowLerpToWhite": 0.18,
+      "shell": {
+        "color": "#FF4FD8",
+        "transparency": 0.75,
+        "material": "ForceField",
+        "materialFallback": "SmoothPlastic",
+        "clones": "the model's HB_Primary object(s), listed per model below",
+        "scale": 1.06,
+        "scaleAbout": "each clone's own bounding-box centre (MeshPart.Size *= scale)",
+        "castShadow": false,
+        "canCollide": false,
+        "canQuery": false,
+        "maxLayers": 1,
+        "lite": "drop",
+        "why": "bible 2.7: one see-through shell in the rarity colour at 25% opacity; constraints 3: avoid stacked translucent shells (overdraw)"
+      }
+    },
+    "legendary": {
+      "glow": "#FFC23D",
+      "glowLerpToWhite": 0.18,
+      "pulse": {
+        "periodSeconds": 1.6,
+        "glowLerpToWhite": [
+          0.0,
+          0.3
+        ],
+        "easing": "Sine",
+        "easingDirection": "InOut",
+        "repeat": "reverse",
+        "budget": "counts toward the 40 pulse tweens per client",
+        "lite": "hold glowLerpToWhite at 0.18, no tween"
+      },
+      "pointLight": {
+        "color": "#FFC23D",
+        "brightness": 1.2,
+        "rangeStudsPerHeightStud": 1.6,
+        "parent": "the largest HB_Glow object (eyes or visor)",
+        "shadows": false,
+        "brightnessPulse": [
+          0.7,
+          1.2
+        ],
+        "lite": "drop"
+      }
+    }
+  },
+  "models": {
+    "scuttler_rustback": {
+      "objects": 4,
+      "glowObjects": [
+        "glow_eyes"
+      ],
+      "epicShellClones": [
+        "primary_body"
+      ],
+      "objectsWithEpicShell": 5,
+      "withinBudget": true
+    },
+    "scuttler_platebug": {
+      "objects": 4,
+      "glowObjects": [
+        "glow_eyes"
+      ],
+      "epicShellClones": [
+        "primary_body"
+      ],
+      "objectsWithEpicShell": 5,
+      "withinBudget": true
+    },
+    "scuttler_spindle": {
+      "objects": 4,
+      "glowObjects": [
+        "glow_eyes"
+      ],
+      "epicShellClones": [
+        "primary_body"
+      ],
+      "objectsWithEpicShell": 5,
+      "withinBudget": true
+    },
+    "scuttler_pincer": {
+      "objects": 4,
+      "glowObjects": [
+        "glow_eyes"
+      ],
+      "epicShellClones": [
+        "primary_body"
+      ],
+      "objectsWithEpicShell": 5,
+      "withinBudget": true
+    },
+    "scuttler_dishback": {
+      "objects": 4,
+      "glowObjects": [
+        "glow_eyes"
+      ],
+      "epicShellClones": [
+        "primary_body"
+      ],
+      "objectsWithEpicShell": 5,
+      "withinBudget": true
+    },
+    "walker_strider": {
+      "objects": 4,
+      "glowObjects": [
+        "glow_eyes"
+      ],
+      "epicShellClones": [
+        "primary_body"
+      ],
+      "objectsWithEpicShell": 5,
+      "withinBudget": true
+    },
+    "walker_stomper": {
+      "objects": 4,
+      "glowObjects": [
+        "glow_eyes"
+      ],
+      "epicShellClones": [
+        "primary_body"
+      ],
+      "objectsWithEpicShell": 5,
+      "withinBudget": true
+    },
+    "walker_hopper": {
+      "objects": 4,
+      "glowObjects": [
+        "glow_eyes"
+      ],
+      "epicShellClones": [
+        "primary_body"
+      ],
+      "objectsWithEpicShell": 5,
+      "withinBudget": true
+    },
+    "walker_brawler": {
+      "objects": 4,
+      "glowObjects": [
+        "glow_eyes"
+      ],
+      "epicShellClones": [
+        "primary_body"
+      ],
+      "objectsWithEpicShell": 5,
+      "withinBudget": true
+    },
+    "walker_trekker": {
+      "objects": 4,
+      "glowObjects": [
+        "glow_eyes"
+      ],
+      "epicShellClones": [
+        "primary_body"
+      ],
+      "objectsWithEpicShell": 5,
+      "withinBudget": true
+    }
+  }
+}

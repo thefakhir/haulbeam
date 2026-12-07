@@ -2,7 +2,7 @@
 // slot and the choice of PrimaryPart.
 import { primaryPartIndex, revealOrderForSlot } from "shared/art/botTemplate";
 import { ART_MODELS } from "shared/generated/art";
-import { BOT_MODELS } from "shared/content/generated";
+import { BOT_MODELS } from "shared/content/generatedCollection";
 import { describe, expect } from "./harness";
 
 describe("revealOrderForSlot", (it) => {
@@ -33,11 +33,14 @@ describe("primaryPartIndex", (it) => {
 });
 
 describe("slice-2 art", (it) => {
-	it("has an uploaded mesh for every bot row's meshAsset", () => {
-		for (const [, row] of pairs(BOT_MODELS)) {
-			const art = ART_MODELS[row.meshAsset as keyof typeof ART_MODELS];
+	it("has an uploaded mesh with a primary part and eyes for every bot model", () => {
+		for (const row of BOT_MODELS) {
+			const art = ART_MODELS[row.id as keyof typeof ART_MODELS];
 			expect(art !== undefined).toBe(true);
 			expect(art.assetId > 0).toBe(true);
+			const slots = art.parts.map((p) => p.slot as string);
+			expect(primaryPartIndex(slots) !== undefined).toBe(true);
+			expect(slots.includes("glow")).toBe(true);
 		}
 	});
 	it("has the scrap cluster and the dock pad with a glow ring", () => {

@@ -13,9 +13,20 @@ PAL = os.path.normpath(os.path.join(HERE, "..", "..", "design", "palette.json"))
 
 # family -> [(model, (dHue_p, dL_p), (dHue_s, dL_s))]. First model = base pair.
 MODELS = {
-    "scuttlers":  [("rustback", (0, 0), (0, 0)), ("platebug", (12, 16), (-10, -16))],
+    # Slice 4 rows (spindle..dishback, hopper..trekker) were chosen by an exhaustive search (walkers: hue
+    # step 3, L step 3; secondary L only, since a hue turn barely moves charcoal) that maximised the
+    # smallest sibling primary dE, keeping only colours whose measured offset (after shift() clamps to
+    # sRGB) stays inside hue +-15 and L +-18. The yellow corner is cramped: with strider and stomper
+    # fixed, no three new Walkers keep every primary pair >= 20, so hopper/brawler passes on the
+    # secondary (rule: primary OR secondary >= 20). Then an art-director pass replaced three colours:
+    #  - spindle secondary was #55E5E3, dE 10 from the beam #3FF0FF; now a mint 25 from the beam.
+    #  - brawler and trekker secondary was #151823, darker than the darkest allowed surface #1B1E2B;
+    #    now L -6, just above that floor; hopper's secondary went lighter (+16) so hopper/brawler pass.
+    "scuttlers":  [("rustback", (0, 0), (0, 0)), ("platebug", (12, 16), (-10, -16)),
+                   ("spindle", (-12, -18), (-8, 12)), ("pincer", (-15, 14), (0, -12)), ("dishback", (15, -18), (-13, 10))],
     "orbiters":   [("lens", (0, 0), (0, 0)), ("halo", (15, -18), (0, -18))],
-    "walkers":    [("strider", (0, 0), (0, 0)), ("stomper", (-12, -14), (0, 14))],
+    "walkers":    [("strider", (0, 0), (0, 0)), ("stomper", (-12, -14), (0, 14)),
+                   ("hopper", (15, 9), (0, 16)), ("brawler", (-15, 18), (0, -6)), ("trekker", (12, -15), (0, -6))],
     "driftlings": [("jelly", (0, 0), (0, 0)), ("wisp", (-15, 12), (12, -16))],
     # grabber: was (-15, 18), which came out tan (#C2B462) and left the olive family. Now a lighter olive.
     "haulers":    [("dozer", (0, 0), (0, 0)), ("grabber", (0, 6), (-15, -14))],

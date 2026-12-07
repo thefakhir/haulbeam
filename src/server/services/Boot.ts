@@ -7,6 +7,7 @@ import { ATTR_READY } from "shared/tow/contract";
 import { flushAssetFallbacks, forgetPlayer, logFunnel } from "./Analytics";
 import { loadAll } from "./AssetLoader";
 import { CAPACITOR_RIG_ASSET, hasSourceTemplate } from "./BotBuilder";
+import * as Collection from "./Collection";
 import * as Debug from "./Debug";
 import { dressDockRing, dressSurfaces } from "./DockRingArt";
 import { attachEmitter } from "./Emitter";
@@ -110,6 +111,7 @@ export function boot(): void {
 	Fleet.start();
 	Income.start();
 	Debug.start();
+	Collection.start();
 	Spawn.start();
 	Tow.start();
 	Dock.start();

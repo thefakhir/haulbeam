@@ -13,6 +13,7 @@ Haulbeam's code is MIT (see `LICENSE`). The art licences are in `art/LICENSE-ART
 
 ## Other sources (no attribution required, credited with thanks)
 
+- [KayKit Space Base Bits 1.0](https://github.com/KayKit-Game-Assets/KayKit-Space-Base-Bits-1.0) by Kay Lousberg (www.kaylousberg.com), CC0-1.0
 - [Kenney Space Station Kit 1.0](https://kenney.nl/assets/space-station-kit) by Kenney (www.kenney.nl), CC0-1.0
 - [Quaternius Animated LowPoly Robot (Oct 2018)](https://quaternius.com/packs/animatedrobot.html) by Quaternius (quaternius.com), CC0-1.0
 - [Quaternius Animated Mech Pack (March 2021)](https://quaternius.com/packs/animatedmech.html) by Quaternius (quaternius.com), CC0-1.0
@@ -20,7 +21,6 @@ Haulbeam's code is MIT (see `LICENSE`). The art licences are in `art/LICENSE-ART
 - [Quaternius Ultimate Space Kit](https://quaternius.com/packs/ultimatespacekit.html) by Quaternius (quaternius.com), CC0-1.0
 - [Robot Enemy](https://poly.pizza/m/1gNo5ezvmr) by Quaternius (quaternius.com), CC0-1.0
 - [Robot Enemy Large](https://poly.pizza/m/mPDR0L5uKx) by Quaternius (quaternius.com), CC0-1.0
-- [KayKit Space Base Bits 1.0](https://github.com/KayKit-Game-Assets/KayKit-Space-Base-Bits-1.0) by Kay Lousberg (www.kaylousberg.com), CC0-1.0
 - [Kenney Blocky Characters 2.0](https://kenney.nl/assets/blocky-characters) by Kenney (www.kenney.nl), CC0-1.0
 - [Kenney Space Kit 1.0](https://kenney.nl/assets/space-kit) by Kenney (www.kenney.nl), CC0-1.0
 - [ambientCG DiamondPlate008A](https://ambientcg.com/view?id=DiamondPlate008A) by ambientCG (Lennart Demes), CC0-1.0

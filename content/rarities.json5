@@ -1,0 +1,54 @@
+// Rarity tiers: the base roll table (basis points, sum 10,000) and how each tier looks. Ids are
+// the tier letters C, U, R, E, L, the same ids slice 2's economy keys baseByRarity by.
+// Rarity is a property of the model (bots.json5), so a roll picks a tier here, then a model of
+// that tier from spawns.json5. Colours are the art bible's rarity colours (bible 2.4).
+// The weights are a first pass (ASSUMED, not from the plan); economy tuning may move them.
+// Rarity lives on the card frame, nameplate and eye glow, never on body paint (bible 2.7).
+// The look numbers equal art/design/rarity-looks.json (a Node spec checks it): the glow is the
+// tier colour lerped toward white by glowLerpToWhite, set on every Glow-slot part.
+{
+  // Epic gets one see-through shell in the rarity colour at this opacity (bible 2.7): a copy of
+  // the bot's largest Primary-slot part (each mesh has one), scaled by epicShellScale about its own
+  // centre. Dropped in Lite mode.
+  epicShellOpacity: 0.25,
+  epicShellScale: 1.06,
+  // Legendary Glow pulse: period in seconds, and how far toward white the glow goes at its peak;
+  // it starts from the bare tier colour (never past 0.3, bible 2.7). In Lite mode the glow holds
+  // its base lerp and does not pulse.
+  legendaryPulseSeconds: 1.6,
+  legendaryPulseLerpToWhite: 0.3,
+  // Legendary PointLight: brightness range of its pulse, and its range per stud of bot height.
+  // Dropped in Lite mode.
+  legendaryLightBrightness: 1.2,
+  legendaryLightBrightnessLow: 0.7,
+  legendaryLightRangePerHeight: 1.6,
+  // Pulse tweens allowed at once on one client (performance budget).
+  pulseBudgetPerClient: 40,
+  rarities: [
+    {
+      id: "C", displayName: "Common", weight: 6000, colorHex: "#B8C0CC",
+      look: { glowLerpToWhite: 0, shell: false, pulse: false, pointLight: false,
+              frameBrackets: 0, frameGlowPx: 0, shimmerSeconds: 0, sparks: 0, doubleStroke: false },
+    },
+    {
+      id: "U", displayName: "Uncommon", weight: 2500, colorHex: "#4ADE80",
+      look: { glowLerpToWhite: 0, shell: false, pulse: false, pointLight: false,
+              frameBrackets: 1, frameGlowPx: 0, shimmerSeconds: 0, sparks: 0, doubleStroke: false },
+    },
+    {
+      id: "R", displayName: "Rare", weight: 1100, colorHex: "#B46BFF",
+      look: { glowLerpToWhite: 0.18, shell: false, pulse: false, pointLight: false,
+              frameBrackets: 2, frameGlowPx: 8, shimmerSeconds: 0, sparks: 0, doubleStroke: false },
+    },
+    {
+      id: "E", displayName: "Epic", weight: 350, colorHex: "#FF4FD8",
+      look: { glowLerpToWhite: 0.18, shell: true, pulse: false, pointLight: false,
+              frameBrackets: 4, frameGlowPx: 12, shimmerSeconds: 4, sparks: 0, doubleStroke: false },
+    },
+    {
+      id: "L", displayName: "Legendary", weight: 50, colorHex: "#FFC23D",
+      look: { glowLerpToWhite: 0.18, shell: false, pulse: true, pointLight: true,
+              frameBrackets: 4, frameGlowPx: 16, shimmerSeconds: 2.5, sparks: 4, doubleStroke: true },
+    },
+  ],
+}

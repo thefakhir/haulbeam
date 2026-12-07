@@ -48,8 +48,9 @@ function handleClaim(player: Player, wreckId: string): void {
 	}
 	finishTow(player);
 	removeWreck(wreckId);
-	Fleet.onDocked(player, beamPowerGain(tow.params.mass, TRAINING));
+	// Funnel step 3 before the reveal's steps 4 and 6, which Fleet.onDocked logs.
 	logFunnel(player, "first_dock");
+	Fleet.onDocked(player, wreckId, beamPowerGain(tow.params.mass, TRAINING));
 }
 
 export function start(): void {

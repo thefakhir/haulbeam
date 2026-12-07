@@ -1,9 +1,72 @@
 {
   "family": "robots",
   "generated_by": "art/src/robots/manifest.py",
-  "licences_checked_on": "2026-12-05",
-  "note": "Licences were read on each pack's own page and/or the licence file inside the download. Nothing here was uploaded anywhere. The shared art/assets.json and art/ASSETS.md were not edited by the robots run.",
+  "licences_checked_on": "2026-12-07",
+  "note": "Licences were read on each pack's own page and/or the licence file inside the download (2026-12-05; on 2026-12-07 again for the packs the slice 4 models use). Nothing here was uploaded anywhere. The shared art/assets.json and art/ASSETS.md were not edited by the robots run.",
   "files": [
+    {
+      "name": "lander_A",
+      "pack": "KayKit Space Base Bits 1.0",
+      "vendor_dir": "art/vendor/kaykit-space-base-bits",
+      "source_url": "https://github.com/KayKit-Game-Assets/KayKit-Space-Base-Bits-1.0",
+      "author_page": "www.kaylousberg.com (as printed in LICENSE.txt)",
+      "download_url": [
+        "https://codeload.github.com/KayKit-Game-Assets/KayKit-Space-Base-Bits-1.0/zip/refs/heads/main (branch main, not pinned to a commit; the sha256 of each file used pins the content)"
+      ],
+      "licence": "CC0-1.0",
+      "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "licence_evidence": "extracted/KayKit-Space-Base-Bits-1.0-main/addons/kaykit_space_base_bits/Assets/LICENSE.txt says 'License: (Creative Commons Zero, CC0)' (read on 2026-12-07; the pack is already recorded as CC0 by the ship-beam-props and environment runs)",
+      "author": "Kay Lousberg (www.kaylousberg.com)",
+      "attribution_text": "KayKit Space Base Bits 1.0 by Kay Lousberg (www.kaylousberg.com) (CC0, no attribution required; credited as a courtesy).",
+      "original_file": "art/vendor/kaykit-space-base-bits/extracted/KayKit-Space-Base-Bits-1.0-main/addons/kaykit_space_base_bits/Assets/gltf/lander_A.bin",
+      "sha256": "951679da262411b504f2fda981b75b34f7a69326cde0ee1f9c14212a986190bc",
+      "used_by": [
+        "scuttler_dishback"
+      ],
+      "modifications": "scuttler_dishback: KayKit lander_A body (not decimated; its four stub landing legs and door ramp removed by loose part), enlarged, squashed to 72% height and lifted onto 4 new short splayed legs (rust struts, dark knees, mint feet), colours sampled from the pack atlas and remapped (white hull and the mid greys, dish included -> primary; red tanks and the upward faces of the roof cap -> secondary; the remaining near-black parts -> trim), atlas dropped; new round eyes on dark plates either side of the door"
+    },
+    {
+      "name": "lander_A",
+      "pack": "KayKit Space Base Bits 1.0",
+      "vendor_dir": "art/vendor/kaykit-space-base-bits",
+      "source_url": "https://github.com/KayKit-Game-Assets/KayKit-Space-Base-Bits-1.0",
+      "author_page": "www.kaylousberg.com (as printed in LICENSE.txt)",
+      "download_url": [
+        "https://codeload.github.com/KayKit-Game-Assets/KayKit-Space-Base-Bits-1.0/zip/refs/heads/main (branch main, not pinned to a commit; the sha256 of each file used pins the content)"
+      ],
+      "licence": "CC0-1.0",
+      "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "licence_evidence": "extracted/KayKit-Space-Base-Bits-1.0-main/addons/kaykit_space_base_bits/Assets/LICENSE.txt says 'License: (Creative Commons Zero, CC0)' (read on 2026-12-07; the pack is already recorded as CC0 by the ship-beam-props and environment runs)",
+      "author": "Kay Lousberg (www.kaylousberg.com)",
+      "attribution_text": "KayKit Space Base Bits 1.0 by Kay Lousberg (www.kaylousberg.com) (CC0, no attribution required; credited as a courtesy).",
+      "original_file": "art/vendor/kaykit-space-base-bits/extracted/KayKit-Space-Base-Bits-1.0-main/addons/kaykit_space_base_bits/Assets/gltf/lander_A.gltf",
+      "sha256": "630723b9703f9dbc74cd7d456f83b1173af08837713f6ca6d51bdf358e97a0a6",
+      "used_by": [
+        "scuttler_dishback"
+      ],
+      "modifications": "scuttler_dishback: KayKit lander_A body (not decimated; its four stub landing legs and door ramp removed by loose part), enlarged, squashed to 72% height and lifted onto 4 new short splayed legs (rust struts, dark knees, mint feet), colours sampled from the pack atlas and remapped (white hull and the mid greys, dish included -> primary; red tanks and the upward faces of the roof cap -> secondary; the remaining near-black parts -> trim), atlas dropped; new round eyes on dark plates either side of the door"
+    },
+    {
+      "name": "spacebits_texture",
+      "pack": "KayKit Space Base Bits 1.0",
+      "vendor_dir": "art/vendor/kaykit-space-base-bits",
+      "source_url": "https://github.com/KayKit-Game-Assets/KayKit-Space-Base-Bits-1.0",
+      "author_page": "www.kaylousberg.com (as printed in LICENSE.txt)",
+      "download_url": [
+        "https://codeload.github.com/KayKit-Game-Assets/KayKit-Space-Base-Bits-1.0/zip/refs/heads/main (branch main, not pinned to a commit; the sha256 of each file used pins the content)"
+      ],
+      "licence": "CC0-1.0",
+      "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "licence_evidence": "extracted/KayKit-Space-Base-Bits-1.0-main/addons/kaykit_space_base_bits/Assets/LICENSE.txt says 'License: (Creative Commons Zero, CC0)' (read on 2026-12-07; the pack is already recorded as CC0 by the ship-beam-props and environment runs)",
+      "author": "Kay Lousberg (www.kaylousberg.com)",
+      "attribution_text": "KayKit Space Base Bits 1.0 by Kay Lousberg (www.kaylousberg.com) (CC0, no attribution required; credited as a courtesy).",
+      "original_file": "art/vendor/kaykit-space-base-bits/extracted/KayKit-Space-Base-Bits-1.0-main/addons/kaykit_space_base_bits/Assets/gltf/spacebits_texture.png",
+      "sha256": "f19fe5ced42f72104a3c2e9f15d591622723695dd461a380691a8a21ebb01ae9",
+      "used_by": [
+        "scuttler_dishback"
+      ],
+      "modifications": "scuttler_dishback: KayKit lander_A body (not decimated; its four stub landing legs and door ramp removed by loose part), enlarged, squashed to 72% height and lifted onto 4 new short splayed legs (rust struts, dark knees, mint feet), colours sampled from the pack atlas and remapped (white hull and the mid greys, dish included -> primary; red tanks and the upward faces of the roof cap -> secondary; the remaining near-black parts -> trim), atlas dropped; new round eyes on dark plates either side of the door"
+    },
     {
       "name": "colormap",
       "pack": "Space Station Kit 1.0",
@@ -170,9 +233,10 @@
       "original_file": "art/vendor/polypizza-quaternius-robot-enemy/quaternius-robot-enemy.glb",
       "sha256": "d5d1de1481560415c9006dd1989c2dd09ee1b59955c43bcd8d331445a5e69cb7",
       "used_by": [
-        "walker_stomper"
+        "walker_stomper",
+        "walker_trekker"
       ],
-      "modifications": "walker_stomper: Robot Enemy: legs cut off, torso kept and remapped (all three body paints -> primary, dark -> secondary); new box legs, hips and feet, visor bar, back pack"
+      "modifications": "walker_stomper: Robot Enemy: legs cut off, torso kept and remapped (all three body paints -> primary, dark -> secondary); new box legs, hips and feet, visor bar, back pack; walker_trekker: Robot Enemy: legs cut off, torso kept and remapped as for stomper; new charcoal hips, angled primary struts down to tread pods (dark tread, primary pod, charcoal hubs), visor bar, shoulder lamp on the left"
     },
     {
       "name": "Leela",
@@ -185,7 +249,7 @@
       ],
       "licence": "CC0-1.0",
       "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "licence_evidence": "License.txt in the zip says CC0 1.0 Universal; OGA page licence field: CC0; quaternius.com page: CC0",
+      "licence_evidence": "License.txt in the zip says CC0 1.0 Universal; OGA page licence field: CC0; quaternius.com page: CC0 (License.txt read again on 2026-12-07 for Stan and Mike)",
       "author": "Quaternius",
       "attribution_text": "Animated Mech Pack (March 2021) by Quaternius (CC0, no attribution required; credited as a courtesy).",
       "original_file": "art/vendor/quaternius-animated-mech-pack/x/Animated Mech Pack - March 2021/OBJ/Leela.mtl",
@@ -206,7 +270,7 @@
       ],
       "licence": "CC0-1.0",
       "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "licence_evidence": "License.txt in the zip says CC0 1.0 Universal; OGA page licence field: CC0; quaternius.com page: CC0",
+      "licence_evidence": "License.txt in the zip says CC0 1.0 Universal; OGA page licence field: CC0; quaternius.com page: CC0 (License.txt read again on 2026-12-07 for Stan and Mike)",
       "author": "Quaternius",
       "attribution_text": "Animated Mech Pack (March 2021) by Quaternius (CC0, no attribution required; credited as a courtesy).",
       "original_file": "art/vendor/quaternius-animated-mech-pack/x/Animated Mech Pack - March 2021/OBJ/Leela.obj",
@@ -215,6 +279,90 @@
         "walker_strider"
       ],
       "modifications": "walker_strider: Leela mech in rest pose (armature removed), colours sampled from its texture and remapped (browns and every grey above the hips -> yellow, greys on the legs -> charcoal), texture dropped; new horizontal visor bar, antenna"
+    },
+    {
+      "name": "Mike",
+      "pack": "Animated Mech Pack (March 2021)",
+      "vendor_dir": "art/vendor/quaternius-animated-mech-pack",
+      "source_url": "https://opengameart.org/node/126992",
+      "author_page": "https://quaternius.com/packs/animatedmech.html",
+      "download_url": [
+        "https://opengameart.org/sites/default/files/animated_mech_pack_-_march_2021.zip"
+      ],
+      "licence": "CC0-1.0",
+      "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "licence_evidence": "License.txt in the zip says CC0 1.0 Universal; OGA page licence field: CC0; quaternius.com page: CC0 (License.txt read again on 2026-12-07 for Stan and Mike)",
+      "author": "Quaternius",
+      "attribution_text": "Animated Mech Pack (March 2021) by Quaternius (CC0, no attribution required; credited as a courtesy).",
+      "original_file": "art/vendor/quaternius-animated-mech-pack/x/Animated Mech Pack - March 2021/OBJ/Mike.mtl",
+      "sha256": "3f0893f89d3f0137270a43eac140578912f3e1c53b60ddd0b0925844771e4faf",
+      "used_by": [
+        "walker_brawler"
+      ],
+      "modifications": "walker_brawler: Mike: only the torso kept (head, chest, shoulder pads and balls, belly disc, hip plates; arms, legs and eye lenses dropped by whole loose part), decimated to 950, texture-sampled remap with the shoulder balls as Secondary, texture dropped; new hip drums, short pillar legs with piston collars, round pad feet, wide visor bar"
+    },
+    {
+      "name": "Mike",
+      "pack": "Animated Mech Pack (March 2021)",
+      "vendor_dir": "art/vendor/quaternius-animated-mech-pack",
+      "source_url": "https://opengameart.org/node/126992",
+      "author_page": "https://quaternius.com/packs/animatedmech.html",
+      "download_url": [
+        "https://opengameart.org/sites/default/files/animated_mech_pack_-_march_2021.zip"
+      ],
+      "licence": "CC0-1.0",
+      "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "licence_evidence": "License.txt in the zip says CC0 1.0 Universal; OGA page licence field: CC0; quaternius.com page: CC0 (License.txt read again on 2026-12-07 for Stan and Mike)",
+      "author": "Quaternius",
+      "attribution_text": "Animated Mech Pack (March 2021) by Quaternius (CC0, no attribution required; credited as a courtesy).",
+      "original_file": "art/vendor/quaternius-animated-mech-pack/x/Animated Mech Pack - March 2021/OBJ/Mike.obj",
+      "sha256": "a94fe47e88417418966d45393a3bfd1fa4d72e65df60e0e994fa26928b160ee3",
+      "used_by": [
+        "walker_brawler"
+      ],
+      "modifications": "walker_brawler: Mike: only the torso kept (head, chest, shoulder pads and balls, belly disc, hip plates; arms, legs and eye lenses dropped by whole loose part), decimated to 950, texture-sampled remap with the shoulder balls as Secondary, texture dropped; new hip drums, short pillar legs with piston collars, round pad feet, wide visor bar"
+    },
+    {
+      "name": "Stan",
+      "pack": "Animated Mech Pack (March 2021)",
+      "vendor_dir": "art/vendor/quaternius-animated-mech-pack",
+      "source_url": "https://opengameart.org/node/126992",
+      "author_page": "https://quaternius.com/packs/animatedmech.html",
+      "download_url": [
+        "https://opengameart.org/sites/default/files/animated_mech_pack_-_march_2021.zip"
+      ],
+      "licence": "CC0-1.0",
+      "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "licence_evidence": "License.txt in the zip says CC0 1.0 Universal; OGA page licence field: CC0; quaternius.com page: CC0 (License.txt read again on 2026-12-07 for Stan and Mike)",
+      "author": "Quaternius",
+      "attribution_text": "Animated Mech Pack (March 2021) by Quaternius (CC0, no attribution required; credited as a courtesy).",
+      "original_file": "art/vendor/quaternius-animated-mech-pack/x/Animated Mech Pack - March 2021/OBJ/Stan.mtl",
+      "sha256": "e6e8eb67b1bde746abacbcdc20005244f792a2a76a181c2a9f86b3ce69e884c9",
+      "used_by": [
+        "walker_hopper"
+      ],
+      "modifications": "walker_hopper: Stan: only the head, chest, shoulder plates, shoulder balls and spine kept (arms, legs and the two eye lenses dropped by whole loose part), scaled to 2.7 studs of build space, decimated to 850, colours sampled from its texture and remapped, texture dropped; new hip block, reverse-knee legs (primary thighs, charcoal shins), ankle blocks, three toes per foot, wide visor bar on the chest"
+    },
+    {
+      "name": "Stan",
+      "pack": "Animated Mech Pack (March 2021)",
+      "vendor_dir": "art/vendor/quaternius-animated-mech-pack",
+      "source_url": "https://opengameart.org/node/126992",
+      "author_page": "https://quaternius.com/packs/animatedmech.html",
+      "download_url": [
+        "https://opengameart.org/sites/default/files/animated_mech_pack_-_march_2021.zip"
+      ],
+      "licence": "CC0-1.0",
+      "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "licence_evidence": "License.txt in the zip says CC0 1.0 Universal; OGA page licence field: CC0; quaternius.com page: CC0 (License.txt read again on 2026-12-07 for Stan and Mike)",
+      "author": "Quaternius",
+      "attribution_text": "Animated Mech Pack (March 2021) by Quaternius (CC0, no attribution required; credited as a courtesy).",
+      "original_file": "art/vendor/quaternius-animated-mech-pack/x/Animated Mech Pack - March 2021/OBJ/Stan.obj",
+      "sha256": "a08fef7f766e32bfd2b37396e6b5db65a41ca56bbb2929133a319647438b0fdd",
+      "used_by": [
+        "walker_hopper"
+      ],
+      "modifications": "walker_hopper: Stan: only the head, chest, shoulder plates, shoulder balls and spine kept (arms, legs and the two eye lenses dropped by whole loose part), scaled to 2.7 studs of build space, decimated to 850, colours sampled from its texture and remapped, texture dropped; new hip block, reverse-knee legs (primary thighs, charcoal shins), ankle blocks, three toes per foot, wide visor bar on the chest"
     },
     {
       "name": "Leela_Texture",
@@ -227,7 +375,7 @@
       ],
       "licence": "CC0-1.0",
       "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "licence_evidence": "License.txt in the zip says CC0 1.0 Universal; OGA page licence field: CC0; quaternius.com page: CC0",
+      "licence_evidence": "License.txt in the zip says CC0 1.0 Universal; OGA page licence field: CC0; quaternius.com page: CC0 (License.txt read again on 2026-12-07 for Stan and Mike)",
       "author": "Quaternius",
       "attribution_text": "Animated Mech Pack (March 2021) by Quaternius (CC0, no attribution required; credited as a courtesy).",
       "original_file": "art/vendor/quaternius-animated-mech-pack/x/Animated Mech Pack - March 2021/Textures/Leela_Texture.png",
@@ -236,6 +384,48 @@
         "walker_strider"
       ],
       "modifications": "walker_strider: Leela mech in rest pose (armature removed), colours sampled from its texture and remapped (browns and every grey above the hips -> yellow, greys on the legs -> charcoal), texture dropped; new horizontal visor bar, antenna"
+    },
+    {
+      "name": "Mike_Texture",
+      "pack": "Animated Mech Pack (March 2021)",
+      "vendor_dir": "art/vendor/quaternius-animated-mech-pack",
+      "source_url": "https://opengameart.org/node/126992",
+      "author_page": "https://quaternius.com/packs/animatedmech.html",
+      "download_url": [
+        "https://opengameart.org/sites/default/files/animated_mech_pack_-_march_2021.zip"
+      ],
+      "licence": "CC0-1.0",
+      "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "licence_evidence": "License.txt in the zip says CC0 1.0 Universal; OGA page licence field: CC0; quaternius.com page: CC0 (License.txt read again on 2026-12-07 for Stan and Mike)",
+      "author": "Quaternius",
+      "attribution_text": "Animated Mech Pack (March 2021) by Quaternius (CC0, no attribution required; credited as a courtesy).",
+      "original_file": "art/vendor/quaternius-animated-mech-pack/x/Animated Mech Pack - March 2021/Textures/Mike_Texture.png",
+      "sha256": "100128ef553e31a1ae90f0bfc291341fa29b6ce2753b0a17e3e85b1a69404d92",
+      "used_by": [
+        "walker_brawler"
+      ],
+      "modifications": "walker_brawler: Mike: only the torso kept (head, chest, shoulder pads and balls, belly disc, hip plates; arms, legs and eye lenses dropped by whole loose part), decimated to 950, texture-sampled remap with the shoulder balls as Secondary, texture dropped; new hip drums, short pillar legs with piston collars, round pad feet, wide visor bar"
+    },
+    {
+      "name": "Stan_Texture",
+      "pack": "Animated Mech Pack (March 2021)",
+      "vendor_dir": "art/vendor/quaternius-animated-mech-pack",
+      "source_url": "https://opengameart.org/node/126992",
+      "author_page": "https://quaternius.com/packs/animatedmech.html",
+      "download_url": [
+        "https://opengameart.org/sites/default/files/animated_mech_pack_-_march_2021.zip"
+      ],
+      "licence": "CC0-1.0",
+      "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "licence_evidence": "License.txt in the zip says CC0 1.0 Universal; OGA page licence field: CC0; quaternius.com page: CC0 (License.txt read again on 2026-12-07 for Stan and Mike)",
+      "author": "Quaternius",
+      "attribution_text": "Animated Mech Pack (March 2021) by Quaternius (CC0, no attribution required; credited as a courtesy).",
+      "original_file": "art/vendor/quaternius-animated-mech-pack/x/Animated Mech Pack - March 2021/Textures/Stan_Texture.png",
+      "sha256": "396ce9997423f52943908f29f210175e624e6c58451026311d988aea0f658f54",
+      "used_by": [
+        "walker_hopper"
+      ],
+      "modifications": "walker_hopper: Stan: only the head, chest, shoulder plates, shoulder balls and spine kept (arms, legs and the two eye lenses dropped by whole loose part), scaled to 2.7 studs of build space, decimated to 850, colours sampled from its texture and remapped, texture dropped; new hip block, reverse-knee legs (primary thighs, charcoal shins), ankle blocks, three toes per foot, wide visor bar on the chest"
     },
     {
       "name": "Robot",
@@ -341,9 +531,10 @@
       "original_file": "art/vendor/quaternius-scifi-essentials-kit/x/glTF/Enemy_QuadShell.bin",
       "sha256": "8f2759ba937e4f4e4b98cdba2d782ec9289541fe2405b7cffd7d5364eda10162",
       "used_by": [
-        "scuttler_rustback"
+        "scuttler_rustback",
+        "scuttler_spindle"
       ],
-      "modifications": "scuttler_rustback: QuadShell body only (thin legs dropped), decimated, palette remap to 5 slots; new chunky splayed legs x4 (teal upper legs, dark knees), round eyes on dark plates, antenna"
+      "modifications": "scuttler_rustback: QuadShell body only (thin legs dropped), decimated, palette remap to 5 slots; new chunky splayed legs x4 (teal upper legs, dark knees), round eyes on dark plates, antenna; scuttler_spindle: QuadShell body only (its thin legs dropped), squashed to 85% height, decimated to 380 tris, palette remap; new ring of 8 chunky splayed legs (mint knees), round eyes on dark plates pushed forward, dorsal glow strip on a teal plate"
     },
     {
       "name": "Enemy_QuadShell",
@@ -363,9 +554,10 @@
       "original_file": "art/vendor/quaternius-scifi-essentials-kit/x/glTF/Enemy_QuadShell.gltf",
       "sha256": "fb441f91a21d05faab2b8570f379cd7a4169fa53cb680c158cd9e09408868670",
       "used_by": [
-        "scuttler_rustback"
+        "scuttler_rustback",
+        "scuttler_spindle"
       ],
-      "modifications": "scuttler_rustback: QuadShell body only (thin legs dropped), decimated, palette remap to 5 slots; new chunky splayed legs x4 (teal upper legs, dark knees), round eyes on dark plates, antenna"
+      "modifications": "scuttler_rustback: QuadShell body only (thin legs dropped), decimated, palette remap to 5 slots; new chunky splayed legs x4 (teal upper legs, dark knees), round eyes on dark plates, antenna; scuttler_spindle: QuadShell body only (its thin legs dropped), squashed to 85% height, decimated to 380 tris, palette remap; new ring of 8 chunky splayed legs (mint knees), round eyes on dark plates pushed forward, dorsal glow strip on a teal plate"
     },
     {
       "name": "Enemy_Trilobite",
@@ -385,9 +577,10 @@
       "original_file": "art/vendor/quaternius-scifi-essentials-kit/x/glTF/Enemy_Trilobite.bin",
       "sha256": "928f2daf9eadac332c3daf6c1889ac5b4a617566a6cf6129b2da50db4a0cc735",
       "used_by": [
+        "scuttler_pincer",
         "scuttler_platebug"
       ],
-      "modifications": "scuttler_platebug: Trilobite body only, decimated, remap; new legs x6 (crab spread), large round eyes, dorsal crest"
+      "modifications": "scuttler_pincer: Trilobite body only, decimated, remap (only a small top patch is Secondary); new 4 legs in two side pairs, two front pincers (teal arm, salmon claw block, a long salmon jaw and a short dark jaw), large round eyes; scuttler_platebug: Trilobite body only, decimated, remap; new legs x6 (crab spread), large round eyes, dorsal crest"
     },
     {
       "name": "Enemy_Trilobite",
@@ -407,9 +600,10 @@
       "original_file": "art/vendor/quaternius-scifi-essentials-kit/x/glTF/Enemy_Trilobite.gltf",
       "sha256": "7b1d95f5b9dd9ff22f0152a239b3373957875ae015a7e19babd1777e171ff98f",
       "used_by": [
+        "scuttler_pincer",
         "scuttler_platebug"
       ],
-      "modifications": "scuttler_platebug: Trilobite body only, decimated, remap; new legs x6 (crab spread), large round eyes, dorsal crest"
+      "modifications": "scuttler_pincer: Trilobite body only, decimated, remap (only a small top patch is Secondary); new 4 legs in two side pairs, two front pincers (teal arm, salmon claw block, a long salmon jaw and a short dark jaw), large round eyes; scuttler_platebug: Trilobite body only, decimated, remap; new legs x6 (crab spread), large round eyes, dorsal crest"
     },
     {
       "name": "T_Enemies_BaseColor_png",
@@ -430,9 +624,10 @@
       "sha256": "65ab96c4ed89e64d84ed453fd67dfd37027860d81b93fb2a5d5bb2e9e0e35df8",
       "used_by": [
         "orbiter_lens",
-        "scuttler_rustback"
+        "scuttler_rustback",
+        "scuttler_spindle"
       ],
-      "modifications": "orbiter_lens: EyeDrone sphere, decimated, remap; new lens plate + glow lens + glass cap, one tilted ring, white thruster + thin glow ring; scuttler_rustback: QuadShell body only (thin legs dropped), decimated, palette remap to 5 slots; new chunky splayed legs x4 (teal upper legs, dark knees), round eyes on dark plates, antenna"
+      "modifications": "orbiter_lens: EyeDrone sphere, decimated, remap; new lens plate + glow lens + glass cap, one tilted ring, white thruster + thin glow ring; scuttler_rustback: QuadShell body only (thin legs dropped), decimated, palette remap to 5 slots; new chunky splayed legs x4 (teal upper legs, dark knees), round eyes on dark plates, antenna; scuttler_spindle: QuadShell body only (its thin legs dropped), squashed to 85% height, decimated to 380 tris, palette remap; new ring of 8 chunky splayed legs (mint knees), round eyes on dark plates pushed forward, dorsal glow strip on a teal plate"
     },
     {
       "name": "T_Enemies_Large_BaseColor",
@@ -452,9 +647,10 @@
       "original_file": "art/vendor/quaternius-scifi-essentials-kit/x/glTF/T_Enemies_Large_BaseColor.png",
       "sha256": "ae0067d40a62d5fcd236bee0db3a2fdf6bb7ae9d0e6515517b60d4c6c7cb0aa4",
       "used_by": [
+        "scuttler_pincer",
         "scuttler_platebug"
       ],
-      "modifications": "scuttler_platebug: Trilobite body only, decimated, remap; new legs x6 (crab spread), large round eyes, dorsal crest"
+      "modifications": "scuttler_pincer: Trilobite body only, decimated, remap (only a small top patch is Secondary); new 4 legs in two side pairs, two front pincers (teal arm, salmon claw block, a long salmon jaw and a short dark jaw), large round eyes; scuttler_platebug: Trilobite body only, decimated, remap; new legs x6 (crab spread), large round eyes, dorsal crest"
     },
     {
       "name": "Round Rover",
@@ -563,6 +759,114 @@
       "needs_attribution": false,
       "modifications": "Trilobite body only, decimated, remap; new legs x6 (crab spread), large round eyes, dorsal crest",
       "sha256": "739b20fe82b27863edef34b7ddf2a7f708ead584957dd76a7c24f3f1da761a99"
+    },
+    {
+      "file": "out/robots/scuttler_spindle.glb",
+      "name": "scuttler_spindle",
+      "family": "scuttlers",
+      "model": "spindle",
+      "rarity": "rare",
+      "height_studs": 2.5,
+      "tris": 1764,
+      "kb": 102.9,
+      "objects": [
+        "glow_eyes",
+        "primary_body",
+        "secondary_panels",
+        "trim_frame"
+      ],
+      "colours": {
+        "primary": "#9B2817",
+        "secondary": "#66D9BC",
+        "glow": "#B46BFF"
+      },
+      "sources": [
+        "art/vendor/quaternius-scifi-essentials-kit/x/glTF/Enemy_QuadShell.gltf"
+      ],
+      "licences": [
+        "CC0-1.0"
+      ],
+      "needs_attribution": false,
+      "modifications": "QuadShell body only (its thin legs dropped), squashed to 85% height, decimated to 380 tris, palette remap; new ring of 8 chunky splayed legs (mint knees), round eyes on dark plates pushed forward, dorsal glow strip on a teal plate",
+      "sha256": "eb7ae222955b1ee0a99b34b1d41593205f9f3ffaec6b67a9af79d58ecae6e250",
+      "counted_feature": {
+        "legs": 8,
+        "tool": null,
+        "base_mesh": "Enemy_QuadShell (same body as scuttler_rustback)",
+        "differs_by": "8 legs in a ring (rustback 4, platebug 6, pincer 4 + pincers, dishback 4 + dish)"
+      }
+    },
+    {
+      "file": "out/robots/scuttler_pincer.glb",
+      "name": "scuttler_pincer",
+      "family": "scuttlers",
+      "model": "pincer",
+      "rarity": "epic",
+      "height_studs": 2.5,
+      "tris": 1578,
+      "kb": 90.7,
+      "objects": [
+        "glow_eyes",
+        "primary_body",
+        "secondary_panels",
+        "trim_frame"
+      ],
+      "colours": {
+        "primary": "#FF7C66",
+        "secondary": "#009787",
+        "glow": "#FF4FD8"
+      },
+      "sources": [
+        "art/vendor/quaternius-scifi-essentials-kit/x/glTF/Enemy_Trilobite.gltf"
+      ],
+      "licences": [
+        "CC0-1.0"
+      ],
+      "needs_attribution": false,
+      "modifications": "Trilobite body only, decimated, remap (only a small top patch is Secondary); new 4 legs in two side pairs, two front pincers (teal arm, salmon claw block, a long salmon jaw and a short dark jaw), large round eyes",
+      "sha256": "7836261598d4e1018220a68cef22048483f3b56ddef61e350e0e36f7c6df47e4",
+      "counted_feature": {
+        "legs": 4,
+        "tool": "two front pincers",
+        "base_mesh": "Enemy_Trilobite (same body as scuttler_platebug)",
+        "differs_by": "4 legs plus a pair of front pincers (platebug: 6 legs, crest, no tool)"
+      }
+    },
+    {
+      "file": "out/robots/scuttler_dishback.glb",
+      "name": "scuttler_dishback",
+      "family": "scuttlers",
+      "model": "dishback",
+      "rarity": "legendary",
+      "height_studs": 2.5,
+      "tris": 1904,
+      "kb": 96.4,
+      "objects": [
+        "glow_eyes",
+        "primary_body",
+        "secondary_panels",
+        "trim_frame"
+      ],
+      "colours": {
+        "primary": "#834100",
+        "secondary": "#69D3B0",
+        "glow": "#FFC23D"
+      },
+      "sources": [
+        "art/vendor/kaykit-space-base-bits/extracted/KayKit-Space-Base-Bits-1.0-main/addons/kaykit_space_base_bits/Assets/gltf/lander_A.gltf"
+      ],
+      "licences": [
+        "CC0-1.0"
+      ],
+      "needs_attribution": false,
+      "modifications": "KayKit lander_A body (not decimated; its four stub landing legs and door ramp removed by loose part), enlarged, squashed to 72% height and lifted onto 4 new short splayed legs (rust struts, dark knees, mint feet), colours sampled from the pack atlas and remapped (white hull and the mid greys, dish included -> primary; red tanks and the upward faces of the roof cap -> secondary; the remaining near-black parts -> trim), atlas dropped; new round eyes on dark plates either side of the door",
+      "sha256": "cb0ab1108b2f9420a3151f43cbbd7fdeaa3e1ec29ae79cfe7a2c92c9e02a7062",
+      "counted_feature": {
+        "legs": 4,
+        "tool": "dorsal dish",
+        "base_mesh": "KayKit lander_A (new source)",
+        "differs_by": "new body (octagonal lander, its stub landing legs removed) on 4 short splayed legs with a dish on its back"
+      }
     },
     {
       "file": "out/robots/orbiter_lens.glb",
@@ -687,6 +991,114 @@
       "needs_attribution": false,
       "modifications": "Robot Enemy: legs cut off, torso kept and remapped (all three body paints -> primary, dark -> secondary); new box legs, hips and feet, visor bar, back pack",
       "sha256": "5a666c923ea23b87e7b37f047dd08dc30e0c9600a2cda58df1e4c59f5171520d"
+    },
+    {
+      "file": "out/robots/walker_hopper.glb",
+      "name": "walker_hopper",
+      "family": "walkers",
+      "model": "hopper",
+      "rarity": "uncommon",
+      "height_studs": 4.5,
+      "tris": 1862,
+      "kb": 111.8,
+      "objects": [
+        "glow_eyes",
+        "primary_body",
+        "secondary_panels",
+        "trim_frame"
+      ],
+      "colours": {
+        "primary": "#EDE64D",
+        "secondary": "#4E515D",
+        "glow": "#4ADE80"
+      },
+      "sources": [
+        "art/vendor/quaternius-animated-mech-pack/x/Animated Mech Pack - March 2021/OBJ/Stan.obj"
+      ],
+      "licences": [
+        "CC0-1.0"
+      ],
+      "needs_attribution": false,
+      "modifications": "Stan: only the head, chest, shoulder plates, shoulder balls and spine kept (arms, legs and the two eye lenses dropped by whole loose part), scaled to 2.7 studs of build space, decimated to 850, colours sampled from its texture and remapped, texture dropped; new hip block, reverse-knee legs (primary thighs, charcoal shins), ankle blocks, three toes per foot, wide visor bar on the chest",
+      "sha256": "bcfc82ed69e18b62e9d584b9fac1793223f20a29a2e8ad1b7cacb57b47560249",
+      "counted_feature": {
+        "legs": 2,
+        "leg_style": "reverse-knee struts with three splayed toes",
+        "base_mesh": "Quaternius mech Stan: head, chest, shoulders and spine only (new source)",
+        "differs_by": "knees bend backwards (strider: Leela's own legs; stomper: straight box legs)"
+      }
+    },
+    {
+      "file": "out/robots/walker_brawler.glb",
+      "name": "walker_brawler",
+      "family": "walkers",
+      "model": "brawler",
+      "rarity": "rare",
+      "height_studs": 4.5,
+      "tris": 1902,
+      "kb": 113.9,
+      "objects": [
+        "glow_eyes",
+        "primary_body",
+        "secondary_panels",
+        "trim_frame"
+      ],
+      "colours": {
+        "primary": "#FFE770",
+        "secondary": "#1D202B",
+        "glow": "#B46BFF"
+      },
+      "sources": [
+        "art/vendor/quaternius-animated-mech-pack/x/Animated Mech Pack - March 2021/OBJ/Mike.obj"
+      ],
+      "licences": [
+        "CC0-1.0"
+      ],
+      "needs_attribution": false,
+      "modifications": "Mike: only the torso kept (head, chest, shoulder pads and balls, belly disc, hip plates; arms, legs and eye lenses dropped by whole loose part), decimated to 950, texture-sampled remap with the shoulder balls as Secondary, texture dropped; new hip drums, short pillar legs with piston collars, round pad feet, wide visor bar",
+      "sha256": "5882e584c33366b09d84f4afdfff638dc78723631cba3e4b8c7acfd68823be86",
+      "counted_feature": {
+        "legs": 2,
+        "leg_style": "short piston pillars on round pad feet",
+        "base_mesh": "Quaternius mech Mike: torso only (new source)",
+        "differs_by": "stubby round pillar legs with piston collars and disc feet"
+      }
+    },
+    {
+      "file": "out/robots/walker_trekker.glb",
+      "name": "walker_trekker",
+      "family": "walkers",
+      "model": "trekker",
+      "rarity": "epic",
+      "height_studs": 4.5,
+      "tris": 1860,
+      "kb": 94.5,
+      "objects": [
+        "glow_eyes",
+        "primary_body",
+        "secondary_panels",
+        "trim_frame"
+      ],
+      "colours": {
+        "primary": "#ACA200",
+        "secondary": "#1D202B",
+        "glow": "#FF4FD8"
+      },
+      "sources": [
+        "art/vendor/polypizza-quaternius-robot-enemy/quaternius-robot-enemy.glb"
+      ],
+      "licences": [
+        "CC0-1.0"
+      ],
+      "needs_attribution": false,
+      "modifications": "Robot Enemy: legs cut off, torso kept and remapped as for stomper; new charcoal hips, angled primary struts down to tread pods (dark tread, primary pod, charcoal hubs), visor bar, shoulder lamp on the left",
+      "sha256": "20b48d10b578d8007b109725bafc9939174c43abdc11cb653e9615d48ef7bcc6",
+      "counted_feature": {
+        "legs": 2,
+        "leg_style": "angled struts ending in small tread pods",
+        "base_mesh": "Robot Enemy torso (same body as walker_stomper)",
+        "differs_by": "tread-pod feet on angled struts instead of stomper's box legs and feet; shoulder lamp instead of back pack"
+      }
     },
     {
       "file": "out/robots/driftling_jelly.glb",
@@ -1045,6 +1457,42 @@
       "url": "",
       "licence": "store licences / unclear",
       "reason": "Not CC0 or CC-BY; not downloaded."
+    },
+    {
+      "name": "Quaternius Animated Mech Pack: George",
+      "url": "https://opengameart.org/node/126992",
+      "licence": "CC0",
+      "reason": "Licence fine. Thin spindly limbs and a narrow torso; the torso alone did not give a Walker box. Not used."
+    },
+    {
+      "name": "Quaternius Animated Mech Pack: Stan and Mike as whole bodies",
+      "url": "https://opengameart.org/node/126992",
+      "licence": "CC0",
+      "reason": "The base manifest rejects George, Mike and Stan for thin limbs. That still holds for their legs and arms. Slice 4 uses only the torsos of Stan and Mike (whole loose parts kept), with new chunky legs, so the thin-limb reason no longer applies to what ships."
+    },
+    {
+      "name": "KayKit Space Base Bits: lander_B",
+      "url": "https://github.com/KayKit-Game-Assets/KayKit-Space-Base-Bits-1.0",
+      "licence": "CC0",
+      "reason": "Licence fine. Same octagonal body as lander_A with a dome instead of a dish; two Scuttlers from one hull would read as a palette swap."
+    },
+    {
+      "name": "Kenney Space Kit: robot.obj",
+      "url": "",
+      "licence": "CC0 (extracted/License.txt in the vendored zip)",
+      "reason": "A 100-triangle block (a tiny prop figure), not a robot body."
+    },
+    {
+      "name": "Quaternius Ultimate Space Kit: House Pod, Pickup Sphere",
+      "url": "https://quaternius.com/packs/ultimatespacekit.html",
+      "licence": "CC0",
+      "reason": "Buildings and a pickup; no robot read. Previewed only."
+    },
+    {
+      "name": "Quaternius Sci-Fi Essentials Kit: Prop_SatelliteDish (as a Scuttler tool)",
+      "url": "https://quaternius.com/packs/scifiessentialskit.html",
+      "licence": "CC0",
+      "reason": "3,302 triangles on a thin pole; the lander's own dish does the job inside the budget."
     }
   ]
 }

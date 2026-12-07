@@ -5,8 +5,8 @@
 /** The five material slots of the art bible (3.1). */
 export type SlotName = "primary" | "secondary" | "trim" | "glow" | "glass";
 
-export type ArtModelKey = "dock_platform" | "pad_dock" | "ship_salvage_tug" | "ship_beam_emitter" | "hull_fragment_window" | "hull_fragment_rib" | "debris_dish_broken" | "debris_pipe_elbow" | "debris_tank_cracked" | "scuttler_rustback" | "pickup_scrap_cluster" | "capacitor_rig" | "pickup_power_cell" | "env_station_chunk_a" | "env_station_chunk_b" | "env_asteroid_dock" | "env_ring_station" | "env_planet_ringed";
-export type ArtImageKey = "sky_dockRing_Bk" | "sky_dockRing_Dn" | "sky_dockRing_Ft" | "sky_dockRing_Lf" | "sky_dockRing_Rt" | "sky_dockRing_Up" | "deck_tread_color" | "hull_plating_color" | "beam_chevron";
+export type ArtModelKey = "dock_platform" | "pad_dock" | "ship_salvage_tug" | "ship_beam_emitter" | "hull_fragment_window" | "hull_fragment_rib" | "debris_dish_broken" | "debris_pipe_elbow" | "debris_tank_cracked" | "scuttler_rustback" | "pickup_scrap_cluster" | "capacitor_rig" | "pickup_power_cell" | "scuttler_platebug" | "scuttler_spindle" | "scuttler_pincer" | "scuttler_dishback" | "walker_stomper" | "walker_hopper" | "walker_brawler" | "walker_trekker" | "walker_strider" | "env_station_chunk_a" | "env_station_chunk_b" | "env_asteroid_dock" | "env_ring_station" | "env_planet_ringed";
+export type ArtImageKey = "sky_dockRing_Bk" | "sky_dockRing_Dn" | "sky_dockRing_Ft" | "sky_dockRing_Lf" | "sky_dockRing_Rt" | "sky_dockRing_Up" | "deck_tread_color" | "hull_plating_color" | "beam_chevron" | "frame_common" | "frame_uncommon" | "frame_rare" | "frame_epic" | "frame_legendary" | "emblem_scuttlers" | "emblem_walkers";
 
 /** One mesh object of a model: its slot and its colour from the .glb (sRGB #RRGGBB). */
 export interface ArtPart {
@@ -50,6 +50,15 @@ export const ART_MODEL_KEYS: ReadonlyArray<ArtModelKey> = [
 	"pickup_scrap_cluster",
 	"capacitor_rig",
 	"pickup_power_cell",
+	"scuttler_platebug",
+	"scuttler_spindle",
+	"scuttler_pincer",
+	"scuttler_dishback",
+	"walker_stomper",
+	"walker_hopper",
+	"walker_brawler",
+	"walker_trekker",
+	"walker_strider",
 	"env_station_chunk_a",
 	"env_station_chunk_b",
 	"env_asteroid_dock",
@@ -223,6 +232,123 @@ export const ART_MODELS: { readonly [K in ArtModelKey]: ArtModel } = {
 		boundsMin: { x: -0.61, y: 0, z: -0.61 },
 		boundsMax: { x: 0.61, y: 1.5, z: 0.61 },
 	},
+	scuttler_platebug: {
+		key: "scuttler_platebug",
+		path: "robots/scuttler_platebug.glb",
+		assetId: 135868481228558,
+		parts: [
+			{ name: "glow_eyes", slot: "glow", colorHex: "#4ADE80", alpha: 1 },
+			{ name: "primary_body", slot: "primary", colorHex: "#EC9346", alpha: 1 },
+			{ name: "secondary_panels", slot: "secondary", colorHex: "#008C70", alpha: 1 },
+			{ name: "trim_frame", slot: "trim", colorHex: "#343A4E", alpha: 1 },
+		],
+		boundsMin: { x: -3.421, y: 0, z: -2.812 },
+		boundsMax: { x: 3.421, y: 2.5, z: 2.812 },
+	},
+	scuttler_spindle: {
+		key: "scuttler_spindle",
+		path: "robots/scuttler_spindle.glb",
+		assetId: 97254816305200,
+		parts: [
+			{ name: "glow_eyes", slot: "glow", colorHex: "#B46BFF", alpha: 1 },
+			{ name: "primary_body", slot: "primary", colorHex: "#9B2817", alpha: 1 },
+			{ name: "secondary_panels", slot: "secondary", colorHex: "#66D9BC", alpha: 1 },
+			{ name: "trim_frame", slot: "trim", colorHex: "#343A4E", alpha: 1 },
+		],
+		boundsMin: { x: -2.263, y: 0, z: -2.305 },
+		boundsMax: { x: 2.263, y: 2.5, z: 2.305 },
+	},
+	scuttler_pincer: {
+		key: "scuttler_pincer",
+		path: "robots/scuttler_pincer.glb",
+		assetId: 101029965850348,
+		parts: [
+			{ name: "glow_eyes", slot: "glow", colorHex: "#FF4FD8", alpha: 1 },
+			{ name: "primary_body", slot: "primary", colorHex: "#FF7C66", alpha: 1 },
+			{ name: "secondary_panels", slot: "secondary", colorHex: "#009787", alpha: 1 },
+			{ name: "trim_frame", slot: "trim", colorHex: "#343A4E", alpha: 1 },
+		],
+		boundsMin: { x: -2.677, y: 0, z: -3.413 },
+		boundsMax: { x: 2.677, y: 2.5, z: 3.413 },
+	},
+	scuttler_dishback: {
+		key: "scuttler_dishback",
+		path: "robots/scuttler_dishback.glb",
+		assetId: 114799221149111,
+		parts: [
+			{ name: "glow_eyes", slot: "glow", colorHex: "#FFC23D", alpha: 1 },
+			{ name: "primary_body", slot: "primary", colorHex: "#834100", alpha: 1 },
+			{ name: "secondary_panels", slot: "secondary", colorHex: "#69D3B0", alpha: 1 },
+			{ name: "trim_frame", slot: "trim", colorHex: "#343A4E", alpha: 1 },
+		],
+		boundsMin: { x: -1.922, y: 0, z: -1.982 },
+		boundsMax: { x: 1.922, y: 2.5, z: 1.982 },
+	},
+	walker_stomper: {
+		key: "walker_stomper",
+		path: "robots/walker_stomper.glb",
+		assetId: 128857899784240,
+		parts: [
+			{ name: "glow_eyes", slot: "glow", colorHex: "#B8C0CC", alpha: 1 },
+			{ name: "primary_body", slot: "primary", colorHex: "#DD9203", alpha: 1 },
+			{ name: "secondary_panels", slot: "secondary", colorHex: "#494C58", alpha: 1 },
+			{ name: "trim_frame", slot: "trim", colorHex: "#343A4E", alpha: 1 },
+		],
+		boundsMin: { x: -2.356, y: 0, z: -1.853 },
+		boundsMax: { x: 2.356, y: 4.5, z: 1.853 },
+	},
+	walker_hopper: {
+		key: "walker_hopper",
+		path: "robots/walker_hopper.glb",
+		assetId: 79981820888314,
+		parts: [
+			{ name: "glow_eyes", slot: "glow", colorHex: "#4ADE80", alpha: 1 },
+			{ name: "primary_body", slot: "primary", colorHex: "#EDE64D", alpha: 1 },
+			{ name: "secondary_panels", slot: "secondary", colorHex: "#4E515D", alpha: 1 },
+			{ name: "trim_frame", slot: "trim", colorHex: "#343A4E", alpha: 1 },
+		],
+		boundsMin: { x: -1.336, y: 0, z: -1.046 },
+		boundsMax: { x: 1.336, y: 4.5, z: 1.046 },
+	},
+	walker_brawler: {
+		key: "walker_brawler",
+		path: "robots/walker_brawler.glb",
+		assetId: 108499382742467,
+		parts: [
+			{ name: "glow_eyes", slot: "glow", colorHex: "#B46BFF", alpha: 1 },
+			{ name: "primary_body", slot: "primary", colorHex: "#FFE770", alpha: 1 },
+			{ name: "secondary_panels", slot: "secondary", colorHex: "#1D202B", alpha: 1 },
+			{ name: "trim_frame", slot: "trim", colorHex: "#343A4E", alpha: 1 },
+		],
+		boundsMin: { x: -1.525, y: 0, z: -0.894 },
+		boundsMax: { x: 1.525, y: 4.5, z: 0.894 },
+	},
+	walker_trekker: {
+		key: "walker_trekker",
+		path: "robots/walker_trekker.glb",
+		assetId: 110142650001492,
+		parts: [
+			{ name: "glow_eyes", slot: "glow", colorHex: "#FF4FD8", alpha: 1 },
+			{ name: "primary_body", slot: "primary", colorHex: "#ACA200", alpha: 1 },
+			{ name: "secondary_panels", slot: "secondary", colorHex: "#1D202B", alpha: 1 },
+			{ name: "trim_frame", slot: "trim", colorHex: "#343A4E", alpha: 1 },
+		],
+		boundsMin: { x: -2.011, y: 0, z: -1.424 },
+		boundsMax: { x: 2.011, y: 4.5, z: 1.424 },
+	},
+	walker_strider: {
+		key: "walker_strider",
+		path: "robots/walker_strider.glb",
+		assetId: 75274227891078,
+		parts: [
+			{ name: "glow_eyes", slot: "glow", colorHex: "#FFC23D", alpha: 1 },
+			{ name: "primary_body", slot: "primary", colorHex: "#F2C230", alpha: 1 },
+			{ name: "secondary_panels", slot: "secondary", colorHex: "#2A2D38", alpha: 1 },
+			{ name: "trim_frame", slot: "trim", colorHex: "#343A4E", alpha: 1 },
+		],
+		boundsMin: { x: -1.162, y: 0, z: -1.113 },
+		boundsMax: { x: 1.162, y: 4.5, z: 1.113 },
+	},
 	env_station_chunk_a: {
 		key: "env_station_chunk_a",
 		path: "environment/env_station_chunk_a.glb",
@@ -298,6 +424,13 @@ export const ART_IMAGES: { readonly [K in ArtImageKey]: ArtImage } = {
 	deck_tread_color: { key: "deck_tread_color", path: "environment/materials/deck_tread/deck_tread_color.png", assetId: 82026218629412 },
 	hull_plating_color: { key: "hull_plating_color", path: "environment/materials/hull_plating/hull_plating_color.png", assetId: 115804066686831 },
 	beam_chevron: { key: "beam_chevron", path: "ui/beam_chevron.png", assetId: 115703738412130 },
+	frame_common: { key: "frame_common", path: "ui/frame_common.png", assetId: 134166994596694 },
+	frame_uncommon: { key: "frame_uncommon", path: "ui/frame_uncommon.png", assetId: 126567198281569 },
+	frame_rare: { key: "frame_rare", path: "ui/frame_rare.png", assetId: 115363569772228 },
+	frame_epic: { key: "frame_epic", path: "ui/frame_epic.png", assetId: 90916181446673 },
+	frame_legendary: { key: "frame_legendary", path: "ui/frame_legendary.png", assetId: 82328455037977 },
+	emblem_scuttlers: { key: "emblem_scuttlers", path: "ui/emblem_scuttlers.png", assetId: 87827222599546 },
+	emblem_walkers: { key: "emblem_walkers", path: "ui/emblem_walkers.png", assetId: 109545252547976 },
 };
 
 /** Wreck type id -> the models its wrecks can look like (content/art.json5). */
@@ -320,6 +453,7 @@ export const CREDITS: ReadonlyArray<{ readonly title: string; readonly lines: Re
 	{
 		title: "Also built from (CC0 and other open licences)",
 		lines: [
+			"KayKit Space Base Bits 1.0 by Kay Lousberg (www.kaylousberg.com) (CC0-1.0)",
 			"Kenney Space Station Kit 1.0 by Kenney (www.kenney.nl) (CC0-1.0)",
 			"Quaternius Animated LowPoly Robot (Oct 2018) by Quaternius (quaternius.com) (CC0-1.0)",
 			"Quaternius Animated Mech Pack (March 2021) by Quaternius (quaternius.com) (CC0-1.0)",
@@ -327,7 +461,6 @@ export const CREDITS: ReadonlyArray<{ readonly title: string; readonly lines: Re
 			"Quaternius Ultimate Space Kit by Quaternius (quaternius.com) (CC0-1.0)",
 			"Robot Enemy by Quaternius (quaternius.com) (CC0-1.0)",
 			"Robot Enemy Large by Quaternius (quaternius.com) (CC0-1.0)",
-			"KayKit Space Base Bits 1.0 by Kay Lousberg (www.kaylousberg.com) (CC0-1.0)",
 			"Kenney Blocky Characters 2.0 by Kenney (www.kenney.nl) (CC0-1.0)",
 			"Kenney Space Kit 1.0 by Kenney (www.kenney.nl) (CC0-1.0)",
 			"ambientCG DiamondPlate008A by ambientCG (Lennart Demes) (CC0-1.0)",

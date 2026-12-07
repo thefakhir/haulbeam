@@ -10,6 +10,13 @@ local images = {
 	["environment/sky/dockRing/sky_dockRing_Rt.png"] = "rbxassetid://91893885157161",
 	["environment/sky/dockRing/sky_dockRing_Up.png"] = "rbxassetid://137553444398788",
 	["ui/beam_chevron.png"] = "rbxassetid://115703738412130",
+	["ui/emblem_scuttlers.png"] = "rbxassetid://87827222599546",
+	["ui/emblem_walkers.png"] = "rbxassetid://109545252547976",
+	["ui/frame_common.png"] = "rbxassetid://134166994596694",
+	["ui/frame_epic.png"] = "rbxassetid://90916181446673",
+	["ui/frame_legendary.png"] = "rbxassetid://82328455037977",
+	["ui/frame_rare.png"] = "rbxassetid://115363569772228",
+	["ui/frame_uncommon.png"] = "rbxassetid://126567198281569",
 }
 
 return images

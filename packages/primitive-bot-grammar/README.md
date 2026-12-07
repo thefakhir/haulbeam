@@ -7,11 +7,13 @@ whenever a bot's restyled mesh is pending, rejected or fails to load, so the gam
 playable without a single approved mesh.
 
 Rules it keeps (art bible 3.1 and 4.1, PLAN 1.10):
-- at most 12 parts per bot (`MAX_BOT_PARTS`);
+- at most 11 parts per bot, so with a one-part Epic shell it stays within 12 (`MAX_BOT_PARTS`);
+  a mesh may have more legs than the fallback builds (`MAX_FALLBACK_LEGS`, 4);
 - only the five slots `primary`, `secondary`, `trim`, `glow`, `glass`;
-- eyes are separate `glow` parts on dark `trim` plates, facing -Z;
+- eyes (or a Walker's visor) are separate `glow` parts on a dark `trim` plate, facing -Z;
 - the origin is the base centre, +Y up; sizes are for a 1.0x bot (the builder scales the model);
 - no CSG.
 
 Pure: no Roblox services, no task library and no Instance APIs, so it runs in Lune specs.
-Slice 2 has one body plan, the Scuttler wedge on legs. Slices 4 and 5 add the other families.
+Body plans: the Scuttler wedge on legs (slice 2) and the Walker box torso on two legs (slice 4).
+Other families use the Scuttler plan in their own colours until slice 5 adds their plans.

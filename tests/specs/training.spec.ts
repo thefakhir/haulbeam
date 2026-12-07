@@ -2,7 +2,8 @@
 // upgrades through the ledger (sink "upgrade"), what each upgrade changes, and per-player pads.
 // Run: scripts/test-file.sh tests/specs/training.spec.ts
 import { audit, mintScrap } from "@haulbeam/ledger";
-import { DOCK, PLACEHOLDER_ROLLS, TOW, TRAINING, UPGRADES, UPGRADE_IDS, WRECK_TYPES } from "shared/content/generated";
+import { PLACEHOLDER_ROLLS } from "shared/content/generatedCollection";
+import { DOCK, TOW, TRAINING, UPGRADES, UPGRADE_IDS, WRECK_TYPES } from "shared/content/generated";
 import { fillPads, placeholderBot, pruneDocked, rebootBot } from "shared/fleet/fleet";
 import { CountingIds } from "shared/ids";
 import { botCount, newProfile } from "shared/profile/schema";
