@@ -46,8 +46,9 @@ Caveat found by typechecking each version with TypeScript 5.5.3 and compiler-typ
 
 - 1.0.813 (14 Oct 2024) is the newest `@rbxts/types` that typechecks with no errors at all.
 - From 1.0.816 on, there are errors inside the package's own `.d.ts` files. In 1.0.964 there
-  are 14: `include/selector.d.ts` uses type features that TypeScript 5.5.3 rejects, and
-  `generated/None.d.ts` names a `CollectionHandle` type that compiler-types 3.0.0 does not define.
+  are 14: 12 in `include/selector.d.ts` (type features that TypeScript 5.5.3 rejects), and 2 in
+  `generated/None.d.ts` (a generic that fails its `Instance` constraint, and a `CollectionHandle`
+  type that compiler-types 3.0.0 does not define).
 - `rbxtsc` reports diagnostics only for our own source files, so the build is clean either way.
 
 Decision: keep 1.0.964 (two years of newer Roblox API types, which later slices need) and set
@@ -68,6 +69,9 @@ the compiler line up again; if a newer roblox-ts ships, re-check this.
   lazily. It loads the stock roblox-ts `RuntimeLib` with a stub `RunService` and a stub
   `Promise` that errors on use, so `TS.import`, `TS.instanceof` and `TS.try` are the real ones.
   Services, members and requires that are not emulated raise an error instead of passing.
+  Loading `@rbxts/services` through the pnpm symlink was also tried from a scratch script: it
+  resolves and loads, `ReplicatedStorage` comes back as the project's instance, and asking for
+  `Players` raises the "not emulated" error.
 - `tests/lune/runner.luau` runs the named spec files and exits 1 if any test fails, 2 with no files.
 
 Evidence: `scripts/test.sh tests/specs/formulas.spec.ts` passes 6 tests. The spec imports a
@@ -89,8 +93,9 @@ this file as a Luau Execution task and compares its log lines.
 
 ## 5–9. Pending
 
-These need the experiences and keys, which the owner has not created yet. No documentation
-check settles them on its own: each depends on how the real account and keys behave.
+These need the experiences and keys, which the owner has not created yet. The Roblox
+documentation was not checked for them in this pass; each one is settled by trying it with the
+real account and keys.
 
 - **5.** Create `Haulbeam-TEST` (private) and `Haulbeam` on the Creator Hub website; if that
   fails, publish once from Studio on Windows. Then fill the IDs into `.envrc`.
