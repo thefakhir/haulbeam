@@ -15,14 +15,17 @@
 --   5. Banners: eight full 12-pad docks with a Registry banner on every plot stay within the
 --      server part budget; each banner adds exactly one part, carries the tag the client's Lite
 --      mode uses and a scrolling chevron strip, and is removed again cleanly.
---   6. A Registry portrait builds in the engine: a ViewportFrame with a clone of a bot's loaded
---      mesh, a camera from the preview fit, and the black silhouette tint.
+--   6. The portrait building blocks work in the engine: a bot's loaded mesh clones into a
+--      ViewportFrame and the shared preview fit (view.previewCamera) aims a camera at it. This
+--      rebuilds the portrait inline; it does not run the client's registry/viewports.ts, which
+--      stays on the play-test list.
 -- Prints "SMOKE PASS" or one "SMOKE FAIL: ..." line per failed check, and returns true only when
 -- every check passed.
 --
 -- Not covered here (needs a real Player; see the Studio play test): attach and backfill on join,
--- the NEW badge on a real dock, the unlock toast, the equip remote end to end, the client panel,
--- the beam colour on the local beam, and the Lite form on the client.
+-- the NEW badge on a real dock, the unlock toast, the equip remote end to end, the client panel
+-- and its portraits (registry/viewports.ts), the beam colour on the local beam, and the Lite form
+-- on the client.
 
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -289,6 +292,12 @@ section("dock banners", function()
 	end
 	local dock = generated.DOCK
 	local maxPads = upgrades.maxPadCount(dock)
+	-- The baseline is the plots' own parts with no bots and no banners (a smoke run has no players,
+	-- so clearing every plot first is safe), taken before anything is rendered.
+	for i = 0, dock.plotCount - 1 do
+		Docks.clearPlot(i)
+	end
+	local baseline = Docks.dockPartCount()
 	for i = 0, dock.plotCount - 1 do
 		Docks.setPadCount(i, maxPads)
 		local bots = {}
@@ -330,10 +339,12 @@ section("dock banners", function()
 		Docks.clearPlot(i)
 	end
 	check(#CollectionService:GetTagged(contract.DOCK_BANNER_TAG) == 0, "banners are removed cleanly")
-	check(Docks.dockPartCount() <= before, "the docks are back to their own parts")
+	local cleared = Docks.dockPartCount()
+	print(string.format("info: dock parts before %d, after clearing %d", baseline, cleared))
+	check(cleared == baseline, "the docks are back to their own parts (no banner part left behind)")
 end)
 
--- 6. A portrait in the engine.
+-- 6. Portrait building blocks in the engine (an inline rebuild, not the client's viewports.ts).
 section("portrait", function()
 	if not (view and collection) then
 		return

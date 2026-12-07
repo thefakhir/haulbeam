@@ -2,8 +2,10 @@
 //
 // Rewarded pages count models seen, nothing else. One page per family, in this order; a page
 // lists every model of its family from bots.json5. The denominator is the number of models on
-// the pages, and validation fails unless it equals `denominator` below, so a new family (the
-// Sentinels in week 2) is a deliberate data change here, not a silent shift of every threshold.
+// the pages, and validation fails unless it equals `denominator` below. Validation also fails
+// when a family has models in bots.json5 but no page here, so a new family (the Sentinels in
+// week 2) is a deliberate data change here (a page and a new denominator), not a silent shift
+// of every threshold.
 // Mutations (Echo and the limited ones included) are not a Registry dimension at all, so they
 // can never count toward a reward.
 //

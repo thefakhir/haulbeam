@@ -2,6 +2,8 @@
 // Step 1: the file's shape, with the zod schema in tools/schema/registry.ts.
 // Step 2: rules across fields and against families.json5 and bots.json5 (below):
 //   - every page is a known family, at most once, and has at least one model;
+//   - every family with models in bots.json5 has a page (a family left off the pages would be
+//     recorded in saves but never shown or counted);
 //   - the models-only denominator, counted from bots.json5, equals `denominator` (25 in v1);
 //   - one beam colour per page family and exactly one banner; unique ids;
 //   - every beam colour is clear of the default beam cyan, the strain amber and the overload red,
@@ -74,6 +76,15 @@ function crossChecks(registry: RegistryContent, content: Content): string[] {
 		if (!families.has(family)) errors.push(`${where}: not a family in families.json5`);
 		else if ((pages.get(family) ?? []).length === 0) errors.push(`${where}: the family has no models in bots.json5`);
 	});
+
+	// Every family that has models needs a page, so a new family cannot slip past the denominator.
+	const unpaged = new Set<string>();
+	for (const model of content.bots.models) {
+		if (!pages.has(model.family)) unpaged.add(model.family);
+	}
+	for (const family of unpaged) {
+		errors.push(`registry.pages: family ${family} has models in bots.json5 but no Registry page`);
+	}
 
 	// The models-only denominator: models on the pages, nothing else.
 	let counted = 0;

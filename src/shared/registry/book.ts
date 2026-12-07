@@ -93,6 +93,34 @@ export function backfill(book: RegistryBook, bots: Record<string, SeenBot | unde
 	return added;
 }
 
+/**
+ * Makes a loaded book safe to use: a table whose entries are all tables. A hand-edited or corrupt
+ * save could hold, say, `scuttler_rustback = 5`, and indexing that would throw in recordSeen and
+ * encodeBook. Such entries are dropped (the model is recorded again from the bots the save holds).
+ */
+export function normalizeBook(value: unknown): RegistryBook {
+	const book: RegistryBook = {};
+	if (!typeIs(value, "table")) return book;
+	for (const [key, entry] of pairs(value as Record<string, unknown>)) {
+		if (typeIs(key, "string") && typeIs(entry, "table")) book[key] = entry as RegistryEntry;
+	}
+	return book;
+}
+
+/**
+ * Brings a book up to date with the save it belongs to: records every bot the save holds, then
+ * grants what is owed. Runs on join and again after a ledger freeze puts an older copy back (that
+ * copy may predate the join's backfill). Idempotent. Returns the ids granted now.
+ */
+export function settleBook(
+	book: RegistryBook,
+	state: CosmeticsState,
+	bots: Record<string, SeenBot | undefined>,
+): Array<CosmeticId> {
+	backfill(book, bots);
+	return syncRewards(state, book);
+}
+
 /** True when the book has the model. Only known models count. */
 export function hasSeen(book: RegistryBook, model: ModelId): boolean {
 	return book[model] !== undefined;

@@ -58,6 +58,22 @@ describe("registry content", () => {
 		expectErrors(d, "duplicate page");
 	});
 
+	it("a family with models but no page is refused, even when the denominator still matches", () => {
+		const first = content.bots.models[0]!;
+		const extended = {
+			...content,
+			bots: { ...content.bots, models: [...content.bots.models, { ...first, id: "sentinel_x", family: "sentinels" }] },
+		} as typeof content;
+		const result = validateRegistry(raw(), extended);
+		assert.equal(result.ok, false, "expected validation to fail");
+		if (result.ok) return;
+		assert.ok(
+			result.errors.some((e) => e.includes("family sentinels has models in bots.json5 but no Registry page")),
+			result.errors.join("\n"),
+		);
+		assert.ok(!result.errors.some((e) => e.includes("registry.denominator")), "the denominator alone would not catch it");
+	});
+
 	it("a stretch page cannot carry a reward (strict shape)", () => {
 		const r = raw();
 		r.stretchPages[0] = { ...r.stretchPages[0], reward: "beam_scuttlers" };

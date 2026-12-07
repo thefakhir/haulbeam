@@ -14,9 +14,11 @@ import {
 	equippedIn,
 	meetsThreshold,
 	neededFor,
+	normalizeBook,
 	normalizeCosmetics,
 	progressOf,
 	recordSeen,
+	settleBook,
 	syncRewards,
 } from "shared/registry/book";
 import { CosmeticsState } from "shared/profile/schema";
@@ -154,6 +156,55 @@ describe("registry recording", (it) => {
 		expect(r.firstOfModel).toBe(false);
 		expect(book.scuttler_rustback.sizes).toBe(4);
 		expect(book.scuttler_rustback.variants).toBe(1);
+	});
+	it("normalizeBook drops entries that are not tables, so recording and encoding never throw", () => {
+		const loaded = { scuttler_rustback: 5, walker_strider: "x", hauler_dozer: { sizes: 4, variants: 1 } } as unknown;
+		const book = normalizeBook(loaded);
+		expect(book.scuttler_rustback === undefined).toBe(true);
+		expect(book.walker_strider === undefined).toBe(true);
+		expect(book.hauler_dozer.sizes).toBe(4);
+		expect(recordSeen(book, { model: "scuttler_rustback", size: 10000, variant: "standard" })!.firstOfModel).toBe(true);
+		expect(encodeBook(book).size() > 0).toBe(true);
+		expect(progressOf(normalizeBook(7)).seen).toBe(0);
+		expect(progressOf(normalizeBook(undefined)).seen).toBe(0);
+	});
+});
+
+describe("settling a book against its save (join and ledger freeze)", (it) => {
+	function botsOf(models: ReadonlyArray<string>): Record<string, { model: string; size: number; variant: string }> {
+		const bots: Record<string, { model: string; size: number; variant: string }> = {};
+		models.forEach((m, i) => (bots[`u${i}`] = { model: m, size: 10000, variant: "standard" }));
+		return bots;
+	}
+	it("a pre-Registry save is backfilled and granted on join", () => {
+		const book: RegistryBook = {};
+		const state = fresh();
+		const granted = settleBook(book, state, botsOf(firstN(0, 4)));
+		expect(progressOf(book).seen).toBe(4);
+		expect(granted.size()).toBe(1);
+		expect(state.equipped.beam).toBe("beam_scuttlers");
+	});
+	it("a freeze that restores the copy from before the backfill gets the book and its rewards back", () => {
+		const bots = botsOf([...firstN(0, 4), ...firstN(1, 2)]);
+		// The copy the session kept at open: no registry, no cosmetics yet.
+		const restoredBook: RegistryBook = {};
+		const restoredState = fresh();
+		// After the freeze the handler settles the restored copy against the bots it holds.
+		settleBook(restoredBook, restoredState, bots);
+		expect(progressOf(restoredBook).seen).toBe(6);
+		expect(restoredState.owned.includes("beam_scuttlers")).toBe(true);
+		expect(restoredState.equipped.beam).toBe("beam_scuttlers");
+		// Without the backfill (the bug), syncRewards alone on the empty book grants nothing.
+		const bare = fresh();
+		expect(syncRewards(bare, {}).size()).toBe(0);
+	});
+	it("is idempotent", () => {
+		const book: RegistryBook = {};
+		const state = fresh();
+		const bots = botsOf(firstN(2, 5));
+		settleBook(book, state, bots);
+		expect(settleBook(book, state, bots).size()).toBe(0);
+		expect(state.owned.size()).toBe(1);
 	});
 });
 

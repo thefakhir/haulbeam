@@ -15,14 +15,15 @@ import { ProfileV1 } from "shared/profile/schema";
 import {
 	RecordResult,
 	SeenBot,
-	backfill,
 	encodeBook,
 	encodeOwned,
 	equip,
 	equippedIn,
+	normalizeBook,
 	normalizeCosmetics,
 	progressOf,
 	recordSeen,
+	settleBook,
 	syncRewards,
 } from "shared/registry/book";
 import { REGISTRY_ATTR, REGISTRY_REMOTES } from "shared/registry/contract";
@@ -34,9 +35,9 @@ import { onClientRemote, remoteEvent } from "./RemoteGuard";
 /** userId -> the plot index the player's banner goes on (set by attach). */
 const plots = new Map<number, number>();
 
-/** Makes the saved Registry values safe to use: a table of entries and a clean cosmetics value. */
+/** Makes the saved Registry values safe to use: a table of table entries and a clean cosmetics value. */
 function repair(data: ProfileV1): void {
-	if (!typeIs(data.registry, "table")) data.registry = {};
+	data.registry = normalizeBook(data.registry);
 	data.cosmetics = normalizeCosmetics(data.cosmetics);
 }
 
@@ -73,8 +74,7 @@ export function attach(player: Player, plotIndex: number | undefined): void {
 	// A Registry fault must never fail the join: the player keeps playing without it.
 	const [ok, err] = pcall(() => {
 		repair(data);
-		backfill(data.registry, data.bots);
-		syncRewards(data.cosmetics, data.registry);
+		settleBook(data.registry, data.cosmetics, data.bots);
 		publish(player, data);
 		refreshBanner(player, data);
 	});
@@ -122,15 +122,19 @@ function detach(player: Player): void {
 export function start(): void {
 	onClientRemote(EquipCosmetic, (player, [slot, id]) => handleEquip(player, slot, id));
 	onClientRemote(RegistryOpened, (player) => logFunnel(player, "registry_open"));
-	// A ledger freeze may have put back an older copy: grant again from it and redraw.
+	// A ledger freeze may have put back an older copy, possibly from before the join's backfill:
+	// backfill and grant again from it, then redraw.
 	Profile.onFreeze((player) => {
 		const session = Profile.sessionOf(player);
 		if (!session) return;
 		const data = session.data();
-		repair(data);
-		syncRewards(data.cosmetics, data.registry);
-		publish(player, data);
-		refreshBanner(player, data);
+		const [ok, err] = pcall(() => {
+			repair(data);
+			settleBook(data.registry, data.cosmetics, data.bots);
+			publish(player, data);
+			refreshBanner(player, data);
+		});
+		if (!ok) warn(`[Haulbeam] registry re-grant after a freeze failed for ${player.UserId}: ${tostring(err)}`);
 	});
 	Players.PlayerRemoving.Connect(detach);
 }
