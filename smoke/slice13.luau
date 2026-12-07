@@ -9,7 +9,8 @@
 --      shows the template line; this server's own echo is skipped; an unknown model is dropped;
 --      the server keeps at most 5 lines.
 --   4. A reboot by a player with no profile goes out anonymous (no name); a Rare reboot does not
---      go in the feed; the rate limit lets one line through per 10 s.
+--      go in the feed; the rate limit lets one line through per 10 s. The publish is replaced by
+--      a recorder here, so nothing reaches the live rarefeed topic.
 --   5. Report only: whether MessagingService answers in this task (a publish and subscribe on a
 --      separate smoke topic, so live TEST servers never show a smoke line).
 -- Prints "SMOKE PASS" or one "SMOKE FAIL: ..." line per failed check, and returns true only when
@@ -215,6 +216,11 @@ section("reboot lines", function()
 	if not RareFeed then
 		return
 	end
+	-- Record publishes instead of sending them: live TEST servers must never show a smoke line.
+	local published = {}
+	RareFeed.setPublishForTests(function(message)
+		table.insert(published, message)
+	end)
 	-- Let any earlier interval run out first.
 	task.wait(generatedFeed.FEED.publishIntervalSeconds)
 	local player = { UserId = -105, DisplayName = "SmokePilot", Name = "SmokePilot" }
@@ -230,6 +236,13 @@ section("reboot lines", function()
 	check(line ~= nil and string.find(line.text, "SmokePilot", 1, true) == nil, "the name is not in the line")
 	RareFeed.onReboot(player, { model = "scuttler_pincer", rarity = "E", size = "huge", variant = "standard" })
 	check(RareFeed.lines()[1] == line, "a second line within 10 s is not sent")
+	-- The publish runs in its own thread.
+	task.wait(0.5)
+	check(#published == 1, "exactly one message published for the three reboots (got " .. #published .. ")")
+	local sent = published[1]
+	check(sent ~= nil and sent.t == "anonymous", "the published message uses the anonymous template")
+	check(sent ~= nil and sent.n == nil, "the published message has no name field")
+	check(sent ~= nil and sent.s == RareFeed.serverId(), "the published message carries this server's id")
 end)
 
 -- 5. MessagingService in this task (report only; real servers are checked in the play test).

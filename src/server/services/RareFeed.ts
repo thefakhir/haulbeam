@@ -86,9 +86,17 @@ export function receive(data: unknown): boolean {
 	return show(message);
 }
 
+/** Sends a message to every server. Replaceable so the smoke test never posts to live servers. */
+let publishMessage: (message: FeedMessage) => void = (message) => MessagingService.PublishAsync(FEED_TOPIC, message);
+
+/** Replaces the MessagingService publish (smoke tests only). */
+export function setPublishForTests(publisher: (message: FeedMessage) => void): void {
+	publishMessage = publisher;
+}
+
 function publish(message: FeedMessage): void {
 	task.spawn(() => {
-		const [ok, err] = pcall(() => MessagingService.PublishAsync(FEED_TOPIC, message));
+		const [ok, err] = pcall(() => publishMessage(message));
 		if (!ok) warn(`[Haulbeam] rare feed publish failed: ${tostring(err)}`);
 	});
 }
