@@ -1,7 +1,10 @@
 #!/usr/bin/env bash
-# Validate content/ and generate src/shared/content/generated.ts from it.
-# Usage: content.sh           validate, then write the generated file (commit it)
-#        content.sh --check   validate, then fail if the committed generated file is stale
+# Validate content/ and generate the files built from it:
+#   src/shared/content/generated.ts  (tools/codegen.ts, from content/*.json5)
+#   asphalt.toml, src/shared/generated/art.ts  (tools/artgen.ts, from content/art.json5, the .glb
+#     files, art/ids/ and content/generated/credits.json)
+# Usage: content.sh           validate, then write the generated files (commit them)
+#        content.sh --check   validate, then fail if a committed generated file is stale
 # Node only (zod, tsx); nothing here runs in Roblox. Needs no keys.
 source "$(dirname "$0")/toolchain.sh"
 need_node_deps
@@ -17,3 +20,6 @@ info "tsc -p tsconfig.tools.json"
 tsc -p tsconfig.tools.json
 info "codegen ${args[*]:-}"
 tsx tools/codegen.ts "${args[@]}"
+info "artgen ${args[*]:-}"
+mkdir -p src/shared/generated
+tsx tools/artgen.ts "${args[@]}"

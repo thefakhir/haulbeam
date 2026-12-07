@@ -1,0 +1,336 @@
+{
+  "scuttler_rustback": {
+    "name": "scuttler_rustback",
+    "file": "out/robots/scuttler_rustback.glb",
+    "family": "scuttlers",
+    "model": "rustback",
+    "rarity": "common",
+    "height": 2.5,
+    "tris": 1948,
+    "tri_budget": 2000,
+    "kb": 111.3,
+    "objects": [
+      "glow_eyes",
+      "primary_body",
+      "secondary_panels",
+      "trim_frame"
+    ],
+    "sources": [
+      "quaternius-scifi-essentials-kit/x/glTF/Enemy_QuadShell.gltf"
+    ],
+    "primary": "#C8612E",
+    "secondary": "#2FB8A6",
+    "glow": "#B8C0CC"
+  },
+  "scuttler_platebug": {
+    "name": "scuttler_platebug",
+    "file": "out/robots/scuttler_platebug.glb",
+    "family": "scuttlers",
+    "model": "platebug",
+    "rarity": "uncommon",
+    "height": 2.5,
+    "tris": 1982,
+    "tri_budget": 2000,
+    "kb": 107.6,
+    "objects": [
+      "glow_eyes",
+      "primary_body",
+      "secondary_panels",
+      "trim_frame"
+    ],
+    "sources": [
+      "quaternius-scifi-essentials-kit/x/glTF/Enemy_Trilobite.gltf"
+    ],
+    "primary": "#EC9346",
+    "secondary": "#008C70",
+    "glow": "#4ADE80"
+  },
+  "orbiter_lens": {
+    "name": "orbiter_lens",
+    "file": "out/robots/orbiter_lens.glb",
+    "family": "orbiters",
+    "model": "lens",
+    "rarity": "uncommon",
+    "height": 3.0,
+    "tris": 1604,
+    "tri_budget": 2000,
+    "kb": 108.6,
+    "objects": [
+      "glass_dome",
+      "glow_eyes",
+      "primary_body",
+      "secondary_panels",
+      "secondary_ring",
+      "trim_frame"
+    ],
+    "sources": [
+      "quaternius-scifi-essentials-kit/x/glTF/Enemy_EyeDrone.gltf"
+    ],
+    "primary": "#58C7F2",
+    "secondary": "#F1F5FA",
+    "glow": "#4ADE80"
+  },
+  "orbiter_halo": {
+    "name": "orbiter_halo",
+    "file": "out/robots/orbiter_halo.glb",
+    "family": "orbiters",
+    "model": "halo",
+    "rarity": "rare",
+    "height": 3.0,
+    "tris": 1756,
+    "tri_budget": 2000,
+    "kb": 95.9,
+    "objects": [
+      "glow_eyes",
+      "primary_body",
+      "primary_ring_b",
+      "secondary_panels",
+      "secondary_ring_a",
+      "trim_frame"
+    ],
+    "sources": [
+      "polypizza-quaternius-robot-enemy-large/quaternius-robot-enemy-large.glb"
+    ],
+    "primary": "#3493C6",
+    "secondary": "#BEC2C7",
+    "glow": "#B46BFF"
+  },
+  "walker_strider": {
+    "name": "walker_strider",
+    "file": "out/robots/walker_strider.glb",
+    "family": "walkers",
+    "model": "strider",
+    "rarity": "legendary",
+    "height": 4.5,
+    "tris": 2532,
+    "tri_budget": 4000,
+    "kb": 145.2,
+    "objects": [
+      "glow_eyes",
+      "primary_body",
+      "secondary_panels",
+      "trim_frame"
+    ],
+    "sources": [
+      "quaternius-animated-mech-pack/x/Animated Mech Pack - March 2021/OBJ/Leela.obj"
+    ],
+    "primary": "#F2C230",
+    "secondary": "#2A2D38",
+    "glow": "#FFC23D"
+  },
+  "walker_stomper": {
+    "name": "walker_stomper",
+    "file": "out/robots/walker_stomper.glb",
+    "family": "walkers",
+    "model": "stomper",
+    "rarity": "common",
+    "height": 4.5,
+    "tris": 1612,
+    "tri_budget": 2000,
+    "kb": 79.4,
+    "objects": [
+      "glow_eyes",
+      "primary_body",
+      "secondary_panels",
+      "trim_frame"
+    ],
+    "sources": [
+      "polypizza-quaternius-robot-enemy/quaternius-robot-enemy.glb"
+    ],
+    "primary": "#DD9203",
+    "secondary": "#494C58",
+    "glow": "#B8C0CC"
+  },
+  "driftling_jelly": {
+    "name": "driftling_jelly",
+    "file": "out/robots/driftling_jelly.glb",
+    "family": "driftlings",
+    "model": "jelly",
+    "rarity": "rare",
+    "height": 3.5,
+    "tris": 1940,
+    "tri_budget": 2000,
+    "kb": 93.5,
+    "objects": [
+      "glass_dome",
+      "glow_eyes",
+      "primary_body",
+      "secondary_panels",
+      "trim_frame"
+    ],
+    "sources": [
+      "polypizza-amw-drone-with-orb/amw-drone-with-orb.glb"
+    ],
+    "primary": "#E845B8",
+    "secondary": "#8BE86A",
+    "glow": "#B46BFF"
+  },
+  "driftling_wisp": {
+    "name": "driftling_wisp",
+    "file": "out/robots/driftling_wisp.glb",
+    "family": "driftlings",
+    "model": "wisp",
+    "rarity": "epic",
+    "height": 3.5,
+    "tris": 1870,
+    "tri_budget": 2000,
+    "kb": 87.0,
+    "objects": [
+      "glass_dome",
+      "glow_eyes",
+      "primary_body",
+      "secondary_panels",
+      "trim_frame"
+    ],
+    "sources": [
+      "polypizza-amw-anti-gravity-drone/amw-anti-gravity-drone.glb"
+    ],
+    "primary": "#F179F9",
+    "secondary": "#25BE58",
+    "glow": "#FF4FD8"
+  },
+  "hauler_dozer": {
+    "name": "hauler_dozer",
+    "file": "out/robots/hauler_dozer.glb",
+    "family": "haulers",
+    "model": "dozer",
+    "rarity": "uncommon",
+    "height": 3.0,
+    "tris": 1680,
+    "tri_budget": 2000,
+    "kb": 99.3,
+    "objects": [
+      "glow_eyes",
+      "primary_body",
+      "secondary_panels",
+      "trim_frame"
+    ],
+    "sources": [
+      "quaternius-ultimate-space-kit/x/Rover-WRd1piJOfh.glb"
+    ],
+    "primary": "#7C8A3A",
+    "secondary": "#FFAA2B",
+    "glow": "#4ADE80"
+  },
+  "hauler_grabber": {
+    "name": "hauler_grabber",
+    "file": "out/robots/hauler_grabber.glb",
+    "family": "haulers",
+    "model": "grabber",
+    "rarity": "rare",
+    "height": 3.0,
+    "tris": 1856,
+    "tri_budget": 2000,
+    "kb": 111.3,
+    "objects": [
+      "glow_arm",
+      "glow_eyes",
+      "primary_arm",
+      "primary_body",
+      "secondary_arm",
+      "secondary_panels",
+      "trim_arm",
+      "trim_frame"
+    ],
+    "sources": [
+      "quaternius-ultimate-space-kit/x/Round Rover.glb"
+    ],
+    "primary": "#8C9A49",
+    "secondary": "#EA761D",
+    "glow": "#B46BFF"
+  },
+  "sentinel_warden": {
+    "name": "sentinel_warden",
+    "file": "out/robots/sentinel_warden.glb",
+    "family": "sentinels",
+    "model": "warden",
+    "rarity": "epic",
+    "height": 5.0,
+    "tris": 1408,
+    "tri_budget": 2000,
+    "kb": 71.8,
+    "objects": [
+      "glow_eyes",
+      "primary_body",
+      "secondary_panels",
+      "trim_frame"
+    ],
+    "sources": [
+      "kenney-space-station-kit/extracted/Models/GLB format/container-tall.glb",
+      "kenney-space-station-kit/extracted/Models/GLB format/container.glb"
+    ],
+    "primary": "#ECEFF4",
+    "secondary": "#BC2821",
+    "glow": "#FF4FD8"
+  },
+  "sentinel_beacon": {
+    "name": "sentinel_beacon",
+    "file": "out/robots/sentinel_beacon.glb",
+    "family": "sentinels",
+    "model": "beacon",
+    "rarity": "rare",
+    "height": 5.0,
+    "tris": 1632,
+    "tri_budget": 2000,
+    "kb": 77.2,
+    "objects": [
+      "glass_dome",
+      "glow_eyes",
+      "primary_body",
+      "secondary_panels",
+      "trim_frame"
+    ],
+    "sources": [
+      "kenney-space-station-kit/extracted/Models/GLB format/container.glb"
+    ],
+    "primary": "#BABDC1",
+    "secondary": "#AC003C",
+    "glow": "#B46BFF"
+  },
+  "bolt9": {
+    "name": "bolt9",
+    "file": "out/robots/bolt9.glb",
+    "family": "characters",
+    "model": "bolt9",
+    "rarity": null,
+    "height": 5.0,
+    "tris": 2500,
+    "tri_budget": 3000,
+    "kb": 197.6,
+    "objects": [
+      "glow_eyes",
+      "primary_body",
+      "secondary_panels",
+      "trim_frame"
+    ],
+    "sources": [
+      "quaternius-animated-robot/x/Animated Robot - Oct 2018/OBJ/Robot.obj"
+    ],
+    "primary": "#FF6B2C",
+    "secondary": "#1F2A5C",
+    "glow": "#FFD23D"
+  },
+  "kz4": {
+    "name": "kz4",
+    "file": "out/robots/kz4.glb",
+    "family": "characters",
+    "model": "kz4",
+    "rarity": null,
+    "height": 4.0,
+    "tris": 1408,
+    "tri_budget": 3000,
+    "kb": 78.0,
+    "objects": [
+      "glow_eyes",
+      "primary_body",
+      "secondary_panels",
+      "trim_frame"
+    ],
+    "sources": [
+      "polypizza-divevr-drobo/divevr-drobo.glb"
+    ],
+    "primary": "#12241D",
+    "secondary": "#46E6A1",
+    "glow": "#B8FFD9"
+  }
+}
