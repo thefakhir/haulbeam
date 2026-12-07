@@ -5,7 +5,7 @@
 
 import { TowConstants } from "shared/content/generated";
 import { Vec3, distance } from "shared/tow/vec";
-import { BayVolume, ServerTowRules } from "./rules";
+import { BayVolume, SERVER_TOW_RULES, ServerTowRules } from "./rules";
 
 /** Every reason a tow is refused or ended. Logged as tow_reject{reason}; keep it short. */
 export type TowRejectReason =
@@ -123,7 +123,7 @@ export class TowTrack {
 		const anchor = this.window[0];
 		const covered = this.length - anchor.pathLength;
 		const allowed =
-			this.tow.towSpeedStudsPerSecond * this.tow.maxPathStepFactor * (time - anchor.time) +
+			effectiveTowSpeed(this.tow, this.rules) * this.tow.maxPathStepFactor * (time - anchor.time) +
 			this.rules.speedWindowSlack;
 		if (!(covered <= allowed)) this.jumped = true;
 		if (!this.jumped) this.trusted = position;
@@ -203,9 +203,19 @@ export function insideBay(position: Vec3, bay: BayVolume): boolean {
 	);
 }
 
-/** Minimum tow time for a path: pathLength / tow speed x minElapsedTimeFactor. */
+/**
+ * The speed the path checks allow for a tow: its own speed, but never below the character's
+ * walk speed, which an honest wreck keeps up with (ServerTowRules.characterSpeed). Without the
+ * floor, a medium or heavy wreck walked to the bay at walk speed failed with path_jump
+ * (TEST v30 play test).
+ */
+export function effectiveTowSpeed(tow: TowConstants, rules: ServerTowRules = SERVER_TOW_RULES): number {
+	return math.max(tow.towSpeedStudsPerSecond, rules.characterSpeed);
+}
+
+/** Minimum tow time for a path: pathLength / effective tow speed x minElapsedTimeFactor. */
 export function minTowTime(pathLength: number, tow: TowConstants): number {
-	return (pathLength / tow.towSpeedStudsPerSecond) * tow.minElapsedTimeFactor;
+	return (pathLength / effectiveTowSpeed(tow)) * tow.minElapsedTimeFactor;
 }
 
 export interface DockClaimInput {

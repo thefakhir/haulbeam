@@ -332,10 +332,10 @@ describe("per-tow rules (slice 3: mass against Beam Power)", (it) => {
 		const params = towParamsFor(newProfile(), WRECK_TYPES.debris_tank_cracked.mass, TOW, TRAINING);
 		expect(towAt(towRulesFor(params, TOW), params.speed)).toBe("ok");
 	});
-	it("a heavy wreck moved at the light-wreck speed is a jump under its own rules", () => {
+	it("a heavy wreck may keep up with a walking character, but not move at twice walk speed", () => {
 		const heavy = towParamsFor(newProfile(), WRECK_TYPES.debris_tank_cracked.mass, TOW, TRAINING);
-		const light = towParamsFor(newProfile(), WRECK_TYPES.hull_fragment.mass, TOW, TRAINING);
-		expect(towAt(towRulesFor(heavy, TOW), light.speed)).toBe("path_jump");
+		expect(towAt(towRulesFor(heavy, TOW), SERVER_TOW_RULES.characterSpeed)).toBe("ok");
+		expect(towAt(towRulesFor(heavy, TOW), SERVER_TOW_RULES.characterSpeed * 2)).toBe("path_jump");
 	});
 	it("a light wreck with the top Tow Speed level docks at its full speed", () => {
 		const data = newProfile();
@@ -417,5 +417,45 @@ describe("overspeed clamp", (it) => {
 	});
 	it("drops a non-finite speed at once", () => {
 		expect(new OverspeedMonitor(40).add(0 / 0, 0)).toBe(true);
+	});
+});
+
+describe("slow tows keep up with a walking character", (it) => {
+	const realBay = dockBay(TOW.dockBayRadiusStuds);
+	const bayCentre = realBay.centre;
+	const nearBay = vec(bayCentre.x, bayCentre.y - 3, bayCentre.z + 8);
+	const slow: TowConstants = { ...TOW, towSpeedStudsPerSecond: 6 };
+
+	it("accepts a slow (heavy) tow walked to the bay at walk speed", () => {
+		const from = vec(bayCentre.x, bayCentre.y, bayCentre.z + 100);
+		const track = new TowTrack(0, from, slow, SERVER_TOW_RULES);
+		let t = 0;
+		let z = from.z;
+		while (z > bayCentre.z) {
+			t += 0.1;
+			z = math.max(bayCentre.z, z - SERVER_TOW_RULES.characterSpeed * 0.1);
+			track.add(vec(from.x, from.y, z), t);
+		}
+		const v = validateDockClaim(
+			{ track, wreckPosition: bayCentre, characterPosition: nearBay, bay: realBay, now: t + 0.05 },
+			slow,
+		);
+		expect(reasonOf(v)).toBe("ok");
+	});
+	it("still rejects a slow tow sprinted at twice walk speed", () => {
+		const from = vec(bayCentre.x, bayCentre.y, bayCentre.z + 100);
+		const track = new TowTrack(0, from, slow, SERVER_TOW_RULES);
+		let t = 0;
+		let z = from.z;
+		while (z > bayCentre.z) {
+			t += 0.1;
+			z = math.max(bayCentre.z, z - SERVER_TOW_RULES.characterSpeed * 2 * 0.1);
+			track.add(vec(from.x, from.y, z), t);
+		}
+		const v = validateDockClaim(
+			{ track, wreckPosition: bayCentre, characterPosition: nearBay, bay: realBay, now: t + 0.05 },
+			slow,
+		);
+		expect(reasonOf(v)).toBe("path_jump");
 	});
 });
