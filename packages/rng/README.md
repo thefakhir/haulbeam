@@ -30,6 +30,3 @@ Rules the code and the golden vectors pin down:
 
 Golden vectors come from the independent Python reference, `tools/py/ref_rng.py`
 (see `tools/py/README.md`). Run the spec with `scripts/test.sh tests/specs/rng.spec.ts`.
-
-`placeholderHash` is left over from slice 0 for `src/shared/formulas.ts`; remove it once
-`wreckSeed` uses `hash32` or `Rng`.

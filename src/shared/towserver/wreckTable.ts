@@ -4,11 +4,11 @@
 // it. No parts, no services; Spawn mirrors it into ReplicatedStorage for clients, which draw
 // the same path with shared/tow/drift.
 
+import { Rng, toU32 } from "@haulbeam/rng";
 import { Clock } from "shared/clock";
 import { DriftSpec, sampleDrift } from "shared/tow/drift";
 import { Vec3, add, vec } from "shared/tow/vec";
 import { SpawnRules } from "./rules";
-import { SeedStream, seedStream } from "./seedStream";
 
 export interface WreckLook {
 	readonly amplitude: number;
@@ -22,19 +22,35 @@ export interface WreckEntry {
 	towedBy?: number;
 }
 
-function around(rng: SeedStream, centre: Vec3, spread: number): Vec3 {
-	return add(centre, vec(rng.nextRange(-spread, spread), 0, rng.nextRange(-spread, spread)));
+/** Mixed into every seed so nearby seeds (1, 2, 3...) start from unrelated states. */
+const SEED_MIX = 0x9e3779b9;
+
+/**
+ * The generator for a seed: packages/rng's xorshift32 started from the seed xor SEED_MIX.
+ * A state of zero is replaced by the package's ZERO_SEED_STATE, so no seed gets stuck.
+ */
+export function seedRng(seed: number): Rng {
+	return new Rng(bit32.bxor(toU32(seed), SEED_MIX));
+}
+
+/** A number in [min, max) from the next draw. */
+function nextRange(rng: Rng, min: number, max: number): number {
+	return min + (max - min) * rng.nextFloat();
+}
+
+function around(rng: Rng, centre: Vec3, spread: number): Vec3 {
+	return add(centre, vec(nextRange(rng, -spread, spread), 0, nextRange(rng, -spread, spread)));
 }
 
 /** The drift spec for a wreck seed: entry point, rest point and travel time all come from it. */
 export function specFromSeed(seed: number, spawnTime: number, rules: SpawnRules, look: WreckLook): DriftSpec {
-	const rng = seedStream(seed);
+	const rng = seedRng(seed);
 	return {
 		seed,
 		spawnTime,
 		from: around(rng, rules.entryCentre, rules.entrySpread),
 		to: around(rng, rules.restCentre, rules.restSpread),
-		travelSeconds: rng.nextRange(rules.minTravelSeconds, rules.maxTravelSeconds),
+		travelSeconds: nextRange(rng, rules.minTravelSeconds, rules.maxTravelSeconds),
 		amplitude: look.amplitude,
 		period: look.period,
 	};
@@ -44,7 +60,7 @@ export class WreckTable {
 	private readonly wrecks = new Map<string, WreckEntry>();
 	/** Spawn order, so iteration never depends on Map order. */
 	private readonly order = new Array<string>();
-	private readonly seeds: SeedStream;
+	private readonly seeds: Rng;
 	private counter = 0;
 
 	constructor(
@@ -53,7 +69,7 @@ export class WreckTable {
 		private readonly rules: SpawnRules,
 		private readonly look: WreckLook,
 	) {
-		this.seeds = seedStream(serverSeed);
+		this.seeds = seedRng(serverSeed);
 	}
 
 	/** Adds a wreck spawned now and returns it. Ids are "w1", "w2", ... */

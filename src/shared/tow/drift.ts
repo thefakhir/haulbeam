@@ -10,6 +10,7 @@
 // within the spec's amplitude and period, and its size grows with the ease, so the wreck
 // starts exactly at `from`.
 
+import { U32_RANGE, xorshift32 } from "@haulbeam/rng";
 import { add, lerp, Vec3 } from "./vec";
 
 export interface DriftSpec {
@@ -47,17 +48,15 @@ export const DRIFT_DEFAULT_PERIOD = 6.5;
 const AMP_SHARE_MIN = 0.45;
 const PERIOD_SPREAD = 0.25;
 
-const TWO_POW_32 = 4294967296;
-
 /** Reduce any integer (negative or above 2^32) to an unsigned 32-bit value. */
 function toU32(n: number): number {
-	const whole = math.floor(n) % TWO_POW_32;
-	return whole < 0 ? whole + TWO_POW_32 : whole;
+	const whole = math.floor(n) % U32_RANGE;
+	return whole < 0 ? whole + U32_RANGE : whole;
 }
 
 /**
- * A tiny xorshift32 stream used only to spread one seed into a few drift parameters.
- * Kept local so this module does not depend on the shared RNG package's API.
+ * A short xorshift32 stream (packages/rng) that spreads one seed into a few drift parameters.
+ * The seed mixing below is drift's own and is pinned by the golden wobble in drift.spec.ts.
  */
 function stream(seed: number): () => number {
 	// Mix the seed so nearby seeds give unrelated streams, and never start at zero.
@@ -65,10 +64,8 @@ function stream(seed: number): () => number {
 	state = bit32.bxor(state, bit32.rshift(state, 16));
 	if (state === 0) state = 0x6d2b79f5;
 	return () => {
-		state = bit32.bxor(state, bit32.lshift(state, 13));
-		state = bit32.bxor(state, bit32.rshift(state, 17));
-		state = bit32.bxor(state, bit32.lshift(state, 5));
-		return state / TWO_POW_32;
+		state = xorshift32(state);
+		return state / U32_RANGE;
 	};
 }
 

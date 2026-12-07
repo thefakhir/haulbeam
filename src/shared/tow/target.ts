@@ -8,10 +8,11 @@
 // (as a share of the half angle) and the distance (as a share of the range). Ties go to the
 // lower id, so the choice is deterministic.
 
+import { TOW } from "shared/content/generated";
 import { distance, Vec3 } from "./vec";
 
-/** Beam auto-target range in studs. */
-export const TOW_TARGET_RANGE = 25;
+/** Beam auto-target range in studs: the beam length from content (content/tow.json5). */
+export const TOW_TARGET_RANGE = TOW.beamLengthStuds;
 /**
  * Half angle of the auto-target cone in degrees. Assumed value: the design gives the range
  * but not the angle. Tune it with the other tow constants.

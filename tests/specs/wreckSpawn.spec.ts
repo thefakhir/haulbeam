@@ -2,8 +2,7 @@
 // wrecks, ids and drift specs, so the path the server validates against is the path every
 // client draws (both use shared/tow/drift).
 import { DOCK_RING_SPAWN } from "shared/towserver/rules";
-import { seedStream } from "shared/towserver/seedStream";
-import { WreckTable, specFromSeed } from "shared/towserver/wreckTable";
+import { WreckTable, seedRng, specFromSeed } from "shared/towserver/wreckTable";
 import { sampleDrift } from "shared/tow/drift";
 import { distance } from "shared/tow/vec";
 import { FakeClock } from "./fakes/fakeClock";
@@ -12,25 +11,25 @@ import { describe, expect } from "./harness";
 const R = DOCK_RING_SPAWN;
 const LOOK = { amplitude: 3, period: 12 };
 
-describe("seed stream", (it) => {
+describe("seed generator", (it) => {
 	it("gives the pinned xorshift32 sequence for seed 1", () => {
 		// Computed separately with 32-bit unsigned arithmetic from state 1 xor 0x9e3779b9.
-		const s = seedStream(1);
+		const s = seedRng(1);
 		expect(s.nextU32()).toBe(0x51086638);
 		expect(s.nextU32()).toBe(0xe426533f);
 		expect(s.nextU32()).toBe(0xe67527ff);
 	});
-	it("stays in [0, 1) for nextUnit", () => {
-		const s = seedStream(42);
+	it("stays in [0, 1) for nextFloat", () => {
+		const s = seedRng(42);
 		let ok = true;
 		for (let i = 0; i < 1000; i++) {
-			const u = s.nextUnit();
+			const u = s.nextFloat();
 			if (!(u >= 0 && u < 1)) ok = false;
 		}
 		expect(ok).toBe(true);
 	});
 	it("never sticks at zero", () => {
-		expect(seedStream(0x9e3779b9).nextU32() !== 0).toBe(true);
+		expect(seedRng(0x9e3779b9).nextU32() !== 0).toBe(true);
 	});
 });
 
