@@ -116,6 +116,11 @@ export function startDriveBeacon(folder: Instance): void {
 	};
 	const attach = (model: Instance) => {
 		if (model.Name !== BEACON_NAME || !model.IsA("Model")) return;
+		// A Model can arrive before all its parts have replicated: wait for parts, then a beat more.
+		const deadline = os.clock() + 5;
+		while (model.FindFirstChildWhichIsA("BasePart", true) === undefined && os.clock() < deadline) task.wait(0.1);
+		task.wait(0.5);
+		if (model.Parent === undefined) return;
 		const [ok, result] = pcall(() => dress(model));
 		if (!ok) {
 			warn(`[Haulbeam] beacon dressing failed: ${tostring(result)}`);
@@ -126,9 +131,9 @@ export function startDriveBeacon(folder: Instance): void {
 		applyStorm();
 	};
 
-	Workspace.ChildAdded.Connect(attach);
+	Workspace.ChildAdded.Connect((child) => task.spawn(attach, child));
 	const existing = Workspace.FindFirstChild(BEACON_NAME);
-	if (existing) attach(existing);
+	if (existing) task.spawn(attach, existing);
 	folder.GetAttributeChangedSignal(DRIVE_ATTR.names).Connect(applyNames);
 	folder.GetAttributeChangedSignal(DRIVE_ATTR.stormEndsAt).Connect(applyStorm);
 	onLiteChanged(applyStorm);
