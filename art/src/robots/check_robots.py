@@ -263,7 +263,11 @@ def check_palette_siblings():
 
 
 def main():
-    names = sys.argv[1:] or list(LOG)
+    # --no-write: check only, leave art/out/robots/lint.json as it is (scripts/check.sh uses it,
+    # since the mask checks depend on local renders that a fresh checkout does not have).
+    args = sys.argv[1:]
+    write = "--no-write" not in args
+    names = [a for a in args if a != "--no-write"] or list(LOG)
     summary = {}
     for n in names:
         summary[n] = check_glb(n, LOG[n])
@@ -274,8 +278,9 @@ def main():
     warns = [r for r in results if r[0] == "WARN"]
     rules = [r for r in results if r[0] == "RULE"]
     print("SUMMARY %d checks, %d FAIL, %d RULE (bible 3.1 slot-share misses, reported not blocking), %d WARN" % (len(results), len(fails), len(rules), len(warns)))
-    with open(os.path.join(OUT, "lint.json"), "w") as f:
-        json.dump({"summary": summary, "results": results}, f, indent=1)
+    if write:
+        with open(os.path.join(OUT, "lint.json"), "w") as f:
+            json.dump({"summary": summary, "results": results}, f, indent=1)
     sys.exit(1 if fails else 0)
 
 

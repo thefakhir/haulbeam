@@ -74,7 +74,7 @@ step build "$HB_ROOT/scripts/build.sh"
 step lint "$HB_ROOT/scripts/lint.sh"
 if art_changed; then
   step art-palette python3 -I art/tools/check_palette.py
-  step art-bible bash -c 'python3 -I art/src/robots/check_robots.py >/dev/null && python3 -I art/src/ship-beam-props/verify.py >/dev/null && python3 -I art/src/environment/check.py >/dev/null'
+  step art-bible bash -c 'python3 -I art/src/robots/check_robots.py --no-write >/dev/null && python3 -I art/src/ship-beam-props/verify.py >/dev/null && python3 -I art/src/environment/check.py >/dev/null'
   step art-licences python3 -I art/tools/check_licences.py
   step art-credits python3 -I art/src/assets_manifest.py --check
   step art-chevron python3 -I art/src/ui/beam_chevron.py --check
