@@ -13,7 +13,8 @@
 --      burns the bot as exchange_fill and mints exchange_fill Scrap, the third fill of one order
 --      is refused, Salvage past the daily cap takes the bot for 0 Scrap, and the ledger audit
 --      holds after all of it.
---   5. A real HttpService GUID passes the Sell remote's payload check (bot uids are 36 characters).
+--   5. A real HttpService GUID passes the Sell remote's payload check (bot uids are 36 characters),
+--      and an order sale needs the board's slot.
 -- Prints "SMOKE PASS" or one "SMOKE FAIL: ..." line per failed check, and returns true only when
 -- every check passed.
 
