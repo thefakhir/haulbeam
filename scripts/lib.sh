@@ -2,7 +2,11 @@
 # Shared helpers for the scripts in this folder. Source it; don't run it.
 set -euo pipefail
 
-HB_ROOT="${HB_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
+# The repo root is always the folder above this script, never a value from the environment:
+# `direnv exec <main checkout> scripts/...` run from a worktree loads the main checkout's .envrc,
+# and an inherited HB_ROOT would then send build records and builds to the wrong checkout.
+HB_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+export HB_ROOT
 
 die() { echo "error: $*" >&2; exit 1; }
 info() { echo "==> $*" >&2; }
