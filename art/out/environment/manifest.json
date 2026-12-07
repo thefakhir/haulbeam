@@ -200,6 +200,32 @@
    "modifications": "Kenney spaceCraft6 scaled up, stretched 2x nose-to-tail and broken in half (torn Trim edges). Restyled by art/src/environment/restyle.py: remapped to the five HB_* slots with palette.json colours, images and UVs dropped, scaled to studs, origin at base centre (lowest Y=0), split one object per slot, flat shading on rocks/planets/ice and smooth-by-angle 30 deg elsewhere (only the procedural boxes get a real bevel; source meshes are not bevelled), grey vertex-colour bake 'Col', exported +Y up."
   },
   {
+   "name": "env_ice_floe",
+   "file": "art/out/environment/env_ice_floe.glb",
+   "source_url": "https://kenney.nl/assets/space-kit",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "vendor_dir": "art/vendor/kenney-space-kit",
+   "licence": "CC0-1.0",
+   "author": "Kenney (www.kenney.nl)",
+   "attribution_text": "CC0 asset by Kenney (www.kenney.nl) (attribution not required).",
+   "original_file": "art/vendor/kenney-space-kit/extracted/Models/meteorHalf.mtl",
+   "sha256": "3b5fef69048045087f95ec99d75cd932109aa1fa7bf7885e82ac1bb8152e4ac8",
+   "modifications": "Kenney meteorHalf flattened into a walkable ice floe, plus procedural crystal clusters. Restyled by art/src/environment/restyle.py: remapped to the five HB_* slots with palette.json colours, images and UVs dropped, scaled to studs, origin at base centre (lowest Y=0), split one object per slot, flat shading on rocks/planets/ice and smooth-by-angle 30 deg elsewhere (only the procedural boxes get a real bevel; source meshes are not bevelled), grey vertex-colour bake 'Col', exported +Y up."
+  },
+  {
+   "name": "env_ice_floe",
+   "file": "art/out/environment/env_ice_floe.glb",
+   "source_url": "https://kenney.nl/assets/space-kit",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "vendor_dir": "art/vendor/kenney-space-kit",
+   "licence": "CC0-1.0",
+   "author": "Kenney (www.kenney.nl)",
+   "attribution_text": "CC0 asset by Kenney (www.kenney.nl) (attribution not required).",
+   "original_file": "art/vendor/kenney-space-kit/extracted/Models/meteorHalf.obj",
+   "sha256": "187df7f4b020190a8a73b669aa66aa47144332945556c3cfda9e7f997c5e0456",
+   "modifications": "Kenney meteorHalf flattened into a walkable ice floe, plus procedural crystal clusters. Restyled by art/src/environment/restyle.py: remapped to the five HB_* slots with palette.json colours, images and UVs dropped, scaled to studs, origin at base centre (lowest Y=0), split one object per slot, flat shading on rocks/planets/ice and smooth-by-angle 30 deg elsewhere (only the procedural boxes get a real bevel; source meshes are not bevelled), grey vertex-colour bake 'Col', exported +Y up."
+  },
+  {
    "name": "env_ice_shard",
    "file": "art/out/environment/env_ice_shard.glb",
    "source_url": "https://kenney.nl/assets/space-kit",
@@ -210,7 +236,7 @@
    "attribution_text": "CC0 asset by Kenney (www.kenney.nl) (attribution not required).",
    "original_file": "art/vendor/kenney-space-kit/extracted/Models/spaceCraft3.mtl",
    "sha256": "5688b5828cab8956cc3cc829ace2884c6cae7f6fa0613f0090b6840f0f3805f0",
-   "modifications": "Procedural split ice shard + Kenney spaceCraft3 frozen inside. Restyled by art/src/environment/restyle.py: remapped to the five HB_* slots with palette.json colours, images and UVs dropped, scaled to studs, origin at base centre (lowest Y=0), split one object per slot, flat shading on rocks/planets/ice and smooth-by-angle 30 deg elsewhere (only the procedural boxes get a real bevel; source meshes are not bevelled), grey vertex-colour bake 'Col', exported +Y up."
+   "modifications": "Procedural split ice shard + Kenney spaceCraft3 frozen inside a dark see-through ice block: the wreck hull is Trim (#343A4E) with its cockpit ports as hazard-amber Glow, the block is the Glass slot (#0E0824). Restyled by art/src/environment/restyle.py: remapped to the five HB_* slots with palette.json colours, images and UVs dropped, scaled to studs, origin at base centre (lowest Y=0), split one object per slot, flat shading on rocks/planets/ice and smooth-by-angle 30 deg elsewhere (only the procedural boxes get a real bevel; source meshes are not bevelled), grey vertex-colour bake 'Col', exported +Y up."
   },
   {
    "name": "env_ice_shard",
@@ -223,7 +249,7 @@
    "attribution_text": "CC0 asset by Kenney (www.kenney.nl) (attribution not required).",
    "original_file": "art/vendor/kenney-space-kit/extracted/Models/spaceCraft3.obj",
    "sha256": "b18fa952c02c58db5a049c51c00cb52d60ea331d6c3712deee16d40aeab5b8e3",
-   "modifications": "Procedural split ice shard + Kenney spaceCraft3 frozen inside. Restyled by art/src/environment/restyle.py: remapped to the five HB_* slots with palette.json colours, images and UVs dropped, scaled to studs, origin at base centre (lowest Y=0), split one object per slot, flat shading on rocks/planets/ice and smooth-by-angle 30 deg elsewhere (only the procedural boxes get a real bevel; source meshes are not bevelled), grey vertex-colour bake 'Col', exported +Y up."
+   "modifications": "Procedural split ice shard + Kenney spaceCraft3 frozen inside a dark see-through ice block: the wreck hull is Trim (#343A4E) with its cockpit ports as hazard-amber Glow, the block is the Glass slot (#0E0824). Restyled by art/src/environment/restyle.py: remapped to the five HB_* slots with palette.json colours, images and UVs dropped, scaled to studs, origin at base centre (lowest Y=0), split one object per slot, flat shading on rocks/planets/ice and smooth-by-angle 30 deg elsewhere (only the procedural boxes get a real bevel; source meshes are not bevelled), grey vertex-colour bake 'Col', exported +Y up."
   },
   {
    "name": "env_planet_ice",
@@ -419,6 +445,71 @@
    "original_file": "art/vendor/kenney-space-kit/extracted/Models/rocks.obj",
    "sha256": "a6e98a964ec306918a6f6650846cd4143cfeb00df02acc2cf1e6210f4459da54",
    "modifications": "KayKit spacetruck_large + drill_structure, half-buried, with Kenney rocks rubble. Restyled by art/src/environment/restyle.py: remapped to the five HB_* slots with palette.json colours, images and UVs dropped, scaled to studs, origin at base centre (lowest Y=0), split one object per slot, flat shading on rocks/planets/ice and smooth-by-angle 30 deg elsewhere (only the procedural boxes get a real bevel; source meshes are not bevelled), grey vertex-colour bake 'Col', exported +Y up."
+  },
+  {
+   "name": "env_rust_mesa",
+   "file": "art/out/environment/env_rust_mesa.glb",
+   "source_url": "https://poly.pizza/bundle/Space-Bits-k0H16lrI3q",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "vendor_dir": "art/vendor/kaykit-space-base-bits",
+   "licence": "CC0-1.0",
+   "author": "Kay Lousberg (www.kaylousberg.com)",
+   "attribution_text": "CC0 asset by Kay Lousberg (www.kaylousberg.com) (attribution not required).",
+   "original_file": "art/vendor/kaykit-space-base-bits/extracted/KayKit-Space-Base-Bits-1.0-main/addons/kaykit_space_base_bits/Assets/gltf/spacebits_texture.png",
+   "sha256": "f19fe5ced42f72104a3c2e9f15d591622723695dd461a380691a8a21ebb01ae9",
+   "modifications": "Quaternius Rock Large x2 stacked into a flat-topped mesa, KayKit structure_low ruin on top. Restyled by art/src/environment/restyle.py: remapped to the five HB_* slots with palette.json colours, images and UVs dropped, scaled to studs, origin at base centre (lowest Y=0), split one object per slot, flat shading on rocks/planets/ice and smooth-by-angle 30 deg elsewhere (only the procedural boxes get a real bevel; source meshes are not bevelled), grey vertex-colour bake 'Col', exported +Y up."
+  },
+  {
+   "name": "env_rust_mesa",
+   "file": "art/out/environment/env_rust_mesa.glb",
+   "source_url": "https://poly.pizza/bundle/Space-Bits-k0H16lrI3q",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "vendor_dir": "art/vendor/kaykit-space-base-bits",
+   "licence": "CC0-1.0",
+   "author": "Kay Lousberg (www.kaylousberg.com)",
+   "attribution_text": "CC0 asset by Kay Lousberg (www.kaylousberg.com) (attribution not required).",
+   "original_file": "art/vendor/kaykit-space-base-bits/extracted/KayKit-Space-Base-Bits-1.0-main/addons/kaykit_space_base_bits/Assets/gltf/structure_low.bin",
+   "sha256": "89d8d514e9d5685e7e31bf150f3d9be13a602ce0a624013ba9cf74d4910c7503",
+   "modifications": "Quaternius Rock Large x2 stacked into a flat-topped mesa, KayKit structure_low ruin on top. Restyled by art/src/environment/restyle.py: remapped to the five HB_* slots with palette.json colours, images and UVs dropped, scaled to studs, origin at base centre (lowest Y=0), split one object per slot, flat shading on rocks/planets/ice and smooth-by-angle 30 deg elsewhere (only the procedural boxes get a real bevel; source meshes are not bevelled), grey vertex-colour bake 'Col', exported +Y up."
+  },
+  {
+   "name": "env_rust_mesa",
+   "file": "art/out/environment/env_rust_mesa.glb",
+   "source_url": "https://poly.pizza/bundle/Space-Bits-k0H16lrI3q",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "vendor_dir": "art/vendor/kaykit-space-base-bits",
+   "licence": "CC0-1.0",
+   "author": "Kay Lousberg (www.kaylousberg.com)",
+   "attribution_text": "CC0 asset by Kay Lousberg (www.kaylousberg.com) (attribution not required).",
+   "original_file": "art/vendor/kaykit-space-base-bits/extracted/KayKit-Space-Base-Bits-1.0-main/addons/kaykit_space_base_bits/Assets/gltf/structure_low.gltf",
+   "sha256": "11b2b4f4afaa4bdb68be35a46390ac498f02b116f3cf62e832f46a796e1d573f",
+   "modifications": "Quaternius Rock Large x2 stacked into a flat-topped mesa, KayKit structure_low ruin on top. Restyled by art/src/environment/restyle.py: remapped to the five HB_* slots with palette.json colours, images and UVs dropped, scaled to studs, origin at base centre (lowest Y=0), split one object per slot, flat shading on rocks/planets/ice and smooth-by-angle 30 deg elsewhere (only the procedural boxes get a real bevel; source meshes are not bevelled), grey vertex-colour bake 'Col', exported +Y up."
+  },
+  {
+   "name": "env_rust_mesa",
+   "file": "art/out/environment/env_rust_mesa.glb",
+   "source_url": "https://poly.pizza/bundle/Ultimate-Space-Kit-YWh743lqGX",
+   "licence_url": "https://quaternius.com/packs/ultimatespacekit.html",
+   "vendor_dir": "art/vendor/quaternius-ultimate-space-kit",
+   "licence": "CC0-1.0",
+   "author": "Quaternius (quaternius.com)",
+   "attribution_text": "CC0 asset by Quaternius (quaternius.com) (attribution not required).",
+   "original_file": "art/vendor/quaternius-ultimate-space-kit/x/Rock Large-d2VWOdthtR.glb",
+   "sha256": "76f1f4babfefed5ff852c97978065ac6ff1eec5b6930bae9e62ea095bfae0fb5",
+   "modifications": "Quaternius Rock Large x2 stacked into a flat-topped mesa, KayKit structure_low ruin on top. Restyled by art/src/environment/restyle.py: remapped to the five HB_* slots with palette.json colours, images and UVs dropped, scaled to studs, origin at base centre (lowest Y=0), split one object per slot, flat shading on rocks/planets/ice and smooth-by-angle 30 deg elsewhere (only the procedural boxes get a real bevel; source meshes are not bevelled), grey vertex-colour bake 'Col', exported +Y up."
+  },
+  {
+   "name": "env_rust_mesa",
+   "file": "art/out/environment/env_rust_mesa.glb",
+   "source_url": "https://poly.pizza/bundle/Ultimate-Space-Kit-YWh743lqGX",
+   "licence_url": "https://quaternius.com/packs/ultimatespacekit.html",
+   "vendor_dir": "art/vendor/quaternius-ultimate-space-kit",
+   "licence": "CC0-1.0",
+   "author": "Quaternius (quaternius.com)",
+   "attribution_text": "CC0 asset by Quaternius (quaternius.com) (attribution not required).",
+   "original_file": "art/vendor/quaternius-ultimate-space-kit/x/Rock Large.glb",
+   "sha256": "c4e9f04c04419e67e919c4533dfd6044abc5f0640afa9d0e174cf474285d380c",
+   "modifications": "Quaternius Rock Large x2 stacked into a flat-topped mesa, KayKit structure_low ruin on top. Restyled by art/src/environment/restyle.py: remapped to the five HB_* slots with palette.json colours, images and UVs dropped, scaled to studs, origin at base centre (lowest Y=0), split one object per slot, flat shading on rocks/planets/ice and smooth-by-angle 30 deg elsewhere (only the procedural boxes get a real bevel; source meshes are not bevelled), grey vertex-colour bake 'Col', exported +Y up."
   },
   {
    "name": "env_sign_tower",
@@ -858,17 +949,53 @@
    "modifications": "Kenney spaceCraft6 scaled up, stretched 2x nose-to-tail and broken in half (torn Trim edges). Restyled by art/src/environment/restyle.py: remapped to the five HB_* slots with palette.json colours, images and UVs dropped, scaled to studs, origin at base centre (lowest Y=0), split one object per slot, flat shading on rocks/planets/ice and smooth-by-angle 30 deg elsewhere (only the procedural boxes get a real bevel; source meshes are not bevelled), grey vertex-colour bake 'Col', exported +Y up."
   },
   {
+   "name": "env_ice_floe",
+   "file": "art/out/environment/env_ice_floe.glb",
+   "kind": "ground",
+   "zone": "iceBelt",
+   "tris": 260,
+   "kb": 23.8,
+   "objects": [
+    "secondary_ice_floe",
+    "trim_ice_floe",
+    "primary_ice_floe"
+   ],
+   "source_url": [
+    "https://kenney.nl/assets/space-kit"
+   ],
+   "licence": "CC0-1.0",
+   "licence_url": [
+    "https://creativecommons.org/publicdomain/zero/1.0/"
+   ],
+   "author": [
+    "Kenney (www.kenney.nl)"
+   ],
+   "attribution_text": "Contains CC0 assets by Kenney (www.kenney.nl) (attribution not required).",
+   "original_files": [
+    {
+     "original_file": "art/vendor/kenney-space-kit/extracted/Models/meteorHalf.mtl",
+     "sha256": "3b5fef69048045087f95ec99d75cd932109aa1fa7bf7885e82ac1bb8152e4ac8"
+    },
+    {
+     "original_file": "art/vendor/kenney-space-kit/extracted/Models/meteorHalf.obj",
+     "sha256": "187df7f4b020190a8a73b669aa66aa47144332945556c3cfda9e7f997c5e0456"
+    }
+   ],
+   "modifications": "Kenney meteorHalf flattened into a walkable ice floe, plus procedural crystal clusters. Restyled by art/src/environment/restyle.py: remapped to the five HB_* slots with palette.json colours, images and UVs dropped, scaled to studs, origin at base centre (lowest Y=0), split one object per slot, flat shading on rocks/planets/ice and smooth-by-angle 30 deg elsewhere (only the procedural boxes get a real bevel; source meshes are not bevelled), grey vertex-colour bake 'Col', exported +Y up."
+  },
+  {
    "name": "env_ice_shard",
    "file": "art/out/environment/env_ice_shard.glb",
    "kind": "landmark",
    "zone": "iceBelt",
-   "tris": 462,
-   "kb": 44.5,
+   "tris": 484,
+   "kb": 47.3,
    "objects": [
     "glass_ice_shard",
     "primary_ice_shard",
     "secondary_ice_shard",
-    "trim_ice_shard"
+    "trim_ice_shard",
+    "glow_ice_shard"
    ],
    "source_url": [
     "https://kenney.nl/assets/space-kit"
@@ -891,7 +1018,7 @@
      "sha256": "b18fa952c02c58db5a049c51c00cb52d60ea331d6c3712deee16d40aeab5b8e3"
     }
    ],
-   "modifications": "Procedural split ice shard + Kenney spaceCraft3 frozen inside. Restyled by art/src/environment/restyle.py: remapped to the five HB_* slots with palette.json colours, images and UVs dropped, scaled to studs, origin at base centre (lowest Y=0), split one object per slot, flat shading on rocks/planets/ice and smooth-by-angle 30 deg elsewhere (only the procedural boxes get a real bevel; source meshes are not bevelled), grey vertex-colour bake 'Col', exported +Y up."
+   "modifications": "Procedural split ice shard + Kenney spaceCraft3 frozen inside a dark see-through ice block: the wreck hull is Trim (#343A4E) with its cockpit ports as hazard-amber Glow, the block is the Glass slot (#0E0824). Restyled by art/src/environment/restyle.py: remapped to the five HB_* slots with palette.json colours, images and UVs dropped, scaled to studs, origin at base centre (lowest Y=0), split one object per slot, flat shading on rocks/planets/ice and smooth-by-angle 30 deg elsewhere (only the procedural boxes get a real bevel; source meshes are not bevelled), grey vertex-colour bake 'Col', exported +Y up."
   },
   {
    "name": "env_planet_ice",
@@ -1128,6 +1255,57 @@
     }
    ],
    "modifications": "KayKit spacetruck_large + drill_structure, half-buried, with Kenney rocks rubble. Restyled by art/src/environment/restyle.py: remapped to the five HB_* slots with palette.json colours, images and UVs dropped, scaled to studs, origin at base centre (lowest Y=0), split one object per slot, flat shading on rocks/planets/ice and smooth-by-angle 30 deg elsewhere (only the procedural boxes get a real bevel; source meshes are not bevelled), grey vertex-colour bake 'Col', exported +Y up."
+  },
+  {
+   "name": "env_rust_mesa",
+   "file": "art/out/environment/env_rust_mesa.glb",
+   "kind": "ground",
+   "zone": "rustMoon",
+   "tris": 1152,
+   "kb": 104.3,
+   "objects": [
+    "glow_rust_mesa",
+    "primary_rust_mesa",
+    "secondary_rust_mesa",
+    "trim_rust_mesa"
+   ],
+   "source_url": [
+    "https://poly.pizza/bundle/Space-Bits-k0H16lrI3q",
+    "https://poly.pizza/bundle/Ultimate-Space-Kit-YWh743lqGX"
+   ],
+   "licence": "CC0-1.0",
+   "licence_url": [
+    "https://creativecommons.org/publicdomain/zero/1.0/",
+    "https://quaternius.com/packs/ultimatespacekit.html"
+   ],
+   "author": [
+    "Kay Lousberg (www.kaylousberg.com)",
+    "Quaternius (quaternius.com)"
+   ],
+   "attribution_text": "Contains CC0 assets by Kay Lousberg (www.kaylousberg.com) and Quaternius (quaternius.com) (attribution not required).",
+   "original_files": [
+    {
+     "original_file": "art/vendor/kaykit-space-base-bits/extracted/KayKit-Space-Base-Bits-1.0-main/addons/kaykit_space_base_bits/Assets/gltf/spacebits_texture.png",
+     "sha256": "f19fe5ced42f72104a3c2e9f15d591622723695dd461a380691a8a21ebb01ae9"
+    },
+    {
+     "original_file": "art/vendor/kaykit-space-base-bits/extracted/KayKit-Space-Base-Bits-1.0-main/addons/kaykit_space_base_bits/Assets/gltf/structure_low.bin",
+     "sha256": "89d8d514e9d5685e7e31bf150f3d9be13a602ce0a624013ba9cf74d4910c7503"
+    },
+    {
+     "original_file": "art/vendor/kaykit-space-base-bits/extracted/KayKit-Space-Base-Bits-1.0-main/addons/kaykit_space_base_bits/Assets/gltf/structure_low.gltf",
+     "sha256": "11b2b4f4afaa4bdb68be35a46390ac498f02b116f3cf62e832f46a796e1d573f"
+    },
+    {
+     "original_file": "art/vendor/quaternius-ultimate-space-kit/x/Rock Large-d2VWOdthtR.glb",
+     "sha256": "76f1f4babfefed5ff852c97978065ac6ff1eec5b6930bae9e62ea095bfae0fb5"
+    },
+    {
+     "original_file": "art/vendor/quaternius-ultimate-space-kit/x/Rock Large.glb",
+     "sha256": "c4e9f04c04419e67e919c4533dfd6044abc5f0640afa9d0e174cf474285d380c"
+    }
+   ],
+   "modifications": "Quaternius Rock Large x2 stacked into a flat-topped mesa, KayKit structure_low ruin on top. Restyled by art/src/environment/restyle.py: remapped to the five HB_* slots with palette.json colours, images and UVs dropped, scaled to studs, origin at base centre (lowest Y=0), split one object per slot, flat shading on rocks/planets/ice and smooth-by-angle 30 deg elsewhere (only the procedural boxes get a real bevel; source meshes are not bevelled), grey vertex-colour bake 'Col', exported +Y up."
   },
   {
    "name": "env_sign_tower",

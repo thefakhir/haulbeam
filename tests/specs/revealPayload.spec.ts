@@ -75,7 +75,7 @@ describe("parseRevealPayload", (it) => {
 	});
 	it("rejects a wrong version, unknown ids, extra keys and bad numbers", () => {
 		expect(parseRevealPayload(withField("v", 2))).toBe(undefined);
-		expect(parseRevealPayload(withField("model", "orbiter_lens"))).toBe(undefined);
+		expect(parseRevealPayload(withField("model", "nebula_moth"))).toBe(undefined);
 		expect(parseRevealPayload(withField("size", "giant"))).toBe(undefined);
 		expect(parseRevealPayload(withField("variant", "gold"))).toBe(undefined);
 		expect(parseRevealPayload(withField("rarity", "L"))).toBe(undefined);

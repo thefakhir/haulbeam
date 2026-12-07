@@ -4,12 +4,16 @@
 // camera and the client asks the server to lock it. Releasing lets go. While towing, when the
 // physical wreck is inside the dock bay, the client claims the dock; the server re-checks
 // everything and answers on the TowEvent remote. The state rules live in shared/tow/hold.
+// Slice 5: the client also claims when the wreck sits in a Relay Pad the player owns; the server
+// runs the same dock checks against the pad's bay.
 
 import { Players, RunService, UserInputService, Workspace } from "@rbxts/services";
 import { DOCK_BAY_PART } from "shared/tow/contract";
 import { HoldEffect, HoldEvent, HoldState, IDLE, stepHold } from "shared/tow/hold";
 import { DEFAULT_CONE, pickTarget } from "shared/tow/target";
 import { TRAINING_ATTR } from "shared/training/contract";
+import { ZONE_ATTR, decodeRelayList } from "shared/zones/contract";
+import { inOwnedRelayPad } from "shared/zones/relay";
 import { BeamFx } from "./BeamFx";
 import { WreckDriftController } from "./WreckDrift";
 import { TowNet } from "client/net/towNet";
@@ -140,8 +144,11 @@ export function startTowInput(deps: TowInputDeps): TowInput {
 
 		const bay = Workspace.FindFirstChild(DOCK_BAY_PART);
 		const pos = deps.drift.getPhysicalPosition(wreckId);
-		if (bay === undefined || !bay.IsA("BasePart") || pos === undefined) return;
-		if (!insideBox(bay, pos)) return;
+		if (pos === undefined) return;
+		const inDock = bay !== undefined && bay.IsA("BasePart") && insideBox(bay, pos);
+		const relays = decodeRelayList(Players.LocalPlayer.GetAttribute(ZONE_ATTR.relays));
+		const onPad = !inDock && relays.size() > 0 && inOwnedRelayPad({ x: pos.X, y: pos.Y, z: pos.Z }, { relays });
+		if (!inDock && !onPad) return;
 		const now = os.clock();
 		const last = lastClaim.get(wreckId);
 		if (last !== undefined && now - last < CLAIM_RETRY_SECONDS) return;

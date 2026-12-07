@@ -55,12 +55,17 @@ PACKS = {
         "source_url": "https://poly.pizza/bundle/Ultimate-Space-Kit-YWh743lqGX",
         "author_page": "https://quaternius.com/packs/ultimatespacekit.html",
         "download": ["https://poly.pizza/m/WRd1piJOfh (Rover)", "https://poly.pizza/m/ejdkcNgMpr (Round Rover)",
+                     "https://poly.pizza/m/tzOLXetacM (Rover.glb)", "https://poly.pizza/m/1xtAc12dmv (Pickup Sphere)",
+                     "https://poly.pizza/m/T7Ge6maWq4 (Geodesic Dome)", "https://poly.pizza/m/0X3fUj0uUF (Tree Blob)",
                      "https://opengameart.org/sites/default/files/ultimate_space_kit-glb.zip (the zip in vendor/, a re-upload by wip.gio)"],
         "licence": CC0,
         "licence_evidence": "Page snapshots saved in vendor/quaternius-ultimate-space-kit/_licence_evidence/ on 2026-12-05: quaternius.com pack page (CC0), "
                             "the Poly Pizza bundle page and the two model pages ('Public Domain (CC0)'). The two files used were downloaded again "
                             "from Poly Pizza's Quaternius account and are byte-identical (sha256) to the copies in the zip; see EVIDENCE.txt there. "
-                            "The zip itself has no licence file.",
+                            "The zip itself has no licence file. On 2026-12-07 the four files the slice 5 robots use (Rover.glb, Pickup Sphere, "
+                            "Geodesic Dome, Tree Blob) were downloaded again from their Poly Pizza model pages ('Public Domain (CC0)', "
+                            "'Free Model By Quaternius'); each is byte-identical (sha256) to the vendor copy. Page snapshots and EVIDENCE.txt "
+                            "are in vendor/quaternius-ultimate-space-kit/_licence_evidence/slice5/.",
     },
     "kenney-space-station-kit": {
         "pack": "Space Station Kit 1.0", "author": "Kenney (www.kenney.nl)",
@@ -123,6 +128,10 @@ MECH = "quaternius-animated-mech-pack/x/Animated Mech Pack - March 2021/"
 KB = "kaykit-space-base-bits/extracted/KayKit-Space-Base-Bits-1.0-main/addons/kaykit_space_base_bits/Assets/gltf/"
 SIDECARS[MECH + "OBJ/Stan.obj"] = [MECH + "OBJ/Stan.mtl", MECH + "Textures/Stan_Texture.png"]
 SIDECARS[MECH + "OBJ/Mike.obj"] = [MECH + "OBJ/Mike.mtl", MECH + "Textures/Mike_Texture.png"]
+for g in ("spacetruck", "spacetruck_large", "lander_B"):  # slice 5: geometry + the atlas sampled to pick slots
+    SIDECARS[KB + g + ".gltf"] = [KB + g + ".bin", KB + "spacebits_texture.png"]
+SIDECARS["quaternius-scifi-essentials-kit/x/glTF/Enemy_EyeDrone.gltf"] += [
+    "quaternius-scifi-essentials-kit/x/glTF/T_Enemies_Normal.png", "quaternius-scifi-essentials-kit/x/glTF/T_Enemies_ORM.png"]
 SIDECARS[KB + "lander_A.gltf"] = [KB + "lander_A.bin", KB + "spacebits_texture.png"]
 
 
@@ -135,6 +144,16 @@ COUNTED = {
     "walker_hopper": {"legs": 2, "leg_style": "reverse-knee struts with three splayed toes", "base_mesh": "Quaternius mech Stan: head, chest, shoulders and spine only (new source)", "differs_by": "knees bend backwards (strider: Leela's own legs; stomper: straight box legs)"},
     "walker_brawler": {"legs": 2, "leg_style": "short piston pillars on round pad feet", "base_mesh": "Quaternius mech Mike: torso only (new source)", "differs_by": "stubby round pillar legs with piston collars and disc feet"},
     "walker_trekker": {"legs": 2, "leg_style": "angled struts ending in small tread pods", "base_mesh": "Robot Enemy torso (same body as walker_stomper)", "differs_by": "tread-pod feet on angled struts instead of stomper's box legs and feet; shoulder lamp instead of back pack"},
+    # Ice Belt and Rust Moon models added in slice 5.
+    "orbiter_pip": {"rings": 4, "base_mesh": "Quaternius Pickup Sphere, sphere only (new source)", "differs_by": "four rings: a wide flat ring, two latitude hoops and a hoop around the face (lens 1, halo 2, gyro 3, shard a broken ring)"},
+    "orbiter_gyro": {"rings": 3, "base_mesh": "Enemy_EyeDrone (same body as orbiter_lens)", "differs_by": "three gimbal rings at crossed angles (lens: one ring)"},
+    "orbiter_shard": {"rings": 0, "tool": "one shattered ring of six arcs", "base_mesh": "Quaternius Pickup Sphere, sphere only (same core as pip)", "differs_by": "no solid ring: six arcs of a broken hoop around the core"},
+    "hauler_scooper": {"tool": "front scoop bucket", "base_mesh": "KayKit spacetruck (new source)", "differs_by": "a scoop bucket on two arms (dozer: blade, grabber: claw arm)"},
+    "hauler_lifter": {"tool": "front fork mast with two tines", "base_mesh": "KayKit spacetruck_large (new source)", "differs_by": "a tall fork mast in front"},
+    "hauler_driller": {"tool": "front core drill", "base_mesh": "Quaternius Rover.glb, mast and dish cut off (new source)", "differs_by": "a cone drill bit in a housing at the nose"},
+    "driftling_lantern": {"tentacles": 4, "base_mesh": "KayKit lander_B dome, legs cut off (new source)", "differs_by": "four thick tentacles with glow tips"},
+    "driftling_bell": {"tentacles": 7, "base_mesh": "Quaternius Geodesic Dome (new source)", "differs_by": "seven thin tentacles under a faceted bell"},
+    "driftling_bloom": {"tentacles": 8, "base_mesh": "Quaternius Tree Blob under a new bell (new source)", "differs_by": "four long tendrils plus four short inner tentacles, and a bud of six petals on the crown"},
 }
 
 MODS = {
@@ -159,6 +178,18 @@ MODS = {
     "walker_brawler": "Mike: only the torso kept (head, chest, shoulder pads and balls, belly disc, hip plates; arms, legs and eye lenses dropped by whole loose part), decimated to 950, texture-sampled remap with the shoulder balls as Secondary, texture dropped; new hip drums, short pillar legs with piston collars, round pad feet, wide visor bar",
     "walker_trekker": "Robot Enemy: legs cut off, torso kept and remapped as for stomper; new charcoal hips, angled primary struts down to tread pods (dark tread, primary pod, charcoal hubs), visor bar, shoulder lamp on the left",
 }
+
+MODS.update({
+    "orbiter_pip": "Quaternius Pickup Sphere: the central sphere kept, its orbiting chunks cut away; remapped to the slots; new lens (trim plate, glow disc, glass cap), FOUR rings (a wide flat ring, two latitude hoops, a hoop around the face), top fin, thruster with glow ring",
+    "orbiter_gyro": "Quaternius Sci-Fi Essentials EyeDrone (the base mesh of orbiter_lens), decimated and remapped; new lens and THREE gimbal rings (pivots ring_a, ring_b, ring_c), thruster with glow ring",
+    "orbiter_shard": "Quaternius Pickup Sphere: only the sphere is kept, as the core (its orbiting chunks are dropped); new shattered ring, a faceted hoop cut into six arcs (three long, three short and set lower) in one 'shards' object; lens, crown with glow tip, thruster",
+    "hauler_scooper": "KayKit spacetruck body (wheels dropped), one paint for the cab; new treads with fenders and hubs, front SCOOP bucket on two arms, glow lip, roof panel, cab window glow",
+    "hauler_lifter": "KayKit spacetruck_large body (wheels dropped), one paint; new treads, front FORK mast (two rails, carriage, two tines, mast lamp), roof stripe, cab window glow",
+    "hauler_driller": "Quaternius Rover body (wheels dropped), mast and dish cut off with a capped horizontal cut, loose bits removed, decimated; new treads, front core DRILL (housing, collar, cone bit, glow ring), cab window glow",
+    "driftling_lantern": "KayKit lander_B: legs cut off with a capped horizontal cut, remapped; new tall oval eyes on dark plates, belly plate, FOUR thick tentacles with glow tips",
+    "driftling_bell": "Quaternius Geodesic Dome used as a faceted bell, decimated and remapped; new belly, tall oval eyes, glass crown with glow core, SEVEN tentacles",
+    "driftling_bloom": "Quaternius Tree Blob: pulled in toward its axis and its planted feet cut off (capped) so its four tendrils hang; remapped; new tall bell dome over its shoulders with a trim collar, a bud of six petals around a glass crown with glow core, tall oval eyes on the bell, four short inner tentacles (EIGHT in all)",
+})
 
 REJECTED = [
     {"name": "Quaternius Sci-Fi Essentials Kit: Prop_Barrel1, Prop_Barrel2_Closed (as Sentinel segments)", "url": "https://quaternius.com/packs/scifiessentialskit.html", "licence": "CC0",
@@ -205,8 +236,16 @@ REJECTED = [
      "reason": "Licence fine. Same octagonal body as lander_A with a dome instead of a dish; two Scuttlers from one hull would read as a palette swap."},
     {"name": "Kenney Space Kit: robot.obj", "url": "", "licence": "CC0 (extracted/License.txt in the vendored zip)",
      "reason": "A 100-triangle block (a tiny prop figure), not a robot body."},
-    {"name": "Quaternius Ultimate Space Kit: House Pod, Pickup Sphere", "url": "https://quaternius.com/packs/ultimatespacekit.html", "licence": "CC0",
-     "reason": "Buildings and a pickup; no robot read. Previewed only."},
+    {"name": "Quaternius Ultimate Space Kit: House Pod", "url": "https://quaternius.com/packs/ultimatespacekit.html", "licence": "CC0",
+     "reason": "A building; no robot read. Previewed only. (Pickup Sphere was rejected as a whole in slice 4; slice 5 uses only its sphere, as an Orbiter core.)"},
+    {"name": "polypizza-amw-drone-with-orb (driftling_jelly's saucer) as the driftling_bloom base", "url": "", "licence": "CC-BY-3.0",
+     "reason": "Tried first; after the petals and body went on, the saucer was almost fully hidden, so a CC-BY credit for an invisible part made no sense. Replaced by the CC0 Quaternius Tree Blob."},
+    {"name": "Quaternius Ultimate Space Kit: Enemy Small, Enemy Large, Enemy Flying (as Orbiter or Driftling cores)", "url": "https://quaternius.com/packs/ultimatespacekit.html", "licence": "CC0",
+     "reason": "Creature faces (eyes, mouths) that the bible forbids (4.1) and that would sit under our lens."},
+    {"name": "KayKit Space Base Bits: lander_A for a Driftling", "url": "https://github.com/KayKit-Game-Assets/KayKit-Space-Base-Bits-1.0", "licence": "CC0",
+     "reason": "The dish on top fights the dome silhouette; lander_B used instead."},
+    {"name": "Kenney Space Kit: spaceCraft1-6 as Hauler bodies", "url": "https://kenney.nl/assets/space-kit", "licence": "CC0",
+     "reason": "Read as flying ships, not tread machines."},
     {"name": "Quaternius Sci-Fi Essentials Kit: Prop_SatelliteDish (as a Scuttler tool)", "url": "https://quaternius.com/packs/scifiessentialskit.html", "licence": "CC0",
      "reason": "3,302 triangles on a thin pole; the lander's own dish does the job inside the budget."},
 ]
@@ -278,7 +317,7 @@ def main():
         "generated_by": "art/src/robots/manifest.py",
         "licences_checked_on": "2026-12-07",
         "note": "Licences were read on each pack's own page and/or the licence file inside the download "
-                "(2026-12-05; on 2026-12-07 again for the packs the slice 4 models use). "
+                "(2026-12-05; on 2026-12-07 again for the packs the slice 4 and slice 5 models use). "
                 "Nothing here was uploaded anywhere. The shared art/assets.json and art/ASSETS.md were not edited by the robots run.",
         "files": files,
         "assets": assets,

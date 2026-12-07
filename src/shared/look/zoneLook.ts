@@ -1,7 +1,8 @@
 // The look of a zone: Lighting, Atmosphere, Bloom, ColorCorrection and Sky values from the
 // art bible (2.5 zone colours, 5.1 three-light rule, 5.2 fog, bloom and grade), with the Lite form.
-// Pure data: ZoneLook (client) applies it to the Roblox instances. Only the Dock Ring exists in
-// slice 1b; slice 5 adds Ice Belt and Rust Moon to ZONE_COLOURS.
+// Pure data: ZoneLook (client) applies it to the Roblox instances. Slice 5 adds the Ice Belt and
+// Rust Moon colours and the sky faces; every zone shares the same light rig, only the colours
+// and the sky change, so the Dock Ring look is the same as in slice 1b.
 //
 // How the three lights map onto Roblox Lighting:
 //   key      the sun direction (ClockTime, GeographicLatitude: upper front-left) tinted by
@@ -12,7 +13,27 @@
 // The values below are starting points from the bible; the final tuning happens by eye in the
 // Windows play test against the mockup (bible 5.2 says the same).
 
-export type ZoneId = "dockRing";
+import type { ZoneLookId } from "shared/content/generatedZones";
+import type { ArtImageKey } from "shared/generated/art";
+
+/** A zone's look id (camelCase, as in palette.json and zones.json5 `look`). */
+export type ZoneId = ZoneLookId;
+
+/** The six sky faces, as Roblox Sky property suffixes. */
+export const SKY_FACES = ["Bk", "Dn", "Ft", "Lf", "Rt", "Up"] as const;
+export type SkyFace = (typeof SKY_FACES)[number];
+
+/** The uploaded image key of each sky face of a zone (art.json5 names them sky_<look>_<face>). */
+export function skyFaceKeys(zone: ZoneId): { readonly [F in SkyFace]: ArtImageKey } {
+	return {
+		Bk: `sky_${zone}_Bk` as ArtImageKey,
+		Dn: `sky_${zone}_Dn` as ArtImageKey,
+		Ft: `sky_${zone}_Ft` as ArtImageKey,
+		Lf: `sky_${zone}_Lf` as ArtImageKey,
+		Rt: `sky_${zone}_Rt` as ArtImageKey,
+		Up: `sky_${zone}_Up` as ArtImageKey,
+	};
+}
 
 export interface ZoneColours {
 	readonly key: string;
@@ -34,6 +55,24 @@ export const ZONE_COLOURS: { readonly [K in ZoneId]: ZoneColours } = {
 		accent: "#FFB02E",
 		skyTop: "#05030D",
 		skyHorizon: "#34186B",
+	},
+	iceBelt: {
+		key: "#CFEBFF",
+		rim: "#8FD8FF",
+		ambient: "#16304F",
+		fog: "#12304F",
+		accent: "#BFEFFF",
+		skyTop: "#030A14",
+		skyHorizon: "#1B4A73",
+	},
+	rustMoon: {
+		key: "#FFC9A0",
+		rim: "#FF7A1A",
+		ambient: "#3B1D1A",
+		fog: "#3A1A14",
+		accent: "#D9703A",
+		skyTop: "#0D0507",
+		skyHorizon: "#6B2A1C",
 	},
 };
 

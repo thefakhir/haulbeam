@@ -9,6 +9,8 @@ import { TRAINING_ATTR, upgradeAttr } from "shared/training/contract";
 import { beamLengthOf, levelOf, padCountOf, toleranceOf } from "shared/training/upgrades";
 import { ProfileSession, openProfile } from "shared/profile/session";
 import { ProfileV1, newProfile } from "shared/profile/schema";
+import { ZONE_ATTR, encodeZoneList } from "shared/zones/contract";
+import { normalizeRelayList, normalizeZoneList } from "shared/zones/state";
 import { guidIds } from "../ids";
 import { logLedgerViolation } from "./Analytics";
 import { applyDataStoreLimits } from "./DataStoreLimits";
@@ -54,6 +56,8 @@ export function publishAttributes(player: Player): void {
 	player.SetAttribute(TRAINING_ATTR.tolerance, toleranceOf(data, TOW));
 	player.SetAttribute(TRAINING_ATTR.pads, padCountOf(data, DOCK));
 	for (const id of UPGRADE_IDS) player.SetAttribute(upgradeAttr(id), levelOf(data, id));
+	player.SetAttribute(ZONE_ATTR.zones, encodeZoneList(normalizeZoneList(data.zones ?? [])));
+	player.SetAttribute(ZONE_ATTR.relays, encodeZoneList(normalizeRelayList(data.relays ?? [])));
 }
 
 /**

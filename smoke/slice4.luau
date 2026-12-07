@@ -199,7 +199,8 @@ section("bot builder", function()
 	end
 
 	local models = collection.BOT_MODELS
-	check(#models == 10, "content has 10 bot models (" .. #models .. ")")
+	-- Slice 5 grows the roster to 25; slice5.luau checks the exact count.
+	check(#models >= 10, "content has at least the 10 slice-4 bot models (" .. #models .. ")")
 	for _, row in models do
 		for _, mode in { "mesh", "fallback" } do
 			local sources = if mode == "fallback" then {} else nil

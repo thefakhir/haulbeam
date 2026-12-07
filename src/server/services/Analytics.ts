@@ -2,7 +2,7 @@
 // never break gameplay. Event names and field values are small fixed sets, to stay inside the
 // custom event and field-combination limits.
 import { AnalyticsService } from "@rbxts/services";
-import { TowRejectReason } from "shared/towserver/validation";
+import { RelayRejectReason } from "shared/zones/relay";
 
 /** Onboarding funnel steps that exist so far, with their fixed step numbers. */
 const FUNNEL_STEPS = {
@@ -41,7 +41,8 @@ export function logFunnel(player: Player, step: FunnelStep): void {
 	safely(step, () => AnalyticsService.LogOnboardingFunnelStepEvent(player, FUNNEL_STEPS[step], step));
 }
 
-export function logTowReject(player: Player, reason: TowRejectReason): void {
+/** A refused tow or dock claim; relay claims add their own reasons (no_relay, relay_not_owned, zone_locked). */
+export function logTowReject(player: Player, reason: RelayRejectReason): void {
 	safely("tow_reject", () => AnalyticsService.LogCustomEvent(player, "tow_reject", 1, { [FIELD_1]: reason }));
 }
 
@@ -62,6 +63,26 @@ export function logLedgerViolation(player: Player, kind: "small" | "freeze"): vo
 export function logPerfBucket(player: Player, fpsBucket: string, device: string): void {
 	safely("perf_bucket", () =>
 		AnalyticsService.LogCustomEvent(player, "perf_bucket", 1, { [FIELD_1]: fpsBucket, [FIELD_2]: device }),
+	);
+}
+
+/** A zone gate opened (slice 5): progression path zone_unlock, level = the zone's place in unlock order. */
+export function logZoneUnlock(player: Player, zone: string, level: number): void {
+	safely("zone_unlock", () => AnalyticsService.LogProgressionCompleteEvent(player, "zone_unlock", level, zone));
+}
+
+/** Scrap spent into a named ledger sink (zone_fee, relay): an economy sink event. */
+export function logEconomySink(player: Player, sink: string, amount: number, endingBalance: number, item: string): void {
+	safely(sink, () =>
+		AnalyticsService.LogEconomyEvent(
+			player,
+			Enum.AnalyticsEconomyFlowType.Sink,
+			"Scrap",
+			amount,
+			endingBalance,
+			Enum.AnalyticsEconomyTransactionType.Shop.Name,
+			`${sink}:${item}`,
+		),
 	);
 }
 
