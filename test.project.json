@@ -27,10 +27,7 @@
 				"$path": "out-test/src/shared"
 			},
 			"Packages": {
-				"$className": "Folder",
-				"rng": {
-					"$path": "out-test/packages/rng/src"
-				}
+				"$path": "out-test/packages"
 			},
 			"Specs": {
 				"$path": "out-test/tests/specs"

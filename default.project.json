@@ -27,10 +27,7 @@
 				"$path": "out/src/shared"
 			},
 			"Packages": {
-				"$className": "Folder",
-				"rng": {
-					"$path": "out/packages/rng/src"
-				}
+				"$path": "out/packages"
 			}
 		},
 		"StarterPlayer": {

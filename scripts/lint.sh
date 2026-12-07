@@ -10,8 +10,10 @@ need_tool selene "Run scripts/bootstrap.sh."
 need_tool stylua "Run scripts/bootstrap.sh."
 
 if (($#)); then
-  mapfile -t files < <(for p in "$@"; do
+  for p in "$@"; do
     [[ -e "$p" ]] || die "no such path: $p"
+  done
+  mapfile -t files < <(for p in "$@"; do
     if [[ -d "$p" ]]; then find "$p" -type f; else echo "$p"; fi
   done)
 else
@@ -26,8 +28,9 @@ ts=()
 lua=()
 for f in "${files[@]}"; do
   [[ -f "$f" ]] || continue
+  f="${f#./}"
   case "$f" in
-    out/* | out-test/* | include/* | build/* | node_modules/* | */node_modules/*) continue ;;
+    out/* | out-test/* | include/* | build/* | node_modules/* | */node_modules/* | .git/*) continue ;;
     *.ts | *.tsx) ts+=("$f") ;;
     *.luau | *.lua) lua+=("$f") ;;
   esac
@@ -36,7 +39,8 @@ done
 status=0
 if ((${#ts[@]})); then
   info "tsc --noEmit (whole project)"
-  tsc --noEmit -p tsconfig.spec.json || status=1
+  # Own build-info file, so the typecheck never touches rbxtsc's incremental state in out-test/.
+  tsc --noEmit -p tsconfig.spec.json --tsBuildInfoFile out-test/typecheck.tsbuildinfo || status=1
   info "eslint (${#ts[@]} files)"
   eslint "${ts[@]}" || status=1
 fi

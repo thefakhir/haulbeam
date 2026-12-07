@@ -24,7 +24,7 @@
 		"outDir": "out",
 		"baseUrl": "src",
 		"paths": {
-			"@haulbeam/rng": ["../packages/rng/src"]
+			"@haulbeam/*": ["../packages/*/src"]
 		},
 		// @rbxts/types 1.0.964 has a few errors inside its own .d.ts files under TypeScript 5.5.3
 		// (see docs/day1-checks.md, item 2). rbxtsc only reports errors in our files, so tsc
