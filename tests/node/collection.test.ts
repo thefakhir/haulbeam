@@ -53,7 +53,7 @@ function expectErrors(raw: unknown, ...fragments: string[]): void {
 describe("collection content passes", () => {
 	it("accepts the committed content", () => {
 		const c = committedContent();
-		assert.equal(c.bots.models.length, 10);
+		assert.equal(c.bots.models.length, 25);
 		assert.equal(c.rarities.rarities.reduce((s, r) => s + r.weight, 0), 10000);
 		assert.equal(c.sizes.sizes.reduce((s, r) => s + r.weight, 0), 10000);
 		assert.equal(c.variants.variants.reduce((s, r) => s + r.weight, 0), 10000);
@@ -104,13 +104,13 @@ describe("collection content fails", () => {
 		const raw = rawCopy();
 		const rare = first(raw.spawns.zones).models.R;
 		assert.ok(rare);
-		first(rare).id = "orbiter_lens";
-		expectErrors(raw, "unknown model orbiter_lens");
+		first(rare).id = "nebula_moth";
+		expectErrors(raw, "unknown model nebula_moth");
 	});
 	it("on a model of an unknown family", () => {
 		const raw = rawCopy();
-		first(raw.bots.models).family = "orbiters";
-		expectErrors(raw, "unknown family orbiters");
+		first(raw.bots.models).family = "voidlings";
+		expectErrors(raw, "unknown family voidlings");
 	});
 	it("on siblings with the same counted feature", () => {
 		const raw = rawCopy();

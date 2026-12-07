@@ -4,9 +4,12 @@
 import {
 	BotRow,
 	DIM_EYE_HEX,
+	DRIFTLING_PARTS,
 	FIXED_BOT_PARTS,
+	HAULER_PARTS,
 	MAX_BOT_PARTS,
 	MAX_FALLBACK_LEGS,
+	ORBITER_PARTS,
 	WALKER_PARTS,
 	buildBotSpec,
 	fallbackLegs,
@@ -26,14 +29,42 @@ const WALKER: BotRow = modelOf("walker_stomper");
 const RARE_HEX = rarityOf("R").colorHex;
 const SLOTS = new Set(["primary", "secondary", "trim", "glow", "glass"]);
 
+/** The part count each family's plan builds. */
+function expectedParts(row: BotRow): number {
+	if (row.family === "walkers") return WALKER_PARTS;
+	if (row.family === "orbiters") return ORBITER_PARTS;
+	if (row.family === "haulers") return HAULER_PARTS;
+	if (row.family === "driftlings") return DRIFTLING_PARTS;
+	return FIXED_BOT_PARTS + fallbackLegs(row);
+}
+
 describe("primitive bot grammar", (it) => {
 	it("builds every content model within 12 parts, rarity shell included", () => {
 		for (const row of BOT_MODELS) {
 			const spec = buildBotSpec(row, rarityOf("C").colorHex);
 			const primaries = partsInSlot(spec, "primary").size();
-			expect(spec.size() + lookExtraObjects("E", primaries) <= MAX_BOT_PARTS).toBe(true);
-			const expected = row.family === "walkers" ? WALKER_PARTS : FIXED_BOT_PARTS + fallbackLegs(row);
-			expect(spec.size()).toBe(expected);
+			for (const tier of ["C", "U", "R", "E", "L"] as const) {
+				expect(spec.size() + lookExtraObjects(tier, primaries) <= MAX_BOT_PARTS).toBe(true);
+			}
+			expect(spec.size()).toBe(expectedParts(row));
+		}
+	});
+	it("covers all 25 models in 5 families (slice 5)", () => {
+		expect(BOT_MODELS.size()).toBe(25);
+		const families = new Set<string>();
+		for (const row of BOT_MODELS) families.add(row.family);
+		expect(families.size()).toBe(5);
+	});
+	it("gives Orbiters, Haulers and Driftlings their eyes in the glow slot and no legs", () => {
+		for (const row of BOT_MODELS) {
+			if (row.family === "scuttlers" || row.family === "walkers") continue;
+			const spec = buildBotSpec(row, RARE_HEX);
+			const glow = partsInSlot(spec, "glow");
+			expect(glow.size() >= 1).toBe(true);
+			for (const g of glow) expect(g.colorHex).toBe(RARE_HEX);
+			expect(spec.filter((p) => string.match(p.name, "^Leg")[0] !== undefined).size()).toBe(0);
+			const h = specHeight(spec);
+			expect(h > row.heightStuds * 0.7 && h < row.heightStuds * 1.4).toBe(true);
 		}
 	});
 	it("gives a Walker two legs with feet and one visor in the glow slot", () => {

@@ -1,35 +1,47 @@
 // Zones and Relay Pads (slice 5). Distances in studs, times in seconds, money in whole Scrap,
-// odds in basis points (every spawn table sums to exactly 10,000).
+// odds in basis points (every table sums to exactly 10,000).
 //
-// Every position inside `layout` is local to the zone's `origin`; the game adds the origin.
-// Dock Ring's layout repeats slice 1's spawn numbers so the switch to per-zone spawners
-// changes nothing there (tests/specs/zoneSpawn.spec.ts checks this).
+// The zones sit in a row along +Z on one long deck: Dock Ring, then Ice Belt, then Rust Moon.
+// A player walks from one into the next through its gate, and can tow a wreck all the way home
+// to the dock; a Relay Pad near a zone's entry docks it there instead. Every position inside
+// `layout` is local to the zone's `origin`; the game adds the origin. Dock Ring's layout repeats
+// slice 1's spawn numbers, so the per-zone spawners change nothing there (a spec checks it).
 //
-// Numbers marked "placeholder" are not tuned yet: gates, fees and relay prices wait for the
-// economy sim (slice 2) and the Beam Power gains (slice 3); mass ranges wait for slice 3's
-// mass bands. See INTEGRATION-slice5.md.
+// Which bots a zone spawns is in spawns.json5 (per rarity tier, per zone). Which wreck types
+// (and so which mass bands, training.json5) drift in is `wrecks` below.
+//
+// Prices (checked by the economy walk in content/zoneEconomy.ts and its Node spec): a player who
+// tows about two wrecks a minute near a dock (one every 86 s hauling home from the Ice Belt,
+// every 145 s from the Rust Moon, until they own that zone's Relay Pad) and buys the first three levels of every beam upgrade and two
+// Dock Pads opens Ice Belt at about minute 6, owns the first Relay Pad at about minute 12 and
+// opens Rust Moon at about minute 31 (its Relay Pad at about an hour). Beam Power gates assume
+// the Capacitor Rig is used now and then (about 5 Beam Power a minute on average, an eighth of
+// its cap).
 {
-  // The five v1 bot families. Sentinels arrive with a later zone.
-  families: ["scuttler", "walker", "orbiter", "hauler", "driftling"],
-
   zones: [
     {
       id: "dock_ring",
       displayName: "Dock Ring",
-      // The starting zone: open to everyone, no fee, no gate volume.
+      // The zone look (sky, lighting, fog): a zone key of art/design/palette.json zones.
+      look: "dockRing",
+      // The starting zone: open to everyone, no fee, no gate.
       gate: { requires: null, beamPower: 0, fee: 0 },
-      relayPadPrice: 750, // placeholder
-      // Mass of wrecks that spawn here; must sit inside tow.json5's minWreckMass..maxWreckMass.
-      massBand: { id: "light", min: 2, max: 8 }, // placeholder
-      spawnTable: [
-        { family: "scuttler", weight: 5500 },
-        { family: "walker", weight: 4500 },
+      // The home dock is close, so this pad saves little; priced near Ice Belt's, so neither is
+      // affordable much before minute 11.
+      relayPadPrice: 8000,
+      // Slice 3's wreck mix: mostly light, some medium, a few heavy tanks for the stat wall.
+      wrecks: [
+        { type: "hull_fragment", weight: 6000 },
+        { type: "debris_pipe_elbow", weight: 2800 },
+        { type: "debris_tank_cracked", weight: 1200 },
       ],
-      spawner: { targetWrecks: 4, intervalSeconds: 6 },
+      spawner: { targetWrecks: 5, intervalSeconds: 6 },
       layout: {
         origin: { x: 0, y: 0, z: 0 },
-        bounds: { x: 260, y: 120, z: 260 },
-        arrival: { x: 0, y: 6, z: -20 },
+        bounds: { x: 200, y: 150, z: 200 },
+        arrival: { x: 0, y: 4, z: -10 },
+        // The slice 1 deck (World.ts builds it); listed for the zone checks.
+        deck: { centre: { x: 0, y: -1, z: 50 }, halfSize: { x: 80, y: 1, z: 130 } },
         spawn: {
           entryCentre: { x: 0, y: 8, z: 140 },
           entrySpread: 40,
@@ -39,79 +51,86 @@
           maxTravelSeconds: 45,
           lifetime: 150,
         },
-        relayPad: { centre: { x: 60, y: 6, z: 90 }, halfSize: { x: 6, y: 6, z: 6 } },
-        landmark: { x: 0, y: 40, z: 220 },
+        relayPad: { centre: { x: -60, y: 6, z: 100 }, halfSize: { x: 6, y: 6, z: 6 } },
+        landmark: { x: 0, y: 40, z: 180 },
       },
     },
     {
       id: "ice_belt",
       displayName: "Ice Belt",
+      look: "iceBelt",
       gate: {
         requires: "dock_ring",
-        beamPower: 60, // placeholder
-        fee: 2500, // placeholder
-        // Where the gate stands, in this zone's frame: a locked gate blocks this box.
-        volume: { centre: { x: 0, y: 8, z: -230 }, halfSize: { x: 20, y: 12, z: 4 } },
+        beamPower: 40,
+        fee: 3000,
+        // The gate spans the deck at the zone's near edge; a player without the zone who walks
+        // in is sent back to `outside`, just before it.
+        volume: { centre: { x: 0, y: 8, z: -210 }, halfSize: { x: 80, y: 12, z: 3 } },
+        outside: { x: 0, y: 4, z: -236 },
       },
-      relayPadPrice: 6000, // placeholder
-      massBand: { id: "medium", min: 6, max: 20 }, // placeholder
-      spawnTable: [
-        { family: "orbiter", weight: 5000 },
-        { family: "scuttler", weight: 2600 },
-        { family: "walker", weight: 2400 },
+      relayPadPrice: 10000,
+      // Heavier than the Dock Ring: Ice Belt asks for the first training.
+      wrecks: [
+        { type: "hull_fragment", weight: 3000 },
+        { type: "debris_pipe_elbow", weight: 5000 },
+        { type: "debris_tank_cracked", weight: 2000 },
       ],
       spawner: { targetWrecks: 5, intervalSeconds: 6 },
       layout: {
-        origin: { x: 800, y: 0, z: 0 },
-        bounds: { x: 260, y: 120, z: 260 },
-        arrival: { x: 0, y: 6, z: -200 },
+        origin: { x: 0, y: 0, z: 420 },
+        bounds: { x: 200, y: 150, z: 220 },
+        arrival: { x: 0, y: 4, z: -190 },
+        // From the Dock Ring deck's far end (world z 180) to near the zone's far edge.
+        deck: { centre: { x: 0, y: -1, z: -20 }, halfSize: { x: 80, y: 1, z: 220 } },
         spawn: {
-          entryCentre: { x: 0, y: 8, z: 150 },
-          entrySpread: 50,
-          restCentre: { x: 0, y: 6, z: 30 },
+          entryCentre: { x: 0, y: 8, z: 160 },
+          entrySpread: 45,
+          restCentre: { x: 0, y: 6, z: 40 },
           restSpread: 40,
           minTravelSeconds: 25,
           maxTravelSeconds: 45,
           lifetime: 150,
         },
-        relayPad: { centre: { x: 30, y: 6, z: -170 }, halfSize: { x: 6, y: 6, z: 6 } },
-        landmark: { x: -60, y: 50, z: 210 },
+        // Near the entry and within about 60 studs of the rest area.
+        relayPad: { centre: { x: 55, y: 6, z: -20 }, halfSize: { x: 6, y: 6, z: 6 } },
+        landmark: { x: -70, y: 0, z: 120 },
       },
     },
     {
       id: "rust_moon",
       displayName: "Rust Moon",
+      look: "rustMoon",
       gate: {
         requires: "ice_belt",
-        beamPower: 250, // placeholder
-        fee: 30000, // placeholder
-        volume: { centre: { x: 0, y: 8, z: -230 }, halfSize: { x: 20, y: 12, z: 4 } },
+        beamPower: 150,
+        fee: 30000,
+        volume: { centre: { x: 0, y: 8, z: -210 }, halfSize: { x: 80, y: 12, z: 3 } },
+        outside: { x: 0, y: 4, z: -236 },
       },
-      relayPadPrice: 45000, // placeholder
-      massBand: { id: "heavy", min: 15, max: 45 }, // placeholder
-      spawnTable: [
-        { family: "hauler", weight: 3500 },
-        { family: "driftling", weight: 3500 },
-        { family: "orbiter", weight: 1500 },
-        { family: "scuttler", weight: 800 },
-        { family: "walker", weight: 700 },
+      relayPadPrice: 45000,
+      // Mostly heavy: Rust Moon is where trained Beam Power pays.
+      wrecks: [
+        { type: "hull_fragment", weight: 1500 },
+        { type: "debris_pipe_elbow", weight: 4000 },
+        { type: "debris_tank_cracked", weight: 4500 },
       ],
       spawner: { targetWrecks: 5, intervalSeconds: 7 },
       layout: {
-        origin: { x: -800, y: 0, z: 0 },
-        bounds: { x: 260, y: 120, z: 260 },
-        arrival: { x: 0, y: 6, z: -200 },
+        origin: { x: 0, y: 0, z: 860 },
+        bounds: { x: 200, y: 150, z: 220 },
+        arrival: { x: 0, y: 4, z: -190 },
+        deck: { centre: { x: 0, y: -1, z: -20 }, halfSize: { x: 80, y: 1, z: 220 } },
         spawn: {
-          entryCentre: { x: 0, y: 8, z: 150 },
-          entrySpread: 50,
-          restCentre: { x: 0, y: 6, z: 30 },
+          entryCentre: { x: 0, y: 8, z: 160 },
+          entrySpread: 45,
+          restCentre: { x: 0, y: 6, z: 40 },
           restSpread: 40,
           minTravelSeconds: 30,
           maxTravelSeconds: 50,
           lifetime: 160,
         },
-        relayPad: { centre: { x: -30, y: 6, z: -170 }, halfSize: { x: 6, y: 6, z: 6 } },
-        landmark: { x: 40, y: 20, z: 200 },
+        relayPad: { centre: { x: -55, y: 6, z: -20 }, halfSize: { x: 6, y: 6, z: 6 } },
+        landmark: { x: 70, y: 0, z: 120 },
       },
     },
   ],

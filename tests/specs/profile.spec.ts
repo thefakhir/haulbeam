@@ -30,6 +30,11 @@ function store(): ProfileStoreFake<ProfileV1> {
 }
 
 describe("profile load", (it) => {
+	it("starts a new profile with no zones and no Relay Pads (slice 5)", () => {
+		const p = newProfile();
+		expect(p.zones.size()).toBe(0);
+		expect(p.relays.size()).toBe(0);
+	});
 	it("opens a new profile from the template, adds the user id and a nonce", () => {
 		const s = store();
 		const p = s.StartSessionAsync("P_1")!;

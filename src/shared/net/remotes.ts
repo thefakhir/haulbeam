@@ -12,6 +12,9 @@ import { TOW_REMOTES } from "shared/tow/contract";
 import { CapacitorAction, TRAINING_REMOTES, isCapacitorAction } from "shared/training/contract";
 import { isUpgradeId } from "shared/training/upgrades";
 import { UpgradeId } from "shared/content/generated";
+import { ZoneId } from "shared/content/generatedZones";
+import { ZONE_REMOTES, ZONE_RESULT_EVENT } from "shared/zones/contract";
+import { isZoneId } from "shared/zones/state";
 
 /** Longest string any remote accepts. */
 export const MAX_STRING_LENGTH = 32;
@@ -150,6 +153,33 @@ export const BuyUpgrade: ClientRemoteSpec<[UpgradeId]> = {
 	},
 };
 
+function parseZoneIdOnly(args: ReadonlyArray<unknown>): [ZoneId] | undefined {
+	if (args.size() !== 1) return undefined;
+	const id = args[0];
+	if (!typeIs(id, "string") || id.size() > MAX_STRING_LENGTH) return undefined;
+	return isZoneId(id) ? [id] : undefined;
+}
+
+/** Client asks to open a zone's gate: UnlockZone(zoneId). The fee comes from content. */
+export const UnlockZone: ClientRemoteSpec<[ZoneId]> = {
+	name: ZONE_REMOTES.unlockZone,
+	ratePerSecond: 1,
+	burst: 2,
+	preconditions: ["ready", "profileLoaded", "notFrozen"],
+	economy: true,
+	parse: parseZoneIdOnly,
+};
+
+/** Client asks to buy a zone's Relay Pad: BuyRelayPad(zoneId). The price comes from content. */
+export const BuyRelayPad: ClientRemoteSpec<[ZoneId]> = {
+	name: ZONE_REMOTES.buyRelayPad,
+	ratePerSecond: 1,
+	burst: 2,
+	preconditions: ["ready", "profileLoaded", "notFrozen"],
+	economy: true,
+	parse: parseZoneIdOnly,
+};
+
 export const CLIENT_REMOTES = [
 	TowLock,
 	TowDrop,
@@ -159,6 +189,8 @@ export const CLIENT_REMOTES = [
 	PerfReport,
 	Capacitor,
 	BuyUpgrade,
+	UnlockZone,
+	BuyRelayPad,
 ] as const;
 
 /**
@@ -169,10 +201,12 @@ export const CLIENT_REMOTES = [
  * - "overloaded": the beam overloaded and the wreck dropped (slice 3).
  * - "docked": DockClaim accepted; the client shows "+1".
  * TRAINING_REMOTES.capacitorResult and upgradeResult: see shared/training/contract.
+ * ZONE_RESULT_EVENT: (kind: "unlock" | "relay", zone: ZoneId, ok: boolean, reason: string).
  */
 export const SERVER_EVENT_NAMES = [
 	TOW_REMOTES.towEvent,
 	REVEAL_REMOTE_NAME,
 	TRAINING_REMOTES.capacitorResult,
 	TRAINING_REMOTES.upgradeResult,
+	ZONE_RESULT_EVENT,
 ] as const;

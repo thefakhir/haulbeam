@@ -87,6 +87,11 @@ export class WreckTable {
 		private readonly rules: SpawnRules,
 		private readonly look: WreckLook,
 		private readonly types?: ReadonlyArray<WreckSpawnType>,
+		/**
+		 * Issues wreck ids. Tables that share one source (one per zone) never issue the same id.
+		 * Defaults to this table's own counter: "w1", "w2", ...
+		 */
+		private readonly nextId?: () => string,
 	) {
 		this.seeds = seedRng(serverSeed);
 		this.weights = types?.map((t) => t.weightBp);
@@ -94,15 +99,16 @@ export class WreckTable {
 
 	private readonly weights: ReadonlyArray<number> | undefined;
 
-	/** Adds a wreck spawned now and returns it. Ids are "w1", "w2", ... */
+	/** Adds a wreck spawned now and returns it. Ids are "w1", "w2", ... (or from nextId). */
 	spawn(): WreckEntry {
 		this.counter += 1;
+		const id = this.nextId !== undefined ? this.nextId() : `w${this.counter}`;
 		const seed = this.seeds.nextU32();
 		const types = this.types;
 		const weights = this.weights;
 		const picked = types && weights ? types[typeIndexForSeed(seed, weights)] : undefined;
 		const entry: WreckEntry = {
-			id: `w${this.counter}`,
+			id,
 			spec: specFromSeed(seed, this.clock.now(), this.rules, picked ? picked.look : this.look),
 			typeId: picked?.id,
 		};

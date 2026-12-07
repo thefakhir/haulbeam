@@ -157,3 +157,33 @@ describe("typed wreck spawning (slice 3)", (it) => {
 		}
 	});
 });
+
+describe("wreck tables per zone (slice 5)", (it) => {
+	it("never issue the same id when they share one id source", () => {
+		let n = 0;
+		const issue = () => {
+			n += 1;
+			return `w${n}`;
+		};
+		const clock = new FakeClock();
+		const a = new WreckTable(1, clock, R, LOOK, TYPES, issue);
+		const b = new WreckTable(2, clock, R, LOOK, TYPES, issue);
+		const seen = new Set<string>();
+		for (let i = 0; i < 20; i++) {
+			for (const t of [a, b]) {
+				const e = t.spawn();
+				expect(seen.has(e.id)).toBe(false);
+				seen.add(e.id);
+				expect(t.get(e.id) !== undefined).toBe(true);
+			}
+		}
+		expect(a.count()).toBe(20);
+		expect(b.count()).toBe(20);
+		expect(a.get("w2")).toBe(undefined);
+	});
+	it("keeps its own counter without an id source", () => {
+		const t = new WreckTable(3, new FakeClock(), R, LOOK, TYPES);
+		expect(t.spawn().id).toBe("w1");
+		expect(t.spawn().id).toBe("w2");
+	});
+});

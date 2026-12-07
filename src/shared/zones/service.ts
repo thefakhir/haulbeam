@@ -1,7 +1,7 @@
 // The Zone service's logic: unlock a zone, buy a Relay Pad, check a relay dock. Every outside
 // system comes in through a seam (seams.ts), so this runs in Lune with the defaults and on the
 // server with the real profile, ledger and analytics.
-// Pure: no Roblox services. The server wraps it with remotes; see INTEGRATION-slice5.md.
+// Pure: no Roblox services. The server wraps it with remotes (server/services/Zone.ts).
 
 import { TowConstants } from "shared/content/generated";
 import { ZoneId } from "shared/content/generatedZones";

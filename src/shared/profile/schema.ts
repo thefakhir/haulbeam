@@ -59,6 +59,13 @@ export interface ProfileV1 {
 	capacitor: { gains: Array<{ at: number; amount: number }> };
 	/** Bot uid (a GUID) -> bot. At most dock.storageCap entries. */
 	bots: Record<string, Bot>;
+	/**
+	 * Zones unlocked (slice 5), as zone ids. A string list: a save may hold a zone this build
+	 * lacks. The starting zone needs no entry; read it through normalizeZoneList.
+	 */
+	zones: Array<string>;
+	/** Zones whose Relay Pad the player bought (slice 5). Kept by Decommission. */
+	relays: Array<string>;
 	/** Uids of the bots on dock pads, in pad order. The rest are in storage. */
 	docked: Array<string>;
 	/** Offline income waiting on the "While you were away" claim, in Scrap. */
@@ -79,6 +86,8 @@ export function newProfile(): ProfileV1 {
 		beamPower: 0,
 		upgrades: noUpgrades(),
 		capacitor: { gains: [] },
+		zones: [],
+		relays: [],
 		bots: {},
 		docked: [],
 		offlinePending: 0,

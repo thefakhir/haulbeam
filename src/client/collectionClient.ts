@@ -8,6 +8,8 @@ import { REVEAL_REMOTE_NAME, parseRevealPayload, revealCardView } from "shared/c
 import { baseRollTableSource } from "shared/collection/tables";
 import { ART_IMAGES, ArtImageKey } from "shared/generated/art";
 import { ATTR_READY, REMOTES_FOLDER } from "shared/tow/contract";
+import { ZONE_ATTR } from "shared/zones/contract";
+import { isZoneId } from "shared/zones/state";
 import { createOddsViewer } from "./ui/OddsViewer";
 import { RevealCard, createRevealCard } from "./ui/RevealCard";
 import { COLORS, GLASS_TRANSPARENCY, uiFont } from "./ui/theme";
@@ -60,9 +62,13 @@ export function startCollectionClient(): void {
 		gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling;
 		gui.Parent = player.WaitForChild("PlayerGui");
 
-		// The odds the server rolls with now; read again each time the viewer opens.
-		const currentOdds = () =>
-			oddsViewerData(baseRollTableSource.tablesFor({ zone: "dock_ring", now: Workspace.GetServerTimeNow() }));
+		// The odds the server rolls with now in the zone the player stands in (the Dock Ring
+		// between zones); read again each time the viewer opens.
+		const currentOdds = () => {
+			const here = player.GetAttribute(ZONE_ATTR.current);
+			const zone = isZoneId(here) ? here : "dock_ring";
+			return oddsViewerData(baseRollTableSource.tablesFor({ zone, now: Workspace.GetServerTimeNow() }));
+		};
 		const viewer = createOddsViewer(gui, { data: currentOdds(), onClose: () => viewer.setVisible(false) });
 		viewer.setVisible(false);
 		oddsButton(gui, () => {

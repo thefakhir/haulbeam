@@ -1,6 +1,6 @@
 // The look of the zone gate panel and Relay Pad markers, as one object the components take.
 // The default is built from today's tokens in ./theme; when slice 1b's full theme lands, only
-// this file changes (INTEGRATION-slice5.md).
+// this file changes.
 
 import { COLORS, GLASS_TRANSPARENCY, uiFont } from "./theme";
 

@@ -1,23 +1,24 @@
-// Per-zone spawner config: where wrecks enter and rest, how many drift at once, which family
-// each one is (basis-point table) and how heavy (the zone's mass band).
-// The model inside a family is not chosen here: a ModelPicker does it (see seams.ts), so the
-// collection slice can plug in its model and rarity tables without changing this file.
+// Per-zone spawner config: where wrecks enter and rest, how many drift at once and which wreck
+// types (so which mass bands) drift in. Which bot a wreck reboots into is rolled separately from
+// the zone's bot table (spawns.json5, shared/collection), so this file knows nothing of models.
 // Pure: no Roblox services, so Lune specs can use it.
 
-import { BASIS_POINTS_TOTAL, Rng, pickWeighted } from "@haulbeam/rng";
-import { FamilyId, SpawnTableEntry, ZONE_IDS, ZONES, ZoneId } from "shared/content/generatedZones";
+import { ZONE_IDS, ZONES, ZoneId } from "shared/content/generatedZones";
 import { SpawnRules } from "shared/towserver/rules";
 import { toWorld } from "./layout";
+
+/** One wreck type with its weight in a zone (the WreckTable spawn type shape). */
+export interface ZoneWreckWeight {
+	readonly id: string;
+	readonly weightBp: number;
+}
 
 export interface ZoneSpawnerConfig {
 	readonly zone: ZoneId;
 	/** Spawn rules in world space, ready for WreckTable. */
 	readonly rules: SpawnRules;
-	readonly table: ReadonlyArray<SpawnTableEntry>;
-	readonly massMin: number;
-	readonly massMax: number;
-	/** Mass band id, for tow_overload{zone, massBand}. */
-	readonly massBand: string;
+	/** Wreck types and their weights here, in content order (a roll contract). */
+	readonly wrecks: ReadonlyArray<ZoneWreckWeight>;
 	readonly targetWrecks: number;
 	readonly intervalSeconds: number;
 }
@@ -37,10 +38,7 @@ export function spawnerConfigFor(zone: ZoneId): ZoneSpawnerConfig {
 			maxTravelSeconds: s.maxTravelSeconds,
 			lifetime: s.lifetime,
 		},
-		table: def.spawnTable,
-		massMin: def.massBand.min,
-		massMax: def.massBand.max,
-		massBand: def.massBand.id,
+		wrecks: def.wrecks.map((w) => ({ id: w.type, weightBp: w.weight })),
 		targetWrecks: def.spawner.targetWrecks,
 		intervalSeconds: def.spawner.intervalSeconds,
 	};
@@ -57,32 +55,4 @@ export function spawnerConfigs(active?: ReadonlyArray<ZoneId>): Array<ZoneSpawne
 		if (active === undefined || active.includes(id)) out.push(spawnerConfigFor(id));
 	}
 	return out;
-}
-
-/** The family picked by a basis-point roll in [0, 10000). */
-export function pickFamily(zone: ZoneId, roll: number): FamilyId {
-	return pickWeighted(ZONES[zone].spawnTable, roll).family;
-}
-
-/** A mass inside the zone's band for a roll in [0, 10000): the low end at 0, the high end at 9999. */
-export function massForRoll(zone: ZoneId, roll: number): number {
-	const band = ZONES[zone].massBand;
-	const t = math.clamp(roll, 0, BASIS_POINTS_TOTAL - 1) / (BASIS_POINTS_TOTAL - 1);
-	return band.min + (band.max - band.min) * t;
-}
-
-/** What the spawner rolls for one wreck, before the model pick. */
-export interface ZoneWreckRoll {
-	readonly zone: ZoneId;
-	readonly family: FamilyId;
-	readonly mass: number;
-	/** A further roll in [0, 10000) handed to the ModelPicker. */
-	readonly modelRoll: number;
-}
-
-/** Rolls one wreck for a zone from the server's seeded generator. Server only: rolls stay on the server. */
-export function rollZoneWreck(zone: ZoneId, rng: Rng): ZoneWreckRoll {
-	const family = pickFamily(zone, rng.nextInt(BASIS_POINTS_TOTAL));
-	const mass = massForRoll(zone, rng.nextInt(BASIS_POINTS_TOTAL));
-	return { zone, family, mass, modelRoll: rng.nextInt(BASIS_POINTS_TOTAL) };
 }

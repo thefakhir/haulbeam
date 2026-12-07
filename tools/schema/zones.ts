@@ -1,5 +1,5 @@
-// Zod schema for content/zones.json5 (slice 5): zones, their gates and fees, spawn tables,
-// mass bands, layout and Relay Pad prices. Shapes only; rules that compare fields or files
+// Zod schema for content/zones.json5 (slice 5): zones, their gates and fees, wreck mixes,
+// layout, looks and Relay Pad prices. Shapes only; rules that compare fields or files
 // live in content/zones.ts. Node only; nothing here ships to Roblox.
 import { z } from "zod";
 
@@ -22,10 +22,13 @@ export const zoneGateSchema = z.strictObject({
 	fee: scrapAmount,
 	/** Where the gate stands, local to the zone. The starting zone has none. */
 	volume: box.optional(),
+	/** Where a player without the zone is sent: just before the gate, in the zone before. */
+	outside: vec3.optional(),
 });
 
-export const spawnEntrySchema = z.strictObject({
-	family: snakeId,
+/** One wreck type (content/wrecks.json5) and its spawn weight in this zone. */
+export const zoneWreckSchema = z.strictObject({
+	type: snakeId,
 	weight: z.number().int().nonnegative().max(10000),
 });
 
@@ -44,6 +47,8 @@ export const zoneLayoutSchema = z.strictObject({
 	/** Half size of the zone's box around its origin. */
 	bounds: halfSize,
 	arrival: vec3,
+	/** The floor players walk on in this zone. */
+	deck: box,
 	spawn: zoneSpawnRulesSchema,
 	relayPad: box,
 	landmark: vec3,
@@ -52,10 +57,11 @@ export const zoneLayoutSchema = z.strictObject({
 export const zoneSchema = z.strictObject({
 	id: snakeId,
 	displayName: z.string().trim().min(1).max(32),
+	/** The zone look: a zone key of art/design/palette.json (camelCase, as the art uses). */
+	look: z.string().regex(/^[a-z][A-Za-z0-9]*$/),
 	gate: zoneGateSchema,
 	relayPadPrice: scrapAmount.positive(),
-	massBand: z.strictObject({ id: snakeId, min: positive, max: positive }),
-	spawnTable: z.array(spawnEntrySchema).min(1),
+	wrecks: z.array(zoneWreckSchema).min(1),
 	spawner: z.strictObject({
 		targetWrecks: z.number().int().positive().max(32),
 		intervalSeconds: positive,
@@ -64,7 +70,6 @@ export const zoneSchema = z.strictObject({
 });
 
 export const zonesFileSchema = z.strictObject({
-	families: z.array(snakeId).min(1),
 	zones: z.array(zoneSchema).min(1),
 });
 

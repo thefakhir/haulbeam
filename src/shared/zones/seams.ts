@@ -1,9 +1,10 @@
-// The connections from the zone logic to systems other slices own, each a small interface with
-// a default implementation that works today. INTEGRATION-slice5.md lists which real service
-// replaces each default.
+// The connections from the zone logic to the rest of the game, each a small interface with an
+// in-memory default that the Lune specs use. The server implements them over the profile, the
+// ledger and analytics (server/services/Zone.ts); the client implements ZoneStateSource over
+// the replicated player attributes (client/zoneClient.ts).
 // Pure: no Roblox services, so Lune specs can use every default here.
 
-import { FamilyId, ZoneId } from "shared/content/generatedZones";
+import { ZoneId } from "shared/content/generatedZones";
 import { SinkRequest, ZonePlayerState, normalizeRelayList, normalizeZoneList } from "./state";
 
 // ---- Profile ------------------------------------------------------------------------------
@@ -23,10 +24,7 @@ interface MutableZoneState {
 	relays: Array<ZoneId>;
 }
 
-/**
- * Default profile port: plain tables in memory. Also backs the default ledger below, so specs
- * see Scrap move. Replaced by the ProfileStore wrapper (slice 2).
- */
+/** In-memory profile port for specs. Also backs the in-memory ledger below, so specs see Scrap move. */
 export class InMemoryZoneProfiles implements ZoneProfilePort {
 	private readonly players = new Map<number, MutableZoneState>();
 
@@ -78,10 +76,7 @@ export interface ScrapSinkPort {
 	spend(userId: number, request: SinkRequest): SpendResult;
 }
 
-/**
- * Default ledger: takes Scrap from InMemoryZoneProfiles and counts it per sink, so specs can
- * check every burn is named. Replaced by packages/ledger through the Ledger service (slice 2).
- */
+/** In-memory ledger for specs: takes Scrap from InMemoryZoneProfiles and counts it per sink. */
 export class InMemoryScrapLedger implements ScrapSinkPort {
 	/** Scrap burned per sink, like the profile's ledger.burned. */
 	readonly burned: { zone_fee: number; relay: number } = { zone_fee: 0, relay: 0 };
@@ -108,24 +103,6 @@ export class InMemoryScrapLedger implements ScrapSinkPort {
 	}
 }
 
-// ---- Models -------------------------------------------------------------------------------
-
-/** Turns a family and a roll in [0, 10000) into a model id. */
-export interface ModelPicker {
-	pick(family: FamilyId, roll: number): string;
-}
-
-/**
- * Default model picker: the family id itself, one placeholder model per family. Replaced by
- * the collection slice's model table (slice 4 for Scuttlers and Walkers, this slice's art for
- * the other three families).
- */
-export const FAMILY_PLACEHOLDER_PICKER: ModelPicker = {
-	pick(family) {
-		return family;
-	},
-};
-
 // ---- Analytics ----------------------------------------------------------------------------
 
 /** The zone events: zone_unlock (progression) and the zone_fee and relay sinks (economy). */
@@ -134,7 +111,7 @@ export interface ZoneAnalyticsPort {
 	scrapSpent(userId: number, request: SinkRequest): void;
 }
 
-/** Default analytics: records events in memory (specs read them); nothing leaves the server. */
+/** In-memory analytics for specs: records events; nothing leaves the server. */
 export class RecordingZoneAnalytics implements ZoneAnalyticsPort {
 	readonly unlocks = new Array<ZoneId>();
 	readonly spends = new Array<SinkRequest>();
@@ -157,10 +134,7 @@ export interface ZoneStateSource {
 	subscribe(listener: (state: ZonePlayerState) => void): () => void;
 }
 
-/**
- * Default client source: a fixed state set by hand (fresh player: start zone only, nothing
- * owned). Replaced by a source fed from the replicated profile (slice 2).
- */
+/** A client source set by hand (specs, and before the first attributes arrive). */
 export class StaticZoneStateSource implements ZoneStateSource {
 	private state: ZonePlayerState;
 	private readonly listeners = new Array<(state: ZonePlayerState) => void>();

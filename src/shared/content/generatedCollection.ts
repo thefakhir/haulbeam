@@ -5,9 +5,9 @@
 export type RarityId = "C" | "U" | "R" | "E" | "L";
 export type SizeId = "tiny" | "small" | "standard" | "large" | "huge" | "colossal";
 export type VariantId = "standard" | "chrome" | "inverted" | "prototype";
-export type FamilyId = "scuttlers" | "walkers";
-export type ModelId = "scuttler_rustback" | "scuttler_platebug" | "scuttler_spindle" | "scuttler_pincer" | "scuttler_dishback" | "walker_stomper" | "walker_hopper" | "walker_brawler" | "walker_trekker" | "walker_strider";
-export type SpawnZoneId = "dock_ring";
+export type FamilyId = "scuttlers" | "walkers" | "orbiters" | "haulers" | "driftlings";
+export type ModelId = "scuttler_rustback" | "scuttler_platebug" | "scuttler_spindle" | "scuttler_pincer" | "scuttler_dishback" | "walker_stomper" | "walker_hopper" | "walker_brawler" | "walker_trekker" | "walker_strider" | "orbiter_pip" | "orbiter_lens" | "orbiter_halo" | "orbiter_gyro" | "orbiter_shard" | "hauler_scooper" | "hauler_dozer" | "hauler_grabber" | "hauler_lifter" | "hauler_driller" | "driftling_lantern" | "driftling_bell" | "driftling_jelly" | "driftling_wisp" | "driftling_bloom";
+export type SpawnZoneId = "dock_ring" | "ice_belt" | "rust_moon";
 
 /** How a rarity tier looks on the bot and on its card (bible 2.7 and 6.5). */
 export interface RarityLook {
@@ -136,6 +136,9 @@ export const VARIANTS: ReadonlyArray<Variant> = [
 export const FAMILIES: ReadonlyArray<Family> = [
 	{ id: "scuttlers", displayName: "Scuttlers", primaryHex: "#C8612E", secondaryHex: "#2FB8A6", countedFeature: "legs" },
 	{ id: "walkers", displayName: "Walkers", primaryHex: "#F2C230", secondaryHex: "#2A2D38", countedFeature: "leg style" },
+	{ id: "orbiters", displayName: "Orbiters", primaryHex: "#58C7F2", secondaryHex: "#F1F5FA", countedFeature: "rings" },
+	{ id: "haulers", displayName: "Haulers", primaryHex: "#7C8A3A", secondaryHex: "#FFAA2B", countedFeature: "front tool" },
+	{ id: "driftlings", displayName: "Driftlings", primaryHex: "#E845B8", secondaryHex: "#8BE86A", countedFeature: "tentacles" },
 ];
 
 export const BOT_MODELS: ReadonlyArray<BotModel> = [
@@ -149,10 +152,27 @@ export const BOT_MODELS: ReadonlyArray<BotModel> = [
 	{ id: "walker_brawler", family: "walkers", rarity: "R", displayName: "Brawler", feature: "piston pillar legs", legs: 2, heightStuds: 4.5, primaryHex: "#FFE770", secondaryHex: "#1D202B", trimHex: "#343A4E" },
 	{ id: "walker_trekker", family: "walkers", rarity: "E", displayName: "Trekker", feature: "tread-pod legs", legs: 2, heightStuds: 4.5, primaryHex: "#ACA200", secondaryHex: "#1D202B", trimHex: "#343A4E" },
 	{ id: "walker_strider", family: "walkers", rarity: "L", displayName: "Mech Strider", feature: "mech legs", legs: 2, heightStuds: 4.5, primaryHex: "#F2C230", secondaryHex: "#2A2D38", trimHex: "#343A4E" },
+	{ id: "orbiter_pip", family: "orbiters", rarity: "C", displayName: "Pip", feature: "four rings", legs: 0, heightStuds: 3, primaryHex: "#94E5FF", secondaryHex: "#9EA2A6", trimHex: "#343A4E" },
+	{ id: "orbiter_lens", family: "orbiters", rarity: "U", displayName: "Lens Orb", feature: "one ring", legs: 0, heightStuds: 3, primaryHex: "#58C7F2", secondaryHex: "#F1F5FA", trimHex: "#343A4E" },
+	{ id: "orbiter_halo", family: "orbiters", rarity: "R", displayName: "Halo", feature: "two rings", legs: 0, heightStuds: 3, primaryHex: "#3493C6", secondaryHex: "#BEC2C7", trimHex: "#343A4E" },
+	{ id: "orbiter_gyro", family: "orbiters", rarity: "E", displayName: "Gyro", feature: "three gimbal rings", legs: 0, heightStuds: 3, primaryHex: "#1EB1CE", secondaryHex: "#9EA2A6", trimHex: "#343A4E" },
+	{ id: "orbiter_shard", family: "orbiters", rarity: "L", displayName: "Shardring", feature: "a shattered ring", legs: 0, heightStuds: 3, primaryHex: "#3493C6", secondaryHex: "#E9D5FD", trimHex: "#343A4E" },
+	{ id: "hauler_scooper", family: "haulers", rarity: "C", displayName: "Scooper", feature: "a scoop bucket", legs: 0, heightStuds: 3, primaryHex: "#6F6716", secondaryHex: "#FFCE74", trimHex: "#343A4E" },
+	{ id: "hauler_dozer", family: "haulers", rarity: "U", displayName: "Dozer", feature: "a dozer blade", legs: 0, heightStuds: 3, primaryHex: "#7C8A3A", secondaryHex: "#FFAA2B", trimHex: "#343A4E" },
+	{ id: "hauler_grabber", family: "haulers", rarity: "R", displayName: "Grabber", feature: "a claw arm", legs: 0, heightStuds: 3, primaryHex: "#8C9A49", secondaryHex: "#EA761D", trimHex: "#343A4E" },
+	{ id: "hauler_lifter", family: "haulers", rarity: "E", displayName: "Lifter", feature: "a fork mast", legs: 0, heightStuds: 3, primaryHex: "#678E45", secondaryHex: "#FFCE74", trimHex: "#343A4E" },
+	{ id: "hauler_driller", family: "haulers", rarity: "L", displayName: "Driller", feature: "a core drill", legs: 0, heightStuds: 3, primaryHex: "#7C8A3A", secondaryHex: "#BE9700", trimHex: "#343A4E" },
+	{ id: "driftling_lantern", family: "driftlings", rarity: "C", displayName: "Lantern", feature: "four thick tentacles", legs: 0, heightStuds: 3.5, primaryHex: "#AB35B5", secondaryHex: "#86FFA2", trimHex: "#343A4E" },
+	{ id: "driftling_bell", family: "driftlings", rarity: "U", displayName: "Bell", feature: "seven tentacles", legs: 0, heightStuds: 3.5, primaryHex: "#D2007A", secondaryHex: "#7AD75A", trimHex: "#343A4E" },
+	{ id: "driftling_jelly", family: "driftlings", rarity: "R", displayName: "Jelly", feature: "five tentacles", legs: 0, heightStuds: 3.5, primaryHex: "#E845B8", secondaryHex: "#8BE86A", trimHex: "#343A4E" },
+	{ id: "driftling_wisp", family: "driftlings", rarity: "E", displayName: "Wisp", feature: "three twisting tendrils", legs: 0, heightStuds: 3.5, primaryHex: "#F179F9", secondaryHex: "#25BE58", trimHex: "#343A4E" },
+	{ id: "driftling_bloom", family: "driftlings", rarity: "L", displayName: "Bloom", feature: "eight tentacles and a bud", legs: 0, heightStuds: 3.5, primaryHex: "#FF66CE", secondaryHex: "#D2FF75", trimHex: "#343A4E" },
 ];
 
 export const PLACEHOLDER_ROLLS: PlaceholderRolls = { model: "scuttler_rustback", rarity: "C", sizeBp: 10000, variant: "standard" };
 
 export const SPAWNS: ReadonlyArray<ZoneSpawn> = [
 	{ zone: "dock_ring", models: { C: [{ id: "scuttler_rustback", weight: 5000 }, { id: "walker_stomper", weight: 5000 }], U: [{ id: "scuttler_platebug", weight: 5000 }, { id: "walker_hopper", weight: 5000 }], R: [{ id: "scuttler_spindle", weight: 5000 }, { id: "walker_brawler", weight: 5000 }], E: [{ id: "scuttler_pincer", weight: 5000 }, { id: "walker_trekker", weight: 5000 }], L: [{ id: "scuttler_dishback", weight: 5000 }, { id: "walker_strider", weight: 5000 }] } },
+	{ zone: "ice_belt", models: { C: [{ id: "orbiter_pip", weight: 5000 }, { id: "scuttler_rustback", weight: 2500 }, { id: "walker_stomper", weight: 2500 }], U: [{ id: "orbiter_lens", weight: 5000 }, { id: "scuttler_platebug", weight: 2500 }, { id: "walker_hopper", weight: 2500 }], R: [{ id: "orbiter_halo", weight: 5000 }, { id: "scuttler_spindle", weight: 2500 }, { id: "walker_brawler", weight: 2500 }], E: [{ id: "orbiter_gyro", weight: 5000 }, { id: "scuttler_pincer", weight: 2500 }, { id: "walker_trekker", weight: 2500 }], L: [{ id: "orbiter_shard", weight: 5000 }, { id: "scuttler_dishback", weight: 2500 }, { id: "walker_strider", weight: 2500 }] } },
+	{ zone: "rust_moon", models: { C: [{ id: "hauler_scooper", weight: 3500 }, { id: "driftling_lantern", weight: 3500 }, { id: "orbiter_pip", weight: 1500 }, { id: "scuttler_rustback", weight: 750 }, { id: "walker_stomper", weight: 750 }], U: [{ id: "hauler_dozer", weight: 3500 }, { id: "driftling_bell", weight: 3500 }, { id: "orbiter_lens", weight: 1500 }, { id: "scuttler_platebug", weight: 750 }, { id: "walker_hopper", weight: 750 }], R: [{ id: "hauler_grabber", weight: 3500 }, { id: "driftling_jelly", weight: 3500 }, { id: "orbiter_halo", weight: 1500 }, { id: "scuttler_spindle", weight: 750 }, { id: "walker_brawler", weight: 750 }], E: [{ id: "hauler_lifter", weight: 3500 }, { id: "driftling_wisp", weight: 3500 }, { id: "orbiter_gyro", weight: 1500 }, { id: "scuttler_pincer", weight: 750 }, { id: "walker_trekker", weight: 750 }], L: [{ id: "hauler_driller", weight: 3500 }, { id: "driftling_bloom", weight: 3500 }, { id: "orbiter_shard", weight: 1500 }, { id: "scuttler_dishback", weight: 750 }, { id: "walker_strider", weight: 750 }] } },
 ];

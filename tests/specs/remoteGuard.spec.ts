@@ -1,7 +1,7 @@
 // RemoteGuard: malformed payloads are rejected and counted, floods are dropped
 // silently without counting, and more than 30 strikes in 60 s kicks.
 import { RemoteGuardState } from "shared/net/guard";
-import { DockClaim, MAX_STRING_LENGTH, TowDrop, TowLock, isWreckId } from "shared/net/remotes";
+import { BuyRelayPad, CLIENT_REMOTES, DockClaim, MAX_STRING_LENGTH, TowDrop, TowLock, UnlockZone, isWreckId } from "shared/net/remotes";
 import { FakeClock } from "./fakes/fakeClock";
 import { describe, expect } from "./harness";
 
@@ -120,5 +120,29 @@ describe("RemoteGuard kick", (it) => {
 		guard.check(USER, TowLock, [1]);
 		guard.forget(USER);
 		expect(guard.strikeCount(USER)).toBe(0);
+	});
+});
+
+describe("RemoteGuard zone remotes (slice 5)", (it) => {
+	it("accepts a known zone id and rejects anything else", () => {
+		const clock = new FakeClock();
+		const guard = new RemoteGuardState(clock);
+		for (const spec of [UnlockZone, BuyRelayPad]) {
+			const ok = guard.check(USER, spec, ["ice_belt"]);
+			expect(ok.verdict === "accept" && ok.args[0] === "ice_belt").toBe(true);
+			clock.advance(1);
+			for (const bad of [[], ["moon"], [5], ["ice_belt", "x"], [string.rep("a", MAX_STRING_LENGTH + 1)]]) {
+				expect(guard.check(USER, spec, bad).verdict).toBe("reject");
+				clock.advance(1);
+			}
+		}
+	});
+	it("are economy remotes behind the ready, profile and freeze checks", () => {
+		for (const spec of [UnlockZone, BuyRelayPad]) {
+			expect(spec.economy).toBe(true);
+			expect(spec.preconditions.includes("notFrozen")).toBe(true);
+			expect(spec.preconditions.includes("profileLoaded")).toBe(true);
+			expect((CLIENT_REMOTES as ReadonlyArray<{ name: string }>).find((r) => r.name === spec.name) !== undefined).toBe(true);
+		}
 	});
 });

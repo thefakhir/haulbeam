@@ -1,10 +1,18 @@
 // ZoneLook: applies a zone's look (shared/look/zoneLook.ts) to Lighting, Atmosphere, Bloom,
 // ColorCorrection and Sky on this client, and re-applies it when Lite mode changes. The place
 // file already carries the Dock Ring values (default.project.json), so this matters for zone
-// changes (slice 5) and Lite. Lite also turns Glass art parts into a flat dark colour.
+// changes and Lite. Lite also turns Glass art parts into a flat dark colour.
+// Slice 5: the server sets the player's Zone attribute as they walk (Zone.ts); on a change this
+// swaps the light rig, Atmosphere, Bloom, grade and the six sky faces to that zone's look.
+// Between zones the attribute is empty and the last look stays.
 // Client-side only: Lighting changes made here are not seen by other players.
-import { Lighting, ReplicatedStorage, Workspace } from "@rbxts/services";
-import { ZoneId, zoneLook } from "shared/look/zoneLook";
+import { Lighting, Players, ReplicatedStorage, Workspace } from "@rbxts/services";
+import { imageUri } from "shared/art/loadPlan";
+import { ZONES } from "shared/content/generatedZones";
+import { ART_IMAGES } from "shared/generated/art";
+import { SKY_FACES, ZoneId, skyFaceKeys, zoneLook } from "shared/look/zoneLook";
+import { ZONE_ATTR } from "shared/zones/contract";
+import { isZoneId } from "shared/zones/state";
 import { isLite, onLiteChanged } from "client/settings/lite";
 
 const ART_FOLDER = "HaulbeamArt";
@@ -54,12 +62,26 @@ function apply(zone: ZoneId, lite: boolean): void {
 	cc.Saturation = v.colorCorrection.saturation;
 	cc.TintColor = Color3.fromHex(v.colorCorrection.tintHex);
 
-	const sky = Lighting.FindFirstChildWhichIsA("Sky");
-	if (sky !== undefined) {
-		sky.StarCount = v.sky.starCount;
-		sky.CelestialBodiesShown = v.sky.celestialBodiesShown;
-	}
+	const sky = Lighting.FindFirstChildWhichIsA("Sky") ?? child("Sky", "Sky");
+	sky.StarCount = v.sky.starCount;
+	sky.CelestialBodiesShown = v.sky.celestialBodiesShown;
+	applySkyFaces(sky, zone);
 	applyGlass(lite, v.liteGlassHex);
+}
+
+/** Sets the zone's six sky faces; a face without an uploaded id keeps what it has. */
+function applySkyFaces(sky: Sky, zone: ZoneId): void {
+	const keys = skyFaceKeys(zone);
+	for (const face of SKY_FACES) {
+		const uri = imageUri(ART_IMAGES[keys[face]].assetId);
+		if (uri === "") continue;
+		if (face === "Bk") sky.SkyboxBk = uri;
+		else if (face === "Dn") sky.SkyboxDn = uri;
+		else if (face === "Ft") sky.SkyboxFt = uri;
+		else if (face === "Lf") sky.SkyboxLf = uri;
+		else if (face === "Rt") sky.SkyboxRt = uri;
+		else sky.SkyboxUp = uri;
+	}
 }
 
 /** Restyles one Glass art part: flat and opaque in Lite, back to Glass when Lite is off. */
@@ -108,7 +130,29 @@ function applyGlass(lite: boolean, liteHex: string): void {
 	}
 }
 
+let current: ZoneId = "dockRing";
+
+/** The look to show for the player's Zone attribute, or undefined to keep the current one. */
+function lookFromAttribute(value: unknown): ZoneId | undefined {
+	return isZoneId(value) ? ZONES[value].look : undefined;
+}
+
+/** The look on screen now (the smoke test and the gate panel read it). */
+export function currentLook(): ZoneId {
+	return current;
+}
+
 export function startZoneLook(zone: ZoneId = "dockRing"): void {
-	apply(zone, isLite());
-	onLiteChanged((lite) => apply(zone, lite));
+	current = zone;
+	apply(current, isLite());
+	onLiteChanged((lite) => apply(current, lite));
+	const player = Players.LocalPlayer;
+	const update = () => {
+		const look = lookFromAttribute(player.GetAttribute(ZONE_ATTR.current));
+		if (look === undefined || look === current) return;
+		current = look;
+		apply(current, isLite());
+	};
+	player.GetAttributeChangedSignal(ZONE_ATTR.current).Connect(update);
+	update();
 }

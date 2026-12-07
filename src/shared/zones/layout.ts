@@ -50,3 +50,34 @@ export function relayPadBay(zone: ZoneId): BayVolume {
 export function landmarkPoint(zone: ZoneId): Vec3 {
 	return toWorld(zone, ZONES[zone].layout.landmark);
 }
+
+/** The zone's deck (the floor players walk on) in world space. */
+export function deckBox(zone: ZoneId): BayVolume {
+	return boxToWorld(zone, ZONES[zone].layout.deck);
+}
+
+/** Where a player without `zone` is sent back to, in world space (the start zone has none). */
+export function gateOutside(zone: ZoneId): Vec3 | undefined {
+	const outside = ZONES[zone].gate.outside;
+	return outside === undefined ? undefined : toWorld(zone, outside);
+}
+
+/** The answer to "may a player with these zones stand here?". */
+export type EntryVerdict = { readonly ok: true } | { readonly ok: false; readonly zone: ZoneId; readonly sendTo: Vec3 };
+
+/**
+ * Checks a position against the zones a player has. Inside a zone they do not have, the answer
+ * names that zone and where to send them: the outside point of its gate, or, if the zone before
+ * it is also shut, the arrival point of the furthest zone they have (always at least the start
+ * zone). Between zones, or inside a zone they have, it is ok.
+ */
+export function canEnter(has: (zone: ZoneId) => boolean, position: Vec3): EntryVerdict {
+	const zone = zoneAt(position);
+	if (zone === undefined || has(zone)) return { ok: true };
+	const requires = ZONES[zone].gate.requires;
+	const outside = gateOutside(zone);
+	if (requires !== undefined && has(requires) && outside !== undefined) return { ok: false, zone, sendTo: outside };
+	let furthest = ZONE_IDS[0];
+	for (const id of ZONE_IDS) if (has(id)) furthest = id;
+	return { ok: false, zone, sendTo: arrivalPoint(furthest) };
+}

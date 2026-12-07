@@ -1,6 +1,6 @@
 // Zone gate panel: one card per gated zone with its requirements (zone before it, Beam Power,
 // Scrap fee), a progress bar and an Unlock button. It only draws shared/zones/view gateViews;
-// every rule and string is there. Not mounted yet: see INTEGRATION-slice5.md.
+// every rule and string is there. zoneClient mounts it behind the ZONES button.
 
 import { ZoneId } from "shared/content/generatedZones";
 import { ZoneStateSource } from "shared/zones/seams";

@@ -5,5 +5,8 @@
   families: [
     { id: "scuttlers", displayName: "Scuttlers", primaryHex: "#C8612E", secondaryHex: "#2FB8A6", countedFeature: "legs" },
     { id: "walkers", displayName: "Walkers", primaryHex: "#F2C230", secondaryHex: "#2A2D38", countedFeature: "leg style" },
+    { id: "orbiters", displayName: "Orbiters", primaryHex: "#58C7F2", secondaryHex: "#F1F5FA", countedFeature: "rings" },
+    { id: "haulers", displayName: "Haulers", primaryHex: "#7C8A3A", secondaryHex: "#FFAA2B", countedFeature: "front tool" },
+    { id: "driftlings", displayName: "Driftlings", primaryHex: "#E845B8", secondaryHex: "#8BE86A", countedFeature: "tentacles" },
   ],
 }

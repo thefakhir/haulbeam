@@ -2,6 +2,7 @@
 // Numbers come from content, so the spec follows tuning.
 import { START_ZONE, ZONE_IDS, ZONES } from "shared/content/generatedZones";
 import { checkGate, planUnlock } from "shared/zones/gate";
+import { arrivalPoint, canEnter, deckBox, gateOutside, gateVolume, zoneAt } from "shared/zones/layout";
 import { InMemoryScrapLedger, InMemoryZoneProfiles, RecordingZoneAnalytics } from "shared/zones/seams";
 import { ZoneLogic } from "shared/zones/service";
 import { ZonePlayerState } from "shared/zones/state";
@@ -136,5 +137,53 @@ describe("zone service charges the fee", (it) => {
 		expect(zones[0]).toBe("dock_ring");
 		expect(zones[1]).toBe("ice_belt");
 		expect(zones[2]).toBe("rust_moon");
+	});
+});
+
+describe("zone access (the server sends players back)", (it) => {
+	const only = (...has: Array<string>) => (zone: string) => zone === "dock_ring" || has.includes(zone);
+	it("lets anyone stand in the Dock Ring and between zones", () => {
+		expect(canEnter(only(), arrivalPoint("dock_ring")).ok).toBe(true);
+		expect(canEnter(only(), { x: 0, y: 0, z: 5000 }).ok).toBe(true);
+	});
+	it("sends a player without the Ice Belt to the outside of its gate, in the Dock Ring", () => {
+		const v = canEnter(only(), arrivalPoint("ice_belt"));
+		expect(v.ok).toBe(false);
+		if (!v.ok) {
+			expect(v.zone).toBe("ice_belt");
+			const out = gateOutside("ice_belt");
+			expect(out !== undefined && v.sendTo.z === out.z).toBe(true);
+			expect(zoneAt(v.sendTo)).toBe("dock_ring");
+		}
+	});
+	it("sends a player with only the Dock Ring out of the Rust Moon to the furthest zone they have", () => {
+		const v = canEnter(only(), arrivalPoint("rust_moon"));
+		expect(v.ok).toBe(false);
+		if (!v.ok) expect(zoneAt(v.sendTo)).toBe("dock_ring");
+	});
+	it("sends a player with the Ice Belt out of the Rust Moon into the Ice Belt", () => {
+		const v = canEnter(only("ice_belt"), arrivalPoint("rust_moon"));
+		expect(v.ok).toBe(false);
+		if (!v.ok) expect(zoneAt(v.sendTo)).toBe("ice_belt");
+		expect(canEnter(only("ice_belt", "rust_moon"), arrivalPoint("rust_moon")).ok).toBe(true);
+	});
+	it("puts every gate's outside point in the zone before it, and the gate across the deck", () => {
+		for (let i = 1; i < ZONE_IDS.size(); i++) {
+			const id = ZONE_IDS[i];
+			const out = gateOutside(id);
+			expect(out !== undefined && zoneAt(out) === ZONE_IDS[i - 1]).toBe(true);
+			const gate = gateVolume(id);
+			const deck = deckBox(id);
+			expect(gate !== undefined && gate.halfSize.x >= deck.halfSize.x).toBe(true);
+		}
+	});
+	it("joins the decks end to end, so players walk from zone to zone", () => {
+		for (let i = 1; i < ZONE_IDS.size(); i++) {
+			const a = deckBox(ZONE_IDS[i - 1]);
+			const b = deckBox(ZONE_IDS[i]);
+			const aEnd = a.centre.z + a.halfSize.z;
+			const bStart = b.centre.z - b.halfSize.z;
+			expect(math.abs(aEnd - bStart) < 1e-9).toBe(true);
+		}
 	});
 });

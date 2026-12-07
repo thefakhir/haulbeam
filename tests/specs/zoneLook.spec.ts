@@ -1,5 +1,7 @@
 // The zone look values and the Lite form (shared/look/zoneLook.ts), checked against the bible.
-import { BLOOM_THRESHOLD, mixHex, scaleHex, ZONE_COLOURS, zoneLook } from "shared/look/zoneLook";
+import { ZONE_IDS, ZONES } from "shared/content/generatedZones";
+import { ART_IMAGES } from "shared/generated/art";
+import { BLOOM_THRESHOLD, mixHex, scaleHex, SKY_FACES, skyFaceKeys, ZONE_COLOURS, zoneLook } from "shared/look/zoneLook";
 import { describe, expect } from "./harness";
 
 describe("ZONE_COLOURS", (it) => {
@@ -10,6 +12,50 @@ describe("ZONE_COLOURS", (it) => {
 		expect(c.ambient).toBe("#2A1D5E");
 		expect(c.fog).toBe("#1C1045");
 		expect(c.skyHorizon).toBe("#34186B");
+	});
+	it("matches palette.json for the Ice Belt and the Rust Moon", () => {
+		expect(ZONE_COLOURS.iceBelt.key).toBe("#CFEBFF");
+		expect(ZONE_COLOURS.iceBelt.rim).toBe("#8FD8FF");
+		expect(ZONE_COLOURS.iceBelt.fog).toBe("#12304F");
+		expect(ZONE_COLOURS.rustMoon.key).toBe("#FFC9A0");
+		expect(ZONE_COLOURS.rustMoon.rim).toBe("#FF7A1A");
+		expect(ZONE_COLOURS.rustMoon.fog).toBe("#3A1A14");
+	});
+});
+
+describe("zone looks per zone (slice 5)", (it) => {
+	it("has a look for every zone in zones.json5", () => {
+		for (const id of ZONE_IDS) expect(ZONE_COLOURS[ZONES[id].look] !== undefined).toBe(true);
+	});
+	it("gives each zone its own key, rim, ambient and fog", () => {
+		const a = zoneLook("dockRing", false);
+		const b = zoneLook("iceBelt", false);
+		const c = zoneLook("rustMoon", false);
+		for (const [x, y] of [
+			[a, b],
+			[b, c],
+			[a, c],
+		]) {
+			expect(x.lighting.colorShiftTopHex !== y.lighting.colorShiftTopHex).toBe(true);
+			expect(x.lighting.colorShiftBottomHex !== y.lighting.colorShiftBottomHex).toBe(true);
+			expect(x.lighting.ambientHex !== y.lighting.ambientHex).toBe(true);
+			expect(x.atmosphere.colorHex !== y.atmosphere.colorHex).toBe(true);
+		}
+		expect(c.atmosphere.colorHex).toBe("#3A1A14");
+		expect(b.lighting.colorShiftBottomHex).toBe("#8FD8FF");
+	});
+	it("keeps the Dock Ring values of slice 1b", () => {
+		const a = zoneLook("dockRing", false);
+		expect(a.lighting.outdoorAmbientHex).toBe(mixHex("#2A1D5E", "#3FF0FF", 0.15));
+		expect(a.atmosphere.decayHex).toBe("#34186B");
+		expect(a.lighting.brightness).toBe(2);
+		expect(a.lighting.clockTime).toBe(14.5);
+	});
+	it("names six uploaded sky faces for every zone", () => {
+		for (const zone of ["dockRing", "iceBelt", "rustMoon"] as const) {
+			const keys = skyFaceKeys(zone);
+			for (const face of SKY_FACES) expect(ART_IMAGES[keys[face]] !== undefined).toBe(true);
+		}
 	});
 });
 

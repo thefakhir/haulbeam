@@ -38,9 +38,9 @@ describe("collection bp sums", (it) => {
 });
 
 describe("collection content", (it) => {
-	it("has the 10 Dock Ring models in 2 families, one per tier per family", () => {
-		expect(BOT_MODELS.size()).toBe(10);
-		expect(FAMILIES.size()).toBe(2);
+	it("has the 25 models in 5 families, one per tier per family (slice 5)", () => {
+		expect(BOT_MODELS.size()).toBe(25);
+		expect(FAMILIES.size()).toBe(5);
 		for (const f of FAMILIES) {
 			const tiers = new Set<string>();
 			for (const m of BOT_MODELS) if (m.family === f.id) tiers.add(m.rarity);

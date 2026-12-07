@@ -19,20 +19,18 @@ import { TowParams, towParamsFor, towRulesFor } from "shared/training/upgrades";
 import { towMaxForce } from "shared/training/weight";
 import { SERVER_TOW_RULES } from "shared/towserver/rules";
 import { TensionMonitor } from "shared/towserver/tension";
-import { TowRejectReason, TowTrack, isFiniteVec, validateTowLock } from "shared/towserver/validation";
+import { TowTrack, isFiniteVec, validateTowLock } from "shared/towserver/validation";
+import { RelayRejectReason } from "shared/zones/relay";
 import { serverClock } from "../serverClock";
 import { logFunnel, logTowOverload, logTowReject } from "./Analytics";
 import * as Profile from "./Profile";
 import { fireTowEvent, onClientRemote } from "./RemoteGuard";
-import { setTowedBy, typeOf, wrecks } from "./Spawn";
+import { setTowedBy, typeOf, wrecks, zoneOfWreck } from "./Spawn";
 import { WRECK_GROUP } from "./World";
 import { LOOK_NAME, attachLook, isFallback } from "shared/art/attach";
 import { pickLook } from "shared/art/fit";
 import { WRECK_LOOKS } from "shared/generated/art";
 import { isReady as artReady, template, waitReady as waitArtReady } from "./AssetLoader";
-
-/** The zone id for tow_overload until slice 5 adds zones. */
-const ZONE_ID = "dock_ring";
 
 export interface ActiveTow {
 	readonly wreckId: string;
@@ -207,12 +205,13 @@ function release(player: Player): ActiveTow | undefined {
  * "dropped" ("overloaded" for an overload). With a reason (the server ended it), tow_reject is
  * logged too.
  */
-export function dropTow(player: Player, reason?: TowRejectReason): void {
+export function dropTow(player: Player, reason?: RelayRejectReason): void {
 	const tow = release(player);
 	if (!tow) return;
 	setTowedBy(tow.wreckId, undefined);
 	if (reason !== undefined) logTowReject(player, reason);
-	if (reason === "overload") logTowOverload(player, ZONE_ID, tow.params.band);
+	// The zone the wreck drifts in (it may have been towed out of it).
+	if (reason === "overload") logTowOverload(player, zoneOfWreck(tow.wreckId) ?? "dock_ring", tow.params.band);
 	if (player.Parent === Players) fireTowEvent(player, reason === "overload" ? "overloaded" : "dropped", tow.wreckId);
 }
 

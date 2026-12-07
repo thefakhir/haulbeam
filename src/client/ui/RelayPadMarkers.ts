@@ -1,8 +1,8 @@
 // Relay Pad placement markers: for each zone, a see-through box where the pad goes (or stands,
 // once owned) with a floating card showing its status and price, and a Buy button. It only
 // draws shared/zones/view relayPadViews; every rule and string is there. The pad mesh itself
-// (pad_relay) arrives with the art pipeline; this marker is its placeholder and its buy prompt.
-// Not mounted yet: see INTEGRATION-slice5.md.
+// (pad_relay) is placed by the server (ZoneArt); this marker shows its status and buy prompt.
+// zoneClient mounts it.
 
 import { ZoneId } from "shared/content/generatedZones";
 import { ZoneStateSource } from "shared/zones/seams";

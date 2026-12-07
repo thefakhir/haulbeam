@@ -6,6 +6,9 @@ import { applyRelayPurchase } from "shared/zones/relay";
 import { InMemoryScrapLedger, InMemoryZoneProfiles, RecordingZoneAnalytics } from "shared/zones/seams";
 import { ZoneLogic } from "shared/zones/service";
 import { normalizeRelayList, normalizeZoneList } from "shared/zones/state";
+import { audit, mintScrap } from "@haulbeam/ledger";
+import { newProfile } from "shared/profile/schema";
+import { ProfileAccess, profileScrapSink, profileZonePort } from "shared/zones/profilePorts";
 import { describe, expect } from "./harness";
 
 const ICE = ZONES.ice_belt;
@@ -111,5 +114,73 @@ describe("Relay Pad purchase through the service", (it) => {
 	it("keeps applyRelayPurchase idempotent", () => {
 		const once = applyRelayPurchase([], "ice_belt");
 		expect(joined(applyRelayPurchase(once, "ice_belt"))).toBe("ice_belt");
+	});
+});
+
+describe("zone purchases on a real profile (shared/zones/profilePorts)", (it) => {
+	it("burns the fee and the pad price through the ledger and keeps the save audit clean", () => {
+		const data = newProfile();
+		const fee = ICE.gate.fee;
+		const price = ICE.relayPadPrice;
+		expect(mintScrap(data, "tow_income", fee + price + 5)).toBe(true);
+		data.beamPower = ICE.gate.beamPower;
+		let changes = 0;
+		let frozen = false;
+		const access: ProfileAccess = {
+			dataOf(userId) {
+				return userId === 7 ? data : undefined;
+			},
+			isFrozen() {
+				return frozen;
+			},
+			changed() {
+				changes += 1;
+			},
+		};
+		const logic = new ZoneLogic({
+			profiles: profileZonePort(access),
+			ledger: profileScrapSink(access),
+			analytics: new RecordingZoneAnalytics(),
+		});
+		expect(logic.unlock(7, "ice_belt").ok).toBe(true);
+		expect(logic.buyRelay(7, "ice_belt").ok).toBe(true);
+		expect(data.scrap).toBe(5);
+		expect(data.ledger.burned.zone_fee).toBe(fee);
+		expect(data.ledger.burned.relay).toBe(price);
+		expect(joined(data.zones)).toBe("dock_ring,ice_belt");
+		expect(joined(data.relays)).toBe("ice_belt");
+		expect(changes >= 4).toBe(true);
+		expect(audit(data, 0).ok).toBe(true);
+		// Idempotent on the real profile too, and refused while frozen or without a profile.
+		expect(logic.unlock(7, "ice_belt").ok).toBe(true);
+		expect(data.ledger.burned.zone_fee).toBe(fee);
+		frozen = true;
+		const v = logic.unlock(7, "rust_moon");
+		expect(v.ok).toBe(false);
+		const missing = logic.unlock(8, "ice_belt");
+		expect(!missing.ok && missing.reason === "no_profile").toBe(true);
+	});
+	it("refuses a purchase that would overdraw, leaving the profile as it was", () => {
+		const data = newProfile();
+		mintScrap(data, "tow_income", ICE.gate.fee - 1);
+		data.beamPower = ICE.gate.beamPower;
+		const access: ProfileAccess = {
+			dataOf() {
+				return data;
+			},
+			isFrozen() {
+				return false;
+			},
+			changed() {},
+		};
+		const logic = new ZoneLogic({
+			profiles: profileZonePort(access),
+			ledger: profileScrapSink(access),
+			analytics: new RecordingZoneAnalytics(),
+		});
+		expect(logic.unlock(7, "ice_belt").ok).toBe(false);
+		expect(data.scrap).toBe(ICE.gate.fee - 1);
+		expect(data.zones.size()).toBe(0);
+		expect(audit(data, 0).ok).toBe(true);
 	});
 });
