@@ -32,11 +32,14 @@ export function decodeNames(value: unknown): Array<string> {
 	return value.split(NAME_SEPARATOR);
 }
 
-/** The meter line the HUD shows. */
+/**
+ * The meter line the HUD shows. The storm line names no odds: it may only claim "mutation odds x2"
+ * once the spawn roll really uses the storm table (stormRollTable), or it would show untrue odds.
+ */
 export function meterText(points: number, target: number, stormSecondsLeft: number): string {
 	if (stormSecondsLeft > 0) {
 		const s = math.ceil(stormSecondsLeft);
-		return `BONUS STORM ${math.floor(s / 60)}:${string.format("%02d", s % 60)} · mutation odds x2`;
+		return `BONUS STORM ${math.floor(s / 60)}:${string.format("%02d", s % 60)}`;
 	}
 	return `SALVAGE DRIVE ${points}/${target}`;
 }

@@ -178,7 +178,7 @@ describe("contributors", (it) => {
 	});
 	it("shows the meter, then the storm countdown", () => {
 		expect(meterText(3, 24, 0)).toBe("SALVAGE DRIVE 3/24");
-		expect(meterText(24, 24, 61.2)).toBe("BONUS STORM 1:02 · mutation odds x2");
+		expect(meterText(24, 24, 61.2)).toBe("BONUS STORM 1:02");
 	});
 });
 
