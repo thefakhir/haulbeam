@@ -1,0 +1,233 @@
+// Dock claim and tow lock validation (plan 2.3): accept and reject cases.
+import { BayVolume, SERVER_TOW_RULES } from "shared/towserver/rules";
+import {
+	TowTrack,
+	isSoftReject,
+	maxLockDistance,
+	validateDockClaim,
+	validateTowLock,
+} from "shared/towserver/validation";
+import { TOW, TowConstants } from "shared/content/generated";
+import { Vec3, vec } from "shared/tow/vec";
+import { describe, expect } from "./harness";
+
+// Fixed numbers, so the spec does not move when content is tuned. The real content values
+// are checked once at the end.
+const RULES: TowConstants = {
+	...TOW,
+	beamLengthStuds: 25,
+	lockSlackStuds: 4,
+	lockDriftToleranceStuds: 3,
+	towSpeedStudsPerSecond: 20,
+	dockMaxCharacterDistanceStuds: 20,
+	minElapsedTimeFactor: 0.9,
+	maxPathStepFactor: 1.5,
+};
+const BAY: BayVolume = { centre: vec(0, 6, -60), halfSize: vec(10, 6, 10) };
+const SPEED = RULES.towSpeedStudsPerSecond;
+
+/** A straight tow from `from` to `to` at `speed`, sampled at 10 Hz, starting at time 0. */
+function straightTow(from: Vec3, to: Vec3, speed: number): [TowTrack, number] {
+	const track = new TowTrack(0, from, RULES, SERVER_TOW_RULES);
+	const dx = to.x - from.x;
+	const dy = to.y - from.y;
+	const dz = to.z - from.z;
+	const dist = math.sqrt(dx * dx + dy * dy + dz * dz);
+	const duration = dist / speed;
+	const steps = math.max(1, math.ceil(duration * 10));
+	for (let i = 1; i <= steps; i++) {
+		const k = i / steps;
+		track.add(vec(from.x + dx * k, from.y + dy * k, from.z + dz * k), duration * k);
+	}
+	return [track, duration];
+}
+
+function reasonOf(v: { ok: true } | { ok: false; reason: string }): string {
+	return v.ok ? "ok" : v.reason;
+}
+
+const START = vec(0, 6, 40);
+const IN_BAY = vec(0, 6, -60);
+const NEAR_BAY = vec(0, 3, -48);
+
+describe("dock claim accepts", (it) => {
+	it("a smooth tow at top speed into the bay with the character close", () => {
+		const [track, t] = straightTow(START, IN_BAY, SPEED);
+		const v = validateDockClaim(
+			{ track, wreckPosition: IN_BAY, characterPosition: NEAR_BAY, bay: BAY, now: t },
+			RULES,
+		);
+		expect(reasonOf(v)).toBe("ok");
+	});
+	it("a slow tow", () => {
+		const [track, t] = straightTow(START, IN_BAY, SPEED / 4);
+		const v = validateDockClaim(
+			{ track, wreckPosition: IN_BAY, characterPosition: NEAR_BAY, bay: BAY, now: t + 5 },
+			RULES,
+		);
+		expect(reasonOf(v)).toBe("ok");
+	});
+	it("a wreck at the edge of the bay", () => {
+		const edge = vec(10, 0, -50);
+		const [track, t] = straightTow(START, edge, SPEED);
+		const v = validateDockClaim(
+			{ track, wreckPosition: edge, characterPosition: NEAR_BAY, bay: BAY, now: t },
+			RULES,
+		);
+		expect(reasonOf(v)).toBe("ok");
+	});
+});
+
+describe("dock claim rejects", (it) => {
+	it("when the player is not towing", () => {
+		const v = validateDockClaim(
+			{ track: undefined, wreckPosition: IN_BAY, characterPosition: NEAR_BAY, bay: BAY, now: 10 },
+			RULES,
+		);
+		expect(reasonOf(v)).toBe("not_towing");
+	});
+	it("a wreck outside the bay", () => {
+		const outside = vec(0, 6, -35);
+		const [track, t] = straightTow(START, outside, SPEED);
+		const v = validateDockClaim(
+			{ track, wreckPosition: outside, characterPosition: NEAR_BAY, bay: BAY, now: t },
+			RULES,
+		);
+		expect(reasonOf(v)).toBe("not_in_bay");
+	});
+	it("a wreck at a NaN position (counts as a jump, so the wreck resets)", () => {
+		const [track, t] = straightTow(START, IN_BAY, SPEED);
+		const nan = 0 / 0;
+		const v = validateDockClaim(
+			{ track, wreckPosition: vec(nan, nan, nan), characterPosition: NEAR_BAY, bay: BAY, now: t + 1 },
+			RULES,
+		);
+		expect(reasonOf(v)).toBe("path_jump");
+	});
+	it("a character more than 20 studs from the bay", () => {
+		const [track, t] = straightTow(START, IN_BAY, SPEED);
+		const v = validateDockClaim(
+			{ track, wreckPosition: IN_BAY, characterPosition: vec(0, 3, -39), bay: BAY, now: t },
+			RULES,
+		);
+		expect(reasonOf(v)).toBe("too_far_from_bay");
+	});
+	it("a dead or missing character", () => {
+		const [track, t] = straightTow(START, IN_BAY, SPEED);
+		const v = validateDockClaim(
+			{ track, wreckPosition: IN_BAY, characterPosition: undefined, bay: BAY, now: t },
+			RULES,
+		);
+		expect(reasonOf(v)).toBe("no_character");
+	});
+	it("a tow that arrived too soon for its path", () => {
+		// 100 studs at top speed takes 5 s; the minimum is 4.5 s. Claim at 4 s.
+		const track = new TowTrack(0, START, RULES, SERVER_TOW_RULES);
+		for (let i = 1; i <= 40; i++) {
+			track.add(vec(0, 6, 40 - 2.5 * i), i / 10);
+		}
+		const v = validateDockClaim(
+			{ track, wreckPosition: IN_BAY, characterPosition: NEAR_BAY, bay: BAY, now: 4 },
+			RULES,
+		);
+		expect(reasonOf(v)).toBe("too_fast");
+	});
+	it("a path with a teleport in the middle", () => {
+		const track = new TowTrack(0, START, RULES, SERVER_TOW_RULES);
+		track.add(vec(0, 6, 38), 0.1);
+		track.add(vec(0, 6, -55), 0.2); // 93 studs in 0.1 s
+		const v = validateDockClaim(
+			{ track, wreckPosition: IN_BAY, characterPosition: NEAR_BAY, bay: BAY, now: 60 },
+			RULES,
+		);
+		expect(reasonOf(v)).toBe("path_jump");
+	});
+	it("a last-moment teleport into the bay at claim time", () => {
+		const outside = vec(0, 6, -30);
+		const [track, t] = straightTow(START, outside, SPEED);
+		const v = validateDockClaim(
+			{ track, wreckPosition: IN_BAY, characterPosition: NEAR_BAY, bay: BAY, now: t + 0.1 },
+			RULES,
+		);
+		expect(reasonOf(v)).toBe("path_jump");
+	});
+});
+
+describe("tow lock", (it) => {
+	const wreck = vec(0, 8, 0);
+	it("accepts a wreck within beam length + 4 + drift tolerance", () => {
+		const reach = maxLockDistance(RULES);
+		const v = validateTowLock(
+			{ wreckPosition: wreck, wreckClaimed: false, playerAlreadyTowing: false, characterPosition: vec(0, 8, reach) },
+			RULES,
+		);
+		expect(reasonOf(v)).toBe("ok");
+	});
+	it("rejects a wreck just out of reach", () => {
+		const reach = maxLockDistance(RULES);
+		const v = validateTowLock(
+			{
+				wreckPosition: wreck,
+				wreckClaimed: false,
+				playerAlreadyTowing: false,
+				characterPosition: vec(0, 8, reach + 0.01),
+			},
+			RULES,
+		);
+		expect(reasonOf(v)).toBe("out_of_range");
+	});
+	it("rejects an unknown wreck, a claimed wreck and a second tow", () => {
+		const near = vec(0, 8, 5);
+		expect(
+			reasonOf(
+				validateTowLock(
+					{ wreckPosition: undefined, wreckClaimed: false, playerAlreadyTowing: false, characterPosition: near },
+					RULES,
+				),
+			),
+		).toBe("no_wreck");
+		expect(
+			reasonOf(
+				validateTowLock(
+					{ wreckPosition: wreck, wreckClaimed: true, playerAlreadyTowing: false, characterPosition: near },
+					RULES,
+				),
+			),
+		).toBe("claimed");
+		expect(
+			reasonOf(
+				validateTowLock(
+					{ wreckPosition: wreck, wreckClaimed: false, playerAlreadyTowing: true, characterPosition: near },
+					RULES,
+				),
+			),
+		).toBe("already_towing");
+	});
+});
+
+describe("soft and hard rejects", (it) => {
+	it("keeps the tow for lag-shaped refusals only", () => {
+		expect(isSoftReject("not_in_bay")).toBe(true);
+		expect(isSoftReject("too_far_from_bay")).toBe(true);
+		expect(isSoftReject("path_jump")).toBe(false);
+		expect(isSoftReject("too_fast")).toBe(false);
+		expect(isSoftReject("no_character")).toBe(false);
+	});
+});
+
+describe("content tow constants", (it) => {
+	it("give a lock reach of beam length + 4 + drift tolerance", () => {
+		expect(maxLockDistance(TOW)).toBe(TOW.beamLengthStuds + 4 + TOW.lockDriftToleranceStuds);
+	});
+	it("accept a smooth tow at the content tow speed", () => {
+		const track = new TowTrack(0, START, TOW, SERVER_TOW_RULES);
+		const speed = TOW.towSpeedStudsPerSecond;
+		const t = 100 / speed;
+		for (let i = 1; i <= 100; i++) track.add(vec(0, 6, 40 - i), i / speed);
+		const v = validateDockClaim(
+			{ track, wreckPosition: IN_BAY, characterPosition: NEAR_BAY, bay: BAY, now: t },
+			TOW,
+		);
+		expect(reasonOf(v)).toBe("ok");
+	});
+});

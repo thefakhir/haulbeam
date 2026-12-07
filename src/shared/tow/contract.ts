@@ -1,0 +1,108 @@
+// Names the server and client agree on for wrecks, remotes and the Ready signal, plus helpers
+// to write and read a wreck's drift spec. The server owns the logic; this file only fixes the
+// names so both sides use the same ones.
+//
+// Logical wrecks (drifting, not yet towed) are NOT physical parts. The server publishes each
+// one as a Configuration in ReplicatedStorage.WreckFeed, named by wreck id, with the drift spec
+// as attributes. Every client animates its own local copy from that spec. When a player locks a
+// wreck, the server creates the physical, unanchored wreck in Workspace.Wrecks with a WreckId
+// attribute; clients then hide their local copy of that id.
+
+import { DriftSpec } from "./drift";
+import { Vec3 } from "./vec";
+
+/** ReplicatedStorage folder of logical wreck entries (one Configuration per wreck). */
+export const WRECK_FEED_FOLDER = "WreckFeed";
+/** Workspace folder holding physical (locked, towed) wrecks. */
+export const PHYSICAL_WRECKS_FOLDER = "Wrecks";
+/** Attribute on a physical wreck model or part: the logical wreck id it belongs to. */
+export const ATTR_WRECK_ID = "WreckId";
+
+/** Attributes on a WreckFeed entry. */
+export const WRECK_ATTR = {
+	seed: "Seed",
+	spawnTime: "SpawnTime",
+	from: "From",
+	to: "To",
+	travelSeconds: "TravelSeconds",
+	amplitude: "Amplitude",
+	period: "Period",
+	/** Vector3 size of the placeholder block. */
+	size: "Size",
+	/** #RRGGBB colour of the placeholder block. */
+	colorHex: "ColorHex",
+	/** UserId of the player towing it, or 0 when it is free. */
+	towedBy: "TowedBy",
+} as const;
+
+/** ReplicatedStorage folder holding the tow remotes. */
+export const REMOTES_FOLDER = "Remotes";
+
+/** RemoteEvent names used by towing. */
+export const TOW_REMOTES = {
+	/** Client -> server: (wreckId: string). Ask to lock a drifting wreck. */
+	towLock: "TowLock",
+	/** Client -> server: (wreckId: string). Let go of the wreck. */
+	towDrop: "TowDrop",
+	/** Client -> server: (wreckId: string). The towed wreck is in the dock bay; claim it. */
+	dockClaim: "DockClaim",
+	/** Server -> client: (kind: TowEventKind, wreckId: string). Results for this player. */
+	towEvent: "TowEvent",
+} as const;
+
+/** Kinds the server sends on the TowEvent remote. */
+export type TowEventKind = "locked" | "rejected" | "dropped" | "docked";
+
+export function isTowEventKind(value: unknown): value is TowEventKind {
+	return value === "locked" || value === "rejected" || value === "dropped" || value === "docked";
+}
+
+/** Player attribute the server sets to true once the world and profile are ready. */
+export const ATTR_READY = "Ready";
+
+/** Workspace part marking the dock bay volume (its box is the bay). */
+export const DOCK_BAY_PART = "DockBay";
+
+function toVector3(v: Vec3): Vector3 {
+	return new Vector3(v.x, v.y, v.z);
+}
+
+function fromVector3(v: Vector3): Vec3 {
+	return { x: v.X, y: v.Y, z: v.Z };
+}
+
+/** Server side: write a logical wreck's drift spec onto its WreckFeed entry. */
+export function writeWreckSpec(entry: Instance, spec: DriftSpec, size: Vector3, colorHex: string): void {
+	entry.SetAttribute(WRECK_ATTR.seed, spec.seed);
+	entry.SetAttribute(WRECK_ATTR.spawnTime, spec.spawnTime);
+	entry.SetAttribute(WRECK_ATTR.from, toVector3(spec.from));
+	entry.SetAttribute(WRECK_ATTR.to, toVector3(spec.to));
+	entry.SetAttribute(WRECK_ATTR.travelSeconds, spec.travelSeconds);
+	if (spec.amplitude !== undefined) entry.SetAttribute(WRECK_ATTR.amplitude, spec.amplitude);
+	if (spec.period !== undefined) entry.SetAttribute(WRECK_ATTR.period, spec.period);
+	entry.SetAttribute(WRECK_ATTR.size, size);
+	entry.SetAttribute(WRECK_ATTR.colorHex, colorHex);
+	entry.SetAttribute(WRECK_ATTR.towedBy, 0);
+}
+
+/** Client side: read a WreckFeed entry's drift spec, or undefined if it is incomplete. */
+export function readWreckSpec(entry: Instance): DriftSpec | undefined {
+	const seed = entry.GetAttribute(WRECK_ATTR.seed);
+	const spawnTime = entry.GetAttribute(WRECK_ATTR.spawnTime);
+	const from = entry.GetAttribute(WRECK_ATTR.from);
+	const to = entry.GetAttribute(WRECK_ATTR.to);
+	const travelSeconds = entry.GetAttribute(WRECK_ATTR.travelSeconds);
+	const amplitude = entry.GetAttribute(WRECK_ATTR.amplitude);
+	const period = entry.GetAttribute(WRECK_ATTR.period);
+	if (!typeIs(seed, "number") || !typeIs(spawnTime, "number") || !typeIs(travelSeconds, "number")) return undefined;
+	if (!typeIs(from, "Vector3") || !typeIs(to, "Vector3")) return undefined;
+	return {
+		seed,
+		spawnTime,
+		from: fromVector3(from),
+		to: fromVector3(to),
+		travelSeconds,
+		amplitude: typeIs(amplitude, "number") ? amplitude : undefined,
+		period: typeIs(period, "number") ? period : undefined,
+	};
+}
