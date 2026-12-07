@@ -1,0 +1,39 @@
+// The Registry (slice 7): the collection book every player fills in by docking bots.
+//
+// Rewarded pages count models seen, nothing else. One page per family, in this order; a page
+// lists every model of its family from bots.json5. The denominator is the number of models on
+// the pages, and validation fails unless it equals `denominator` below, so a new family (the
+// Sentinels in week 2) is a deliberate data change here, not a silent shift of every threshold.
+// Mutations (Echo and the limited ones included) are not a Registry dimension at all, so they
+// can never count toward a reward.
+//
+// Rewards are account-bound cosmetics. A family's beam colour unlocks when the player has seen
+// at least familyThresholdBp (basis points) of that family's models; the animated dock banner
+// unlocks at overallThresholdBp of all models. The check is integer: seen * 10000 >= total * bp,
+// so 7500 bp means 4 of 5 models in a family and 19 of 25 overall.
+//
+// Stretch pages (sizes and variants) show progress only. Their schema has no reward field, so
+// a reward cannot be attached to them (Prototype is 1 in 500, which would make 75% of the
+// variant page out of reach).
+//
+// Beam colours replace the calm cyan main and halo of the player's own beam; the strain amber
+// and overload red still win, so validation keeps every beam colour clear of those two and of
+// the default cyan.
+{
+  pages: ["scuttlers", "walkers", "orbiters", "haulers", "driftlings"],
+  denominator: 25,
+  familyThresholdBp: 7500,
+  overallThresholdBp: 7500,
+  stretchPages: [
+    { kind: "sizes", displayName: "Sizes" },
+    { kind: "variants", displayName: "Variants" },
+  ],
+  cosmetics: [
+    { id: "beam_scuttlers", slot: "beam", family: "scuttlers", displayName: "Scuttler Mint", mainHex: "#2EFF9A", glowHex: "#18B870" },
+    { id: "beam_walkers", slot: "beam", family: "walkers", displayName: "Walker Lemon", mainHex: "#FFF35C", glowHex: "#A8B818" },
+    { id: "beam_orbiters", slot: "beam", family: "orbiters", displayName: "Orbiter Blue", mainHex: "#6E8BFF", glowHex: "#3A55D8" },
+    { id: "beam_haulers", slot: "beam", family: "haulers", displayName: "Hauler Lime", mainHex: "#A6FF2E", glowHex: "#6FC812" },
+    { id: "beam_driftlings", slot: "beam", family: "driftlings", displayName: "Driftling Pink", mainHex: "#FF5CE6", glowHex: "#C02FB0" },
+    { id: "banner_registry", slot: "banner", displayName: "Registry Banner", mainHex: "#C9B8FF", glowHex: "#7A6BD0" },
+  ],
+}

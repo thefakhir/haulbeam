@@ -68,6 +68,8 @@
     { key: "env_asteroid_dock", path: "environment/env_asteroid_dock.glb" },
     { key: "env_ring_station", path: "environment/env_ring_station.glb" },
     { key: "env_planet_ringed", path: "environment/env_planet_ringed.glb" },
+    // Slice 7: the Registry terminal on the dock.
+    { key: "dock_registry_console", path: "ship-beam-props/dock_registry_console.glb" },
   ],
   images: [
     // Dock Ring sky faces (art/src/environment/sky.py).
