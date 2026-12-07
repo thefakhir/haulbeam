@@ -121,9 +121,9 @@ local contract = load(shared, { "registry", "contract" })
 local reveal = load(shared, { "collection", "reveal" })
 local fleet = load(shared, { "fleet", "fleet" })
 local upgrades = load(shared, { "training", "upgrades" })
-local Registry = load(serverTs, { "services", "Registry" })
+-- DockBanner, not Registry: Registry imports the profile service, which a smoke must not load.
+local DockBanner = load(serverTs, { "services", "DockBanner" })
 local Docks = load(serverTs, { "services", "Docks" })
-local AssetLoader = load(serverTs, { "services", "AssetLoader" })
 
 -- 2. Registry content.
 section("registry content", function()
@@ -253,7 +253,9 @@ section("registry terminal", function()
 		return f ~= nil and f:GetAttribute("Ready") == true
 	end)
 	check(ready, "the art is Ready")
-	local template = AssetLoader and AssetLoader.template("dock_registry_console")
+	-- Found by name: this script's own copy of AssetLoader has no module state.
+	local artFolder = ReplicatedStorage:FindFirstChild("HaulbeamArt")
+	local template = artFolder and artFolder:FindFirstChild("dock_registry_console")
 	check(
 		template ~= nil and template:GetAttribute("Fallback") == false,
 		"dock_registry_console loaded from its uploaded mesh (pending moderation shows as a fallback)"
@@ -282,7 +284,7 @@ end)
 
 -- 5. Banners on eight full docks within the part budget.
 section("dock banners", function()
-	if not (Docks and Registry and generated and fleet and upgrades and collection and contract) then
+	if not (Docks and DockBanner and generated and fleet and upgrades and collection and contract) then
 		return
 	end
 	local dock = generated.DOCK
@@ -301,7 +303,7 @@ section("dock banners", function()
 	end
 	local before = Docks.dockPartCount()
 	for i = 0, dock.plotCount - 1 do
-		Registry.renderBanner(i, "banner_registry", 19, 25)
+		DockBanner.renderBanner(i, "banner_registry", 19, 25)
 	end
 	local after = Docks.dockPartCount()
 	print(string.format("info: 8 full docks with banners use %d parts (budget %d)", after, dock.serverPartBudget))
@@ -318,13 +320,13 @@ section("dock banners", function()
 	end
 	check(strips, "every banner has a scrolling chevron strip")
 	-- The count updates in place.
-	Registry.renderBanner(0, "banner_registry", 20, 25)
+	DockBanner.renderBanner(0, "banner_registry", 20, 25)
 	local plot0 = Docks.plot(0)
 	local banner0 = plot0:FindFirstChild(contract.DOCK_BANNER)
 	local label = banner0 and banner0:FindFirstChild("Text", true)
 	check(label ~= nil and label.Text == "REGISTRY 20/25", "the banner count updates")
 	for i = 0, dock.plotCount - 1 do
-		Registry.renderBanner(i, nil, 0, 25)
+		DockBanner.renderBanner(i, nil, 0, 25)
 		Docks.clearPlot(i)
 	end
 	check(#CollectionService:GetTagged(contract.DOCK_BANNER_TAG) == 0, "banners are removed cleanly")

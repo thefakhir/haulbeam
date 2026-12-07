@@ -39,6 +39,8 @@ const CARD_H = 240 * CARD_SCALE;
 const TAB_H = 40;
 const HEADER_H = 64;
 const FOOTER_H = 72;
+/** Behind an unseen model's black silhouette: the disabled-text tone, about 4:1 against black. */
+const SILHOUETTE_PLATE = COLORS.textDisabled;
 
 export interface RegistryState {
 	readonly book: RegistryBook;
@@ -257,13 +259,30 @@ export function createRegistryPanel(parent: Instance, props: RegistryPanelProps)
 		slot.Size = UDim2.fromOffset(CARD_W - 24, CARD_W - 24);
 		slot.Parent = holder;
 		const silhouette = !cell.seen;
+		if (silhouette) {
+			// A black silhouette needs a light plate behind it to read on the dark card (about 4:1).
+			const plate = new Instance("Frame");
+			plate.Name = "SilhouettePlate";
+			plate.AnchorPoint = new Vector2(0.5, 0.5);
+			plate.Position = UDim2.fromScale(0.5, 0.5);
+			plate.Size = UDim2.fromScale(0.92, 0.92);
+			plate.BackgroundColor3 = SILHOUETTE_PLATE;
+			plate.BorderSizePixel = 0;
+			plate.ZIndex = 1;
+			corner(999, plate);
+			plate.Parent = slot;
+		}
 		const vf = props.isLite() ? undefined : cache.take(cell.model, silhouette);
 		if (vf !== undefined) {
+			vf.ZIndex = 2;
 			vf.Parent = slot;
 			inUse.push(vf);
 		} else {
 			const icon = emblemImage(view.family, silhouette);
-			if (icon) icon.Parent = slot;
+			if (icon) {
+				icon.ZIndex = 2;
+				icon.Parent = slot;
+			}
 		}
 		const name = text(holder, cell.title, TYPE_SIZE.label + 2, Enum.FontWeight.Bold);
 		name.Name = "Name";
