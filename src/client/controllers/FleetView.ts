@@ -5,7 +5,9 @@
 //   dock.idleRadiusStuds of the camera, moved with Workspace:BulkMoveTo; dock.liteIdleHz in Lite;
 // - beyond that radius the dock's bots are hidden and its one-part impostor is shown;
 // - the rarity extras (Epic shell, Legendary pulse and light), redone when Lite mode changes and
-//   taken off while a dock is far (a hidden bot keeps no light, pulse or pulse budget slot).
+//   taken off while a dock is far (a hidden bot keeps no light, pulse or pulse budget slot);
+// - slice 6: the mutation look (tints, shell, aura particles, light, arc) the same way, after the
+//   rarity look and within the same object, particle and pulse budgets (MutationLook.ts).
 // The name card shows over other players' bots; the owner sees the reveal card instead.
 // All of this is local to this client; the server's parts never move.
 import { Players, RunService, TweenService, Workspace } from "@rbxts/services";
@@ -25,6 +27,7 @@ import {
 import { DIM_EYE_HEX } from "@haulbeam/primitive-bot-grammar";
 import { COLORS, uiFont } from "../ui/theme";
 import { LiteMode } from "./LiteMode";
+import { applyMutationLook } from "./MutationLook";
 import { AppliedLook, applyRarityLook } from "./RarityLook";
 
 const SNAP_SECONDS = 1.2;
@@ -123,7 +126,16 @@ function dropLook(bot: IdleBot): void {
 function redoLook(bot: IdleBot, lite: boolean, budget: PulseBudget): void {
 	dropLook(bot);
 	if (bot.far) return;
-	bot.look = applyRarityLook(bot.model, bot.parts, lite, budget);
+	const rarity = applyRarityLook(bot.model, bot.parts, lite, budget);
+	const mutation = applyMutationLook(bot.model, bot.parts, lite, budget, rarity.shells.size());
+	bot.look = {
+		shells: [...rarity.shells, ...mutation.shells],
+		remove: () => {
+			// The mutation look first: it puts back the paint it tinted.
+			mutation.remove();
+			rarity.remove();
+		},
+	};
 	for (const s of bot.look.shells) {
 		bot.parts.push(s.part);
 		bot.base.push(bot.base[s.sourceIndex]);

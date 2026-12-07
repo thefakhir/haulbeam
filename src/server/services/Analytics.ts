@@ -120,3 +120,10 @@ export function flushAssetFallbacks(player: Player): void {
 export function forgetPlayer(player: Player): void {
 	logged.delete(player.UserId);
 }
+
+/** A weather window a player was in the server for (slice 6): once per player per window. */
+export function logWeatherPresent(player: Player, weatherId: string): void {
+	safely("weather_present", () =>
+		AnalyticsService.LogCustomEvent(player, "weather_present", 1, { [FIELD_1]: weatherId }),
+	);
+}

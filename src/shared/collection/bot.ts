@@ -4,7 +4,7 @@ import type { ModelId, RarityId, VariantId } from "shared/content/generatedColle
 import { modelOf, sizeIdFromBp, sizeOf } from "./catalog";
 import { BotRoll } from "./roll";
 
-/** The roll-decided part of the profile's Bot. Mutations stay empty until slice 6. */
+/** The roll-decided part of the profile's Bot. */
 export interface BotRollFields {
 	readonly model: ModelId;
 	/** The model's tier, stored with the bot (the profile's Bot keeps it for income). */
@@ -16,7 +16,13 @@ export interface BotRollFields {
 }
 
 export function toBotFields(roll: BotRoll): BotRollFields {
-	return { model: roll.model, rarity: roll.rarity, size: sizeOf(roll.size).multiplierBp, muts: [], variant: roll.variant };
+	return {
+		model: roll.model,
+		rarity: roll.rarity,
+		size: sizeOf(roll.size).multiplierBp,
+		muts: [...(roll.muts ?? [])],
+		variant: roll.variant,
+	};
 }
 
 /** Back from stored Bot fields to a roll (rarity from the model). Undefined if the size bp is unknown. */

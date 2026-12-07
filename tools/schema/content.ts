@@ -3,6 +3,7 @@
 // Node only (run by scripts/content.sh); nothing here ships to Roblox.
 import { z } from "zod";
 import { botsSchema, collectionShape } from "./collection";
+import { weatherShape } from "./weather";
 
 const positive = z.number().finite().positive();
 const nonNegative = z.number().finite().nonnegative();
@@ -164,6 +165,8 @@ export const contentSchema = z.strictObject({
 	upgrades: upgradesSchema,
 	// Slice 4: rarities, sizes, variants, families, bots, spawns (tools/schema/collection.ts).
 	...collectionShape,
+	// Slice 6: weathers, mutations (tools/schema/weather.ts).
+	...weatherShape,
 });
 
 export type TowContent = z.infer<typeof towSchema>;

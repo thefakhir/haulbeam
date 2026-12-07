@@ -3,6 +3,8 @@
 // colours come from the shared content on the client, so the payload stays small and checkable.
 // Pure: no Roblox services.
 import type { ModelId, RarityLook, SizeId, VariantId } from "shared/content/generatedCollection";
+import type { MutationId } from "shared/content/generatedWeather";
+import { countedMutations, isMutationId, mutationOf } from "shared/weather/mutations";
 import { familyOf, isModelId, isSizeId, isVariantId, modelOf, rarityOf, sizeOf, variantOf } from "./catalog";
 import { BotRoll } from "./roll";
 
@@ -11,6 +13,8 @@ export const REVEAL_REMOTE_NAME = "BotReveal";
 export const REVEAL_PAYLOAD_VERSION = 1;
 /** Longest wreck or bot id the payload accepts. */
 const MAX_ID_LENGTH = 64;
+/** Most mutations a payload may list (content caps a bot at fewer). */
+const MAX_PAYLOAD_MUTATIONS = 5;
 /** Largest rate the payload accepts: below 2^53. */
 const MAX_RATE = 9007199254740991;
 /** 10,000 bp = 1 Scrap per second. */
@@ -31,6 +35,8 @@ export interface RevealPayload {
 	readonly firstOfModel: boolean;
 	/** True when every pad was full and the bot went to storage, where it earns nothing. */
 	readonly stored: boolean;
+	/** Slice 6: the bot's mutations, in roll order. Absent or empty = none. */
+	readonly muts?: ReadonlyArray<MutationId>;
 }
 
 export interface RevealInput {
@@ -51,10 +57,30 @@ export function buildRevealPayload(input: RevealInput): RevealPayload {
 		rateBp: input.rateBp,
 		firstOfModel: input.firstOfModel ?? false,
 		stored: input.stored ?? false,
+		muts: input.roll.muts !== undefined && input.roll.muts.size() > 0 ? [...input.roll.muts] : undefined,
 	};
 }
 
-const PAYLOAD_KEYS = ["v", "id", "model", "size", "variant", "rateBp", "firstOfModel", "stored"];
+const PAYLOAD_KEYS = ["v", "id", "model", "size", "variant", "rateBp", "firstOfModel", "stored", "muts"];
+
+/** The muts field: absent, or a short array of known, distinct mutation ids. Undefined if malformed. */
+function parseMuts(value: unknown): { ok: boolean; muts?: Array<MutationId> } {
+	if (value === undefined) return { ok: true };
+	if (!typeIs(value, "table")) return { ok: false };
+	const t = value as { [key: number]: unknown };
+	const out = new Array<MutationId>();
+	let n = 0;
+	for (const [key] of pairs(t)) {
+		n += 1;
+		if (!typeIs(key, "number") || n > MAX_PAYLOAD_MUTATIONS) return { ok: false };
+	}
+	for (let i = 1; i <= n; i++) {
+		const id = (value as unknown as Map<number, unknown>).get(i);
+		if (!isMutationId(id) || out.includes(id)) return { ok: false };
+		out.push(id);
+	}
+	return { ok: true, muts: out };
+}
 
 /** Client-side guard: the payload, or undefined if anything is missing, extra or out of range. */
 export function parseRevealPayload(value: unknown): RevealPayload | undefined {
@@ -63,7 +89,7 @@ export function parseRevealPayload(value: unknown): RevealPayload | undefined {
 	for (const [key] of pairs(t)) {
 		if (!typeIs(key, "string") || !PAYLOAD_KEYS.includes(key)) return undefined;
 	}
-	const { v, id, model, size, variant, rateBp, firstOfModel, stored } = t;
+	const { v, id, model, size, variant, rateBp, firstOfModel, stored, muts } = t;
 	if (v !== REVEAL_PAYLOAD_VERSION) return undefined;
 	if (!typeIs(id, "string") || id.size() === 0 || id.size() > MAX_ID_LENGTH) return undefined;
 	if (!isModelId(model) || !isSizeId(size) || !isVariantId(variant)) return undefined;
@@ -71,7 +97,17 @@ export function parseRevealPayload(value: unknown): RevealPayload | undefined {
 		return undefined;
 	}
 	if (!typeIs(firstOfModel, "boolean") || !typeIs(stored, "boolean")) return undefined;
-	return { v, id, model, size, variant, rateBp, firstOfModel, stored };
+	const parsedMuts = parseMuts(muts);
+	if (!parsedMuts.ok) return undefined;
+	return { v, id, model, size, variant, rateBp, firstOfModel, stored, muts: parsedMuts.muts };
+}
+
+/** One mutation chip on the reveal card: name, aura colour and a glyph (colour is never the only signal). */
+export interface MutationChip {
+	readonly id: MutationId;
+	readonly name: string;
+	readonly colorHex: string;
+	readonly glyph: string;
 }
 
 /** Everything the reveal card draws, already resolved to strings and #RRGGBB colours. */
@@ -93,6 +129,8 @@ export interface RevealCardView {
 	/** The bot's paint after the variant (bible 2.7), for a portrait or preview. */
 	readonly primaryHex: string;
 	readonly secondaryHex: string;
+	/** Slice 6: the bot's mutations, in roll order (empty for none). */
+	readonly mutations: ReadonlyArray<MutationChip>;
 }
 
 /** Resolves a paint slot value ("#RRGGBB", "model.primary" or "model.secondary") for a model. */
@@ -122,6 +160,12 @@ export function revealCardView(payload: RevealPayload): RevealCardView {
 	const variant = variantOf(payload.variant);
 	const parts = [rarity.displayName, size.displayName];
 	if (variant.multiplierBp !== 10000) parts.push(variant.displayName);
+	const mutations = countedMutations(payload.muts ?? []).map((m) => {
+		const row = mutationOf(m);
+		return { id: m, name: row.displayName, colorHex: row.auraHex, glyph: row.glyph };
+	});
+	// "Common · Small · Frosted!": each mutation joins the line.
+	for (const m of mutations) parts.push(`${m.name}!`);
 	return {
 		title: model.displayName,
 		subtitle: parts.join(" · "),
@@ -136,5 +180,6 @@ export function revealCardView(payload: RevealPayload): RevealCardView {
 		isNew: payload.firstOfModel,
 		primaryHex: resolvePaint(variant.paint.primary, payload.model),
 		secondaryHex: resolvePaint(variant.paint.secondary, payload.model),
+		mutations,
 	};
 }

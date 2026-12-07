@@ -7,6 +7,7 @@ import { variantTermBp } from "shared/collection/income";
 import { EconomyConstants } from "shared/content/generated";
 import { DockedBot, dockedBots } from "shared/fleet/fleet";
 import { Bot, ProfileV1 } from "shared/profile/schema";
+import { mutationTermBp } from "shared/weather/mutations";
 
 /** Ledger sources added by slice 2. */
 export const SOURCE_INCOME = "tow_income";
@@ -19,14 +20,16 @@ export const BP = 10000;
 export const MAX_ACCRUAL_SECONDS = 60;
 
 /**
- * One bot's rate in bp of Scrap per second: base by rarity x size, then x the variant term
- * (floored once). Slice 6 adds the mutation term and Decommission the Core Shards; the economy
- * simulation in content/validate.ts multiplies in the same order.
+ * One bot's rate in bp of Scrap per second: base by rarity x size, then x the mutation term
+ * (1 + the capped sum of bonuses), then x the variant term, flooring after each multiply.
+ * Decommission adds the Core Shards last; the economy simulation in content/validate.ts
+ * multiplies in the same order. A bot with no mutations earns exactly what it did before.
  */
 export function botRateBp(bot: Bot, economy: EconomyConstants): number {
 	const base = economy.baseByRarity[bot.rarity];
 	if (base === undefined) return 0;
-	return math.floor((base * bot.size * variantTermBp(bot.variant)) / BP);
+	const mutated = math.floor((base * bot.size * mutationTermBp(bot.muts)) / BP);
+	return math.floor((mutated * variantTermBp(bot.variant)) / BP);
 }
 
 /** The dock rate: the sum over bots on pads. */

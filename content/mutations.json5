@@ -1,0 +1,75 @@
+// Mutations (slice 6). A mutation adds its bonus to a bot's income:
+//   rate = base x size x (1 + sum of bonuses, capped at capBp) x variant
+// A bot holds at most maxPerBot mutations; the total bonus is capped at capBp (+300%).
+// Colours match art/design/palette.json "mutations" (a Node spec checks them).
+// Append only: a saved bot stores mutation ids, so an id is never renamed or removed.
+{
+  capBp: 30000,
+  maxPerBot: 3,
+  mutations: [
+    // spawnable: rolled at spawn from the tables below. Echo is the daily reward only (never
+    // rolled, soulbound), so it stays out of the roll tables.
+    { id: "frosted", displayName: "Frosted", bonusBp: 2500, auraHex: "#BFEFFF", glyph: "*", spawnable: true, soulbound: false },
+    { id: "rusted_gold", displayName: "Rusted-Gold", bonusBp: 5000, auraHex: "#D99A2B", glyph: "$", spawnable: true, soulbound: false },
+    { id: "ionized", displayName: "Ionized", bonusBp: 7500, auraHex: "#5C8BFF", glyph: "~", spawnable: true, soulbound: false },
+    { id: "solar_flared", displayName: "Solar-Flared", bonusBp: 10000, auraHex: "#FF7A1A", glyph: "^", spawnable: true, soulbound: false },
+    { id: "void_touched", displayName: "Void-Touched", bonusBp: 15000, auraHex: "#8A3DFF", shellHex: "#0B0612", glyph: "#", spawnable: true, soulbound: false },
+    { id: "echo", displayName: "Echo", bonusBp: 6000, auraHex: "#8CFFF0", glyph: "=", spawnable: false, soulbound: true },
+  ],
+  // The roll at spawn. A wreck rolls this table once; on a mutation it rolls again for a second
+  // one, and on a new mutation again for a third. A "none" or a repeat ends the chain.
+  // Basis points; every table sums to exactly 10,000.
+  base: [
+    { id: "none", weight: 9300 },
+    { id: "frosted", weight: 250 },
+    { id: "rusted_gold", weight: 180 },
+    { id: "ionized", weight: 120 },
+    { id: "solar_flared", weight: 90 },
+    { id: "void_touched", weight: 60 },
+  ],
+  // The table during a weather window, per weather that boosts a mutation (weathers.json5).
+  // Each one is the base table with the boosted mutation's weight times the weather's
+  // multiplier; "none" gives up the difference. A content check holds them to that rule.
+  boosted: {
+    cryo_drift: [
+      { id: "none", weight: 8800 },
+      { id: "frosted", weight: 750 },
+      { id: "rusted_gold", weight: 180 },
+      { id: "ionized", weight: 120 },
+      { id: "solar_flared", weight: 90 },
+      { id: "void_touched", weight: 60 },
+    ],
+    ion_storm: [
+      { id: "none", weight: 9060 },
+      { id: "frosted", weight: 250 },
+      { id: "rusted_gold", weight: 180 },
+      { id: "ionized", weight: 360 },
+      { id: "solar_flared", weight: 90 },
+      { id: "void_touched", weight: 60 },
+    ],
+    meteor_shower: [
+      { id: "none", weight: 8940 },
+      { id: "frosted", weight: 250 },
+      { id: "rusted_gold", weight: 540 },
+      { id: "ionized", weight: 120 },
+      { id: "solar_flared", weight: 90 },
+      { id: "void_touched", weight: 60 },
+    ],
+    solar_flare: [
+      { id: "none", weight: 9120 },
+      { id: "frosted", weight: 250 },
+      { id: "rusted_gold", weight: 180 },
+      { id: "ionized", weight: 120 },
+      { id: "solar_flared", weight: 270 },
+      { id: "void_touched", weight: 60 },
+    ],
+    void_eclipse: [
+      { id: "none", weight: 9060 },
+      { id: "frosted", weight: 250 },
+      { id: "rusted_gold", weight: 180 },
+      { id: "ionized", weight: 120 },
+      { id: "solar_flared", weight: 90 },
+      { id: "void_touched", weight: 300 },
+    ],
+  },
+}

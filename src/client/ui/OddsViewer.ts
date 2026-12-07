@@ -136,6 +136,16 @@ export function createOddsViewer(parent: Instance, props: OddsViewerProps): Odds
 			header.Size = new UDim2(1, 0, 0, HEADER_HEIGHT);
 			header.TextYAlignment = Enum.TextYAlignment.Bottom;
 			header.TextTransparency = 0.25;
+			if (section.note !== undefined) {
+				order += 1;
+				const note = text(list, section.note, theme, 13, Enum.FontWeight.Regular);
+				note.Name = `Note_${section.title}`;
+				note.LayoutOrder = order;
+				note.Size = new UDim2(1, 0, 0, 0);
+				note.AutomaticSize = Enum.AutomaticSize.Y;
+				note.TextWrapped = true;
+				note.TextTransparency = 0.35;
+			}
 			for (const r of section.rows) {
 				order += 1;
 				rowFrame(list, r, order, theme);

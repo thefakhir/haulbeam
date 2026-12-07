@@ -84,26 +84,41 @@ export function collectionChecks(c: CollectionContent): string[] {
 	});
 
 	// Spawn tables: each tier with a non-zero rarity weight has a model table summing to 10,000,
-	// listing only models of that tier.
-	spawns.zones.forEach((zone, zi) => {
-		for (const rarity of rarities.rarities) {
-			const where = `spawns.zones.${zi} (${zone.zone}).models.${rarity.id}`;
-			const entries = zone.models[rarity.id];
-			if (entries === undefined) {
-				if (rarity.weight > 0) errors.push(`${where}: missing, but rarity ${rarity.id} has weight ${rarity.weight}`);
-				continue;
-			}
-			errors.push(...basisPointProblems(where, entries.map((e) => e.weight)));
-			for (const id of duplicates(entries.map((e) => e.id))) errors.push(`${where}: duplicate model ${id}`);
-			for (const entry of entries) {
-				const model = modelById.get(entry.id);
-				if (model === undefined) errors.push(`${where}: unknown model ${entry.id}`);
-				else if (model.rarity !== rarity.id) {
-					errors.push(`${where}: model ${entry.id} is ${model.rarity}, not ${rarity.id}`);
+	// listing only models of that tier. Slice 6: the same for every scheduled version, which must
+	// list the same zones in the same order, on whole hours, each later than the one before.
+	const versions: Array<{ prefix: string; zones: CollectionContent["spawns"]["zones"] }> = [
+		{ prefix: "spawns.zones", zones: spawns.zones },
+	];
+	const baseZones = spawns.zones.map((z) => z.zone).join(",");
+	(spawns.scheduled ?? []).forEach((v, vi) => {
+		const where = `spawns.scheduled.${vi}`;
+		const before = (spawns.scheduled ?? [])[vi - 1]?.effectiveFrom ?? 0;
+		if (v.effectiveFrom % 3600 !== 0) errors.push(`${where}: effectiveFrom must fall on a whole UTC hour`);
+		if (v.effectiveFrom <= before) errors.push(`${where}: effectiveFrom must be after the version before`);
+		if (v.zones.map((z) => z.zone).join(",") !== baseZones) errors.push(`${where}: must list the zones ${baseZones} in that order`);
+		versions.push({ prefix: `${where}.zones`, zones: v.zones });
+	});
+	for (const version of versions) {
+		version.zones.forEach((zone, zi) => {
+			for (const rarity of rarities.rarities) {
+				const where = `${version.prefix}.${zi} (${zone.zone}).models.${rarity.id}`;
+				const entries = zone.models[rarity.id];
+				if (entries === undefined) {
+					if (rarity.weight > 0) errors.push(`${where}: missing, but rarity ${rarity.id} has weight ${rarity.weight}`);
+					continue;
+				}
+				errors.push(...basisPointProblems(where, entries.map((e) => e.weight)));
+				for (const id of duplicates(entries.map((e) => e.id))) errors.push(`${where}: duplicate model ${id}`);
+				for (const entry of entries) {
+					const model = modelById.get(entry.id);
+					if (model === undefined) errors.push(`${where}: unknown model ${entry.id}`);
+					else if (model.rarity !== rarity.id) {
+						errors.push(`${where}: model ${entry.id} is ${model.rarity}, not ${rarity.id}`);
+					}
 				}
 			}
-		}
-	});
+		});
+	}
 
 	// Every model can spawn somewhere, or it could never be seen.
 	const spawnable = new Set<string>();

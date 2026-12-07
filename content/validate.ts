@@ -9,6 +9,7 @@ import { join } from "node:path";
 import JSON5 from "json5";
 import { type Content, contentSchema } from "../tools/schema/content";
 import { COLLECTION_FILES, collectionChecks } from "./collection";
+import { WEATHER_FILES, weatherChecks } from "./weather";
 
 /** The content files read so far, by key in Content. */
 export const CONTENT_FILES = {
@@ -20,6 +21,7 @@ export const CONTENT_FILES = {
 	training: "training.json5",
 	upgrades: "upgrades.json5",
 	...COLLECTION_FILES,
+	...WEATHER_FILES,
 } as const;
 
 /** 2^53: every stored amount and every intermediate product must stay below it. */
@@ -94,6 +96,7 @@ function crossChecks(content: Content): string[] {
 	errors.push(...upgradeChecks(content));
 	errors.push(...economySim(content).errors);
 	errors.push(...collectionChecks(content));
+	errors.push(...weatherChecks(content));
 	return errors;
 }
 

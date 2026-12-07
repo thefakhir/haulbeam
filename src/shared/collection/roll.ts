@@ -3,7 +3,9 @@
 // Pure and deterministic: same seed and tables, same roll. Uses @haulbeam/rng only.
 import { hash32, Rng, pickWeighted, toU32 } from "@haulbeam/rng";
 import type { ModelId, RarityId, SizeId, VariantId } from "shared/content/generatedCollection";
-import { RollTables } from "./tables";
+import type { MutationRollId, SpawnMutationId } from "shared/content/generatedWeather";
+import { MUTATION_SETTINGS } from "shared/content/generatedWeather";
+import { RollTables, WeightedId } from "./tables";
 
 /** What a spawn roll decides. Rarity is the model's tier (kept here so callers need no lookup). */
 export interface BotRoll {
@@ -11,6 +13,11 @@ export interface BotRoll {
 	readonly rarity: RarityId;
 	readonly size: SizeId;
 	readonly variant: VariantId;
+	/**
+	 * Slice 6: mutations rolled at spawn, in roll order (none = empty). Absent on a roll made
+	 * from tables without a mutation table, which reads as no mutations.
+	 */
+	readonly muts?: ReadonlyArray<SpawnMutationId>;
 }
 
 /**
@@ -22,7 +29,22 @@ export function attributeRoll(seed: number, attribute: string): number {
 	return new Rng(hash32(string.format("roll:%d:%s", toU32(seed), attribute))).nextBasisPoints();
 }
 
-/** Roll a bot: tier, then a model of that tier, then size and variant. */
+/**
+ * The mutation chain: roll the table once ("mut1"); on a mutation roll again ("mut2"), and on a
+ * new mutation again ("mut3"), up to maxPerBot. "none" or a repeat ends the chain. Each roll has
+ * its own attribute domain, so the other attributes of the same seed never move.
+ */
+export function rollMutations(seed: number, entries: ReadonlyArray<WeightedId<MutationRollId>>): Array<SpawnMutationId> {
+	const out = new Array<SpawnMutationId>();
+	for (let i = 1; i <= MUTATION_SETTINGS.maxPerBot; i++) {
+		const id = pickWeighted(entries, attributeRoll(seed, `mut${i}`)).id;
+		if (id === "none" || out.includes(id)) break;
+		out.push(id);
+	}
+	return out;
+}
+
+/** Roll a bot: tier, then a model of that tier, then size and variant, then mutations. */
 export function rollBot(seed: number, tables: RollTables): BotRoll {
 	const rarity = pickWeighted(tables.rarity, attributeRoll(seed, "rarity")).id;
 	const models = tables.models[rarity];
@@ -32,6 +54,7 @@ export function rollBot(seed: number, tables: RollTables): BotRoll {
 		model: pickWeighted(models, attributeRoll(seed, "model")).id,
 		size: pickWeighted(tables.sizes, attributeRoll(seed, "size")).id,
 		variant: pickWeighted(tables.variants, attributeRoll(seed, "variant")).id,
+		muts: tables.mutations !== undefined ? rollMutations(seed, tables.mutations) : undefined,
 	};
 }
 

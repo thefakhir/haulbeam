@@ -5,7 +5,8 @@ import { Players, ReplicatedStorage, Workspace } from "@rbxts/services";
 import { modelOf } from "shared/collection/catalog";
 import { oddsViewerData } from "shared/collection/odds";
 import { REVEAL_REMOTE_NAME, parseRevealPayload, revealCardView } from "shared/collection/reveal";
-import { baseRollTableSource } from "shared/collection/tables";
+import { weatherOddsSections } from "shared/weather/odds";
+import { weatherRollTableSource } from "shared/weather/rollSource";
 import { ART_IMAGES, ArtImageKey } from "shared/generated/art";
 import { ATTR_READY, REMOTES_FOLDER } from "shared/tow/contract";
 import { ZONE_ATTR } from "shared/zones/contract";
@@ -63,11 +64,14 @@ export function startCollectionClient(): void {
 		gui.Parent = player.WaitForChild("PlayerGui");
 
 		// The odds the server rolls with now in the zone the player stands in (the Dock Ring
-		// between zones); read again each time the viewer opens.
+		// between zones), with the mutation table of the weather holding now, then the weather
+		// tables and every boosted mutation table (slice 6); read again each time the viewer opens.
 		const currentOdds = () => {
 			const here = player.GetAttribute(ZONE_ATTR.current);
 			const zone = isZoneId(here) ? here : "dock_ring";
-			return oddsViewerData(baseRollTableSource.tablesFor({ zone, now: Workspace.GetServerTimeNow() }));
+			const now = Workspace.GetServerTimeNow();
+			const data = oddsViewerData(weatherRollTableSource.tablesFor({ zone, now }));
+			return { label: data.label, sections: [...data.sections, ...weatherOddsSections(now)] };
 		};
 		const viewer = createOddsViewer(gui, { data: currentOdds(), onClose: () => viewer.setVisible(false) });
 		viewer.setVisible(false);
