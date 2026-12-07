@@ -3,7 +3,9 @@
 //
 // - Spec: read from DataStore DailyCourses_v1/<yyyymmdd> (written ahead by daily-publish.sh) and
 //   checked in full (shared decoder: shape, hash, routes). Missing or unreadable -> the stored
-//   fallback course, marked Practice Day. Servers never generate or solve.
+//   fallback course, marked Practice Day. Servers never generate or solve. A Practice Day from a
+//   failed read or a missing entry reads the store again (once a minute, on an entry); when the
+//   real spec turns up it is built in the other slot and the Practice Day runners finish theirs.
 // - Build: on demand, when the first runner of a date enters; greedy-merged Parts, a few per
 //   frame. Two course slots, so a runner still on yesterday's course finishes there; a course
 //   with no runners that is not today's is removed.
@@ -410,6 +412,19 @@ function enterSteps(player: Player): string | undefined {
 	const date = utcDateKey(os.time());
 	const course = courseFor(date);
 	if (!course) return "no_course";
+	// Counted from here, before anything yields, so a sweep cannot remove the course under an
+	// entrant (a late read can retire a Practice Day course while this player's suit loads).
+	course.runners += 1;
+	const [ok, result] = pcall(() => enterOn(player, course));
+	if (!ok || result !== undefined) {
+		course.runners -= 1;
+		sweepCourses(utcDateKey(os.time()));
+	}
+	if (!ok) error(result, 0);
+	return result;
+}
+
+function enterOn(player: Player, course: Course): string | undefined {
 	if (player.Parent !== Players) return "left";
 	// A dead character has a respawn pending (Boot, a few seconds after the death); loading the
 	// suit now would let that respawn end the run as soon as it starts.
@@ -445,7 +460,6 @@ function enterSteps(player: Player): string | undefined {
 		player.CharacterRemoving.Connect(() => endRun(player, true, false)),
 	);
 	runners.set(player, runner);
-	course.runners += 1;
 	player.SetAttribute(DAILY_ATTR.running, true);
 	player.SetAttribute(DAILY_ATTR.debug, debugOk(player) ? true : undefined);
 	teleportTo(player, course, entryX, start.y0);

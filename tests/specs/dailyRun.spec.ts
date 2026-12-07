@@ -260,7 +260,7 @@ describe("cell tracking", (it) => {
 		expect(r.resynced).toBe(true);
 		expect(r.moves.pending.size()).toBe(0);
 		expect(predictedCell(r.moves).x).toBe(1);
-		// A room reset (laser, fall, R) lands on the checkpoint, a cell the client never asked for.
+		// R (accepted) lands on the checkpoint: a resync whenever that is not the confirmed cell.
 		r = reconcileMoves({ confirmed: a, pending: [b, c] }, { x: 5, y: 2 }, true);
 		expect(r.resynced).toBe(true);
 		expect(predictedCell(r.moves).x).toBe(5);
