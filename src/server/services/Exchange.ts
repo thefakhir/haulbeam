@@ -182,6 +182,7 @@ function handleSell(player: Player, request: SellRequest): void {
 	if (!session) return;
 	if (!atStall(player)) {
 		reply(player, request.kind, false, "too_far", 0, "");
+		sendView(player);
 		return;
 	}
 	const data = session.data();

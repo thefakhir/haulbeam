@@ -380,6 +380,38 @@ describe("Salvage", (it) => {
 	});
 });
 
+describe("selling a docked bot", (it) => {
+	it("puts the first stored bot on the freed pad and moves no other bot", () => {
+		const bots = new Array<Bot>();
+		for (let i = 0; i < DOCK.padCount + 2; i++) bots.push(botOf("scuttler_rustback"));
+		const { data, uids } = profileWith(bots);
+		const before = [...data.docked];
+		expect(before.size()).toBe(DOCK.padCount);
+		const sold = before[2];
+		expect(salvage(data, sold, OPEN).ok).toBe(true);
+		expect(data.docked.size()).toBe(DOCK.padCount);
+		for (let i = 0; i < before.size(); i++) if (i !== 2) expect(data.docked[i]).toBe(before[i]);
+		const stored = uids.filter((u) => !before.includes(u)).sort((a, b) => a < b);
+		expect(data.docked[2]).toBe(stored[0]);
+		expect(ledgerOk(data)).toBe(true);
+	});
+	it("with nothing stored, moves only the last pad's bot into the gap", () => {
+		const { data } = profileWith([botOf("scuttler_rustback"), botOf("scuttler_rustback"), botOf("scuttler_rustback")]);
+		const [a, b, c] = [data.docked[0], data.docked[1], data.docked[2]];
+		expect(salvage(data, a, OPEN).ok).toBe(true);
+		expect(data.docked.size()).toBe(2);
+		expect(data.docked[0]).toBe(c);
+		expect(data.docked[1]).toBe(b);
+	});
+	it("selling the last pad's bot just empties that pad", () => {
+		const { data } = profileWith([botOf("scuttler_rustback"), botOf("scuttler_rustback")]);
+		const first = data.docked[0];
+		expect(salvage(data, data.docked[1], OPEN).ok).toBe(true);
+		expect(data.docked.size()).toBe(1);
+		expect(data.docked[0]).toBe(first);
+	});
+});
+
 describe("assertOwnedAndFree on every consumer", (it) => {
 	const cases: ReadonlyArray<[string, Partial<Bot>, string]> = [
 		["a listed bot", { state: "listed" }, "listed"],

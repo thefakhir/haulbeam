@@ -19,6 +19,9 @@ import { orderPayout, salvagePayout, salvageValue } from "./price";
 export const SOURCE_EXCHANGE_FILL = "exchange_fill";
 export const SOURCE_SALVAGE = "salvage";
 
+/** Candidate bots sent per order (the board draws this many; the rest are on the Salvage list). */
+export const VIEW_CANDIDATES = 4;
+
 /** Longest stretch one play-time step may add; a longer gap (a stalled server) is cut to this. */
 export const MAX_PLAY_STEP_SECONDS = 60;
 
@@ -170,7 +173,7 @@ export interface OrderView {
 	/** Fills this player has left on this order now (per-order and daily caps). */
 	readonly fillsLeft: number;
 	readonly registryCredit: boolean;
-	/** The player's free bots that fill it, best payout first. */
+	/** The player's free bots that fill it, best payout first, at most VIEW_CANDIDATES. */
 	readonly candidates: ReadonlyArray<BotOffer>;
 }
 
@@ -224,6 +227,7 @@ export function buildView(data: ProfileV1, ctx: ExchangeContext, ex: ExchangeCon
 			if (wantRefusal(order.want, f.bot) === undefined) candidates.push(offer(f, orderPayout(f.bot, order.want, ex)));
 		}
 		candidates.sort((a, b) => (a.payout !== b.payout ? a.payout > b.payout : a.uid < b.uid));
+		while (candidates.size() > VIEW_CANDIDATES) candidates.pop();
 		return {
 			index: order.index,
 			tier: order.tier,

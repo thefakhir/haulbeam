@@ -34,8 +34,29 @@ export function consumeBot(data: ProfileV1, uid: string, sink: string): Bot | un
 	const guard = assertOwnedAndFree(data, uid);
 	if (!guard.ok) return undefined;
 	delete data.bots[uid];
-	const pad = data.docked.indexOf(uid);
-	if (pad >= 0) data.docked.remove(pad);
+	freePad(data, uid);
 	burnBot(data, sink);
 	return guard.bot;
+}
+
+/**
+ * Takes a consumed bot off its pad without moving the bots on the other pads: the first stored
+ * bot (in uid order, as fillPads takes them) steps onto the freed pad; with none stored, the bot
+ * on the last pad moves over, so at most one bot moves and the dock stays without gaps.
+ */
+function freePad(data: ProfileV1, uid: string): void {
+	const pad = data.docked.indexOf(uid);
+	if (pad < 0) return;
+	const onPad = new Set<string>(data.docked);
+	let stored: string | undefined;
+	for (const [other, bot] of pairs(data.bots)) {
+		if (bot.state !== "owned" || onPad.has(other)) continue;
+		if (stored === undefined || other < stored) stored = other;
+	}
+	if (stored !== undefined) {
+		data.docked[pad] = stored;
+		return;
+	}
+	const last = data.docked.pop();
+	if (last !== undefined && pad < data.docked.size()) data.docked[pad] = last;
 }

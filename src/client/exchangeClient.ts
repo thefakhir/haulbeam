@@ -61,6 +61,9 @@ export function startExchangeClient(lite: LiteMode): void {
 		});
 
 		let slotEndsAt = 0;
+		/** The last board was locked: ask again now and then, so it opens when the time is up. */
+		let locked = false;
+		let ticks = 0;
 		task.spawn(() => {
 			for (;;) {
 				task.wait(1);
@@ -72,6 +75,8 @@ export function startExchangeClient(lite: LiteMode): void {
 					const p = root.Position;
 					if (distanceToStall({ x: p.X, y: p.Y, z: p.Z }) > CLOSE_DISTANCE) board.setVisible(false);
 				}
+				ticks += 1;
+				if (locked && ticks % 5 === 0) send(EXCHANGE_REMOTES.view);
 				// The board changed slot: ask for the new orders.
 				if (slotEndsAt > 0 && now >= slotEndsAt + 1) {
 					slotEndsAt = 0;
@@ -95,6 +100,7 @@ export function startExchangeClient(lite: LiteMode): void {
 						const view = parseView(raw);
 						if (view === undefined) return;
 						slotEndsAt = view.slotEndsAt;
+						locked = !view.unlocked;
 						board.update(view);
 					});
 				} else if (name === EXCHANGE_RESULT_EVENT) {

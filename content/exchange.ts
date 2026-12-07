@@ -6,14 +6,15 @@
 //     non-zero weight in that zone's bot table (spawns.json5), the rarity has a non-zero roll
 //     weight, and a size at or above minSize has a non-zero weight. The first dockRingOrders
 //     tables are the starting zone's, so those orders can always be filled from the Dock Ring;
-//   - the largest payout and a full day of the largest payouts stay below 2^53.
+//   - the largest payout, a full day of the largest payouts, and the economy sim's largest
+//     balance plus that day repeated for the simulated years stay below 2^53.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import JSON5 from "json5";
 import type { Content } from "../tools/schema/content";
 import { type ExchangeContent, type ExchangeWantContent, exchangeFileSchema } from "../tools/schema/exchange";
 import { basisPointProblems } from "./collection";
-import { SAFE_LIMIT, loadContent } from "./validate";
+import { SAFE_LIMIT, economySim, loadContent } from "./validate";
 import { loadZones } from "./zones";
 
 export const EXCHANGE_FILE = "exchange.json5";
@@ -137,8 +138,14 @@ function crossChecks(ex: ExchangeContent, content: Content, zoneIds: ReadonlyArr
 	// Every payout and a full day of them stay below 2^53, so whole Scrap stays exact.
 	const top = maxPayout(ex, content);
 	if (!(top < SAFE_LIMIT)) errors.push(`exchange: the largest payout ${top} is not below 2^53`);
-	if (!(top * ex.dailyFillCap + ex.salvageDailyScrapCap < SAFE_LIMIT)) {
-		errors.push("exchange: a day of the largest payouts is not below 2^53");
+	const perDay = top * ex.dailyFillCap + ex.salvageDailyScrapCap;
+	if (!(perDay < SAFE_LIMIT)) errors.push("exchange: a day of the largest payouts is not below 2^53");
+	// The economy sim's largest balance plus the largest exchange payouts every day for the same
+	// simulated years still stays below 2^53.
+	const days = content.economy.sim.years * 365;
+	const total = economySim(content).maxBalance + perDay * days;
+	if (!(total < SAFE_LIMIT)) {
+		errors.push(`exchange: the sim's largest balance plus ${days} days of the largest payouts reaches ${total}, not below 2^53`);
 	}
 	return errors;
 }

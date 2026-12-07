@@ -7,7 +7,7 @@
 import { Workspace } from "@rbxts/services";
 import { EXCHANGE } from "shared/content/generatedExchange";
 import { slotStart, versionAt } from "shared/exchange/board";
-import { BotOffer, ExchangeView, OrderView } from "shared/exchange/service";
+import { BotOffer, ExchangeView, OrderView, VIEW_CANDIDATES } from "shared/exchange/service";
 import { botLabel, clockText, orderOdds, premiumText, wantTitle } from "shared/exchange/view";
 import { COLORS, GLASS_TRANSPARENCY, corner, stroke, titleFont, uiFont } from "./theme";
 
@@ -17,8 +17,10 @@ const NOTCH_PX = 14;
 const PANEL_W = 560;
 const PANEL_H = 540;
 const ROW_H = 40;
-/** Candidate bots shown per order; the rest are one tap away on the SALVAGE tab or after a sale. */
-const MAX_CANDIDATES = 4;
+/** A sale's buttons stay off at least this long (the Sell remote takes 1 a second). */
+const SEND_GAP_SECONDS = 1;
+/** With no answer by then (a dropped or refused request), the buttons come back on. */
+const ANSWER_TIMEOUT_SECONDS = 2;
 
 export type BoardTab = "orders" | "salvage" | "odds";
 
@@ -121,7 +123,8 @@ export function createExchangeBoard(gui: ScreenGui, actions: BoardActions): Exch
 	panel.Name = "ExchangeBoard";
 	panel.AnchorPoint = new Vector2(0.5, 0.5);
 	panel.Position = UDim2.fromScale(0.5, 0.5);
-	panel.Size = UDim2.fromOffset(PANEL_W, PANEL_H);
+	// Scales down on small screens (phones in landscape); never larger than PANEL_W x PANEL_H.
+	panel.Size = UDim2.fromScale(0.94, 0.9);
 	panel.BackgroundColor3 = COLORS.glassTint;
 	panel.BackgroundTransparency = GLASS_TRANSPARENCY;
 	panel.BorderSizePixel = 0;
@@ -200,8 +203,16 @@ export function createExchangeBoard(gui: ScreenGui, actions: BoardActions): Exch
 
 	let tab: BoardTab = "orders";
 	let view: ExchangeView | undefined;
-	/** After a SELL press, buttons stay off until the server's next board arrives. */
+	/** Client clock when the board arrived, so the unlock countdown runs between boards. */
+	let receivedAt = 0;
+	/**
+	 * After a SELL press the buttons stay off until the server's next board arrives and at least
+	 * SEND_GAP_SECONDS have passed, or ANSWER_TIMEOUT_SECONDS pass with no answer.
+	 */
 	let waiting = false;
+	let lastSend = -math.huge;
+	let sends = 0;
+	const canSend = () => !waiting && os.clock() - lastSend >= SEND_GAP_SECONDS;
 	let resultShown = 0;
 
 	const tabButtons = new Map<BoardTab, TextButton>();
@@ -215,7 +226,10 @@ export function createExchangeBoard(gui: ScreenGui, actions: BoardActions): Exch
 	const statusText = (now: number): string => {
 		if (view === undefined) return "Contacting KZ-4...";
 		if (!view.enabled) return "KZ-4 is closed right now.";
-		if (!view.unlocked) return `KZ-4 trades after 15 minutes of play: ${clockText(view.unlockInSeconds)} to go.`;
+		if (!view.unlocked) {
+			const left = view.unlockInSeconds - (os.clock() - receivedAt);
+			return `KZ-4 trades after 15 minutes of play: ${clockText(left)} to go.`;
+		}
 		return (
 			`New orders in ${clockText(view.slotEndsAt - now)}  ·  Fills today ${view.fillsToday}/${view.dailyFillCap}` +
 			`  ·  Salvage ${view.salvagePaidToday}/${view.salvageCap} Scrap`
@@ -250,12 +264,11 @@ export function createExchangeBoard(gui: ScreenGui, actions: BoardActions): Exch
 			text(card, "None", "You have no bot for this order yet.", 14, COLORS.textDisabled).LayoutOrder = 3;
 		}
 		o.candidates.forEach((c, i) => {
-			if (i >= MAX_CANDIDATES) return;
+			if (i >= VIEW_CANDIDATES) return;
 			botRow(card, c, 10 + i, (row) =>
-				smallButton(row, "Sell", `SELL +${c.payout}`, !waiting && o.fillsLeft > 0, () => {
-					waiting = true;
+				smallButton(row, "Sell", `SELL +${c.payout}`, canSend() && o.fillsLeft > 0, () => {
+					markSent();
 					actions.sellToOrder(o.index, c.uid);
-					redraw();
 				}),
 			);
 		});
@@ -290,14 +303,31 @@ export function createExchangeBoard(gui: ScreenGui, actions: BoardActions): Exch
 		if (view.salvage.size() === 0) text(body, "Empty", "You have no bots KZ-4 can take.", 16, COLORS.textDisabled);
 		view.salvage.forEach((s, i) =>
 			botRow(body, s, i, (row) =>
-				smallButton(row, "Salvage", s.payout > 0 ? `SALVAGE +${s.payout}` : "SALVAGE +0 (cap)", !waiting, () => {
-					waiting = true;
+				smallButton(row, "Salvage", s.payout > 0 ? `SALVAGE +${s.payout}` : "SALVAGE +0 (cap)", canSend(), () => {
+					markSent();
 					actions.salvage(s.uid);
-					redraw();
 				}),
 			),
 		);
 	};
+
+	/** Turns the buttons off after a send, and back on after the gap or the answer timeout. */
+	function markSent(): void {
+		waiting = true;
+		lastSend = os.clock();
+		sends += 1;
+		const mine = sends;
+		redraw();
+		task.delay(SEND_GAP_SECONDS, () => {
+			if (sends === mine && !waiting) redraw();
+		});
+		task.delay(ANSWER_TIMEOUT_SECONDS, () => {
+			if (sends === mine && waiting) {
+				waiting = false;
+				redraw();
+			}
+		});
+	}
 
 	for (const [id, label] of [
 		["orders", "ORDERS"],
@@ -331,10 +361,24 @@ export function createExchangeBoard(gui: ScreenGui, actions: BoardActions): Exch
 		},
 		update(fresh) {
 			view = fresh;
+			receivedAt = os.clock();
 			waiting = false;
 			redraw();
+			// Within the send gap the buttons are still off; redraw them on when it ends.
+			const left = SEND_GAP_SECONDS - (os.clock() - lastSend);
+			if (left > 0) {
+				const mine = sends;
+				task.delay(left, () => {
+					if (sends === mine && !waiting) redraw();
+				});
+			}
 		},
 		showResult(value, good) {
+			// A refusal may come without a new board (a too-far or frozen answer): buttons back on.
+			if (!good && waiting) {
+				waiting = false;
+				task.delay(math.max(0, SEND_GAP_SECONDS - (os.clock() - lastSend)), () => redraw());
+			}
 			resultShown += 1;
 			const mine = resultShown;
 			result.Text = value;
