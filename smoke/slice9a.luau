@@ -2,15 +2,17 @@
 -- scripts/smoke-test.sh after publish-test.sh. A Luau Execution task has no players, so every
 -- check requires the modules directly. It never writes the live Config_v1/flags entry (every TEST
 -- server follows it) and never publishes to the "flags" MessagingService topic.
---   1. The place boots and the Flags service runs: flag() answers with a boolean, the live config
---      is readable and this server is not retiring.
+--   1. The place boots and the Flags service runs: its first Config_v1 read is applied (waited for,
+--      up to LOAD_WAIT_SECONDS), flag() answers with a boolean, the live config is readable and
+--      this server is not retiring.
 --   2. The parser takes a value shaped like one ops-config.sh writes, decoded from JSON as Open
 --      Cloud stores it: overrides, minContentVersion, unfreeze tickets; it ignores unknown flags
 --      and refuses a value that is not a table.
 --   3. A real DataStore round trip on a scratch store (SmokeConfig_v1, a random key, removed
 --      after): GetAsync gives back a table the parser reads the same way; a missing key reads as
 --      nil (the "absent" outcome).
---   4. The fail-safe: a read error keeps the last good config; a missing entry gives the defaults.
+--   4. The fail-safe: a read error keeps the last good config; a damaged field keeps its previous
+--      value; a missing entry gives the defaults.
 --   5. Self-retire timing with explicit times: warn for 120 s, kick once, cancel on lowering.
 --   6. Unfreeze through ProfileStore's Mock store (never Profiles_v1): a large gap freezes, the
 --      unfreeze ticket clears frozenReason in the data and the last good copy, once per ticket.
@@ -24,6 +26,7 @@ local ServerScriptService = game:GetService("ServerScriptService")
 local Workspace = game:GetService("Workspace")
 
 local BOOT_WAIT_SECONDS = 5
+local LOAD_WAIT_SECONDS = 20
 local T0 = 1800000000
 
 local failures = {}
@@ -123,6 +126,14 @@ section("boot and flags service", function()
 	if not (Flags and generated and version) then
 		return
 	end
+	-- Until the first read is applied the values below are the built-in defaults and would pass
+	-- without proving anything, so wait for the real read first.
+	check(
+		waitFor(LOAD_WAIT_SECONDS, function()
+			return Flags.loaded() == true
+		end),
+		"the first Config_v1 read is applied within " .. LOAD_WAIT_SECONDS .. " s"
+	)
 	check(type(Flags.flag("debug.grant")) == "boolean", "flag(debug.grant) answers with a boolean")
 	local live = Flags.liveConfig()
 	check(type(live) == "table" and type(live.minContentVersion) == "number", "the live config is readable")
@@ -197,6 +208,10 @@ section("fail-safe", function()
 	end)
 	check(kept ~= nil and kept.kind == "kept", "a read error keeps the last good config")
 	check(config.flagValue(state:config(), "debug.grant") == false, "the override survives the error")
+	local damaged = state:apply({ kind = "value", raw = { flags = "broken", minContentVersion = "1" } })
+	check(damaged.kind == "applied", "a value with damaged fields applies")
+	check(config.flagValue(state:config(), "debug.grant") == false, "a damaged flags field keeps the override")
+	check(state:config().minContentVersion == 1, "a damaged minContentVersion keeps the previous value")
 	clock.t += stateMod.RETRY_SECONDS
 	local absent = state:poll(function()
 		return { kind = "absent" }
@@ -253,15 +268,19 @@ section("unfreeze", function()
 		profile.Data.scrap += 5000000
 		check(opened.session:check() == "freeze", "a large gap freezes")
 		local live = config.parseLiveConfig({ unfreeze = { { userId = 4250, ticket = T0 } } }).config
-		local ticket = config.unfreezeTicketFor(live, 4250, opened.session:frozen(), profile.Data.unfreezeTicket)
+		local ticket = config.unfreezeTicketFor(live, 4250, opened.session:frozen(), profile.Data.unfreezeTicket, T0)
 		check(ticket == T0, "the live config holds a ticket for the frozen profile")
 		check(opened.session:unfreeze(ticket) == true, "unfreeze runs")
 		check(profile.Data.frozenReason == nil and opened.session:frozen() == false, "frozenReason is cleared")
 		check(opened.session:lastGoodCopy().frozenReason == nil, "the last good copy is unfrozen too")
 		check(opened.session:check() == "ok", "the next audit passes")
 		check(
-			config.unfreezeTicketFor(live, 4250, true, profile.Data.unfreezeTicket) == nil,
+			config.unfreezeTicketFor(live, 4250, true, profile.Data.unfreezeTicket, T0) == nil,
 			"the same ticket never unfreezes twice"
+		)
+		check(
+			config.unfreezeTicketFor(live, 4250, true, nil, T0 + config.UNFREEZE_TICKET_MAX_AGE_SECONDS + 1) == nil,
+			"a ticket past the maximum age is ignored"
 		)
 	end
 	profile:EndSession()

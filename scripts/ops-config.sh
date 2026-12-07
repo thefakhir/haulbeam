@@ -6,7 +6,7 @@
 # Usage:
 #   ops-config.sh [--dry-run] [--prod] [--no-bump] [--from FILE] show
 #   ops-config.sh [--dry-run] [--prod] [--no-bump] [--from FILE] flag <name> on|off|default
-#   ops-config.sh [--dry-run] [--prod] [--no-bump] [--from FILE] min-content-version <n>
+#   ops-config.sh [--dry-run] [--prod] [--no-bump] [--from FILE] [--published] min-content-version <n>
 #   ops-config.sh [--dry-run] [--prod] [--no-bump] [--from FILE] unfreeze <userId>
 #   ops-config.sh [--dry-run] [--prod] [--no-bump] [--from FILE] unfreeze-remove <userId>
 #
@@ -16,6 +16,14 @@
 #               the new value, computed from --from FILE (a saved value) or from an empty config.
 #   --no-bump   skip the MessagingService "flags" message; servers then follow within 5 minutes
 #               instead of within seconds.
+#   --published needed to RAISE min-content-version: you confirm that a build with that
+#               CONTENT_VERSION (or higher) is already published to the target. Without it a raise
+#               is refused, because servers below the minimum (new ones too, if the published build
+#               is older) warn their players and then send them away.
+#
+# Unfreeze tickets are Unix seconds; the game ignores a ticket older than 7 days, and every change
+# drops such entries from the list. Unfreeze a player again if the ticket ran out before they
+# joined.
 #
 # Needs: HB_TEST_UNIVERSE_ID (or HB_PROD_UNIVERSE_ID with --prod) in .envrc and OPS in
 # .envrc.secrets. See .envrc.secrets.example for the scopes OPS needs.
@@ -60,6 +68,7 @@ usage() {
 DRY=0
 PROD=0
 BUMP=1
+PUBLISHED=0
 FROM=""
 words=()
 while (($#)); do
@@ -67,6 +76,7 @@ while (($#)); do
     --dry-run) DRY=1 ;;
     --prod) PROD=1 ;;
     --no-bump) BUMP=0 ;;
+    --published) PUBLISHED=1 ;;
     --from)
       [[ -n "${2:-}" ]] || usage
       FROM="$2"
@@ -105,8 +115,13 @@ publish_url() { printf '%s/cloud/v2/universes/%s:publishMessage' "$CLOUD_BASE" "
 
 # run_edit CURRENT_JSON_FILE OUT_FILE : applies the change words to the current value.
 run_edit() {
-  tsx tools/liveConfig.ts edit "${words[@]}" --now "$(date -u +%s)" <"$1" >"$2" || exit 1
-  if [[ "$CMD" == "min-content-version" ]]; then
+  local extra=()
+  ((PUBLISHED)) && extra+=(--confirm-raise)
+  tsx tools/liveConfig.ts edit "${words[@]}" --now "$(date -u +%s)" "${extra[@]}" <"$1" >"$2" || exit 1
+  local before after
+  before="$(jq -r '(if type == "object" then .minContentVersion else null end) // 0' "$1")"
+  after="$(jq -r '.minContentVersion // 0' "$2")"
+  if [[ "$CMD" == "min-content-version" ]] && ((after > before)); then
     echo "note: every $TARGET server built with a CONTENT_VERSION below ${words[1]} warns its players, then sends them away. Raise it only after a build with CONTENT_VERSION ${words[1]} or higher is published to $TARGET, or new servers retire too." >&2
   fi
 }

@@ -5,7 +5,7 @@
 //
 // Usage (stdin = current value):
 //   tsx tools/liveConfig.ts edit flag <name> on|off|default --now <unixSeconds>
-//   tsx tools/liveConfig.ts edit min-content-version <n> --now <unixSeconds>
+//   tsx tools/liveConfig.ts edit min-content-version <n> --now <unixSeconds> [--confirm-raise]
 //   tsx tools/liveConfig.ts edit unfreeze <userId> --now <unixSeconds>
 //   tsx tools/liveConfig.ts edit unfreeze-remove <userId> --now <unixSeconds>
 //   tsx tools/liveConfig.ts show
@@ -44,10 +44,21 @@ export interface EditOptions {
 	/** CONTENT_VERSION of this checkout: the newest content any server can have. */
 	contentVersion: number;
 	flagNames: ReadonlyArray<string>;
+	/**
+	 * Raising minContentVersion above the stored value is refused unless this is true: the
+	 * operator confirms a build with that CONTENT_VERSION is already published to the target.
+	 * This checkout's CONTENT_VERSION cannot prove that (the checkout may be ahead of the publish).
+	 */
+	confirmRaise?: boolean;
 }
 
 /** Same bound as the game's parser: it reads at most this many unfreeze entries. */
 export const MAX_UNFREEZE_ENTRIES = 500;
+/**
+ * Same as UNFREEZE_TICKET_MAX_AGE_SECONDS in src/shared/liveconfig/config.ts: the game ignores
+ * older tickets, and every edit drops them from the list.
+ */
+export const UNFREEZE_TICKET_MAX_AGE_SECONDS = 7 * 24 * 60 * 60;
 
 function isWhole(v: unknown): v is number {
 	return typeof v === "number" && Number.isSafeInteger(v) && v >= 0;
@@ -127,13 +138,19 @@ export function applyEdit(current: unknown, edit: Edit, opts: EditOptions): Stor
 	const next = readCurrent(current, opts);
 	switch (edit.kind) {
 		case "flag":
-			if (!opts.flagNames.includes(edit.name))
+			// "default" may clear a stored override this checkout does not know (written by another
+			// checkout); setting one needs the flag to exist here.
+			if (!opts.flagNames.includes(edit.name) && !(edit.value === "default" && edit.name in next.flags))
 				throw new Error(`unknown flag "${edit.name}". Known flags: ${opts.flagNames.join(", ")}`);
 			if (edit.value === "default") delete next.flags[edit.name];
 			else next.flags[edit.name] = edit.value;
 			break;
 		case "minContentVersion":
 			if (!isWhole(edit.value)) throw new Error("minContentVersion must be a whole number");
+			if (edit.value > next.minContentVersion && opts.confirmRaise !== true)
+				throw new Error(
+					`raising minContentVersion from ${next.minContentVersion} to ${edit.value} retires every server built with a lower CONTENT_VERSION, new ones included if the published build is older. Publish a build with CONTENT_VERSION ${edit.value} or higher first, then run again with --published.`,
+				);
 			next.minContentVersion = edit.value;
 			break;
 		case "unfreeze": {
@@ -149,6 +166,9 @@ export function applyEdit(current: unknown, edit: Edit, opts: EditOptions): Stor
 			next.unfreeze = next.unfreeze.filter((e) => e.userId !== edit.userId);
 			break;
 	}
+	// Tickets the game would ignore anyway are dropped, so the list never keeps a stale entry armed.
+	const oldest = Math.floor(opts.now) - UNFREEZE_TICKET_MAX_AGE_SECONDS;
+	next.unfreeze = next.unfreeze.filter((e) => e.ticket >= oldest);
 	next.rev += 1;
 	next.updatedAt = new Date(opts.now * 1000).toISOString();
 	const errors = validateStored(next, { ...opts, flagNames: [...opts.flagNames, ...knownFlagsIn(current)] });
@@ -214,7 +234,7 @@ function main(argv: ReadonlyArray<string>): number {
 		return 0;
 	}
 	if (cmd !== "edit") {
-		process.stderr.write("usage: liveConfig.ts edit <change...> --now <unixSeconds> | show\n");
+		process.stderr.write("usage: liveConfig.ts edit <change...> --now <unixSeconds> [--confirm-raise] | show\n");
 		return 2;
 	}
 	const nowAt = rest.indexOf("--now");
@@ -223,10 +243,16 @@ function main(argv: ReadonlyArray<string>): number {
 		return 2;
 	}
 	const now = Number(rest[nowAt + 1]);
-	const words = rest.filter((_, i) => i !== nowAt && i !== nowAt + 1);
+	const confirmRaise = rest.includes("--confirm-raise");
+	const words = rest.filter((w, i) => i !== nowAt && i !== nowAt + 1 && w !== "--confirm-raise");
 	try {
 		const edit = parseEditArgs(words);
-		const next = applyEdit(readStdinJson(), edit, { now, contentVersion: CONTENT_VERSION, flagNames: FLAG_NAMES });
+		const next = applyEdit(readStdinJson(), edit, {
+			now,
+			contentVersion: CONTENT_VERSION,
+			flagNames: FLAG_NAMES,
+			confirmRaise,
+		});
 		process.stdout.write(`${JSON.stringify(next)}\n`);
 		return 0;
 	} catch (e) {

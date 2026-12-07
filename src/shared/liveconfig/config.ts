@@ -4,9 +4,11 @@
 // (servers built from older content retire themselves) and the unfreeze list.
 //
 // The parser is tolerant field by field: a server may read a value written for a newer build, so
-// unknown flag names and unknown top-level keys are ignored, and a field of the wrong type is
-// dropped (and reported) without throwing the rest away. Only a value that is not a table at all
-// is refused, and the caller then keeps the last good config.
+// unknown flag names and unknown top-level keys are ignored. A field that is present but of the
+// wrong type keeps its previous value (and is reported) without throwing the rest away, so a
+// damaged value can never quietly switch a kill-switched feature back on or cancel a retire. Only
+// a value that is not a table at all is refused, and the caller then keeps the whole last good
+// config. A field that is absent means "no override" for that field.
 // Pure: no Roblox services, so Lune specs can use it.
 import { FLAG_DEFAULTS, FlagName } from "shared/content/generated";
 
@@ -18,6 +20,15 @@ export const CONFIG_BUMP_TOPIC = "flags";
 
 /** At most this many unfreeze entries are read; the rest are ignored (and reported). */
 export const MAX_UNFREEZE_ENTRIES = 500;
+
+/**
+ * An unfreeze ticket (Unix seconds) older than this is ignored, so an entry left in the list (a
+ * mistyped userId, or a player who was not frozen when it was issued) cannot lift a freeze that
+ * happens weeks later without an operator decision. ops-config.sh prunes entries past this age.
+ */
+export const UNFREEZE_TICKET_MAX_AGE_SECONDS = 7 * 24 * 60 * 60;
+/** A ticket more than this far in the future (a wrong clock) is ignored too. */
+export const UNFREEZE_TICKET_MAX_AHEAD_SECONDS = 24 * 60 * 60;
 
 /**
  * One unfreeze request. `ticket` is a whole number (ops-config.sh uses Unix seconds) that must be
@@ -64,12 +75,13 @@ function isFlagName(name: string): name is FlagName {
 /**
  * Parses a raw DataStore value. Returns undefined only when the value is not a table, so the
  * caller keeps what it had. A missing entry is not a parse: the caller uses defaultConfig().
+ * `previous` is the config in use: a present but wrong-typed field (or flag) keeps its value there.
  */
-export function parseLiveConfig(raw: unknown): ParseResult | undefined {
+export function parseLiveConfig(raw: unknown, previous: LiveConfig = defaultConfig()): ParseResult | undefined {
 	if (!typeIs(raw, "table")) return undefined;
 	const value = raw as Record<string, unknown>;
 	const warnings = new Array<string>();
-	const flags: Partial<Record<FlagName, boolean>> = {};
+	let flags: Partial<Record<FlagName, boolean>> = {};
 
 	const rawFlags = value["flags"];
 	if (typeIs(rawFlags, "table")) {
@@ -80,23 +92,31 @@ export function parseLiveConfig(raw: unknown): ParseResult | undefined {
 				// Written for another build; this one has no such flag.
 				warnings.push(`flags: unknown flag ${string.sub(name, 1, 40)}`);
 			} else if (!typeIs(on, "boolean")) {
-				warnings.push(`flags: ${name} is not true or false`);
+				warnings.push(`flags: ${name} is not true or false; keeping its previous value`);
+				const before = previous.flags[name];
+				if (before !== undefined) flags[name] = before;
 			} else {
 				flags[name] = on;
 			}
 		}
 	} else if (rawFlags !== undefined) {
-		warnings.push("flags is not a table");
+		warnings.push("flags is not a table; keeping the previous overrides");
+		flags = { ...previous.flags };
 	}
 
 	let minContentVersion = 0;
 	const rawMin = value["minContentVersion"];
 	if (isWhole(rawMin)) minContentVersion = rawMin;
-	else if (rawMin !== undefined) warnings.push("minContentVersion is not a whole number");
+	else if (rawMin !== undefined) {
+		warnings.push("minContentVersion is not a whole number; keeping the previous value");
+		minContentVersion = previous.minContentVersion;
+	}
 
-	const unfreeze = new Map<number, number>();
+	let unfreeze: ReadonlyMap<number, number> = new Map<number, number>();
 	const rawUnfreeze = value["unfreeze"];
 	if (typeIs(rawUnfreeze, "table")) {
+		const list = new Map<number, number>();
+		unfreeze = list;
 		let count = 0;
 		for (const entry of rawUnfreeze as Array<unknown>) {
 			count += 1;
@@ -111,11 +131,12 @@ export function parseLiveConfig(raw: unknown): ParseResult | undefined {
 				warnings.push(`unfreeze: entry ${count} is not {userId, ticket}`);
 				continue;
 			}
-			const known = unfreeze.get(userId);
-			if (known === undefined || ticket > known) unfreeze.set(userId, ticket);
+			const known = list.get(userId);
+			if (known === undefined || ticket > known) list.set(userId, ticket);
 		}
 	} else if (rawUnfreeze !== undefined) {
-		warnings.push("unfreeze is not a list");
+		warnings.push("unfreeze is not a list; keeping the previous list");
+		unfreeze = previous.unfreeze;
 	}
 
 	const rawRev = value["rev"];
@@ -132,17 +153,21 @@ export function flagValue(config: LiveConfig, name: FlagName): boolean {
 
 /**
  * The unfreeze ticket to apply to a profile, or undefined when nothing should happen: the profile
- * is not frozen, has no entry, or already took this ticket (or a later one).
+ * is not frozen, has no entry, already took this ticket (or a later one), or the ticket is older
+ * than UNFREEZE_TICKET_MAX_AGE_SECONDS (or too far ahead) at `nowUnix`.
  */
 export function unfreezeTicketFor(
 	config: LiveConfig,
 	userId: number,
 	frozen: boolean,
 	lastTicket: number | undefined,
+	nowUnix: number,
 ): number | undefined {
 	if (!frozen) return undefined;
 	const ticket = config.unfreeze.get(userId);
 	if (ticket === undefined) return undefined;
 	if (lastTicket !== undefined && ticket <= lastTicket) return undefined;
+	if (ticket < nowUnix - UNFREEZE_TICKET_MAX_AGE_SECONDS) return undefined;
+	if (ticket > nowUnix + UNFREEZE_TICKET_MAX_AHEAD_SECONDS) return undefined;
 	return ticket;
 }

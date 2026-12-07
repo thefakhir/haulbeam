@@ -1,12 +1,15 @@
 // Live config (Config_v1/flags): the tolerant parser, flag overrides, the refresh schedule with
 // the MessagingService bump, the fail-safe on read errors, the self-retire timing and the
-// unfreeze list clearing frozenReason once per ticket.
+// unfreeze list clearing frozenReason once per ticket (and never with a stale ticket). A damaged
+// field keeps its previous value, and a bump during a read is not lost.
 // Run: scripts/test-file.sh tests/specs/liveConfig.spec.ts
 import { mintScrap } from "@haulbeam/ledger";
 import { FLAG_DEFAULTS } from "shared/content/generated";
 import { CountingIds } from "shared/ids";
 import {
 	MAX_UNFREEZE_ENTRIES,
+	UNFREEZE_TICKET_MAX_AGE_SECONDS,
+	UNFREEZE_TICKET_MAX_AHEAD_SECONDS,
 	defaultConfig,
 	flagValue,
 	parseLiveConfig,
@@ -67,6 +70,20 @@ describe("live config parse", (it) => {
 		expect(parsed.config.unfreeze.get(9)).toBe(8);
 		expect(parsed.config.unfreeze.size()).toBe(1);
 		expect(parsed.warnings.size()).toBe(5);
+	});
+	it("a present but wrong-typed field keeps its previous value", () => {
+		const previous = parseLiveConfig({
+			flags: { "debug.grant": false },
+			minContentVersion: 4,
+			unfreeze: [{ userId: 3, ticket: 10 }],
+		})!.config;
+		const whole = parseLiveConfig({ flags: "off", minContentVersion: "5", unfreeze: 7 }, previous)!;
+		expect(whole.config.flags["debug.grant"]).toBe(false);
+		expect(whole.config.minContentVersion).toBe(4);
+		expect(whole.config.unfreeze.get(3)).toBe(10);
+		expect(whole.warnings.size()).toBe(3);
+		const one = parseLiveConfig({ flags: { "debug.grant": "no" } }, previous)!;
+		expect(one.config.flags["debug.grant"]).toBe(false);
 	});
 	it("keeps the highest ticket when a user is listed twice", () => {
 		const parsed = parseLiveConfig({ unfreeze: [{ userId: 5, ticket: 9 }, { userId: 5, ticket: 3 }] })!;
@@ -165,6 +182,32 @@ describe("live config refresh and bump", (it) => {
 		clock.advance(1);
 		expect(state.due()).toBe(true);
 	});
+	it("a damaged flags field keeps a kill switch off", () => {
+		const clock = new FakeClock(T0);
+		const state = new LiveConfigState(clock);
+		state.apply(value({ flags: { "debug.grant": false } }));
+		const result = state.apply(value({ flags: "broken", rev: 9 }));
+		expect(result.kind).toBe("applied");
+		expect(flagValue(state.config(), "debug.grant")).toBe(false);
+		expect(state.config().rev).toBe(9);
+	});
+	it("a bump that arrives while a read is in flight asks for one more read", () => {
+		const clock = new FakeClock(T0);
+		const state = new LiveConfigState(clock);
+		let stored: unknown = { flags: {} };
+		// The read yields in the game; the operator's write and bump land during it.
+		state.poll(() => {
+			const answer = value(stored);
+			stored = { flags: { "debug.grant": false } };
+			state.requestBump();
+			return answer;
+		});
+		expect(flagValue(state.config(), "debug.grant")).toBe(FLAG_DEFAULTS["debug.grant"]);
+		clock.advance(BUMP_MIN_GAP_SECONDS);
+		expect(state.due()).toBe(true);
+		state.poll(() => value(stored));
+		expect(flagValue(state.config(), "debug.grant")).toBe(false);
+	});
 	it("a value that is not a table keeps the last good config", () => {
 		const clock = new FakeClock(T0);
 		const state = new LiveConfigState(clock);
@@ -236,6 +279,17 @@ describe("self-retire timing", (it) => {
 		expect(retire.onConfig(r2.config.minContentVersion, clock.now())).toBe(undefined);
 		expect(retire.phase()).toBe("warning");
 	});
+	it("a wrong-typed minContentVersion does not cancel a running retire", () => {
+		const clock = new FakeClock(T0);
+		const state = new LiveConfigState(clock);
+		const retire = new RetireTimer(1);
+		retire.onConfig(state.apply(value({ minContentVersion: 2 })).config.minContentVersion, clock.now());
+		clock.advance(10);
+		const r2 = state.apply(value({ minContentVersion: "2" }));
+		expect(r2.kind).toBe("applied");
+		expect(retire.onConfig(r2.config.minContentVersion, clock.now())).toBe(undefined);
+		expect(retire.phase()).toBe("warning");
+	});
 	it("formats the countdown", () => {
 		expect(formatCountdown(120)).toBe("2:00");
 		expect(formatCountdown(65)).toBe("1:05");
@@ -261,7 +315,7 @@ describe("unfreeze list", (it) => {
 		const { s, p, session } = frozenSession(77);
 		expect(p.Data.frozenReason).toBe(FREEZE_REASON);
 		const config = parseLiveConfig({ unfreeze: [{ userId: 77, ticket: T0 }] })!.config;
-		const ticket = unfreezeTicketFor(config, 77, session.frozen(), p.Data.unfreezeTicket);
+		const ticket = unfreezeTicketFor(config, 77, session.frozen(), p.Data.unfreezeTicket, T0);
 		expect(ticket).toBe(T0);
 		expect(session.unfreeze(ticket!)).toBe(true);
 		expect(session.frozen()).toBe(false);
@@ -283,18 +337,32 @@ describe("unfreeze list", (it) => {
 	it("a ticket unfreezes a profile once; a later freeze needs a newer ticket", () => {
 		const { p, session } = frozenSession(79);
 		const config = parseLiveConfig({ unfreeze: [{ userId: 79, ticket: T0 }] })!.config;
-		session.unfreeze(unfreezeTicketFor(config, 79, session.frozen(), p.Data.unfreezeTicket)!);
+		session.unfreeze(unfreezeTicketFor(config, 79, session.frozen(), p.Data.unfreezeTicket, T0)!);
 		p.Data.scrap += 2_000_000;
 		p.Save();
 		expect(session.frozen()).toBe(true);
-		expect(unfreezeTicketFor(config, 79, session.frozen(), p.Data.unfreezeTicket)).toBe(undefined);
+		expect(unfreezeTicketFor(config, 79, session.frozen(), p.Data.unfreezeTicket, T0)).toBe(undefined);
 		const newer = parseLiveConfig({ unfreeze: [{ userId: 79, ticket: T0 + 1 }] })!.config;
-		expect(unfreezeTicketFor(newer, 79, session.frozen(), p.Data.unfreezeTicket)).toBe(T0 + 1);
+		expect(unfreezeTicketFor(newer, 79, session.frozen(), p.Data.unfreezeTicket, T0)).toBe(T0 + 1);
+	});
+	it("ignores a ticket older than the maximum age, or too far ahead", () => {
+		const old = T0 - UNFREEZE_TICKET_MAX_AGE_SECONDS - 1;
+		const ahead = T0 + UNFREEZE_TICKET_MAX_AHEAD_SECONDS + 1;
+		const config = parseLiveConfig({
+			unfreeze: [
+				{ userId: 90, ticket: old },
+				{ userId: 91, ticket: ahead },
+				{ userId: 92, ticket: T0 - UNFREEZE_TICKET_MAX_AGE_SECONDS },
+			],
+		})!.config;
+		expect(unfreezeTicketFor(config, 90, true, undefined, T0)).toBe(undefined);
+		expect(unfreezeTicketFor(config, 91, true, undefined, T0)).toBe(undefined);
+		expect(unfreezeTicketFor(config, 92, true, undefined, T0)).toBe(T0 - UNFREEZE_TICKET_MAX_AGE_SECONDS);
 	});
 	it("does nothing for a profile that is not frozen or not listed", () => {
 		const config = parseLiveConfig({ unfreeze: [{ userId: 80, ticket: T0 }] })!.config;
-		expect(unfreezeTicketFor(config, 80, false, undefined)).toBe(undefined);
-		expect(unfreezeTicketFor(config, 81, true, undefined)).toBe(undefined);
+		expect(unfreezeTicketFor(config, 80, false, undefined, T0)).toBe(undefined);
+		expect(unfreezeTicketFor(config, 81, true, undefined, T0)).toBe(undefined);
 		const { session } = frozenSession(82);
 		expect(session.unfreeze(T0)).toBe(true);
 		expect(session.unfreeze(T0 + 1)).toBe(false);

@@ -3,7 +3,14 @@
 // Run: scripts/test-file.sh tests/node/liveConfig.test.ts
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { applyEdit, describeConfig, parseEditArgs, readCurrent, validateStored } from "../../tools/liveConfig";
+import {
+	UNFREEZE_TICKET_MAX_AGE_SECONDS,
+	applyEdit,
+	describeConfig,
+	parseEditArgs,
+	readCurrent,
+	validateStored,
+} from "../../tools/liveConfig";
 
 const OPTS = { now: 1_800_000_000, contentVersion: 3, flagNames: ["debug.grant", "debug.resetme"] };
 
@@ -33,8 +40,31 @@ describe("liveConfig edit", () => {
 		assert.equal(next.rev, 5);
 	});
 	it("sets minContentVersion up to this checkout's CONTENT_VERSION, never above", () => {
-		assert.equal(applyEdit(undefined, { kind: "minContentVersion", value: 3 }, OPTS).minContentVersion, 3);
-		assert.throws(() => applyEdit(undefined, { kind: "minContentVersion", value: 4 }, OPTS), /above this checkout/);
+		const RAISE = { ...OPTS, confirmRaise: true };
+		assert.equal(applyEdit(undefined, { kind: "minContentVersion", value: 3 }, RAISE).minContentVersion, 3);
+		assert.throws(() => applyEdit(undefined, { kind: "minContentVersion", value: 4 }, RAISE), /above this checkout/);
+	});
+	it("refuses a raise without the published confirmation, but lowers freely", () => {
+		assert.throws(() => applyEdit(undefined, { kind: "minContentVersion", value: 2 }, OPTS), /--published/);
+		assert.throws(() => applyEdit({ minContentVersion: 1 }, { kind: "minContentVersion", value: 2 }, OPTS), /--published/);
+		assert.equal(applyEdit({ minContentVersion: 2 }, { kind: "minContentVersion", value: 2 }, OPTS).minContentVersion, 2);
+		assert.equal(applyEdit({ minContentVersion: 2 }, { kind: "minContentVersion", value: 0 }, OPTS).minContentVersion, 0);
+	});
+	it("clears a stored override this checkout does not know, but never sets one", () => {
+		const current = { flags: { "weather.enabled": false } };
+		assert.deepEqual(applyEdit(current, { kind: "flag", name: "weather.enabled", value: "default" }, OPTS).flags, {});
+		assert.throws(() => applyEdit(current, { kind: "flag", name: "weather.enabled", value: true }, OPTS), /unknown flag/);
+		assert.throws(() => applyEdit(undefined, { kind: "flag", name: "weather.enabled", value: "default" }, OPTS), /unknown flag/);
+	});
+	it("drops unfreeze tickets older than the game's maximum age", () => {
+		const current = {
+			unfreeze: [
+				{ userId: 1, ticket: OPTS.now - UNFREEZE_TICKET_MAX_AGE_SECONDS - 1 },
+				{ userId: 2, ticket: OPTS.now - UNFREEZE_TICKET_MAX_AGE_SECONDS },
+			],
+		};
+		const next = applyEdit(current, { kind: "flag", name: "debug.grant", value: true }, OPTS);
+		assert.deepEqual(next.unfreeze, [{ userId: 2, ticket: OPTS.now - UNFREEZE_TICKET_MAX_AGE_SECONDS }]);
 	});
 	it("refuses to edit when the store is ahead of this checkout", () => {
 		assert.throws(
