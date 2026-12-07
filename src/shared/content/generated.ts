@@ -186,7 +186,7 @@ export const DOCK: DockConstants = {
 	plotCount: 8,
 	padDiameterStuds: 6,
 	padSpacingStuds: 8,
-	serverPartBudget: 1400,
+	serverPartBudget: 1600,
 	maxPartsPerBot: 12,
 	idleRadiusStuds: 120,
 	liteIdleHz: 15,

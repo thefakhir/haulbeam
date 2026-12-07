@@ -3,7 +3,8 @@
 -- directly and calls them without a Player:
 --   1. The place boots and the slice-3 remotes exist: Capacitor, BuyUpgrade, CapacitorResult,
 --      UpgradeResult (next to the slice-1 and slice-2 ones).
---   2. The Capacitor Rig stands at its place, within 12 parts, with its glowing Ring.
+--   2. After the art loads, the Capacitor Rig is the uploaded capacitor_rig mesh, stands at its
+--      place within 12 parts with its glowing Ring, and pickup_power_cell is a loaded mesh.
 --   3. The spawner publishes typed wrecks: every WreckFeed entry names a known wreck type.
 --   4. Weight: mass bands, Beam Power gains, and tow speeds (a fresh player pulls a light wreck
 --      faster than walking and a heavy one at under half; training closes the gap).
@@ -22,6 +23,7 @@ local ServerScriptService = game:GetService("ServerScriptService")
 
 local BOOT_WAIT_SECONDS = 5
 local FEED_WAIT_SECONDS = 10
+local ART_WAIT_SECONDS = 60
 local WALK_SPEED = 16
 local REMOTE_NAMES = {
 	"TowLock",
@@ -134,12 +136,26 @@ local ledger = load(packages, { "ledger", "src" })
 
 -- 2. The Capacitor Rig.
 section("capacitor rig", function()
+	local artReady = waitFor(ART_WAIT_SECONDS, function()
+		local art = ReplicatedStorage:FindFirstChild("HaulbeamArt")
+		return art ~= nil and art:GetAttribute("Ready") == true
+	end)
+	check(artReady, "ReplicatedStorage.HaulbeamArt is Ready")
+	-- Boot rebuilds the rig from the mesh right after the art is Ready.
+	waitFor(5, function()
+		local r = workspace:FindFirstChild("CapacitorRig")
+		return r ~= nil and r:GetAttribute("TemplateSource") == "asset-loader"
+	end)
+	local art = ReplicatedStorage:FindFirstChild("HaulbeamArt")
+	local cell = art and art:FindFirstChild("pickup_power_cell")
+	check(cell ~= nil and cell:GetAttribute("Fallback") == false, "pickup_power_cell is a loaded mesh")
 	local rig = workspace:FindFirstChild("CapacitorRig")
 	check(rig ~= nil and rig:IsA("Model"), "Workspace.CapacitorRig is a Model")
 	if not (rig and rig:IsA("Model") and rules and generated) then
 		return
 	end
 	print("info: capacitor_rig template source: " .. tostring(rig:GetAttribute("TemplateSource")))
+	check(rig:GetAttribute("TemplateSource") == "asset-loader", "the rig is the uploaded capacitor_rig mesh")
 	local parts = 0
 	for _, d in rig:GetDescendants() do
 		if d:IsA("BasePart") then
@@ -345,7 +361,8 @@ section("docks at 12 pads", function()
 	for i = 0, dock.plotCount - 1 do
 		local plot = root:FindFirstChild("Plot" .. (i + 1))
 		if plot then
-			for _, child in plot:GetChildren() do
+			-- A primitive pad's ring is a child of the plot; a mesh pad's is inside its Pad<n> model.
+			for _, child in plot:GetDescendants() do
 				if
 					child:IsA("BasePart")
 					and string.match(child.Name, "^PadRing")
@@ -361,7 +378,14 @@ section("docks at 12 pads", function()
 				local cf, size = m:GetBoundingBox()
 				local bottom = cf.Position.Y - size.Y / 2
 				-- The bot stands on its pad: its lowest point is at the pad top (legs splay a little).
-				local padTop = if pad and pad:IsA("BasePart") then pad.Position.Y + 0.2 else nil
+				-- The pad is a primitive disc (an upright cylinder: height is Size.X) or the pad mesh.
+				local padTop = nil
+				if pad and pad:IsA("Model") then
+					local padCf, padSize = pad:GetBoundingBox()
+					padTop = padCf.Position.Y + padSize.Y / 2
+				elseif pad and pad:IsA("BasePart") then
+					padTop = pad.Position.Y + pad.Size.X / 2
+				end
 				if padTop == nil or bottom < padTop - 0.2 or bottom > padTop + 0.5 then
 					standing = false
 				end

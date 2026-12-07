@@ -1,42 +1,16 @@
 // The Beam Power gain pop (slice 3): when Beam Power rises (a tow by mass band, or a Capacitor
 // charge), the pickup_power_cell prop pops beside the Scrap counter with "+N Beam Power" in
 // Beam Power cyan, using the bible's number pop (scale 0.6 -> 1.15 -> 1.0, rise and fade). The
-// cell is built locally from the primitive grammar's fallback spec until slice 1b's mesh ids land.
+// cell is the uploaded mesh once it has loaded, else the primitive grammar's fallback spec.
 import { Players, TweenService } from "@rbxts/services";
-import { PartSpec, buildPowerCellSpec } from "@haulbeam/primitive-bot-grammar";
+import { buildPowerCellSpec } from "@haulbeam/primitive-bot-grammar";
 import { PLAYER_ATTR } from "shared/fleet/contract";
+import { propIcon } from "./propIcon";
 import { COLORS, uiFont } from "./theme";
 
-function partFor(s: PartSpec): Part {
-	const p = new Instance("Part");
-	p.Shape = s.shape === "ball" ? Enum.PartType.Ball : s.shape === "cylinder" ? Enum.PartType.Cylinder : Enum.PartType.Block;
-	p.Size = new Vector3(s.size.x, s.size.y, s.size.z);
-	p.CFrame = new CFrame(s.offset.x, s.offset.y, s.offset.z).mul(
-		CFrame.Angles(math.rad(s.rotationDeg.x), math.rad(s.rotationDeg.y), math.rad(s.rotationDeg.z)),
-	);
-	p.Color = Color3.fromHex(s.colorHex);
-	p.Material = s.slot === "glow" ? Enum.Material.Neon : Enum.Material.SmoothPlastic;
-	p.Anchored = true;
-	return p;
-}
-
-/** The power cell in a ViewportFrame. */
+/** The power cell in a ViewportFrame (the uploaded mesh once loaded; see propIcon.ts). */
 export function powerCellIcon(): ViewportFrame {
-	const frame = new Instance("ViewportFrame");
-	frame.Name = "PowerCellIcon";
-	frame.BackgroundTransparency = 1;
-	frame.Ambient = Color3.fromRGB(170, 170, 190);
-	frame.LightColor = Color3.fromRGB(255, 255, 255);
-	frame.LightDirection = new Vector3(-1, -1, -1);
-	const model = new Instance("Model");
-	for (const s of buildPowerCellSpec()) partFor(s).Parent = model;
-	model.Parent = frame;
-	const camera = new Instance("Camera");
-	camera.FieldOfView = 30;
-	camera.CFrame = CFrame.lookAt(new Vector3(2, 2.2, -3), new Vector3(0, 0.75, 0));
-	camera.Parent = frame;
-	frame.CurrentCamera = camera;
-	return frame;
+	return propIcon("PowerCellIcon", "pickup_power_cell", buildPowerCellSpec);
 }
 
 function attrNumber(player: Player, name: string): number {

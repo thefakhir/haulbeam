@@ -21,8 +21,8 @@ import { attachLook, isFallback, waitTemplate } from "shared/art/attach";
 import { pickLook } from "shared/art/fit";
 import { WRECK_LOOKS } from "shared/generated/art";
 
-/** The wreck type of slice 1 (Spawn.ts on the server spawns only this one). */
-const WRECK_TYPE_ID = "hull_fragment";
+/** The wreck type for a feed entry without a WreckType attribute (slice 1's only type). */
+const DEFAULT_WRECK_TYPE_ID = "hull_fragment";
 
 const DEFAULT_SIZE = new Vector3(4, 2, 3);
 /** Slow yaw spin so a drifting wreck reads as adrift (radians per second). */
@@ -156,7 +156,9 @@ export function startWreckDrift(): WreckDriftController {
 	 * loading, fallback) the coloured block stays the look.
 	 */
 	function dressLocal(w: LocalWreck) {
-		const key = pickLook(w.id, WRECK_LOOKS[WRECK_TYPE_ID] ?? []);
+		const typeId = w.entry.GetAttribute(WRECK_ATTR.type);
+		const looks = WRECK_LOOKS[typeIs(typeId, "string") ? typeId : DEFAULT_WRECK_TYPE_ID] ?? [];
+		const key = pickLook(w.id, looks);
 		if (key === undefined) return;
 		task.spawn(() => {
 			const t = waitTemplate(key);

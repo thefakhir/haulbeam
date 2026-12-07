@@ -70,15 +70,20 @@ export function buildWorld(): void {
 	buildCapacitorRig();
 }
 
+/** The rig mesh's charge ring; renamed to Ring, the name the client pulses (CapacitorPrompt). */
+const RIG_MESH_RING = "glow_charge_ring";
+
 /**
- * The Capacitor Rig (slice 3): the mesh from the template sources once slice 1b's ids land,
- * otherwise the primitive fallback. Facing the spawn.
+ * The Capacitor Rig (slice 3): the uploaded capacitor_rig mesh once AssetLoader has it, otherwise
+ * the primitive fallback. Facing the spawn. Boot builds it again when the art has loaded.
  */
 export function buildCapacitorRig(): Model {
 	Workspace.FindFirstChild(CAPACITOR_RIG)?.Destroy();
 	const built = cloneTemplate(CAPACITOR_RIG_ASSET);
 	const rig = built.model;
 	rig.Name = CAPACITOR_RIG;
+	const meshRing = rig.FindFirstChild(RIG_MESH_RING);
+	if (meshRing) meshRing.Name = "Ring";
 	rig.SetAttribute("TemplateSource", built.source);
 	const p = CAPACITOR_RIG_POSITION;
 	rig.PivotTo(new CFrame(p.x, p.y, p.z).mul(CFrame.Angles(0, math.rad(-60), 0)));
