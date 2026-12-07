@@ -19,9 +19,10 @@ export interface CollectionOptions {
 
 /**
  * The live seed source: two draws per seed from one Random kept for the server's lifetime.
- * Random.new() without a seed takes its seed from an engine entropy source (assumed, not checked
- * here), and its hidden state is wider than one 32-bit seed, so a client's own reveals do not
- * give it the next roll the way a counter-based seed would.
+ * Random.new() without a seed is assumed (not checked here) to seed itself from an engine entropy
+ * source and to keep more hidden state than one 32-bit seed. Either way no seed follows from a
+ * counter or the public wreck id, so a client's own reveals no longer give it the next roll by a
+ * search over one 32-bit secret.
  */
 function serverSeeds(): RollSeedSource {
 	const rng = new Random();

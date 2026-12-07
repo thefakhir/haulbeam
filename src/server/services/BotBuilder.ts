@@ -203,7 +203,10 @@ export function buildBot(
 	sources: ReadonlyArray<TemplateSource> = TEMPLATE_SOURCES,
 ): BuiltModel {
 	const built = cloneTemplate(modelId, sources);
-	const extents = built.model.GetExtentsSize();
+	// The box in the pivot's frame: templates keep the pivot at the base centre with no rotation
+	// (MeshTemplates.ts, modelFromSpec), so X and Z are the footprint on the pad whatever the
+	// PrimaryPart's own rotation is.
+	const [, extents] = built.model.GetBoundingBox();
 	const scale = botDisplayScale(sizeBp, math.max(extents.X, extents.Z));
 	if (scale !== 1) built.model.ScaleTo(scale);
 	const variantGlow = paintVariant(built.model, modelId, variant);
