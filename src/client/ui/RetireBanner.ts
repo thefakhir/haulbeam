@@ -6,7 +6,7 @@ import { Players, RunService, Workspace } from "@rbxts/services";
 import { ATTR_RETIRE_AT } from "shared/liveconfig/contract";
 import { formatCountdown } from "shared/liveconfig/retire";
 import { ATTR_READY } from "shared/tow/contract";
-import { COLORS, corner, uiFont } from "./theme";
+import { COLORS, RADIUS, SPACE, TYPE_SIZE, corner, uiFont } from "./theme";
 
 function retireAt(): number | undefined {
 	const at = Workspace.GetAttribute(ATTR_RETIRE_AT);
@@ -26,15 +26,15 @@ export function startRetireBanner(): void {
 		const label = new Instance("TextLabel");
 		label.Name = "Banner";
 		label.AnchorPoint = new Vector2(0.5, 0);
-		label.Position = new UDim2(0.5, 0, 0, 12);
+		label.Position = new UDim2(0.5, 0, 0, SPACE.cardGap);
 		label.Size = UDim2.fromOffset(520, 44);
 		label.BackgroundColor3 = COLORS.surface2;
 		label.BackgroundTransparency = 0.1;
 		label.TextColor3 = COLORS.warn;
 		label.FontFace = uiFont(Enum.FontWeight.Bold);
-		label.TextSize = 18;
+		label.TextSize = TYPE_SIZE.body;
 		label.TextWrapped = true;
-		corner(10, label);
+		corner(RADIUS.chip, label);
 		label.Parent = gui;
 		gui.Parent = player.WaitForChild("PlayerGui");
 

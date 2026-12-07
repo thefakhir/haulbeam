@@ -45,14 +45,15 @@
 #   [ASSUMED] a value written here reads back in game through GetAsync as the same table.
 ORIG_PWD="$PWD"
 source "$(dirname "$0")/toolchain.sh"
-source "$(dirname "$0")/lib-cloud.sh"
+# toolchain.sh moves to the repo root, so later paths hang off HB_ROOT, never $0.
+source "$HB_ROOT/scripts/lib-cloud.sh"
 
 STORE="Config_v1"
 ENTRY="flags"
 TOPIC="flags"
 
 usage() {
-  sed -n '5,10p' "$0" | sed 's/^# \{0,1\}//' >&2
+  sed -n '7,11p' "$HB_ROOT/scripts/ops-config.sh" | sed 's/^# \{0,1\}//' >&2
   exit 2
 }
 
@@ -105,6 +106,9 @@ publish_url() { printf '%s/cloud/v2/universes/%s:publishMessage' "$CLOUD_BASE" "
 # run_edit CURRENT_JSON_FILE OUT_FILE : applies the change words to the current value.
 run_edit() {
   tsx tools/liveConfig.ts edit "${words[@]}" --now "$(date -u +%s)" <"$1" >"$2" || exit 1
+  if [[ "$CMD" == "min-content-version" ]]; then
+    echo "note: every $TARGET server built with a CONTENT_VERSION below ${words[1]} warns its players, then sends them away. Raise it only after a build with CONTENT_VERSION ${words[1]} or higher is published to $TARGET, or new servers retire too." >&2
+  fi
 }
 
 # ----- Dry run: no key, no network -----
@@ -196,7 +200,8 @@ echo "new value for $TARGET $STORE/$ENTRY:" >&2
 jq . "$TMP/next.json" >&2
 
 if ((PROD)); then
-  [[ -r /dev/tty ]] || die "PROD needs a typed confirmation from a terminal."
+  # Opening /dev/tty fails without a controlling terminal even when the file looks readable.
+  (: </dev/tty) 2>/dev/null || die "PROD needs a typed confirmation from a terminal; nothing was written."
   expected="PROD $UNIVERSE"
   printf 'This changes the live config of every PROD server. Type "%s" to continue: ' "$expected" >/dev/tty
   IFS= read -r typed </dev/tty || typed=""

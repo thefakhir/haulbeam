@@ -70,7 +70,7 @@ const joined = new Set<Player>();
 export function onPlayer(player: Player): void {
 	if (joined.has(player)) return;
 	joined.add(player);
-	// A server retiring for a newer content version takes no one new (live config).
+	// A server that retired for a newer content version takes no one new (live config).
 	if (Flags.refusesJoins()) {
 		player.Kick(RETIRE_MESSAGE);
 		return;

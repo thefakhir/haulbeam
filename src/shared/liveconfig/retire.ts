@@ -5,7 +5,9 @@
 //   last good config, so it can neither start one nor cancel one.
 // - Lowering minContentVersion during the warning cancels it (an operator mistake can be undone).
 //   Once the kick has happened the server stays retired.
-// - While warning or retired the server refuses new joins with the same message.
+// - Once retired the server refuses new joins with the same message. During the warning a
+//   player may still join (and sees the countdown): refusing at the door while the server is
+//   still up would likely route them straight back to it.
 // Pure: no Roblox services.
 
 export const RETIRE_WARN_SECONDS = 120;
@@ -59,9 +61,9 @@ export class RetireTimer {
 		return true;
 	}
 
-	/** New players are refused while the server is warning or retired. */
+	/** New players are refused once the server has retired (not during the warning). */
 	refusesJoins(): boolean {
-		return this.phaseNow !== "running";
+		return this.phaseNow === "retired";
 	}
 }
 

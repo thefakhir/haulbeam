@@ -194,11 +194,12 @@ describe("self-retire timing", (it) => {
 		const retire = new RetireTimer(1);
 		expect(retire.onConfig(2, T0)).toBe("started");
 		expect(retire.kickAt()).toBe(T0 + RETIRE_WARN_SECONDS);
-		expect(retire.refusesJoins()).toBe(true);
+		expect(retire.refusesJoins()).toBe(false);
 		expect(retire.tick(T0 + RETIRE_WARN_SECONDS - 0.5)).toBe(false);
 		expect(retire.phase()).toBe("warning");
 		expect(retire.tick(T0 + RETIRE_WARN_SECONDS)).toBe(true);
 		expect(retire.phase()).toBe("retired");
+		expect(retire.refusesJoins()).toBe(true);
 		expect(retire.tick(T0 + RETIRE_WARN_SECONDS + 5)).toBe(false);
 		expect(retire.kickAt()).toBe(undefined);
 	});

@@ -41,7 +41,7 @@ export function liveConfig(): LiveConfig {
 	return state.config();
 }
 
-/** Whether this server is retiring (warning or done); new players are refused then. */
+/** Whether this server has retired (the warning ran out); new players are refused then. */
 export function refusesJoins(): boolean {
 	return retire.refusesJoins();
 }
