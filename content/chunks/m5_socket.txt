@@ -1,0 +1,22 @@
+# Mid: a long carry: the battery lives at the bottom, the socket at the top.
+id: m5_socket
+pool: mid
+difficulty: 3
+tags: socket
+breather: no
+# Walked backwards the room makes no sense, so only the mirror is tried.
+transforms: id, mx
+variant: B 6,10
+---
+###X####
+###G####
+#s.....#
+######.#
+#......#
+#.######
+#......#
+######.#
+#......#
+#.######
+#B.....#
+######E#

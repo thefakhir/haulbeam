@@ -1,0 +1,23 @@
+# Mid: fetch the battery from the top, timing the laser on the way down.
+id: m2_socket_laser
+pool: mid
+difficulty: 3
+tags: socket, laser
+breather: no
+# Walked backwards the room makes no sense, so only the mirror is tried.
+transforms: id, mx
+laser L: 16 6 0
+variant: B 1,3
+---
+######X#
+#...B#.#
+#.####.#
+#.L..#.#
+####.#.#
+#....#.#
+#.####L#
+#....#.#
+####.#G#
+#....s.#
+#......#
+#E######

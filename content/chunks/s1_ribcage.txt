@@ -1,0 +1,18 @@
+# Set-piece: walk through the ribcage of a dead Colossus. No puzzle.
+id: s1_ribcage
+pool: setpiece
+difficulty: 1
+breather: yes
+---
+#X######
+#......#
+######.#
+#......#
+#.######
+#......#
+######.#
+#......#
+#.######
+#......#
+######.#
+######E#

@@ -1,0 +1,18 @@
+# Set-piece: along the Colossus spine, between its vertebrae.
+id: s2_spine
+pool: setpiece
+difficulty: 1
+breather: yes
+---
+######X#
+######.#
+#......#
+#.######
+#......#
+######.#
+#......#
+#.######
+#......#
+######.#
+#......#
+#E######

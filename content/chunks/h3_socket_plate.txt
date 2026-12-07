@@ -1,0 +1,21 @@
+# Hard: two gates. The battery opens the lower one for good; the crate holds the upper one.
+id: h3_socket_plate
+pool: hard
+difficulty: 5
+tags: socket, plate
+breather: no
+# Walked backwards the room makes no sense, so only the mirror is tried.
+transforms: id, mx
+---
+######X#
+#...B#.#
+#.####.#
+#.q..#.#
+####.#H#
+#C...#.#
+#.####.#
+#....#.#
+####.#G#
+#....s.#
+#......#
+#E######

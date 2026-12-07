@@ -1,0 +1,21 @@
+# Hard: bridge the gap, then bring the battery up the shaft to the socket in its side pocket.
+id: h5_socket_bridge
+pool: hard
+difficulty: 5
+tags: socket, bridge
+breather: no
+# Walked backwards the room makes no sense, so only the mirror is tried.
+transforms: id, mx
+---
+######X#
+#...B#G#
+#.####.#
+#....#.#
+####.#.#
+#....#.#
+#.###s.#
+#C...#.#
+####.#_#
+#....#.#
+#......#
+#E######
