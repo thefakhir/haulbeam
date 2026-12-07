@@ -47,3 +47,27 @@ export function findPart(parts: ReadonlyArray<ArtPart>, name: string): ArtPart |
 	for (const p of parts) if (p.name === name) return p;
 	return undefined;
 }
+
+/** Suffix the importer adds to a node's wrapper Model when the node and its mesh share a name. */
+const NODE_SUFFIX = "_Node";
+
+/**
+ * The part a loaded MeshPart stands for. The importer names each MeshPart after the glTF *mesh*
+ * and wraps it in a Model named after the glTF *node* (with "_Node" added when the two names are
+ * the same). art.ts lists node names, so a robot's MeshPart "glow_eyes" (mesh named like its node)
+ * matches by its own name, while a prop's "glow_ring_mesh" matches through its wrapper "glow_ring".
+ * Undefined for a part the .glb did not have.
+ */
+export function findPartForMesh(
+	parts: ReadonlyArray<ArtPart>,
+	meshPartName: string,
+	parentName: string | undefined,
+): ArtPart | undefined {
+	const own = findPart(parts, meshPartName);
+	if (own !== undefined || parentName === undefined) return own;
+	const node =
+		parentName.size() > NODE_SUFFIX.size() && parentName.sub(-NODE_SUFFIX.size()) === NODE_SUFFIX
+			? parentName.sub(1, parentName.size() - NODE_SUFFIX.size())
+			: parentName;
+	return findPart(parts, node);
+}
