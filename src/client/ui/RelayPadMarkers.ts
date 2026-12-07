@@ -1,0 +1,116 @@
+// Relay Pad placement markers: for each zone, a see-through box where the pad goes (or stands,
+// once owned) with a floating card showing its status and price, and a Buy button. It only
+// draws shared/zones/view relayPadViews; every rule and string is there. The pad mesh itself
+// (pad_relay) arrives with the art pipeline; this marker is its placeholder and its buy prompt.
+// Not mounted yet: see INTEGRATION-slice5.md.
+
+import { ZoneId } from "shared/content/generatedZones";
+import { ZoneStateSource } from "shared/zones/seams";
+import { RelayPadView, relayPadViews } from "shared/zones/view";
+import { COLORS, uiFont } from "./theme";
+
+const STATUS_COLOR: { readonly [K in RelayPadView["status"]]: Color3 } = {
+	owned: COLORS.beamPower,
+	for_sale: Color3.fromHex("#FFC23D"),
+	too_expensive: Color3.fromHex("#8A94A6"),
+	zone_locked: Color3.fromHex("#5C6680"),
+};
+
+export interface RelayPadMarkers {
+	destroy(): void;
+}
+
+function drawMarker(folder: Folder, guiFolder: Folder, view: RelayPadView, onBuy: (zone: ZoneId) => void): void {
+	const c = view.bay.centre;
+	const h = view.bay.halfSize;
+	const box = new Instance("Part");
+	box.Name = `RelayPad_${view.zone}`;
+	box.Anchored = true;
+	box.CanCollide = false;
+	box.CanQuery = false;
+	box.CanTouch = false;
+	box.Material = Enum.Material.ForceField;
+	box.Color = STATUS_COLOR[view.status];
+	box.Transparency = view.status === "owned" ? 0.4 : 0.7;
+	box.Size = new Vector3(h.x * 2, 0.4, h.z * 2);
+	box.CFrame = new CFrame(c.x, c.y - h.y, c.z);
+
+	const gui = new Instance("BillboardGui");
+	gui.Name = "Card";
+	gui.Size = UDim2.fromOffset(220, 96);
+	gui.StudsOffset = new Vector3(0, h.y * 2 + 2, 0);
+	gui.AlwaysOnTop = false;
+	gui.MaxDistance = 120;
+	gui.Active = true;
+	// Under PlayerGui with an Adornee, so the Buy button receives input.
+	gui.Adornee = box;
+	gui.Parent = guiFolder;
+
+	const title = new Instance("TextLabel");
+	title.BackgroundTransparency = 1;
+	title.Size = new UDim2(1, 0, 0, 24);
+	title.FontFace = uiFont(Enum.FontWeight.Bold);
+	title.TextSize = 18;
+	title.TextColor3 = COLORS.textPrimary;
+	title.Text = view.title;
+	title.Parent = gui;
+
+	const caption = new Instance("TextLabel");
+	caption.BackgroundTransparency = 1;
+	caption.Position = UDim2.fromOffset(0, 24);
+	caption.Size = new UDim2(1, 0, 0, 22);
+	caption.FontFace = uiFont(Enum.FontWeight.SemiBold);
+	caption.TextSize = 15;
+	caption.TextColor3 = STATUS_COLOR[view.status];
+	caption.Text = view.caption;
+	caption.Parent = gui;
+
+	if (view.status !== "owned") {
+		const button = new Instance("TextButton");
+		button.Name = "Buy";
+		button.Position = UDim2.fromOffset(20, 52);
+		button.Size = new UDim2(1, -40, 0, 36);
+		button.AutoButtonColor = view.buttonEnabled;
+		button.BackgroundColor3 = view.buttonEnabled ? COLORS.accent : COLORS.stroke;
+		button.TextColor3 = view.buttonEnabled ? COLORS.textOnAccent : COLORS.textPrimary;
+		button.FontFace = uiFont(Enum.FontWeight.Bold);
+		button.TextSize = 16;
+		button.Text = view.buttonLabel;
+		button.Parent = gui;
+		if (view.buttonEnabled) button.Activated.Connect(() => onBuy(view.zone));
+	}
+	box.Parent = folder;
+}
+
+/**
+ * Draws a marker for every zone's Relay Pad: boxes under `worldParent` (a client-only spot in
+ * Workspace) and cards under `guiParent` (the player's PlayerGui, so buttons get input),
+ * redrawing on every state change. `onBuy` gets the zone id; the server decides.
+ */
+export function mountRelayPadMarkers(
+	worldParent: Instance,
+	guiParent: Instance,
+	source: ZoneStateSource,
+	onBuy: (zone: ZoneId) => void,
+): RelayPadMarkers {
+	const folder = new Instance("Folder");
+	folder.Name = "RelayPadMarkers";
+	folder.Parent = worldParent;
+	const guiFolder = new Instance("Folder");
+	guiFolder.Name = "RelayPadCards";
+	guiFolder.Parent = guiParent;
+	const redraw = () => {
+		folder.ClearAllChildren();
+		guiFolder.ClearAllChildren();
+		for (const view of relayPadViews(source.current())) drawMarker(folder, guiFolder, view, onBuy);
+	};
+	redraw();
+	const stop = source.subscribe(redraw);
+	return {
+		destroy() {
+			stop();
+			folder.Destroy();
+			guiFolder.Destroy();
+		},
+	};
+}
