@@ -245,7 +245,8 @@ export const SetSuit: ClientRemoteSpec<[boolean]> = {
 };
 
 /**
- * Client sells a bot to KZ-4: Sell("order", botUid, orderIndex) or Sell("salvage", botUid). The
+ * Client sells a bot to KZ-4: Sell("order", botUid, orderIndex, slot) or Sell("salvage", botUid).
+ * slot is the board the player saw; a sale against another board is refused. The
  * server reads the order, the payout and the caps itself; the handler also checks the
  * exchange.enabled flag, the 15-minute unlock and that the character stands at KZ-4. Bot uids are
  * GUIDs (36 characters), so this remote has its own uid guard instead of MAX_STRING_LENGTH.

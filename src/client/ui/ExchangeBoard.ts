@@ -25,7 +25,8 @@ const ANSWER_TIMEOUT_SECONDS = 2;
 export type BoardTab = "orders" | "salvage" | "odds";
 
 export interface BoardActions {
-	readonly sellToOrder: (orderIndex: number, uid: string) => void;
+	/** slot is the board the button was drawn from (ExchangeView.slot). */
+	readonly sellToOrder: (slot: number, orderIndex: number, uid: string) => void;
 	readonly salvage: (uid: string) => void;
 	readonly close: () => void;
 }
@@ -236,7 +237,7 @@ export function createExchangeBoard(gui: ScreenGui, actions: BoardActions): Exch
 		);
 	};
 
-	const drawOrder = (o: OrderView, order: number) => {
+	const drawOrder = (o: OrderView, order: number, slot: number) => {
 		const card = new Instance("Frame");
 		card.Name = `Order_${o.index}`;
 		card.LayoutOrder = order;
@@ -268,7 +269,7 @@ export function createExchangeBoard(gui: ScreenGui, actions: BoardActions): Exch
 			botRow(card, c, 10 + i, (row) =>
 				smallButton(row, "Sell", `SELL +${c.payout}`, canSend() && o.fillsLeft > 0, () => {
 					markSent();
-					actions.sellToOrder(o.index, c.uid);
+					actions.sellToOrder(slot, o.index, c.uid);
 				}),
 			);
 		});
@@ -297,7 +298,8 @@ export function createExchangeBoard(gui: ScreenGui, actions: BoardActions): Exch
 			return;
 		}
 		if (tab === "orders") {
-			view.orders.forEach((o, i) => drawOrder(o, i));
+			const slot = view.slot;
+			view.orders.forEach((o, i) => drawOrder(o, i, slot));
 			return;
 		}
 		if (view.salvage.size() === 0) text(body, "Empty", "You have no bots KZ-4 can take.", 16, COLORS.textDisabled);

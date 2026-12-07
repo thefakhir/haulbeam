@@ -249,12 +249,12 @@ section("rules", function()
 	for _ = 1, 3 do
 		table.insert(uids, addBot(modelId, order.want.rarity, 22000))
 	end
-	local locked = service.fillOrder(data, 0, uids[1], ctx)
+	local locked = service.fillOrder(data, board.slotAt(t), 0, uids[1], ctx)
 	check(locked.ok == false and locked.reason == "locked", "a fresh profile is locked")
 	data.playSeconds = EX.unlockPlaySeconds
-	local first = service.fillOrder(data, 0, uids[1], ctx)
-	local second = service.fillOrder(data, 0, uids[2], ctx)
-	local third = service.fillOrder(data, 0, uids[3], ctx)
+	local first = service.fillOrder(data, board.slotAt(t), 0, uids[1], ctx)
+	local second = service.fillOrder(data, board.slotAt(t), 0, uids[2], ctx)
+	local third = service.fillOrder(data, board.slotAt(t), 0, uids[3], ctx)
 	check(first.ok and second.ok, "two fills of one order are accepted")
 	check(third.ok == false and third.reason == "order_cap", "the third fill of one order is refused")
 	check((data.ledger.minted.exchange_fill or 0) > 0, "fills mint exchange_fill Scrap")
@@ -292,6 +292,11 @@ section("guid", function()
 	check(contract.isBotUid(guid), "a GUID is a valid bot uid")
 	local parsed = contract.parseSell({ "salvage", guid })
 	check(parsed ~= nil, "Sell('salvage', <GUID>) parses")
+	check(
+		contract.parseSell({ "order", guid, 0, board and board.slotAt(os.time()) or 0 }) ~= nil,
+		"Sell('order', <GUID>, 0, slot) parses"
+	)
+	check(contract.parseSell({ "order", guid, 0 }) == nil, "Sell('order', <GUID>, 0) without a slot is refused")
 end)
 
 if #failures == 0 then

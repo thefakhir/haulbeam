@@ -215,7 +215,7 @@ describe("the 15-minute unlock", (it) => {
 		const { data, uids } = profileWith([botOf("scuttler_rustback")]);
 		data.playSeconds = EXCHANGE.unlockPlaySeconds - 1;
 		const order = boardAt(NOON)[0];
-		const a = fillOrder(data, order.index, uids[0], OPEN);
+		const a = fillOrder(data, slotAt(NOON), order.index, uids[0], OPEN);
 		const b = salvage(data, uids[0], OPEN);
 		expect(!a.ok && a.reason === "locked").toBe(true);
 		expect(!b.ok && b.reason === "locked").toBe(true);
@@ -236,7 +236,7 @@ describe("filling a buy order", (it) => {
 		const order = boardAt(NOON)[0];
 		const bot = fillerFor(order);
 		const { data, uids } = profileWith([bot]);
-		const out = fillOrder(data, order.index, uids[0], OPEN);
+		const out = fillOrder(data, slotAt(NOON), order.index, uids[0], OPEN);
 		expect(out.ok).toBe(true);
 		const paid = orderPayout(bot, order.want);
 		expect(data.scrap).toBe(paid);
@@ -253,28 +253,56 @@ describe("filling a buy order", (it) => {
 		const order = boardAt(NOON)[0];
 		// A Legendary never fills a Dock Ring Common/Uncommon order.
 		const { data, uids } = profileWith([botOf("walker_strider")]);
-		const out = fillOrder(data, order.index, uids[0], OPEN);
+		const out = fillOrder(data, slotAt(NOON), order.index, uids[0], OPEN);
 		expect(!out.ok && out.reason === "not_wanted").toBe(true);
 		expect(botCount(data)).toBe(1);
 		expect(ledgerOk(data)).toBe(true);
 	});
 	it("refuses an order index that is not on the board", () => {
 		const { data, uids } = profileWith([botOf("scuttler_rustback")]);
-		const out = fillOrder(data, EXCHANGE.ordersPerSlot, uids[0], OPEN);
+		const out = fillOrder(data, slotAt(NOON), EXCHANGE.ordersPerSlot, uids[0], OPEN);
 		expect(!out.ok && out.reason === "no_order").toBe(true);
+	});
+	it("refuses a sale against the board of another slot (a sale at the slot change), changing nothing", () => {
+		// Find adjacent slots where one bot fills the same order index on both boards, so only the
+		// slot check stops the sale going into an order the player never saw.
+		let found: { slot: number; index: number; bot: Bot } | undefined;
+		for (let s = slotAt(NOON); s < slotAt(NOON) + 2000 && found === undefined; s++) {
+			const before = boardFor(s);
+			const after = boardFor(s + 1);
+			for (let i = 0; i < before.size() && found === undefined; i++) {
+				const bot = fillerFor(before[i]);
+				if (fillsWant(after[i].want, bot)) found = { slot: s, index: i, bot };
+			}
+		}
+		const f = found!;
+		const t = slotStart(f.slot + 1);
+		const { data, uids } = profileWith([f.bot]);
+		const scrapBefore = data.scrap;
+		const stale = fillOrder(data, f.slot, f.index, uids[0], { t, enabled: true });
+		expect(!stale.ok && stale.reason === "no_order").toBe(true);
+		expect(botCount(data)).toBe(1);
+		expect(data.scrap).toBe(scrapBefore);
+		expect(capsAt(data.exchange, t).fillsToday).toBe(0);
+		expect(ledgerOk(data)).toBe(true);
+		// A board from the future is refused too.
+		const ahead = fillOrder(data, f.slot + 2, f.index, uids[0], { t, enabled: true });
+		expect(!ahead.ok && ahead.reason === "no_order").toBe(true);
+		// The same bot does fill the new board's order, so the refusal is the slot check alone.
+		expect(fillOrder(data, f.slot + 1, f.index, uids[0], { t, enabled: true }).ok).toBe(true);
 	});
 	it("refuses a restocked bot (no buy-and-resell loop)", () => {
 		const order = boardAt(NOON)[0];
 		const { data, uids } = profileWith([{ ...fillerFor(order), origin: "exchange" }]);
-		const out = fillOrder(data, order.index, uids[0], OPEN);
+		const out = fillOrder(data, slotAt(NOON), order.index, uids[0], OPEN);
 		expect(!out.ok && out.reason === "restocked").toBe(true);
 	});
 	it("allows 2 fills per order, then refuses the third", () => {
 		const order = boardAt(NOON)[0];
 		const { data, uids } = profileWith([fillerFor(order), fillerFor(order), fillerFor(order)]);
-		expect(fillOrder(data, order.index, uids[0], OPEN).ok).toBe(true);
-		expect(fillOrder(data, order.index, uids[1], OPEN).ok).toBe(true);
-		const third = fillOrder(data, order.index, uids[2], OPEN);
+		expect(fillOrder(data, slotAt(NOON), order.index, uids[0], OPEN).ok).toBe(true);
+		expect(fillOrder(data, slotAt(NOON), order.index, uids[1], OPEN).ok).toBe(true);
+		const third = fillOrder(data, slotAt(NOON), order.index, uids[2], OPEN);
 		expect(!third.ok && third.reason === "order_cap").toBe(true);
 		expect(botCount(data)).toBe(1);
 	});
@@ -291,7 +319,7 @@ describe("filling a buy order", (it) => {
 		for (let s = 0; s < 6; s++) {
 			const ctx = { t: NOON + s * EXCHANGE.slotSeconds, enabled: true };
 			for (let k = 0; k < 2; k++) {
-				const out = fillOrder(data, 0, uids[s * 2 + k], ctx);
+				const out = fillOrder(data, slotAt(ctx.t), 0, uids[s * 2 + k], ctx);
 				if (out.ok) ok += 1;
 				else lastReason = out.reason;
 			}
@@ -303,12 +331,12 @@ describe("filling a buy order", (it) => {
 		const order = boardAt(tomorrow)[0];
 		const extra = rebootBot(data, fillerFor(order), new CountingIds("x"), CAPS, 0);
 		if (!extra.ok) error("storage full");
-		expect(fillOrder(data, 0, extra.uid, { t: tomorrow, enabled: true }).ok).toBe(true);
+		expect(fillOrder(data, slotAt(tomorrow), 0, extra.uid, { t: tomorrow, enabled: true }).ok).toBe(true);
 		expect(data.exchange.fillsToday).toBe(1);
 		expect(data.exchange.day).toBe(utcDay(tomorrow));
 		expect(ledgerOk(data)).toBe(true);
 	});
-	it("gives Registry credit for Rare-or-better requests only", () => {
+	it("gives Registry credit for Rare-or-better requests only, and only while a Registry is wired", () => {
 		// Find a slot whose order 1 is the Rare request.
 		let found: Order | undefined;
 		for (let s = 0; s < 5000 && found === undefined; s++) {
@@ -318,8 +346,18 @@ describe("filling a buy order", (it) => {
 		const order = found!;
 		const t = slotStart(order.slot);
 		const { data, uids } = profileWith([fillerFor(order), fillerFor(boardFor(order.slot)[0])]);
-		const rare = fillOrder(data, 1, uids[0], { t, enabled: true });
-		const common = fillOrder(data, 0, uids[1], { t, enabled: true });
+		const wired: ExchangeContext = { t, enabled: true, registry: true };
+		const viewWired = buildView(data, wired);
+		expect(viewWired.orders[1].registryCredit).toBe(true);
+		expect(viewWired.orders[0].registryCredit).toBe(false);
+		// With no Registry wired (the default), the board promises nothing and the receipt says so.
+		const viewBare = buildView(data, { t, enabled: true });
+		for (const o of viewBare.orders) expect(o.registryCredit).toBe(false);
+		const { data: data2, uids: uids2 } = profileWith([fillerFor(order)]);
+		const bare = fillOrder(data2, slotAt(t), 1, uids2[0], { t, enabled: true });
+		expect(bare.ok && !bare.receipt.registryCredit).toBe(true);
+		const rare = fillOrder(data, slotAt(t), 1, uids[0], wired);
+		const common = fillOrder(data, slotAt(t), 0, uids[1], wired);
 		expect(rare.ok && rare.receipt.registryCredit).toBe(true);
 		expect(common.ok && !common.receipt.registryCredit).toBe(true);
 	});
@@ -327,7 +365,7 @@ describe("filling a buy order", (it) => {
 		const order = boardAt(NOON)[0];
 		const { data, uids } = profileWith([fillerFor(order)]);
 		const off = { t: NOON, enabled: false };
-		const a = fillOrder(data, 0, uids[0], off);
+		const a = fillOrder(data, slotAt(NOON), 0, uids[0], off);
 		const b = salvage(data, uids[0], off);
 		expect(!a.ok && a.reason === "disabled").toBe(true);
 		expect(!b.ok && b.reason === "disabled").toBe(true);
@@ -338,7 +376,7 @@ describe("filling a buy order", (it) => {
 		const { data, uids } = profileWith([fillerFor(order)]);
 		data.scrap = 9007199254740991;
 		data.ledger.drift = 9007199254740991;
-		const out = fillOrder(data, 0, uids[0], OPEN);
+		const out = fillOrder(data, slotAt(NOON), 0, uids[0], OPEN);
 		expect(!out.ok && out.reason === "mint_refused").toBe(true);
 		expect(botCount(data)).toBe(1);
 	});
@@ -421,7 +459,7 @@ describe("assertOwnedAndFree on every consumer", (it) => {
 		it(`fill refuses ${name}`, () => {
 			const order = boardAt(NOON)[0];
 			const { data, uids } = profileWith([{ ...fillerFor(order), ...over }]);
-			const out = fillOrder(data, 0, uids[0], OPEN);
+			const out = fillOrder(data, slotAt(NOON), 0, uids[0], OPEN);
 			expect(!out.ok && out.reason === reason).toBe(true);
 			expect(botCount(data)).toBe(1);
 		});
@@ -437,7 +475,7 @@ describe("assertOwnedAndFree on every consumer", (it) => {
 		const { data, uids } = profileWith([fillerFor(order)]);
 		expect(salvage(data, uids[0], OPEN).ok).toBe(true);
 		const again = salvage(data, uids[0], OPEN);
-		const fill = fillOrder(data, 0, uids[0], OPEN);
+		const fill = fillOrder(data, slotAt(NOON), 0, uids[0], OPEN);
 		expect(!again.ok && again.reason === "missing").toBe(true);
 		expect(!fill.ok && fill.reason === "missing").toBe(true);
 		expect(data.ledger.botsBurned).toBe(1);
@@ -466,8 +504,8 @@ describe("caps persist across a rejoin", (it) => {
 			if (r.ok) uids.push(r.uid);
 		}
 		const extra = rebootBot(p1.Data, botOf("walker_trekker", 22000), ids, CAPS, 0);
-		expect(fillOrder(p1.Data, 0, uids[0], OPEN).ok).toBe(true);
-		expect(fillOrder(p1.Data, 0, uids[1], OPEN).ok).toBe(true);
+		expect(fillOrder(p1.Data, slotAt(NOON), 0, uids[0], OPEN).ok).toBe(true);
+		expect(fillOrder(p1.Data, slotAt(NOON), 0, uids[1], OPEN).ok).toBe(true);
 		if (extra.ok) expect(salvage(p1.Data, extra.uid, OPEN).ok).toBe(true);
 		const salvaged = p1.Data.exchange.salvageScrapToday;
 		p1.EndSession();
@@ -480,7 +518,7 @@ describe("caps persist across a rejoin", (it) => {
 		expect(p2.Data.exchange.fillsToday).toBe(2);
 		expect(p2.Data.exchange.salvageScrapToday).toBe(salvaged);
 		expect(p2.Data.playSeconds).toBe(EXCHANGE.unlockPlaySeconds);
-		const third = fillOrder(p2.Data, 0, uids[2], OPEN);
+		const third = fillOrder(p2.Data, slotAt(NOON), 0, uids[2], OPEN);
 		expect(!third.ok && third.reason === "order_cap").toBe(true);
 	});
 	it("a save from before slice 10 gets empty caps and 0 play time from Reconcile", () => {
@@ -516,7 +554,37 @@ describe("caps maths", (it) => {
 		expect(caps.fills[orderKey(slot, 1)]).toBe(1);
 		expect(caps.fillsToday).toBe(3);
 	});
+	it("keeps the day counters when the clock is behind the saved day, and resets on a later day", () => {
+		const justAfterMidnight = NOON + 12 * 3600 + 60; // 2026-12-08 00:01 UTC
+		const justBefore = NOON + 12 * 3600 - 60; // 2026-12-07 23:59 UTC, a server whose clock is behind
+		const saved = { day: utcDay(justAfterMidnight), fills: {}, fillsToday: EXCHANGE.dailyFillCap, salvageScrapToday: 5000, restockToday: 1 };
+		const behind = capsAt(saved, justBefore);
+		expect(behind.day).toBe(utcDay(justAfterMidnight));
+		expect(behind.fillsToday).toBe(EXCHANGE.dailyFillCap);
+		expect(behind.salvageScrapToday).toBe(5000);
+		expect(behind.restockToday).toBe(1);
+		// That server's own midnight is the saved day: still no reset.
+		expect(capsAt(behind, justBefore + 120).fillsToday).toBe(EXCHANGE.dailyFillCap);
+		// The day after the saved day resets.
+		const nextDay = capsAt(behind, justAfterMidnight + 86400);
+		expect(nextDay.fillsToday).toBe(0);
+		expect(nextDay.salvageScrapToday).toBe(0);
+		expect(nextDay.day).toBe(utcDay(justAfterMidnight + 86400));
+	});
+	it("a fill on a server whose clock is behind still meets the daily cap", () => {
+		const justAfterMidnight = NOON + 12 * 3600 + 60;
+		const justBefore = NOON + 12 * 3600 - 60;
+		const order = boardAt(justBefore)[0];
+		const { data, uids } = profileWith([fillerFor(order)]);
+		data.exchange = { day: utcDay(justAfterMidnight), fills: {}, fillsToday: EXCHANGE.dailyFillCap, salvageScrapToday: 0, restockToday: 0 };
+		const out = fillOrder(data, slotAt(justBefore), 0, uids[0], { t: justBefore, enabled: true });
+		expect(!out.ok && out.reason === "daily_cap").toBe(true);
+		expect(botCount(data)).toBe(1);
+	});
 	it("normalizes junk to empty caps", () => {
+		expect(normalizeCaps({ day: "zzzzzzzz" }).day).toBe("");
+		expect(normalizeCaps({ day: "2026120" }).day).toBe("");
+		expect(normalizeCaps({ day: "20261207" }).day).toBe("20261207");
 		const caps = normalizeCaps({ day: 5, fills: { bad: 1, "12:1": -3, "13:0": 2 }, fillsToday: "x", salvageScrapToday: 1.5 });
 		expect(caps.day).toBe("");
 		expect(caps.fills["bad"] === undefined).toBe(true);

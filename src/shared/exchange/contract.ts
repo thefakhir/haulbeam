@@ -5,7 +5,7 @@ import { Vec3, vec } from "shared/tow/vec";
 
 /** Client to server remotes (specs in shared/net/remotes.ts). */
 export const EXCHANGE_REMOTES = {
-	/** ("order", botUid, orderIndex) or ("salvage", botUid). */
+	/** ("order", botUid, orderIndex, slot) or ("salvage", botUid). slot is the board's ExchangeView.slot. */
 	sell: "Sell",
 	/** (): asks for an ExchangeState event. */
 	view: "ExchangeView",
@@ -44,6 +44,26 @@ export const TICKER_ATTR = "Ticker";
 export const EXCHANGE_STALL_POSITION: Vec3 = vec(-18, 0, -16);
 export const EXCHANGE_STALL_FACES: Vec3 = vec(0, 0, -10);
 
+/** The prompt anchor stands this far in front of the counter (toward EXCHANGE_STALL_FACES)... */
+export const PROMPT_FORWARD_STUDS = 3.8;
+/** ...and this high above the deck (chest height). */
+export const PROMPT_HEIGHT_STUDS = 2.5;
+/**
+ * The "Trade" prompt shows only this close to its anchor. Short, so a new player at the spawn
+ * (about 15 studs away) sees only the tow prompt; a player who walks up to KZ-4 sees it, locked or
+ * not (a locked board shows the countdown). The server's own range check is tradeRangeStuds.
+ */
+export const EXCHANGE_PROMPT_RANGE = 8;
+
+/** Where the prompt anchor stands in the world (the server builds it here). */
+export function promptAnchorPosition(): Vec3 {
+	const p = EXCHANGE_STALL_POSITION;
+	const dx = EXCHANGE_STALL_FACES.x - p.x;
+	const dz = EXCHANGE_STALL_FACES.z - p.z;
+	const len = math.sqrt(dx * dx + dz * dz);
+	return vec(p.x + (dx / len) * PROMPT_FORWARD_STUDS, p.y + PROMPT_HEIGHT_STUDS, p.z + (dz / len) * PROMPT_FORWARD_STUDS);
+}
+
 /** Horizontal distance from a character to the stall, for the trade range check. */
 export function distanceToStall(position: Vec3): number {
 	const dx = position.x - EXCHANGE_STALL_POSITION.x;
@@ -65,11 +85,18 @@ export function isBotUid(value: unknown): value is string {
 }
 
 export type SellRequest =
-	| { readonly kind: "order"; readonly uid: string; readonly orderIndex: number }
+	| { readonly kind: "order"; readonly uid: string; readonly orderIndex: number; readonly slot: number }
 	| { readonly kind: "salvage"; readonly uid: string };
 
 /** Largest order index the remote accepts (the content allows at most 8 orders). */
 export const MAX_ORDER_INDEX = 7;
+
+/** Largest board slot the remote accepts (30-minute slots reach this in about 245,000 years). */
+export const MAX_SLOT = 2 ** 32 - 1;
+
+function wholeIn(value: unknown, max: number): value is number {
+	return typeIs(value, "number") && value === value && value % 1 === 0 && value >= 0 && value <= max;
+}
 
 /** Parses the Sell payload; undefined when malformed. */
 export function parseSell(args: ReadonlyArray<unknown>): [SellRequest] | undefined {
@@ -77,12 +104,11 @@ export function parseSell(args: ReadonlyArray<unknown>): [SellRequest] | undefin
 	const uid = args[1];
 	if (!isBotUid(uid)) return undefined;
 	if (kind === "salvage" && args.size() === 2) return [{ kind: "salvage", uid }];
-	if (kind === "order" && args.size() === 3) {
+	if (kind === "order" && args.size() === 4) {
 		const index = args[2];
-		if (!typeIs(index, "number") || index !== index || index % 1 !== 0 || index < 0 || index > MAX_ORDER_INDEX) {
-			return undefined;
-		}
-		return [{ kind: "order", uid, orderIndex: index }];
+		const slot = args[3];
+		if (!wholeIn(index, MAX_ORDER_INDEX) || !wholeIn(slot, MAX_SLOT)) return undefined;
+		return [{ kind: "order", uid, orderIndex: index, slot }];
 	}
 	return undefined;
 }

@@ -31,6 +31,11 @@ export interface ExchangeContext {
 	readonly t: number;
 	/** The exchange.enabled flag as it stands now. */
 	readonly enabled: boolean;
+	/**
+	 * A Registry is wired to record rare-request sales. Until one is, no order is shown or
+	 * receipted as giving Registry credit, so the board never promises what is not recorded.
+	 */
+	readonly registry?: boolean;
 }
 
 export type SellRefusal =
@@ -51,7 +56,7 @@ export interface SellReceipt {
 	readonly scrap: number;
 	/** The order filled, for kind "order". */
 	readonly order?: Order;
-	/** The order was a rare request: the bot sold counts for the Registry. */
+	/** The order was a rare request and a Registry is wired: the bot sold counts for it. */
 	readonly registryCredit: boolean;
 }
 
@@ -83,6 +88,11 @@ export function givesRegistryCredit(rarity: RarityId, ex: ExchangeConstants = EX
 	return rarityRank(rarity) >= rarityRank(ex.registryCreditMinRarity);
 }
 
+/** givesRegistryCredit, and only while a Registry is wired (ctx.registry). */
+function creditsRegistry(rarity: RarityId, ctx: ExchangeContext, ex: ExchangeConstants): boolean {
+	return ctx.registry === true && givesRegistryCredit(rarity, ex);
+}
+
 function canMint(data: ProfileV1, amount: number): boolean {
 	return amount === 0 || data.scrap + amount < SAFE_LIMIT;
 }
@@ -94,12 +104,14 @@ function gate(data: ProfileV1, ctx: ExchangeContext, ex: ExchangeConstants): Sel
 }
 
 /**
- * Sells bot `uid` into order `orderIndex` of the board at ctx.t. Refused, with nothing changed,
- * when the exchange is off or locked, there is no such order, the bot is not free or does not
- * fill the order, or a cap is reached.
+ * Sells bot `uid` into order `orderIndex` of the board of `slot`, the board the player saw.
+ * Refused, with nothing changed, when the exchange is off or locked, `slot` is not the board at
+ * ctx.t (the board changed since it was drawn) or has no such order, the bot is not free or does
+ * not fill the order, or a cap is reached.
  */
 export function fillOrder(
 	data: ProfileV1,
+	slot: number,
 	orderIndex: number,
 	uid: string,
 	ctx: ExchangeContext,
@@ -107,7 +119,8 @@ export function fillOrder(
 ): SellOutcome {
 	const closed = gate(data, ctx, ex);
 	if (closed !== undefined) return { ok: false, reason: closed };
-	const order = boardFor(slotAt(ctx.t, ex), ex)[orderIndex];
+	if (slot !== slotAt(ctx.t, ex)) return { ok: false, reason: "no_order" };
+	const order = boardFor(slot, ex)[orderIndex];
 	if (order === undefined) return { ok: false, reason: "no_order" };
 	const guard = assertOwnedAndFree(data, uid);
 	if (!guard.ok) return { ok: false, reason: guard.reason };
@@ -126,7 +139,7 @@ export function fillOrder(
 	data.exchange = caps;
 	return {
 		ok: true,
-		receipt: { kind: "order", uid, bot, scrap, order, registryCredit: givesRegistryCredit(order.want.rarity, ex) },
+		receipt: { kind: "order", uid, bot, scrap, order, registryCredit: creditsRegistry(order.want.rarity, ctx, ex) },
 	};
 }
 
@@ -237,7 +250,7 @@ export function buildView(data: ProfileV1, ctx: ExchangeContext, ex: ExchangeCon
 			minSize: order.want.minSize,
 			premiumBp: order.want.premiumBp,
 			fillsLeft: math.min(dailyLeft, math.max(0, ex.perOrderFillCap - (caps.fills[order.key] ?? 0))),
-			registryCredit: givesRegistryCredit(order.want.rarity, ex),
+			registryCredit: creditsRegistry(order.want.rarity, ctx, ex),
 			candidates,
 		};
 	});

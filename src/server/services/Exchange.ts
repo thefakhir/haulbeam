@@ -4,7 +4,7 @@
 //   anchor part, which is never rebuilt, so a client's prompt connection survives the swap.
 // - Play time: every few seconds each loaded player's playSeconds grows; KZ-4 trades from 15
 //   minutes. The time left and the exchange.enabled flag are published as player attributes.
-// - Sell("order", uid, index) and Sell("salvage", uid): the rules are shared/exchange/service;
+// - Sell("order", uid, index, slot) and Sell("salvage", uid): the rules are shared/exchange/service;
 //   this file checks the flag and that the character stands at KZ-4, runs them under the
 //   economy mutex (RemoteGuard), refreshes the dock, logs the economy source and answers.
 // - ExchangeView(): sends the player their board (ExchangeState).
@@ -12,12 +12,15 @@ import { Players, Workspace } from "@rbxts/services";
 import {
 	EXCHANGE_ATTR,
 	EXCHANGE_PROMPT_ANCHOR,
+	EXCHANGE_PROMPT_RANGE,
 	EXCHANGE_RESULT_EVENT,
 	EXCHANGE_STALL,
 	EXCHANGE_STALL_FACES,
 	EXCHANGE_STALL_POSITION,
 	EXCHANGE_STATE_EVENT,
 	KZ4_MODEL,
+	PROMPT_FORWARD_STUDS,
+	PROMPT_HEIGHT_STUDS,
 	SellRequest,
 	TICKER_ATTR,
 	distanceToStall,
@@ -40,8 +43,8 @@ import { ART_HITBOX_GROUP } from "./World";
 const PLAY_TICK_SECONDS = 5;
 /** KZ-4 stands behind the counter, this far toward the back of the stall. */
 const KZ4_BEHIND_COUNTER = 1.2;
-/** The prompt anchor stands in front of the counter, at chest height. */
-const PROMPT_OFFSET = new CFrame(0, 2.5, -3.8);
+/** The prompt anchor stands in front of the counter, at chest height (promptAnchorPosition). */
+const PROMPT_OFFSET = new CFrame(0, PROMPT_HEIGHT_STUDS, -PROMPT_FORWARD_STUDS);
 /** Mesh parts that make up the ticker visor (art/out names) and the fallbacks' ticker part. */
 const TICKER_PARTS = new Set<string>(["glow_eyes", "glow_ticker", TICKER_PART]);
 
@@ -93,8 +96,8 @@ function buildFixed(root: Model): void {
 	p.ObjectText = "KZ-4 Exchange";
 	p.KeyboardKeyCode = Enum.KeyCode.G;
 	p.HoldDuration = 0;
-	// The server checks the range again (tradeRangeStuds); the prompt shows a little inside it.
-	p.MaxActivationDistance = math.max(4, EXCHANGE.tradeRangeStuds - 6);
+	// Short, so it does not show at the spawn; the server checks its own range (tradeRangeStuds).
+	p.MaxActivationDistance = EXCHANGE_PROMPT_RANGE;
 	p.RequiresLineOfSight = false;
 	p.Enabled = enabled();
 	p.Parent = anchor;
@@ -142,8 +145,19 @@ export function buildStall(): Model {
 	return root;
 }
 
+/**
+ * What happens when an order for a rare request is filled: the sold bot counts for the Registry.
+ * The Registry slice sets this (setRegistryCredit). Until then no order shows or gives Registry
+ * credit (ExchangeContext.registry is false).
+ */
+let registryCredit: ((player: Player, bot: Bot) => void) | undefined;
+
+export function setRegistryCredit(handler: (player: Player, bot: Bot) => void): void {
+	registryCredit = handler;
+}
+
 function ctxNow(): ExchangeContext {
-	return { t: os.time(), enabled: enabled() };
+	return { t: os.time(), enabled: enabled(), registry: registryCredit !== undefined };
 }
 
 function characterPosition(player: Player): Vector3 | undefined {
@@ -167,16 +181,6 @@ function reply(player: Player, kind: SellRequest["kind"], ok: boolean, reason: s
 	remoteEvent(EXCHANGE_RESULT_EVENT)?.FireClient(player, kind, ok, reason, scrap, model);
 }
 
-/**
- * What happens when an order for a rare request is filled: the sold bot counts for the Registry.
- * The Registry slice sets this (setRegistryCredit); until it lands, nothing is recorded.
- */
-let registryCredit: (player: Player, bot: Bot) => void = () => {};
-
-export function setRegistryCredit(handler: (player: Player, bot: Bot) => void): void {
-	registryCredit = handler;
-}
-
 function handleSell(player: Player, request: SellRequest): void {
 	const session = Profile.sessionOf(player);
 	if (!session) return;
@@ -188,7 +192,7 @@ function handleSell(player: Player, request: SellRequest): void {
 	const data = session.data();
 	const ctx = ctxNow();
 	const outcome: SellOutcome =
-		request.kind === "order" ? fillOrder(data, request.orderIndex, request.uid, ctx) : salvage(data, request.uid, ctx);
+		request.kind === "order" ? fillOrder(data, request.slot, request.orderIndex, request.uid, ctx) : salvage(data, request.uid, ctx);
 	if (!outcome.ok) {
 		reply(player, request.kind, false, outcome.reason, 0, "");
 		sendView(player);
@@ -199,7 +203,7 @@ function handleSell(player: Player, request: SellRequest): void {
 	// A sold docked bot frees its pad: a stored bot moves up, and the dock redraws.
 	Fleet.onPadsChanged(player);
 	logEconomySource(player, source, r.scrap, data.scrap, r.kind === "order" && r.order ? r.order.want.id : r.bot.rarity);
-	if (r.registryCredit) registryCredit(player, r.bot);
+	if (r.registryCredit && registryCredit !== undefined) registryCredit(player, r.bot);
 	reply(player, r.kind, true, "", r.scrap, r.bot.model);
 	sendView(player);
 }

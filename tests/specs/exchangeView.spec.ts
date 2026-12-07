@@ -2,7 +2,12 @@
 import { MAX_BOT_PARTS, TICKER_PART, buildExchangeStallSpec, buildKz4Spec, partsInSlot, specHeight } from "@haulbeam/primitive-bot-grammar";
 import { DOCK } from "shared/content/generated";
 import { EXCHANGE } from "shared/content/generatedExchange";
-import { distanceToStall, EXCHANGE_STALL_POSITION } from "shared/exchange/contract";
+import {
+	distanceToStall,
+	EXCHANGE_PROMPT_RANGE,
+	EXCHANGE_STALL_POSITION,
+	promptAnchorPosition,
+} from "shared/exchange/contract";
 import { versionAt } from "shared/exchange/board";
 import { buildView } from "shared/exchange/service";
 import { botLabel, clockText, orderOdds, parseView, percentText, premiumText, reasonText, wantTitle } from "shared/exchange/view";
@@ -98,5 +103,13 @@ describe("KZ-4 and the stall", (it) => {
 		expect(distanceToStall(DOCK_BAY_CENTRE) > 20).toBe(true);
 		for (let i = 0; i < DOCK.plotCount; i++) expect(distanceToStall(plotOrigin(i)) > 25).toBe(true);
 		expect(EXCHANGE_STALL_POSITION.y).toBe(0);
+	});
+	it("the Trade prompt does not reach the spawn pad, and shows well inside the server's trade range", () => {
+		const a = promptAnchorPosition();
+		// Spawn pad: 8 x 8 studs centred on (0, -10); its far corners are about 5.7 studs out.
+		const fromSpawn = math.sqrt(a.x * a.x + (a.z + 10) * (a.z + 10));
+		expect(fromSpawn - 5.7 > EXCHANGE_PROMPT_RANGE).toBe(true);
+		expect(distanceToStall(a) + EXCHANGE_PROMPT_RANGE <= EXCHANGE.tradeRangeStuds).toBe(true);
+		expect(a.y > 2 && a.y < 3).toBe(true);
 	});
 });

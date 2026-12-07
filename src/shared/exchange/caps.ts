@@ -46,7 +46,7 @@ export function normalizeCaps(raw: unknown): ExchangeCaps {
 	const out = emptyExchangeCaps();
 	if (!typeIs(raw, "table")) return out;
 	const r = raw as { [key: string]: unknown };
-	out.day = typeIs(r.day, "string") ? r.day : "";
+	out.day = typeIs(r.day, "string") && string.match(r.day, "^%d%d%d%d%d%d%d%d$")[0] !== undefined ? r.day : "";
 	out.fillsToday = whole(r.fillsToday);
 	out.salvageScrapToday = whole(r.salvageScrapToday);
 	out.restockToday = whole(r.restockToday);
@@ -59,13 +59,16 @@ export function normalizeCaps(raw: unknown): ExchangeCaps {
 }
 
 /**
- * The caps as they stand at unix time t: a new UTC day zeroes the day counters, and fill counts
+ * The caps as they stand at unix time t: a later UTC day zeroes the day counters, and fill counts
  * of slots before t's slot are dropped (their orders are gone, and the map stays small).
+ * An earlier day (a server whose clock is behind the one that saved) keeps the saved day and its
+ * counters, so a clock difference between servers never resets the daily caps early.
+ * yyyymmdd strings of the same length compare in date order; "" (never traded) is earlier than any.
  */
 export function capsAt(raw: unknown, t: number, ex: ExchangeConstants = EXCHANGE): ExchangeCaps {
 	const caps = normalizeCaps(raw);
 	const today = utcDay(t);
-	if (caps.day !== today) {
+	if (today > caps.day) {
 		caps.day = today;
 		caps.fillsToday = 0;
 		caps.salvageScrapToday = 0;

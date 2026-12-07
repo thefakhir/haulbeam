@@ -11,12 +11,20 @@ import { describe, expect } from "./harness";
 const USER = 2002;
 /** The shape HttpService:GenerateGUID(false) returns: 36 characters. */
 const GUID = "0F8FAD5B-D9CB-469F-A165-70867728950E";
+/** A board slot of December 2026 (unix seconds / 1800). */
+const SLOT = 998136;
 
 describe("Sell payloads", (it) => {
 	it("accepts an order sale and a Salvage with a real GUID uid", () => {
 		const guard = new RemoteGuardState(new FakeClock());
-		const order = guard.check(USER, Sell, ["order", GUID, 2]);
-		expect(order.verdict === "accept" && order.args[0].kind === "order" && order.args[0].uid === GUID).toBe(true);
+		const order = guard.check(USER, Sell, ["order", GUID, 2, SLOT]);
+		expect(
+			order.verdict === "accept" &&
+				order.args[0].kind === "order" &&
+				order.args[0].uid === GUID &&
+				order.args[0].orderIndex === 2 &&
+				order.args[0].slot === SLOT,
+		).toBe(true);
 		const clock = new FakeClock();
 		const g2 = new RemoteGuardState(clock);
 		const sv = g2.check(USER, Sell, ["salvage", GUID]);
@@ -38,12 +46,19 @@ describe("Sell payloads", (it) => {
 			[],
 			["order"],
 			["order", GUID],
-			["order", GUID, -1],
-			["order", GUID, 8],
-			["order", GUID, 1.5],
-			["order", GUID, 0 / 0],
-			["order", GUID, "1"],
-			["order", GUID, 1, "extra"],
+			["order", GUID, 1],
+			["order", GUID, -1, SLOT],
+			["order", GUID, 8, SLOT],
+			["order", GUID, 1.5, SLOT],
+			["order", GUID, 0 / 0, SLOT],
+			["order", GUID, "1", SLOT],
+			["order", GUID, 1, -1],
+			["order", GUID, 1, 2.5],
+			["order", GUID, 1, 0 / 0],
+			["order", GUID, 1, math.huge],
+			["order", GUID, 1, 2 ** 32],
+			["order", GUID, 1, "998000"],
+			["order", GUID, 1, SLOT, "extra"],
 			["salvage"],
 			["salvage", GUID, 0],
 			["salvage", 12],
@@ -61,7 +76,7 @@ describe("Sell payloads", (it) => {
 		expect(guard.strikeCount(USER)).toBe(bad.size());
 	});
 	it("parseSell never sends an amount or price through", () => {
-		const parsed = parseSell(["order", GUID, 0]);
+		const parsed = parseSell(["order", GUID, 0, SLOT]);
 		expect(parsed !== undefined && (parsed[0] as unknown as { scrap?: number }).scrap === undefined).toBe(true);
 	});
 	it("ExchangeView takes no arguments", () => {

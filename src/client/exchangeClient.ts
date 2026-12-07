@@ -41,7 +41,7 @@ export function startExchangeClient(lite: LiteMode): void {
 		const remotes = new Map<string, RemoteEvent>();
 		const send = (name: string, ...args: Array<unknown>) => remotes.get(name)?.FireServer(...args);
 		const board = createExchangeBoard(gui, {
-			sellToOrder: (index, uid) => send(EXCHANGE_REMOTES.sell, "order", uid, index),
+			sellToOrder: (slot, index, uid) => send(EXCHANGE_REMOTES.sell, "order", uid, index, slot),
 			salvage: (uid) => send(EXCHANGE_REMOTES.sell, "salvage", uid),
 			close: () => board.setVisible(false),
 		});
