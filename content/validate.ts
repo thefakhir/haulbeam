@@ -8,6 +8,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import JSON5 from "json5";
 import { type Content, contentSchema } from "../tools/schema/content";
+import { COLLECTION_FILES, collectionChecks } from "./collection";
 
 /** The content files read so far, by key in Content. */
 export const CONTENT_FILES = {
@@ -19,6 +20,7 @@ export const CONTENT_FILES = {
 	flags: "flags.json5",
 	training: "training.json5",
 	upgrades: "upgrades.json5",
+	...COLLECTION_FILES,
 } as const;
 
 /** 2^53: every stored amount and every intermediate product must stay below it. */
@@ -95,6 +97,7 @@ function crossChecks(content: Content): string[] {
 	errors.push(...trainingChecks(content));
 	errors.push(...upgradeChecks(content));
 	errors.push(...economySim(content).errors);
+	errors.push(...collectionChecks(content));
 	return errors;
 }
 

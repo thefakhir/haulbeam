@@ -16,9 +16,15 @@ weight and training, and upgrades; later zones, weather and the rest.
 | `art.json5` | Art to upload and use: each model (`.glb` under `art/out/`) and image (`.png`) by key, the account uploads go to, and which models each wreck type can look like. |
 | `generated/credits.json` | Written by `art/src/assets_manifest.py` from `art/assets.json`; the attribution list the Settings > Credits page shows. Do not edit by hand. |
 | `validate.ts` | Loads the files and validates them: shapes with the zod schemas in `tools/schema/`, then rules across fields and files (mass clamp order, wreck mass inside the clamp, unique ids, model and rarity references, the 12-part budget, pad and storage bounds; slice 3: wreck spawn weights sum to exactly 10000, mass bands rise and cover the mass clamp, the speed curve starts at pull 0 and never falls, the fastest tow stays under the overspeed clamp, the hysteresis release sits below the overload line, the Capacitor windows and cap fit together, upgrade costs and values rise, all costs stay below 2^53, and Dock Pads stays within the simulated pad count) and the economy simulation, which fails if the largest reachable rate, balance, offline claim or any intermediate product reaches 2^53. |
+| `rarities.json5` | Slice 4: rarity tiers (base roll table in bp), colours and looks (shell, pulse, PointLight, card frame). |
+| `sizes.json5` | Slice 4: sizes (base roll table in bp) and their income multipliers in bp. Append only: order is the Registry bitmask. |
+| `variants.json5` | Slice 4: variants (base roll table in bp), income multipliers in bp and paint. Append only. |
+| `families.json5` | Slice 4: bot families shipped so far, with their base palette pair and counted feature. |
+| `spawns.json5` | Slice 4: per zone and rarity tier, a bp table over the models that spawn there. |
+| `collection.ts` | Slice 4's cross-file rules: every bp table sums to 10,000, ids are unique, spawn tables list only models of their tier, every non-zero tier has a model table, siblings differ in their counted feature. |
 
 `scripts/content.sh` validates everything and writes `src/shared/content/generated.ts`
-(`tools/codegen.ts`), which the game imports as `shared/content/generated`. Commit the generated
+(`tools/codegen.ts`) and `src/shared/content/generatedCollection.ts` (`tools/codegenCollection.ts`), which the game imports as `shared/content/generated`. Commit the generated
 file with the content change. `scripts/content.sh --check` fails if it is stale, and
 `scripts/build.sh` runs that check first. Zod and the codegen run only in Node at build time;
 nothing zod-related ships to Roblox.

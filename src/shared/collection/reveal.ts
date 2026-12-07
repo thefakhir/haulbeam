@@ -1,0 +1,120 @@
+// The reveal: what the server sends a player when their wreck reboots into a bot, and what the
+// client's reveal card shows. The wire payload carries ids and numbers only; display strings and
+// colours come from the shared content on the client, so the payload stays small and checkable.
+// Pure: no Roblox services.
+import type { ModelId, RarityLook, SizeId, VariantId } from "shared/content/generatedCollection";
+import { familyOf, isModelId, isSizeId, isVariantId, modelOf, rarityOf, sizeOf, variantOf } from "./catalog";
+import { BotRoll } from "./roll";
+
+/** Name of the server-to-client RemoteEvent that carries a RevealPayload (wired at integration). */
+export const REVEAL_REMOTE_NAME = "BotReveal";
+export const REVEAL_PAYLOAD_VERSION = 1;
+/** Longest wreck or bot id the payload accepts. */
+const MAX_ID_LENGTH = 64;
+/** Largest rate the payload accepts: below 2^53. */
+const MAX_RATE = 9007199254740991;
+
+export interface RevealPayload {
+	readonly v: typeof REVEAL_PAYLOAD_VERSION;
+	/** The wreck that rebooted (or the new bot's uid once slice 2 has one). */
+	readonly id: string;
+	readonly model: ModelId;
+	readonly size: SizeId;
+	readonly variant: VariantId;
+	/** Scrap per second from the server's income formula. */
+	readonly ratePerSecond: number;
+	/** First time this player has this model (Registry, slice 7); false until then. */
+	readonly firstOfModel: boolean;
+}
+
+export interface RevealInput {
+	readonly id: string;
+	readonly roll: BotRoll;
+	readonly ratePerSecond: number;
+	readonly firstOfModel?: boolean;
+}
+
+export function buildRevealPayload(input: RevealInput): RevealPayload {
+	return {
+		v: REVEAL_PAYLOAD_VERSION,
+		id: input.id,
+		model: input.roll.model,
+		size: input.roll.size,
+		variant: input.roll.variant,
+		ratePerSecond: input.ratePerSecond,
+		firstOfModel: input.firstOfModel ?? false,
+	};
+}
+
+const PAYLOAD_KEYS = ["v", "id", "model", "size", "variant", "ratePerSecond", "firstOfModel"];
+
+/** Client-side guard: the payload, or undefined if anything is missing, extra or out of range. */
+export function parseRevealPayload(value: unknown): RevealPayload | undefined {
+	if (!typeIs(value, "table")) return undefined;
+	const t = value as { [key: string]: unknown };
+	for (const [key] of pairs(t)) {
+		if (!typeIs(key, "string") || !PAYLOAD_KEYS.includes(key)) return undefined;
+	}
+	const { v, id, model, size, variant, ratePerSecond, firstOfModel } = t;
+	if (v !== REVEAL_PAYLOAD_VERSION) return undefined;
+	if (!typeIs(id, "string") || id.size() === 0 || id.size() > MAX_ID_LENGTH) return undefined;
+	if (!isModelId(model) || !isSizeId(size) || !isVariantId(variant)) return undefined;
+	if (!typeIs(ratePerSecond, "number") || ratePerSecond % 1 !== 0 || ratePerSecond < 0 || ratePerSecond > MAX_RATE) {
+		return undefined;
+	}
+	if (!typeIs(firstOfModel, "boolean")) return undefined;
+	return { v, id, model, size, variant, ratePerSecond, firstOfModel };
+}
+
+/** Everything the reveal card draws, already resolved to strings and #RRGGBB colours. */
+export interface RevealCardView {
+	/** "Rust Scuttler" */
+	readonly title: string;
+	/** "Common · Small · Chrome" (Standard variant left out). */
+	readonly subtitle: string;
+	readonly familyName: string;
+	readonly rarityName: string;
+	readonly rarityLetter: string;
+	readonly rarityColorHex: string;
+	readonly look: RarityLook;
+	readonly sizeName: string;
+	readonly variantName: string;
+	/** "+12 Scrap/s" */
+	readonly rateText: string;
+	readonly isNew: boolean;
+	/** The bot's paint after the variant (bible 2.7), for a portrait or preview. */
+	readonly primaryHex: string;
+	readonly secondaryHex: string;
+}
+
+/** Resolves a paint slot value ("#RRGGBB", "model.primary" or "model.secondary") for a model. */
+export function resolvePaint(slot: string, model: ModelId): string {
+	const m = modelOf(model);
+	if (slot === "model.primary") return m.primaryHex;
+	if (slot === "model.secondary") return m.secondaryHex;
+	return slot;
+}
+
+export function revealCardView(payload: RevealPayload): RevealCardView {
+	const model = modelOf(payload.model);
+	const rarity = rarityOf(model.rarity);
+	const size = sizeOf(payload.size);
+	const variant = variantOf(payload.variant);
+	const parts = [rarity.displayName, size.displayName];
+	if (variant.multiplierBp !== 10000) parts.push(variant.displayName);
+	return {
+		title: model.displayName,
+		subtitle: parts.join(" · "),
+		familyName: familyOf(model.family).displayName,
+		rarityName: rarity.displayName,
+		rarityLetter: rarity.id,
+		rarityColorHex: rarity.colorHex,
+		look: rarity.look,
+		sizeName: size.displayName,
+		variantName: variant.displayName,
+		rateText: `+${payload.ratePerSecond} Scrap/s`,
+		isNew: payload.firstOfModel,
+		primaryHex: resolvePaint(variant.paint.primary, payload.model),
+		secondaryHex: resolvePaint(variant.paint.secondary, payload.model),
+	};
+}

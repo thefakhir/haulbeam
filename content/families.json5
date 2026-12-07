@@ -1,0 +1,9 @@
+// Bot families shipped so far. Slice 4 adds the two Dock Ring families; slice 5 adds Orbiters,
+// Haulers and Driftlings. Colours are the family base pairs (bible 2.6). countedFeature is the
+// feature models of one family vary (bible 4.1): siblings must differ in it.
+{
+  families: [
+    { id: "scuttlers", displayName: "Scuttlers", primaryHex: "#C8612E", secondaryHex: "#2FB8A6", countedFeature: "legs" },
+    { id: "walkers", displayName: "Walkers", primaryHex: "#F2C230", secondaryHex: "#2A2D38", countedFeature: "leg style" },
+  ],
+}

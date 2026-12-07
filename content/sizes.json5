@@ -1,0 +1,15 @@
+// Bot sizes: the base roll table (basis points, sum 10,000) and the income multiplier of each.
+// multiplierBp is basis points of 1.0x: 6000 is 0.6x. It scales the model and its Scrap rate.
+// Tiny 0.6x and Colossal 2.2x are fixed by the design; the middle steps and every weight are a
+// first pass (ASSUMED). Table order is part of the roll contract and of the Registry bitmask
+// (bit i = the i-th size here), so append new sizes at the end, never reorder.
+{
+  sizes: [
+    { id: "tiny", displayName: "Tiny", multiplierBp: 6000, weight: 1500 },
+    { id: "small", displayName: "Small", multiplierBp: 8000, weight: 2500 },
+    { id: "standard", displayName: "Standard", multiplierBp: 10000, weight: 3500 },
+    { id: "large", displayName: "Large", multiplierBp: 13000, weight: 1700 },
+    { id: "huge", displayName: "Huge", multiplierBp: 17000, weight: 700 },
+    { id: "colossal", displayName: "Colossal", multiplierBp: 22000, weight: 100 },
+  ],
+}

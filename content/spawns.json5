@@ -1,0 +1,19 @@
+// Which models spawn in each zone, per rarity tier. Each tier's list is a basis-point table
+// (sum 10,000) over models of that tier; a roll picks the tier first (rarities.json5), then a
+// model from that tier's list. Every tier with a non-zero weight needs a list in every zone.
+// Slice 4: the Dock Ring only, two models per tier, 50/50 (ASSUMED). Slice 5 adds Ice Belt and
+// Rust Moon here, and slice 6 makes these tables effective-dated.
+{
+  zones: [
+    {
+      zone: "dock_ring",
+      models: {
+        C: [{ id: "scuttler_rustback", weight: 5000 }, { id: "walker_plodder", weight: 5000 }],
+        U: [{ id: "scuttler_platebug", weight: 5000 }, { id: "walker_stomper", weight: 5000 }],
+        R: [{ id: "scuttler_skitterjaw", weight: 5000 }, { id: "walker_hopper", weight: 5000 }],
+        E: [{ id: "scuttler_hexcrawler", weight: 5000 }, { id: "walker_tripod", weight: 5000 }],
+        L: [{ id: "scuttler_kingclaw", weight: 5000 }, { id: "walker_strider", weight: 5000 }],
+      },
+    },
+  ],
+}

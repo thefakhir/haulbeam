@@ -18,6 +18,7 @@ import {
 	trainingSchema,
 	wreckTypeSchema,
 } from "./schema/content";
+import { COLLECTION_GENERATED_PATH, renderCollection } from "./codegenCollection";
 
 /** Where the generated file lives, relative to the repo root. */
 export const GENERATED_PATH = "src/shared/content/generated.ts";
@@ -286,23 +287,33 @@ function main(args: string[]): number {
 		console.error(`error: ${err instanceof Error ? err.message : String(err)}`);
 		return 1;
 	}
-	const target = join(root, GENERATED_PATH);
+	// Every generated module, with its renderer. Slice 4 added the collection module.
+	const outputs: Array<[string, (c: Content) => string]> = [
+		[GENERATED_PATH, renderGenerated],
+		[COLLECTION_GENERATED_PATH, renderCollection],
+	];
 	if (check) {
-		let committed = "";
-		try {
-			committed = readFileSync(target, "utf8");
-		} catch {
-			// A missing file is stale.
+		let stale = false;
+		for (const [path, render] of outputs) {
+			let committed = "";
+			try {
+				committed = readFileSync(join(root, path), "utf8");
+			} catch {
+				// A missing file is stale.
+			}
+			if (committed !== render(content)) {
+				console.error(`error: ${path} is stale. Run scripts/content.sh and commit the result.`);
+				stale = true;
+			}
 		}
-		if (!isGeneratedUpToDate(committed, content)) {
-			console.error(`error: ${GENERATED_PATH} is stale. Run scripts/content.sh and commit the result.`);
-			return 1;
-		}
-		console.error(`content valid; ${GENERATED_PATH} is up to date`);
+		if (stale) return 1;
+		console.error(`content valid; ${outputs.map(([path]) => path).join(", ")} up to date`);
 		return 0;
 	}
-	writeFileSync(target, renderGenerated(content));
-	console.error(`content valid; wrote ${GENERATED_PATH}`);
+	for (const [path, render] of outputs) {
+		writeFileSync(join(root, path), render(content));
+		console.error(`content valid; wrote ${path}`);
+	}
 	return 0;
 }
 
