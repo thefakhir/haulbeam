@@ -69,6 +69,7 @@ def main(argv):
     manual = []
     for pack in lock["packs"]:
         pdir = os.path.join(VENDOR, pack["id"])
+        bad = set()  # downloads whose sha256 differs from the lock
         if not check_only:
             os.makedirs(pdir, exist_ok=True)
         for d in pack["downloads"]:
@@ -89,12 +90,14 @@ def main(argv):
                     shutil.rmtree(tmp, ignore_errors=True)
             if sha256(p) != d["sha256"]:
                 problems.append("%s/%s: sha256 differs from the lock" % (pack["id"], d["file"]))
+                bad.add(d["file"])
         if pack["extract_to"] and not check_only:
             dest = os.path.join(pdir, pack["extract_to"])
             if not os.path.isdir(dest):
                 for d in pack["downloads"]:
                     z = os.path.join(pdir, d["file"])
-                    if z.endswith(".zip") and os.path.exists(z):
+                    # Never unpack a zip that does not match the lock.
+                    if z.endswith(".zip") and os.path.exists(z) and d["file"] not in bad:
                         print("unpacking %s/%s" % (pack["id"], d["file"]))
                         safe_extract(z, dest)
         for u in pack["used_files"]:

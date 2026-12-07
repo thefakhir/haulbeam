@@ -1642,10 +1642,6 @@
     {
      "path": "art/out/environment/sky/dockRing/sky_dockRing_equirect.png",
      "sha256": "44662c2ba1dcf6f54ddef727c6a04cf7315b435840560621f243368cac2cb2f6"
-    },
-    {
-     "path": "art/out/environment/sky/dockRing/sky_dockRing_equirect_web.jpg",
-     "sha256": "2eee93f8ede8529bb857a45c014f7cfd726db658ce983f701ef01f30955d80ed"
     }
    ]
   },

@@ -16,7 +16,8 @@
 #   art-renders    art-render.sh: renders and contact sheets of changed .glb files into the
 #                  git-ignored art/renders/ (skipped with a note when Blender is not installed)
 #   spec           test-file.sh on each named spec file, one file per run
-# The art steps run only when art/, content/art.json5 or asphalt.toml changed against main;
+# The art steps run only when art/, content/art.json5, asphalt.toml, CREDITS.md or
+# content/generated/credits.json changed against main (committed, staged or untracked);
 # --all runs every step.
 # With no spec files the spec step is skipped: name the spec files this branch touched.
 # The summary carries step names, results and times only, so it can be pasted into a PR body.
@@ -36,8 +37,12 @@ art_changed() {
     if git rev-parse --verify -q "$ref^{commit}" >/dev/null; then base="$(git merge-base HEAD "$ref")"; break; fi
   done
   [[ -n "$base" ]] || return 0 # no main to compare with: run the art steps
-  { git diff --name-only "$base"; git ls-files --others --exclude-standard; } \
-    | grep -qE '^(art/|content/art\.json5|asphalt\.toml|asphalt\.lock\.toml)'
+  # Collect the list first: `grep -q` would exit at the first match, git would then die of
+  # SIGPIPE, and with pipefail the whole test would read as "no art changed".
+  local changed
+  changed="$(git diff --name-only "$base"; git ls-files --others --exclude-standard)"
+  grep -E '^(art/|content/art\.json5|asphalt\.toml|asphalt\.lock\.toml|CREDITS\.md|content/generated/credits\.json)' \
+    <<<"$changed" >/dev/null
 }
 
 names=()

@@ -1353,7 +1353,7 @@
   }
  ],
  "skies": {
-  "files": "art/out/environment/sky/<zone>/sky_<zone>_{Ft,Bk,Lf,Rt,Up,Dn}.png (1024) + _equirect.png (2048x1024); dockRing also _equirect_web.jpg",
+  "files": "art/out/environment/sky/<zone>/sky_<zone>_{Ft,Bk,Lf,Rt,Up,Dn}.png (1024) + _equirect.png (2048x1024)",
   "zones": [
    "dockRing",
    "iceBelt",

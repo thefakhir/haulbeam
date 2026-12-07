@@ -63,7 +63,7 @@ for setname, aid in [("hull_plating", "MetalPlates005"), ("hull_hexpanel", "Meta
         original_file="art/vendor/" + z, sha256=sha(os.path.join(ART, "vendor", z)),
         modifications="Colour converted to a clean grey master (luminance, re-levelled, low contrast, AO multiplied in where present) for runtime zone tinting; "
             "roughness re-ranged into the bible band; metalness scaled; NormalGL copied; grating keeps opacity in alpha. 1024 px. art/src/environment/materials.py"))
-skies = dict(files="art/out/environment/sky/<zone>/sky_<zone>_{Ft,Bk,Lf,Rt,Up,Dn}.png (1024) + _equirect.png (2048x1024); dockRing also _equirect_web.jpg",
+skies = dict(files="art/out/environment/sky/<zone>/sky_<zone>_{Ft,Bk,Lf,Rt,Up,Dn}.png (1024) + _equirect.png (2048x1024)",
     zones=["dockRing", "iceBelt", "rustMoon", "neonNebula", "derelictFleet", "voidEdge"], licence="original work (procedural, this repo)",
     generator="art/src/environment/sky.py", note="No sourced images. derelictHull is an interior and reuses the dockRing sky (bible 5.3).")
 rejected = [

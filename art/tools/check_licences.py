@@ -9,7 +9,8 @@ file in art/out/ (the .json build logs and manifests excepted):
   - has a licence outside the allow-list: CC0-1.0, CC-BY-3.0, CC-BY-4.0 and
     "original work (procedural, this repo)". MIT and OFL-1.1 are allowed only for files that
     are never uploaded to Roblox;
-  - is CC-BY and its source lacks the author, source URL, licence URL or attribution text.
+  - is CC-BY and its source lacks the author, source URL, licence URL or attribution text, or
+    is licensed CC-BY with no linked CC-BY source at all (no sources, or only CC0 ones).
 NC, ND, SA, personal-use, editorial and unknown licences fail.
 
 Standard library only. The rules live in check(), which the spec in tests/py imports.
@@ -56,6 +57,8 @@ def check(doc, files, uploaded):
         if want != files[path]:
             errors.append("%s: sha256 differs from art/assets.json (run art/src/assets_manifest.py)" % path)
         licences = set(asset.get("licences", []))
+        own_cc_by = any(is_cc_by(lic) for lic in licences)
+        credited = False  # a linked CC-BY source with every attribution field filled in
         for sid in asset.get("sources", []):
             src = sources.get(sid)
             if src is None:
@@ -66,6 +69,12 @@ def check(doc, files, uploaded):
                 missing = [k for k in CC_BY_FIELDS if not src.get(k)]
                 if missing:
                     errors.append("%s: CC-BY source %s lacks %s" % (path, sid, ", ".join(missing)))
+                else:
+                    credited = True
+        # An asset that says it is CC-BY must name the CC-BY source it is credited to, or it
+        # would ship without attribution (CREDITS.md is built from the sources).
+        if own_cc_by and not credited:
+            errors.append("%s: licensed CC-BY but has no linked CC-BY source with %s" % (path, ", ".join(CC_BY_FIELDS)))
         if not licences:
             errors.append("%s: no licence recorded" % path)
         allowed = UPLOAD_OK if path in uploaded else UPLOAD_OK | LOCAL_ONLY_OK
