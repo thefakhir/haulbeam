@@ -25,7 +25,12 @@ export interface WreckSpawnType {
 
 export interface WreckEntry {
 	readonly id: string;
-	readonly spec: DriftSpec;
+	/** The drift path clients draw. A dropped wreck gets a new one that hovers where it was dropped. */
+	spec: DriftSpec;
+	/** Server time the wreck first spawned (the anti-hoarding age cap counts from here). */
+	readonly bornAt: number;
+	/** Server time after which an untowed wreck is removed. */
+	expiresAt: number;
 	/** Wreck type id, when the table was given types (slice 3). */
 	readonly typeId?: string;
 	/** UserId of the player towing it, or undefined while it drifts. */
@@ -74,6 +79,31 @@ export function typeIndexForSeed(seed: number, weights: ReadonlyArray<number>): 
 	return pickIndex(weights, rollFromHash(hash32(`wreck:${seed}`)));
 }
 
+/**
+ * After a drop the wreck stays at least this many seconds (seconds of server time), so it is
+ * still there when the player walks back to it.
+ */
+export const DROPPED_WRECK_GRACE_SECONDS = 120;
+/**
+ * Anti-hoarding: drops never keep a wreck past this age (seconds since it spawned). A wreck
+ * dropped after that keeps only the expiry it already had, so re-dropping cannot keep a wreck
+ * forever.
+ */
+export const MAX_WRECK_AGE_SECONDS = 900;
+
+/** The drift spec of a wreck hovering at `at` from `now`: same seed and sway look, no glide. */
+export function hoverSpec(spec: DriftSpec, at: Vec3, now: number): DriftSpec {
+	return { seed: spec.seed, spawnTime: now, from: at, to: at, travelSeconds: 0, amplitude: spec.amplitude, period: spec.period };
+}
+
+/**
+ * Expiry of a wreck dropped at `now`: never earlier than it was, at least the drop grace from
+ * now, but the grace never reaches past the age cap.
+ */
+export function dropExpiry(entry: Pick<WreckEntry, "bornAt" | "expiresAt">, now: number): number {
+	return math.max(entry.expiresAt, math.min(now + DROPPED_WRECK_GRACE_SECONDS, entry.bornAt + MAX_WRECK_AGE_SECONDS));
+}
+
 export class WreckTable {
 	private readonly wrecks = new Map<string, WreckEntry>();
 	/** Spawn order, so iteration never depends on Map order. */
@@ -107,9 +137,12 @@ export class WreckTable {
 		const types = this.types;
 		const weights = this.weights;
 		const picked = types && weights ? types[typeIndexForSeed(seed, weights)] : undefined;
+		const now = this.clock.now();
 		const entry: WreckEntry = {
 			id,
-			spec: specFromSeed(seed, this.clock.now(), this.rules, picked ? picked.look : this.look),
+			spec: specFromSeed(seed, now, this.rules, picked ? picked.look : this.look),
+			bornAt: now,
+			expiresAt: now + this.rules.lifetime,
 			typeId: picked?.id,
 		};
 		this.wrecks.set(entry.id, entry);
@@ -130,6 +163,20 @@ export class WreckTable {
 		return sampleDrift(entry.spec, this.clock.now());
 	}
 
+	/**
+	 * A towed wreck was dropped at `at`: from now on it hovers there (same seed, so the same sway
+	 * look, starting at zero offset so it does not jump) and its expiry follows dropExpiry.
+	 * Returns the entry, or undefined for an unknown id.
+	 */
+	rehome(id: string, at: Vec3): WreckEntry | undefined {
+		const entry = this.wrecks.get(id);
+		if (!entry) return undefined;
+		const now = this.clock.now();
+		entry.spec = hoverSpec(entry.spec, at, now);
+		entry.expiresAt = dropExpiry(entry, now);
+		return entry;
+	}
+
 	remove(id: string): boolean {
 		if (!this.wrecks.delete(id)) return false;
 		const i = this.order.indexOf(id);
@@ -137,13 +184,13 @@ export class WreckTable {
 		return true;
 	}
 
-	/** Removes untowed wrecks past their lifetime; returns their ids in spawn order. */
+	/** Removes untowed wrecks past their expiry; returns their ids in spawn order. */
 	removeExpired(): Array<string> {
 		const now = this.clock.now();
 		const gone = new Array<string>();
 		for (const id of this.order) {
 			const entry = this.wrecks.get(id);
-			if (entry && entry.towedBy === undefined && now - entry.spec.spawnTime >= this.rules.lifetime) {
+			if (entry && entry.towedBy === undefined && now >= entry.expiresAt) {
 				gone.push(id);
 			}
 		}

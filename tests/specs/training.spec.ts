@@ -162,7 +162,10 @@ describe("what the upgrades change", (it) => {
 		buyUpgrade(data, "tow_speed");
 		const fast = towRulesFor(towParamsFor(data, MEDIUM, TOW, TRAINING), TOW);
 		expect(fast.towSpeedStudsPerSecond > slow.towSpeedStudsPerSecond).toBe(true);
-		expect(minTowTime(60, fast) < minTowTime(60, slow)).toBe(true);
+		// The time check never asks for less speed than walking (SERVER_TOW_RULES.characterSpeed),
+		// so a faster tow never needs more time, and needs less once it is above walk speed.
+		expect(minTowTime(60, fast) <= minTowTime(60, slow)).toBe(true);
+		expect(minTowTime(60, { ...fast, towSpeedStudsPerSecond: 30 }) < minTowTime(60, slow)).toBe(true);
 	});
 	it("a heavy, slow tow needs more time before it may dock", () => {
 		const data = newProfile();

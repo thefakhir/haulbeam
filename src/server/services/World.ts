@@ -1,10 +1,10 @@
 // Builds the world in code: a deck to stand on, a spawn point, the dock bay, the collision groups
 // and (slice 3) the Capacitor Rig. Runs before any character loads.
 import { Workspace } from "@rbxts/services";
-import { TOW } from "shared/content/generated";
 import { DOCK_BAY_PART, PHYSICAL_WRECKS_FOLDER } from "shared/tow/contract";
 import { CAPACITOR_RIG } from "shared/training/contract";
-import { BayVolume, CAPACITOR_RIG_POSITION, dockBay } from "shared/towserver/rules";
+import { CENTRAL_BAY } from "shared/tow/bay";
+import { BayVolume, CAPACITOR_RIG_POSITION } from "shared/towserver/rules";
 import { CAPACITOR_RIG_ASSET, cloneTemplate } from "./BotBuilder";
 
 /** Collision groups. Wrecks never collide with characters or each other, so a tow can't fling anyone. */
@@ -12,9 +12,26 @@ export const WRECK_GROUP = "HaulbeamWrecks";
 export const CHARACTER_GROUP = "HaulbeamCharacters";
 /** Invisible boxes under on-deck art: characters stand on them, towed wrecks pass through. */
 export const ART_HITBOX_GROUP = "HaulbeamArtHitboxes";
+const BAY_COLOR = Color3.fromRGB(0, 200, 255);
 
-/** The dock bay the server checks against; the DockBay part the client checks has the same box. */
-export const DOCK_BAY: BayVolume = dockBay(TOW.dockBayRadiusStuds);
+/**
+ * The shared central dock bay (slice 1). Each plot also has its own bay (shared/tow/bay); the
+ * server and client check the boxes from there. The DockBay parts only show where they are.
+ */
+export const DOCK_BAY: BayVolume = CENTRAL_BAY;
+
+/** A see-through marker part for a dock bay box. Never collides, never queried. */
+export function bayMarker(bay: BayVolume, parent: Instance): Part {
+	const c = bay.centre;
+	const h = bay.halfSize;
+	const marker = part(DOCK_BAY_PART, new Vector3(h.x * 2, h.y * 2, h.z * 2), new Vector3(c.x, c.y, c.z), BAY_COLOR, parent);
+	marker.CanCollide = false;
+	marker.CanQuery = false;
+	marker.CanTouch = false;
+	marker.CastShadow = false;
+	marker.Transparency = 0.88;
+	return marker;
+}
 
 function part(name: string, size: Vector3, position: Vector3, color: Color3, parent: Instance): Part {
 	const p = new Instance("Part");
@@ -52,20 +69,7 @@ export function buildWorld(): void {
 	spawn.Duration = 0;
 	spawn.Parent = world;
 
-	const c = DOCK_BAY.centre;
-	const h = DOCK_BAY.halfSize;
-	// Axis-aligned, so the server's box check and the client's part-box check agree.
-	const bay = part(
-		DOCK_BAY_PART,
-		new Vector3(h.x * 2, h.y * 2, h.z * 2),
-		new Vector3(c.x, c.y, c.z),
-		Color3.fromRGB(0, 200, 255),
-		Workspace,
-	);
-	bay.CanCollide = false;
-	bay.CanQuery = false;
-	bay.CanTouch = false;
-	bay.Transparency = 0.85;
+	bayMarker(DOCK_BAY, Workspace);
 
 	const wrecks = new Instance("Folder");
 	wrecks.Name = PHYSICAL_WRECKS_FOLDER;

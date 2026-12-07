@@ -1,6 +1,6 @@
-// Wires the slice-1 client together: drifting wrecks, hold-to-tow input, the beam, the "+1"
-// toast and (slice 1b) the Settings screen. Slice 3 adds tension: each frame of a tow the client
-// computes the same tension as the server, tints the beam and passes it to the tension bar.
+// Wires the slice-1 client together: drifting wrecks, the BEAM toggle, the beam, the "+1"
+// toast, (slice 1b) the Settings screen and the first-time guide. Slice 3 adds tension: each
+// frame of a tow the client computes the same tension as the server, tints the beam and passes it to the tension bar.
 // Nothing that takes input or shows UI starts before the server marks the player
 // Ready (world built, profile loaded, character spawned).
 
@@ -12,9 +12,10 @@ import { createBeamFx } from "./controllers/BeamFx";
 import { characterRoot, startTowInput } from "./controllers/TowInput";
 import { startWreckDrift } from "./controllers/WreckDrift";
 import { createTowNet } from "./net/towNet";
-import { createBeamButton } from "./ui/BeamButton";
+import { BeamButton, createBeamButton } from "./ui/BeamButton";
 import { createDockToast } from "./ui/DockToast";
 import { createSettings } from "./ui/Settings";
+import { startTutorialGuide } from "./ui/TutorialGuide";
 
 /** Slice 3 hooks: the tension view and the overload bzzt (see trainingClient). */
 export interface TowHooks {
@@ -52,12 +53,14 @@ export function startTowClient(hooks?: TowHooks): void {
 		// The rope of the current tow, reeling in like the server's, and its overload latch, which
 		// mirrors the server's hysteresis (shared/tow/tension).
 		let reel: { wreckId: string; rope: ReelRope; latch: OverloadLatch } | undefined;
+		let button: BeamButton | undefined;
 		const input = startTowInput({
 			drift,
 			beam,
 			net: createTowNet(),
 			onDocked: () => toast.pop(),
 			onOverload: () => hooks?.onOverload(),
+			onState: (state) => button?.setTowing(state.kind !== "idle"),
 			onTowFrame: (wreckId) => {
 				const part = wreckId !== undefined ? drift.getPhysicalPart(wreckId) : undefined;
 				const root = characterRoot();
@@ -83,7 +86,8 @@ export function startTowClient(hooks?: TowHooks): void {
 		});
 
 		if (UserInputService.TouchEnabled) {
-			createBeamButton(gui, input.press, input.release);
+			button = createBeamButton(gui, input.press);
 		}
+		startTutorialGuide(gui, { target: input.target, localPart: (id) => drift.getLocalPart(id) });
 	});
 }

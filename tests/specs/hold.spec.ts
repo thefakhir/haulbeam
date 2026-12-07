@@ -1,5 +1,5 @@
-// Hold-to-tow state machine: press, release, server replies, the "+1" toast and (slice 3) the
-// overload bzzt.
+// Toggle-to-tow state machine: press to lock, press again to let go, server replies, the "+1"
+// toast and (slice 3) the overload bzzt.
 import { HoldEffect, HoldEvent, HoldState, IDLE, stepHold } from "shared/tow/hold";
 import { describe, expect } from "./harness";
 
@@ -37,17 +37,17 @@ describe("stepHold", (it) => {
 		expect(r.state.kind).toBe("towing");
 		expect(r.effects[1]).toBe("");
 	});
-	it("release while towing drops and hides the beam", () => {
+	it("a second press while towing drops and hides the beam", () => {
 		const r = run([
 			{ kind: "press", targetId: "w1" },
 			{ kind: "locked", wreckId: "w1" },
-			{ kind: "release" },
+			{ kind: "press", targetId: "w9" },
 		]);
 		expect(r.state.kind).toBe("idle");
 		expect(r.effects[2]).toBe("sendDrop,hideBeam");
 	});
-	it("a lock that arrives after release is dropped again", () => {
-		const r = run([{ kind: "press", targetId: "w1" }, { kind: "release" }, { kind: "locked", wreckId: "w1" }]);
+	it("a lock that arrives after the toggle-off is dropped again", () => {
+		const r = run([{ kind: "press", targetId: "w1" }, { kind: "press", targetId: "w9" }, { kind: "locked", wreckId: "w1" }]);
 		expect(r.state.kind).toBe("idle");
 		expect(r.effects[2]).toBe("sendDrop");
 	});
@@ -68,11 +68,11 @@ describe("stepHold", (it) => {
 		expect(r.state.kind).toBe("idle");
 		expect(r.effects[2]).toBe("hideBeam,bzzt");
 	});
-	it("an overload confirmed just after release still plays the bzzt", () => {
+	it("an overload confirmed just after the toggle-off still plays the bzzt", () => {
 		const r = run([
 			{ kind: "press", targetId: "w1" },
 			{ kind: "locked", wreckId: "w1" },
-			{ kind: "release" },
+			{ kind: "press", targetId: "w9" },
 			{ kind: "overloaded", wreckId: "w1" },
 		]);
 		expect(r.state.kind).toBe("idle");
@@ -104,21 +104,49 @@ describe("stepHold", (it) => {
 		expect(r.state.kind).toBe("idle");
 		expect(r.effects[2]).toBe("hideBeam,toast");
 	});
-	it("a dock confirmed just after release still pops the toast", () => {
+	it("a dock confirmed just after the toggle-off still pops the toast", () => {
 		const r = run([
 			{ kind: "press", targetId: "w1" },
 			{ kind: "locked", wreckId: "w1" },
-			{ kind: "release" },
+			{ kind: "press", targetId: "w9" },
 			{ kind: "docked", wreckId: "w1" },
 		]);
 		expect(r.effects[3]).toBe("toast");
 	});
-	it("a second press while towing is ignored", () => {
+	it("a second press while locking lets go", () => {
 		const r = run([
 			{ kind: "press", targetId: "w1" },
 			{ kind: "press", targetId: "w2" },
 		]);
+		expect(r.state.kind).toBe("idle");
+		expect(r.effects[1]).toBe("sendDrop,hideBeam");
+	});
+	it("the tow stays on with no input between presses", () => {
+		const r = run([
+			{ kind: "press", targetId: "w1" },
+			{ kind: "locked", wreckId: "w1" },
+			{ kind: "locked", wreckId: "w1" },
+		]);
+		expect(r.state.kind === "towing" && r.state.wreckId === "w1").toBe(true);
+		expect(r.effects[2]).toBe("");
+	});
+	it("a third press locks again after a drop", () => {
+		const r = run([
+			{ kind: "press", targetId: "w1" },
+			{ kind: "locked", wreckId: "w1" },
+			{ kind: "press", targetId: "w1" },
+			{ kind: "press", targetId: "w1" },
+		]);
 		expect(r.state.kind === "locking" && r.state.wreckId === "w1").toBe(true);
-		expect(r.effects[1]).toBe("");
+		expect(r.effects[3]).toBe("sendLock,showBeam");
+	});
+	it("a press toggling off with no target in range still lets go", () => {
+		const r = run([
+			{ kind: "press", targetId: "w1" },
+			{ kind: "locked", wreckId: "w1" },
+			{ kind: "press", targetId: undefined },
+		]);
+		expect(r.state.kind).toBe("idle");
+		expect(r.effects[2]).toBe("sendDrop,hideBeam");
 	});
 });
