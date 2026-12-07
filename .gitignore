@@ -1,0 +1,22 @@
+# Private planning doc (personal payout/tax notes) - never commit
+PLAN.md
+PLAN.*.md
+
+# Local art tooling and raw downloads (rebuilt from art/vendor.lock.json)
+art/tools/
+art/vendor/
+art/renders/
+
+# Mockups stay local for now
+mockups/
+
+# Build output and deps
+node_modules/
+/out/
+include/
+*.rbxl
+*.rbxlx
+*.rbxm
+*.rbxmx
+.env
+.env.*
