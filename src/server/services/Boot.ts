@@ -75,10 +75,13 @@ export function onPlayer(player: Player): void {
 		if (!Fleet.reserve(player)) return;
 		const [ok, err] = pcall(() => {
 			const loaded = Profile.load(player);
-			if (!loaded || !Fleet.attach(player, loaded.lastSeenBefore)) {
+			if (!loaded) {
 				Fleet.unreserve(player);
 				return;
 			}
+			// A loaded profile with no plot (left mid-load, or the plot was lost): fail the join
+			// so the session is ended and the player sees why, instead of waiting with no character.
+			if (!Fleet.attach(player, loaded.lastSeenBefore)) error("the profile loaded but the plot could not be attached");
 			loadCharacter(player);
 		});
 		if (ok) return;
@@ -88,7 +91,8 @@ export function onPlayer(player: Player): void {
 		warn(`[Haulbeam] join failed for ${player.UserId}: ${tostring(err)}`);
 		if (player.Parent === Players) player.Kick(JOIN_FAILED_MESSAGE);
 		Profile.release(player);
-		Fleet.unreserve(player);
+		const [freed, freeErr] = pcall(() => Fleet.unreserve(player));
+		if (!freed) warn(`[Haulbeam] freeing the plot failed for ${player.UserId}: ${tostring(freeErr)}`);
 	});
 }
 

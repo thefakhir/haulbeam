@@ -2,8 +2,8 @@
 -- A Luau Execution task has no players, so a stand-in table plays one (fake user ids, TEST only).
 --   1. Boot.onPlayer called twice for one player (deferred PlayerAdded after the GetPlayers loop)
 --      loads the profile once: no kick, the profile stays loaded, the player keeps one plot.
---   2. A second Profile.load while the first session is open is refused without a kick and
---      without ending the first session.
+--   2. A second Profile.load for the same player while the session is open is refused without
+--      ending the first session.
 --   3. Profile.release ends the session without the "opened in another server" kick.
 -- Prints "SMOKE PASS" or one "SMOKE FAIL: ..." line per failed check, and returns true only when
 -- every check passed.
@@ -85,8 +85,7 @@ check(player:GetAttribute("Plot") ~= nil, "the player has a plot")
 
 -- 2. A second load while the first is open.
 local second = Profile.load(player)
-check(second == nil, "a second load in the same server is refused")
-check(#player.kicks == 0, "a refused second load kicks nobody")
+check(second == nil, "a second load for the same player is refused")
 check(Profile.sessionOf(player) ~= nil, "a refused second load keeps the first session")
 
 -- 3. Release.

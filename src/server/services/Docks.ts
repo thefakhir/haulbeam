@@ -73,8 +73,9 @@ export function plot(index: number): Model {
 	const model = new Instance("Model");
 	model.Name = plotName(index);
 	model.SetAttribute(PLOT_ATTR.owner, 0);
-	// Far docks become engine LOD meshes when streamed (StreamingEnabled is on).
-	model.LevelOfDetail = Enum.ModelLevelOfDetail.StreamingMesh;
+	// No LevelOfDetail here: game scripts may not write it (it needs the PluginOrOpenCloud
+	// capability, so it passed in Luau Execution smoke runs and failed for real players). Far docks
+	// use the Impostor part instead.
 	model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic;
 	const o = plotOrigin(index);
 	const size = plotSize(MAX_PADS, DOCK.padSpacingStuds);

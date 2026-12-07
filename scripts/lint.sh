@@ -61,4 +61,12 @@ if ((${#lua[@]})); then
   stylua --check "${lua[@]}" || status=1
 fi
 ((${#ts[@]} + ${#lua[@]})) || info "nothing to lint"
+
+# Properties a game script may not write (they need the PluginOrOpenCloud capability). Luau
+# Execution smoke runs have that capability, so only this check catches them before a real join.
+info "plugin-only property writes in src/"
+if grep -rnE '\.(LevelOfDetail)[[:space:]]*=[^=]' src/; then
+  echo "error: game scripts cannot write these properties; set them in a project file or drop them" >&2
+  status=1
+fi
 exit "$status"
