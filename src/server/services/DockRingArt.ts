@@ -1,16 +1,18 @@
 // Dresses the Dock Ring with the restyled art (slice 1b): the sky faces, the deck surfaces, the
 // dock platform under the dock bay, a parked salvage tug and the set pieces
 // (station chunks, asteroids, the ring station overhead and the ringed planet). Runs on the
-// server after World.buildWorld and AssetLoader.loadAll; every piece uses the template from
-// AssetLoader, which is the mesh or its primitive fallback.
+// server after World.buildWorld: dressSurfaces (sky and deck) at once, dressDockRing (the
+// models) after AssetLoader.loadAll; every piece uses the template from AssetLoader, which is the
+// mesh or its primitive fallback.
 //
 // Positions are hand-placed around slice 1's layout (deck centred on z = 50, dock bay at
 // z = -40, wrecks drifting in from z = 140) and are tuned by eye in the Windows play test.
 import { Lighting, Workspace } from "@rbxts/services";
 import { imageUri } from "shared/art/loadPlan";
-import { ART_IMAGES, ArtModelKey } from "shared/generated/art";
+import { ART_IMAGES, ART_MODELS, ArtModelKey } from "shared/generated/art";
 import { DOCK_BAY_CENTRE } from "shared/towserver/rules";
 import { spawnArt } from "./AssetLoader";
+import { ART_HITBOX_GROUP } from "./World";
 
 /** Workspace folder for the dressing. The dock pads are on the players' plots (Docks.ts). */
 export const DOCK_RING_ART_FOLDER = "DockRingArt";
@@ -24,6 +26,11 @@ interface Placement {
 	readonly scale?: number;
 	/** Landmarks stay streamed in everywhere (StreamingEnabled is on). */
 	readonly persistent?: boolean;
+	/**
+	 * On-deck pieces get an invisible box with the model's bounds, because art meshes never
+	 * collide (AssetLoader). Players stand on it; towed wrecks pass through it.
+	 */
+	readonly hitbox?: boolean;
 }
 
 function deg(d: number): number {
@@ -32,12 +39,18 @@ function deg(d: number): number {
 
 const SET_PIECES: ReadonlyArray<Placement> = [
 	// The dock platform sits under the dock bay, flush with the deck.
-	{ key: "dock_platform", name: "DockPlatform", at: new CFrame(DOCK_BAY_CENTRE.x, DECK_TOP, DOCK_BAY_CENTRE.z) },
+	{
+		key: "dock_platform",
+		name: "DockPlatform",
+		at: new CFrame(DOCK_BAY_CENTRE.x, DECK_TOP, DOCK_BAY_CENTRE.z),
+		hitbox: true,
+	},
 	// One parked tug beside the dock (decoration, bible 4.3), nose toward the deck.
 	{
 		key: "ship_salvage_tug",
 		name: "SalvageTug",
 		at: new CFrame(DOCK_BAY_CENTRE.x + 24, DECK_TOP, DOCK_BAY_CENTRE.z + 4).mul(CFrame.Angles(0, deg(-90), 0)),
+		hitbox: true,
 	},
 	// Station chunks and asteroids float beside the deck, below and above it.
 	{ key: "env_station_chunk_a", name: "StationChunkA", at: new CFrame(-130, -30, 10).mul(CFrame.Angles(0, deg(35), deg(8))) },
@@ -65,6 +78,31 @@ const SET_PIECES: ReadonlyArray<Placement> = [
 	},
 ];
 
+/** One invisible, anchored box with the model's bounds (scaled), placed like the model. */
+function addHitbox(p: Placement, m: Model): void {
+	const model = ART_MODELS[p.key];
+	const k = p.scale ?? 1;
+	const min = model.boundsMin;
+	const max = model.boundsMax;
+	const box = new Instance("Part");
+	box.Name = "Hitbox";
+	box.Size = new Vector3(
+		math.max(max.x - min.x, 0.2) * k,
+		math.max(max.y - min.y, 0.2) * k,
+		math.max(max.z - min.z, 0.2) * k,
+	);
+	// Bounds are in the template's own axes, with the pivot at the .glb origin.
+	box.CFrame = p.at.mul(new CFrame(((min.x + max.x) / 2) * k, ((min.y + max.y) / 2) * k, ((min.z + max.z) / 2) * k));
+	box.Anchored = true;
+	box.CanCollide = true;
+	box.CanQuery = false;
+	box.CanTouch = false;
+	box.Transparency = 1;
+	box.CastShadow = false;
+	box.CollisionGroup = ART_HITBOX_GROUP;
+	box.Parent = m;
+}
+
 function place(p: Placement, parent: Instance): Model | undefined {
 	const m = spawnArt(p.key, p.at, parent);
 	if (m === undefined) return undefined;
@@ -73,6 +111,7 @@ function place(p: Placement, parent: Instance): Model | undefined {
 		m.ScaleTo(p.scale);
 		m.PivotTo(p.at);
 	}
+	if (p.hitbox === true) addHitbox(p, m);
 	if (p.persistent === true) m.ModelStreamingMode = Enum.ModelStreamingMode.Persistent;
 	return m;
 }
@@ -131,12 +170,19 @@ function dressSky(): void {
 	sky.CelestialBodiesShown = false;
 }
 
-export function dressDockRing(): void {
+/**
+ * The sky faces and the deck surfaces. They use images only, no models, so Boot runs this before
+ * AssetLoader.loadAll: a slow model load never leaves the default sky and a bare deck.
+ */
+export function dressSurfaces(): void {
 	dressSky();
 	const world = Workspace.FindFirstChild("HaulbeamWorld");
 	const deck = world?.FindFirstChild("Deck");
 	if (deck !== undefined && deck.IsA("BasePart")) dressDeck(deck);
+}
 
+/** Places the model pieces. Needs AssetLoader.loadAll to have run. */
+export function dressDockRing(): void {
 	const folder = new Instance("Folder");
 	folder.Name = DOCK_RING_ART_FOLDER;
 	folder.Parent = Workspace;

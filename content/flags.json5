@@ -7,9 +7,9 @@
     "debug.resetme": true,
     "debug.grant": true,
   },
-  // Universe ids where debug commands may run (the TEST experience only). Empty means nowhere:
-  // the TEST universe id is added here, or by Config_v1 from slice 9a.
-  debugUniverseIds: [],
+  // Universe ids where debug commands may run: the TEST experience only, never PROD. This id is
+  // the same public value as HB_TEST_UNIVERSE_ID in .envrc; it is not a secret.
+  debugUniverseIds: [10782075511],
   // The most Scrap one /grant may add.
   debugGrantMax: 1000000,
 }

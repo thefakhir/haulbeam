@@ -182,8 +182,26 @@ describe("fleet and economy content", () => {
 		raw.flags.flags["debug.everything"] = true;
 		expectErrors(raw, "debug.everything");
 	});
-	it("ships no debug universe in committed content (debug stays off in PROD)", () => {
-		assert.deepEqual(committedContent().flags.debugUniverseIds, []);
+	it("lists only the TEST universe for debug commands, never PROD", () => {
+		const ids = committedContent().flags.debugUniverseIds;
+		assert.ok(ids.length <= 1, "debugUniverseIds holds the TEST universe only");
+		// The universe ids are public values in the committed .envrc (empty on some branches).
+		const envrc = (() => {
+			try {
+				return readFileSync(join(root, ".envrc"), "utf8");
+			} catch {
+				return "";
+			}
+		})();
+		const idOf = (name: string): number | undefined => {
+			const m = new RegExp(`^export ${name}=["']?(\\d+)["']?\\s*$`, "m").exec(envrc);
+			const v = m?.[1] ?? process.env[name];
+			return v !== undefined && /^\d+$/.test(v) ? Number(v) : undefined;
+		};
+		const prod = idOf("HB_PROD_UNIVERSE_ID");
+		const test = idOf("HB_TEST_UNIVERSE_ID");
+		if (prod !== undefined) assert.ok(!ids.includes(prod), "the PROD universe must never allow debug commands");
+		if (test !== undefined) assert.deepEqual(ids, [test]);
 	});
 });
 

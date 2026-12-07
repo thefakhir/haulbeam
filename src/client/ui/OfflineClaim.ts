@@ -1,6 +1,6 @@
 // The "While you were away" claim screen. Shown when the server reports pending offline Scrap;
 // CLAIM sends ClaimOffline (no amount: the server knows it) and the panel closes when the
-// pending amount goes back to 0.
+// pending amount goes back to 0. It stays hidden while the player's economy is frozen.
 import { Players, TweenService } from "@rbxts/services";
 import { PLAYER_ATTR } from "shared/fleet/contract";
 import { COLORS, GLASS_TRANSPARENCY, MOTION, uiFont } from "./theme";
@@ -92,7 +92,9 @@ export function createOfflineClaim(gui: ScreenGui, claim: () => void): void {
 		const pending = player.GetAttribute(PLAYER_ATTR.offlinePending);
 		const seconds = player.GetAttribute(PLAYER_ATTR.offlineSeconds);
 		const amount = typeIs(pending, "number") ? pending : 0;
-		if (amount <= 0) {
+		// A frozen profile cannot claim (the server refuses ClaimOffline), so the panel would never
+		// close: keep it hidden until the freeze is lifted.
+		if (amount <= 0 || player.GetAttribute(PLAYER_ATTR.frozen) === true) {
 			panel.Visible = false;
 			return;
 		}
@@ -106,5 +108,6 @@ export function createOfflineClaim(gui: ScreenGui, claim: () => void): void {
 	};
 	player.GetAttributeChangedSignal(PLAYER_ATTR.offlinePending).Connect(refresh);
 	player.GetAttributeChangedSignal(PLAYER_ATTR.offlineSeconds).Connect(refresh);
+	player.GetAttributeChangedSignal(PLAYER_ATTR.frozen).Connect(refresh);
 	refresh();
 }

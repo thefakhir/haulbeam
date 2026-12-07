@@ -49,6 +49,17 @@ class CheckLicences(unittest.TestCase):
         errs = cl.check(d, {"art/out/m.glb": "cc"}, {"art/out/m.glb"})
         self.assertTrue(any("attribution_text" in e for e in errs), errs)
 
+    def test_cc_by_asset_without_sources_fails(self):
+        a = asset("art/out/m.glb", "cc", "byso", "CC-BY-4.0")
+        a["sources"] = []
+        errs = cl.check(doc(a), {"art/out/m.glb": "cc"}, {"art/out/m.glb"})
+        self.assertTrue(any("no linked CC-BY source" in e for e in errs), errs)
+
+    def test_cc_by_asset_with_only_a_cc0_source_fails(self):
+        d = doc(asset("art/out/m.glb", "cc", "zero", "CC-BY-4.0"))
+        errs = cl.check(d, {"art/out/m.glb": "cc"}, {"art/out/m.glb"})
+        self.assertTrue(any("no linked CC-BY source" in e for e in errs), errs)
+
     def test_nc_licence_fails(self):
         src = dict(CC0, id="nc", licence="CC-BY-NC-4.0")
         d = doc(asset("art/out/n.glb", "dd", "nc", "CC-BY-NC-4.0"), sources=(src,))

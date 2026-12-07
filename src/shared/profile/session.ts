@@ -7,7 +7,8 @@
 //   1. Refuse a save whose schema is newer than this build, before anything touches it.
 //   2. Run migrations, then Reconcile (fills defaults for fields added since the save).
 //   3. AddUserId, new session nonce, then the first ledger audit; the result is the first
-//      "last good" copy.
+//      "last good" copy. A save that fails it badly is frozen with its gap booked once into the
+//      ledger (checkAtOpen), so it is not rolled back on every later save.
 // On every save (OnSave), the ledger is audited:
 //   - ok: the data becomes the new last good copy;
 //   - small (first time this session): the gap goes into ledger.drift and is reported;
@@ -107,6 +108,28 @@ export class ProfileSession {
 	}
 
 	/**
+	 * The first audit, run once at open. A save that is already broken when it loads (an outside
+	 * edit, a migration bug) has no good copy to go back to: restoring it would only restore the
+	 * same broken data, so every later save would fail and roll the player back. Instead the gap
+	 * is booked once into the ledger (Scrap into drift; bots into botsIn or botsOut), the profile
+	 * is frozen, and that frozen copy becomes the last good one. Later audits then pass, and a
+	 * new gap still freezes as usual. A gap small enough for "small" takes the normal path.
+	 */
+	checkAtOpen(): Response {
+		const data = this.profile.Data;
+		data.lastSeen = this.deps.nowUnix();
+		const result = audit(data, botCount(data));
+		if (respond(result, data.scrap, this.hadSmall) !== "freeze") return this.check();
+		recordDrift(data, result.scrapDelta);
+		if (result.botDelta > 0) data.ledger.botsIn += result.botDelta;
+		else if (result.botDelta < 0) data.ledger.botsOut -= result.botDelta;
+		data.frozenReason = FREEZE_REASON;
+		this.lastGood = deepCopy(data);
+		this.deps.onViolation?.("freeze", result);
+		return "freeze";
+	}
+
+	/**
 	 * Replaces the data with a fresh profile (the debug /resetme command), keeping the session.
 	 * The new data is consistent, so it is also the new last good copy.
 	 */
@@ -136,7 +159,7 @@ export function openProfile(profile: ProfileLike<ProfileV1>, userId: number, dep
 	const lastSeenBefore = profile.Data.lastSeen;
 	const session = new ProfileSession(profile, deps);
 	// The first audit: a save that is already broken is handled before the player gets control.
-	session.check();
+	session.checkAtOpen();
 	profile.OnSave.Connect(() => session.check());
 	return { ok: true, session, lastSeenBefore };
 }

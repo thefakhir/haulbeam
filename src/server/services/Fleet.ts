@@ -63,20 +63,38 @@ export function refreshAll(): void {
 	for (const player of Players.GetPlayers()) if (plots.has(player.UserId)) refresh(player);
 }
 
+const SERVER_FULL_MESSAGE = "This server is full. Please rejoin.";
+
 /**
- * After the profile loads: give the player a plot, add the income earned while away to the
- * pending claim, and show their bots. Returns false (and kicks) when every plot is taken, which
- * cannot happen with at most dock.plotCount players per server.
+ * Before the profile loads: hold a free plot for the player. Returns false (and kicks) when every
+ * plot is taken. This runs before Profile.load on purpose: loading stamps lastSeen, so a player
+ * kicked after the load would lose the offline income for their whole time away.
  */
-export function attach(player: Player, lastSeenBefore: number): boolean {
-	const session = Profile.sessionOf(player);
-	if (!session) return false;
+export function reserve(player: Player): boolean {
+	if (plots.has(player.UserId)) return true;
 	const index = freePlot(takenPlots(), DOCK.plotCount);
 	if (index === undefined) {
-		player.Kick("This server is full. Please rejoin.");
+		player.Kick(SERVER_FULL_MESSAGE);
 		return false;
 	}
 	plots.set(player.UserId, index);
+	return true;
+}
+
+/** Gives back a reserved plot (the profile did not load). Safe to call more than once. */
+export function unreserve(player: Player): void {
+	detach(player);
+}
+
+/**
+ * After the profile loads: take the reserved plot, add the income earned while away to the
+ * pending claim, and show their bots. Returns false when the player has no profile or no
+ * reserved plot (reserve was not called, or they left while the profile loaded).
+ */
+export function attach(player: Player, lastSeenBefore: number): boolean {
+	const session = Profile.sessionOf(player);
+	const index = plots.get(player.UserId);
+	if (!session || index === undefined) return false;
 	Docks.setOwner(index, player.UserId);
 	player.SetAttribute(PLAYER_ATTR.plot, index);
 
@@ -136,8 +154,13 @@ function detach(player: Player): void {
 }
 
 export function start(): void {
+	// One plot per player: a server bigger than the plot count kicks the extra players at join.
+	if (Players.MaxPlayers > DOCK.plotCount) {
+		warn(`[Haulbeam] server size ${Players.MaxPlayers} is above dock.plotCount ${DOCK.plotCount}; set the experience's server size to ${DOCK.plotCount}`);
+	}
 	setPreconditionCheck("profileLoaded", (player) => Profile.sessionOf(player) !== undefined);
 	setPreconditionCheck("notFrozen", (player) => Profile.sessionOf(player)?.frozen() === false);
+	Profile.onFreeze((player) => refresh(player));
 	onClientRemote(ClaimOffline, (player) => handleClaimOffline(player));
 	onClientRemote(SetLite, (player, [mode]) => handleSetLite(player, mode));
 	onClientRemote(PerfReport, (player, [fps, device]) => logPerfBucket(player, fps, device));

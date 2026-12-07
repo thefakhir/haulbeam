@@ -26,10 +26,10 @@ import * as Profile from "./Profile";
 import { fireTowEvent, onClientRemote } from "./RemoteGuard";
 import { setTowedBy, typeOf, wrecks } from "./Spawn";
 import { WRECK_GROUP } from "./World";
-import { attachLook, isFallback } from "shared/art/attach";
+import { LOOK_NAME, attachLook, isFallback } from "shared/art/attach";
 import { pickLook } from "shared/art/fit";
 import { WRECK_LOOKS } from "shared/generated/art";
-import { template } from "./AssetLoader";
+import { isReady as artReady, template, waitReady as waitArtReady } from "./AssetLoader";
 
 /** The zone id for tow_overload until slice 5 adds zones. */
 const ZONE_ID = "dock_ring";
@@ -114,8 +114,21 @@ function createPhysicalWreck(
  * Welds the wreck's mesh look onto the towed part (slice 1b): the same look the client drew while
  * it drifted, picked from the wreck id. The part stays the hitbox and keeps its mass; the look is
  * massless and non-colliding. Without a loaded mesh the part itself is the look (fallback).
+ * While the art is still loading it never yields here (this runs in the lock path): a separate
+ * thread waits for the art and dresses the part then, if it still exists and has no look yet.
  */
 function dressWreck(p: Part, wreckId: string, wreckType: WreckType): void {
+	if (!artReady()) {
+		task.spawn(() => {
+			if (!waitArtReady() || p.Parent === undefined || p.FindFirstChild(LOOK_NAME) !== undefined) return;
+			dressWreckNow(p, wreckId, wreckType);
+		});
+		return;
+	}
+	dressWreckNow(p, wreckId, wreckType);
+}
+
+function dressWreckNow(p: Part, wreckId: string, wreckType: WreckType): void {
 	const [ok, err] = pcall(() => {
 		const key = pickLook(wreckId, WRECK_LOOKS[wreckType.id] ?? []);
 		if (key === undefined) return;

@@ -204,7 +204,7 @@ export const FLAG_DEFAULTS: { readonly [K in FlagName]: boolean } = {
 };
 
 /** Universe ids where debug commands may run (TEST only). Empty: nowhere. */
-export const DEBUG_UNIVERSE_IDS: ReadonlyArray<number> = [];
+export const DEBUG_UNIVERSE_IDS: ReadonlyArray<number> = [10782075511];
 
 export const DEBUG_GRANT_MAX = 1000000;
 

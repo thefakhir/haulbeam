@@ -8,7 +8,7 @@ import { flushAssetFallbacks, forgetPlayer, logFunnel } from "./Analytics";
 import { loadAll } from "./AssetLoader";
 import { CAPACITOR_RIG_ASSET, hasSourceTemplate } from "./BotBuilder";
 import * as Debug from "./Debug";
-import { dressDockRing } from "./DockRingArt";
+import { dressDockRing, dressSurfaces } from "./DockRingArt";
 import { attachEmitter } from "./Emitter";
 import * as Dock from "./Dock";
 import * as Docks from "./Docks";
@@ -22,6 +22,7 @@ import * as Training from "./Training";
 import { CHARACTER_GROUP, buildCapacitorRig, buildWorld } from "./World";
 
 const RESPAWN_DELAY = 3;
+const JOIN_FAILED_MESSAGE = "Something went wrong while joining. Please rejoin.";
 
 function setCharacterGroup(character: Model): void {
 	for (const d of character.GetDescendants()) {
@@ -58,9 +59,24 @@ function onPlayer(player: Player): void {
 	flushAssetFallbacks(player);
 	player.CharacterAdded.Connect((character) => onCharacter(player, character));
 	task.spawn(() => {
-		const loaded = Profile.load(player);
-		if (!loaded || !Fleet.attach(player, loaded.lastSeenBefore)) return;
-		loadCharacter(player);
+		// The plot first: a full server kicks before the profile load stamps lastSeen.
+		if (!Fleet.reserve(player)) return;
+		const [ok, err] = pcall(() => {
+			const loaded = Profile.load(player);
+			if (!loaded || !Fleet.attach(player, loaded.lastSeenBefore)) {
+				Fleet.unreserve(player);
+				return;
+			}
+			loadCharacter(player);
+		});
+		if (ok) return;
+		// Never leave a player with an open session, no character and no kick: kick first (so
+		// they see this message), then end the session (it saves through the audit) and free the
+		// plot. PlayerRemoving does the same; both are safe to run twice.
+		warn(`[Haulbeam] join failed for ${player.UserId}: ${tostring(err)}`);
+		if (player.Parent === Players) player.Kick(JOIN_FAILED_MESSAGE);
+		Profile.release(player);
+		Fleet.unreserve(player);
 	});
 }
 
@@ -75,6 +91,7 @@ export function startArt(): void {
 	if (artStarted) return;
 	artStarted = true;
 	task.spawn(() => {
+		dressSurfaces();
 		loadAll();
 		dressDockRing();
 		// Plots and bots built while the art was loading switch to the meshes now.

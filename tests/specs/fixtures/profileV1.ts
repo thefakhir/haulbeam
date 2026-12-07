@@ -1,12 +1,50 @@
 // A frozen schema-1 save, as slice 2 writes it. Never edit it once a build has shipped with
 // schema 1: migration specs must keep loading it. Two Common Rust Scuttlers on pads, Scrap from
 // income and an offline claim, and a ledger that matches.
-// Slice 3 added `upgrades` to the template; a slice-2 save has none, and Reconcile fills it in at
-// load (profile.spec.ts checks that), so the fixture's type leaves it out.
-import { ProfileV1 } from "shared/profile/schema";
+//
+// Its type is written out here as plain data, on purpose not the live ProfileV1: later slices
+// add fields to ProfileV1 without a schema bump (Reconcile fills them in), and the fixture must
+// stay exactly what slice 2 saved, without edits and without breaking the build. (Slice 3 added
+// `upgrades`; a slice-2 save has none, and Reconcile fills it in at load.)
 
-/** A schema-1 save as slice 2 wrote it: everything but the fields later slices added. */
-export type SliceTwoSave = Omit<ProfileV1, "upgrades">;
+/** One saved bot, as slice 2 wrote it. */
+export interface SliceTwoBot {
+	model: string;
+	rarity: string;
+	size: number;
+	muts: Array<string>;
+	variant: string;
+	bound: boolean;
+	state: string;
+	origin: string;
+}
+
+/** A schema-1 save, as slice 2 wrote it. */
+export interface SliceTwoSave {
+	schema: number;
+	sessionNonce: string;
+	saveSeq: number;
+	scrap: number;
+	ledger: {
+		minted: Record<string, number>;
+		burned: Record<string, number>;
+		xferIn: number;
+		xferOut: number;
+		escrow: number;
+		drift: number;
+		botsMinted: number;
+		botsBurned: number;
+		botsIn: number;
+		botsOut: number;
+	};
+	frozenReason?: string;
+	beamPower: number;
+	bots: Record<string, SliceTwoBot>;
+	docked: Array<string>;
+	offlinePending: number;
+	settings: { lite: string };
+	lastSeen: number;
+}
 
 export const PROFILE_V1_FIXTURE: SliceTwoSave = {
 	schema: 1,

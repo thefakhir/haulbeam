@@ -48,6 +48,11 @@ CANON = {
     "ambientcg-diamondplate008a": ("ambientCG DiamondPlate008A", "ambientCG (Lennart Demes)", "https://ambientcg.com/view?id=DiamondPlate008A"),
     "ambientcg-rock058": ("ambientCG Rock058", "ambientCG (Lennart Demes)", "https://ambientcg.com/view?id=Rock058"),
 }
+# The files art/src/environment/sky.py writes for one zone: six cube faces and the equirect preview.
+def sky_files(zone):
+    return ["sky_%s_%s.png" % (zone, face) for face in ("Ft", "Bk", "Lf", "Rt", "Up", "Dn", "equirect")]
+
+
 KIND_ORDER = ["Robots", "Ship, beam, props", "Environment", "Materials", "Skies", "Fonts"]
 
 
@@ -139,8 +144,15 @@ def build():
                        "sources": [slug], "modifications": m["modifications"]})
     sk = em["skies"]
     for zone in sk["zones"]:
+        # Only the files sky.py writes are original work. Anything else in a sky folder (a
+        # downloaded skybox, say) stops the build instead of being labelled ours.
         folder = os.path.join(ART, "out", "environment", "sky", zone)
-        files = sorted("art/out/environment/sky/%s/%s" % (zone, n) for n in os.listdir(folder))
+        expected = sorted(sky_files(zone))
+        extra = sorted(set(os.listdir(folder)) - set(expected))
+        if extra:
+            raise SystemExit("art/out/environment/sky/%s holds files sky.py does not write: %s. "
+                             "Remove them, or give them their own entry with their real source." % (zone, ", ".join(extra)))
+        files = ["art/out/environment/sky/%s/%s" % (zone, n) for n in expected]
         assets.append({"name": "sky_" + zone, "family": "environment", "file": files, "sha256": None, "tris": None,
                        "licences": ["original work (procedural, this repo)"], "needs_attribution": False,
                        "sources": ["haulbeam-procedural"],

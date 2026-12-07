@@ -158,7 +158,10 @@ export function buildBot(
 	const built = cloneTemplate(row.meshAsset, sources);
 	const scale = math.clamp(sizeBp / 10000, 0.3, 3);
 	if (scale !== 1) built.model.ScaleTo(scale);
-	setEyeColor(built.model, Color3.fromHex(RARITIES[rarity].colorHex));
+	// A save from a later build (or a bad edit) may name a rarity this build does not know: show
+	// it as common rather than throw while the player's dock is built.
+	const rarityRow = (RARITIES as { readonly [id: string]: (typeof RARITIES)[RarityId] | undefined })[rarity] ?? RARITIES.C;
+	setEyeColor(built.model, Color3.fromHex(rarityRow.colorHex));
 	return built;
 }
 

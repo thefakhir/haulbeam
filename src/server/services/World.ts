@@ -10,6 +10,8 @@ import { CAPACITOR_RIG_ASSET, cloneTemplate } from "./BotBuilder";
 /** Collision groups. Wrecks never collide with characters or each other, so a tow can't fling anyone. */
 export const WRECK_GROUP = "HaulbeamWrecks";
 export const CHARACTER_GROUP = "HaulbeamCharacters";
+/** Invisible boxes under on-deck art: characters stand on them, towed wrecks pass through. */
+export const ART_HITBOX_GROUP = "HaulbeamArtHitboxes";
 
 /** The dock bay the server checks against; the DockBay part the client checks has the same box. */
 export const DOCK_BAY: BayVolume = dockBay(TOW.dockBayRadiusStuds);
@@ -32,6 +34,8 @@ export function buildWorld(): void {
 	Workspace.RegisterCollisionGroup(CHARACTER_GROUP);
 	Workspace.CollisionGroupSetCollidable(WRECK_GROUP, CHARACTER_GROUP, false);
 	Workspace.CollisionGroupSetCollidable(WRECK_GROUP, WRECK_GROUP, false);
+	Workspace.RegisterCollisionGroup(ART_HITBOX_GROUP);
+	Workspace.CollisionGroupSetCollidable(ART_HITBOX_GROUP, WRECK_GROUP, false);
 
 	const world = new Instance("Folder");
 	world.Name = "HaulbeamWorld";
