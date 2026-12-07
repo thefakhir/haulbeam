@@ -230,11 +230,11 @@ describe("claim target", (it) => {
 });
 
 describe("soft and hard relay rejects", (it) => {
-	it("keep the tow for slice 1's lag-shaped refusals only", () => {
+	it("keep the tow for the lag- and timing-shaped refusals only", () => {
 		expect(isSoftRelayReject("not_in_bay")).toBe(true);
 		expect(isSoftRelayReject("too_far_from_bay")).toBe(true);
 		expect(isSoftRelayReject("path_jump")).toBe(false);
-		expect(isSoftRelayReject("too_fast")).toBe(false);
+		expect(isSoftRelayReject("too_fast")).toBe(true);
 	});
 	it("treat the relay-only refusals as hard", () => {
 		expect(isSoftRelayReject("no_relay")).toBe(false);

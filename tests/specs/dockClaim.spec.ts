@@ -2,6 +2,7 @@
 import { BayVolume, SERVER_TOW_RULES, dockBay } from "shared/towserver/rules";
 import {
 	TowTrack,
+	dropPosition,
 	isSoftReject,
 	maxLockDistance,
 	validateDockClaim,
@@ -208,11 +209,11 @@ describe("tow lock", (it) => {
 });
 
 describe("soft and hard rejects", (it) => {
-	it("keeps the tow for lag-shaped refusals only", () => {
+	it("keeps the tow for lag- and timing-shaped refusals only", () => {
 		expect(isSoftReject("not_in_bay")).toBe(true);
 		expect(isSoftReject("too_far_from_bay")).toBe(true);
 		expect(isSoftReject("path_jump")).toBe(false);
-		expect(isSoftReject("too_fast")).toBe(false);
+		expect(isSoftReject("too_fast")).toBe(true);
 		expect(isSoftReject("no_character")).toBe(false);
 	});
 });
@@ -352,5 +353,47 @@ describe("per-tow rules (slice 3: mass against Beam Power)", (it) => {
 		const input = { wreckPosition: at, wreckClaimed: false, playerAlreadyTowing: false, characterPosition: vec(0, 0, 0) };
 		expect(reasonOf(validateTowLock(input, TOW))).toBe("out_of_range");
 		expect(reasonOf(validateTowLock(input, rules))).toBe("ok");
+	});
+});
+
+describe("where a dropped wreck stays", (it) => {
+	function near(a: Vec3, b: Vec3): boolean {
+		return math.abs(a.x - b.x) < 1e-9 && math.abs(a.y - b.y) < 1e-9 && math.abs(a.z - b.z) < 1e-9;
+	}
+	it("stays where it was dropped after an honest tow", () => {
+		const [track, t] = straightTow(START, vec(0, 6, 0), SPEED);
+		const at = dropPosition(track, vec(0, 6, -1), t + 0.1);
+		expect(near(at, vec(0, 6, -1))).toBe(true);
+	});
+	it("stays at the lock position when dropped at once", () => {
+		const track = new TowTrack(0, START, RULES, SERVER_TOW_RULES);
+		expect(near(dropPosition(track, START, 0.05), START)).toBe(true);
+	});
+	it("ignores a last-moment teleport and keeps the last trusted sample", () => {
+		const [track, t] = straightTow(START, vec(0, 6, 0), SPEED);
+		const at = dropPosition(track, IN_BAY, t + 0.1);
+		expect(near(at, vec(0, 6, 0))).toBe(true);
+		expect(track.hasJump()).toBe(true);
+	});
+	it("keeps the sample before an earlier jump, even after a later smooth path", () => {
+		const track = new TowTrack(0, START, RULES, SERVER_TOW_RULES);
+		track.add(vec(0, 6, 38), 0.1);
+		track.add(vec(0, 6, -100), 0.2);
+		track.add(vec(0, 6, -101), 0.3);
+		expect(near(dropPosition(track, vec(0, 6, -102), 0.4), vec(0, 6, 38))).toBe(true);
+	});
+	it("does not believe the current position on an overspeed or path_jump drop", () => {
+		const [track, t] = straightTow(START, vec(0, 6, 0), SPEED);
+		expect(near(dropPosition(track, vec(0, 6, -1), t + 0.1, "overspeed"), vec(0, 6, 0))).toBe(true);
+		expect(near(dropPosition(track, vec(0, 6, -1), t + 0.2, "path_jump"), vec(0, 6, 0))).toBe(true);
+	});
+	it("uses the current position on an overload drop", () => {
+		const [track, t] = straightTow(START, vec(0, 6, 0), SPEED);
+		expect(near(dropPosition(track, vec(0, 6, -1), t + 0.1, "overload"), vec(0, 6, -1))).toBe(true);
+	});
+	it("falls back to the last trusted sample when the part is gone or not finite", () => {
+		const [track, t] = straightTow(START, vec(0, 6, 0), SPEED);
+		expect(near(dropPosition(track, undefined, t + 0.1), vec(0, 6, 0))).toBe(true);
+		expect(near(dropPosition(track, vec(0 / 0, 6, 0), t + 0.2), vec(0, 6, 0))).toBe(true);
 	});
 });

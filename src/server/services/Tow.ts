@@ -1,9 +1,11 @@
 // TowLock and TowDrop. On lock the server checks range against the wreck's logical
 // drift position, then creates the physical wreck there, unanchored, hands physics to the
 // player and pulls it behind the character with an AlignPosition. While towed, the server
-// samples it SERVER_TOW_RULES.sampleHz times a second for the dock claim, and resets it if it
-// moves too fast. On drop the server takes physics back, removes the part and the wreck
-// drifts on along its path.
+// samples it SERVER_TOW_RULES.sampleHz times a second for the dock claim, and drops it if it
+// moves too fast. On any drop (the player's toggle, an overload, overspeed, a refused dock,
+// death or leaving) the server takes physics back, removes the part, and the wreck hovers where
+// it was dropped (shared/towserver/validation dropPosition: the last position the server
+// trusts), towable by anyone, instead of going back to its old drift path.
 // Slice 3: each wreck has a mass. At lock the player's Beam Power and upgrades against that
 // mass fix the tow's speed (AlignPosition MaxVelocity and force), beam length and tension
 // tolerance; the dock checks use the same numbers. Each sample also feeds the tension monitor,
@@ -19,14 +21,14 @@ import { TowParams, towParamsFor, towRulesFor } from "shared/training/upgrades";
 import { towMaxForce } from "shared/training/weight";
 import { SERVER_TOW_RULES } from "shared/towserver/rules";
 import { TensionMonitor } from "shared/towserver/tension";
-import { TowTrack, isFiniteVec, validateTowLock } from "shared/towserver/validation";
+import { TowTrack, dropPosition, isFiniteVec, validateTowLock } from "shared/towserver/validation";
 import { RelayRejectReason } from "shared/zones/relay";
 import { mayTowFrom } from "shared/zones/state";
 import { serverClock } from "../serverClock";
 import { logFunnel, logTowOverload, logTowReject } from "./Analytics";
 import * as Profile from "./Profile";
 import { fireTowEvent, onClientRemote } from "./RemoteGuard";
-import { setTowedBy, typeOf, wrecks, zoneOfWreck } from "./Spawn";
+import { rehomeWreck, setTowedBy, typeOf, wrecks, zoneOfWreck } from "./Spawn";
 import * as Zone from "./Zone";
 import { WRECK_GROUP } from "./World";
 import { LOOK_NAME, attachLook, isFallback } from "shared/art/attach";
@@ -203,14 +205,22 @@ function release(player: Player): ActiveTow | undefined {
 }
 
 /**
- * Ends a tow without a dock: the wreck goes back on its drift path and the client is told
- * "dropped" ("overloaded" for an overload). With a reason (the server ended it), tow_reject is
- * logged too.
+ * Ends a tow without a dock: the wreck stays where it was dropped (rehomeWreck) and the client
+ * is told "dropped" ("overloaded" for an overload). With a reason (the server ended it),
+ * tow_reject is logged too.
  */
 export function dropTow(player: Player, reason?: RelayRejectReason): void {
-	const tow = release(player);
+	const tow = active.get(player.UserId);
 	if (!tow) return;
+	// Where it stays: read before the part goes, written while the wreck is still marked towed.
+	const current = tow.part.IsDescendantOf(Workspace) ? toVec(tow.part.Position) : undefined;
+	const at = dropPosition(tow.track, current, serverClock.now(), reason);
+	rehomeWreck(tow.wreckId, at);
+	release(player);
 	setTowedBy(tow.wreckId, undefined);
+	print(
+		`[Haulbeam] dropped ${tow.wreckId} for ${player.UserId} (${reason ?? "player"}) at ${string.format("%.1f, %.1f, %.1f", at.x, at.y, at.z)}`,
+	);
 	if (reason !== undefined) logTowReject(player, reason);
 	// The zone the wreck drifts in (it may have been towed out of it).
 	if (reason === "overload") logTowOverload(player, zoneOfWreck(tow.wreckId) ?? "dock_ring", tow.params.band);

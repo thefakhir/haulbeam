@@ -84,6 +84,8 @@ interface TrackSample {
  */
 export class TowTrack {
 	private lastPosition: Vec3;
+	/** The newest sample recorded while the track was still clean (no jump yet). */
+	private trusted: Vec3;
 	private lastTime: number;
 	private length = 0;
 	private jumped = false;
@@ -97,6 +99,7 @@ export class TowTrack {
 		private readonly rules: ServerTowRules,
 	) {
 		this.lastPosition = lockPosition;
+		this.trusted = lockPosition;
 		this.lastTime = lockTime;
 		this.window.push({ time: lockTime, pathLength: 0 });
 	}
@@ -123,6 +126,15 @@ export class TowTrack {
 			this.tow.towSpeedStudsPerSecond * this.tow.maxPathStepFactor * (time - anchor.time) +
 			this.rules.speedWindowSlack;
 		if (!(covered <= allowed)) this.jumped = true;
+		if (!this.jumped) this.trusted = position;
+	}
+
+	/**
+	 * Where the server last saw the wreck on a clean path: the newest sample before any jump, or
+	 * the lock position. A dropped wreck is left here, so a jump or teleport never moves it.
+	 */
+	lastTrusted(): Vec3 {
+		return this.trusted;
 	}
 
 	pathLength(): number {
@@ -132,6 +144,22 @@ export class TowTrack {
 	hasJump(): boolean {
 		return this.jumped;
 	}
+}
+
+/** Drop reasons where the wreck's current position is not believed (it was pushed). */
+const UNTRUSTED_DROPS: ReadonlySet<string> = new Set(["overspeed", "path_jump"]);
+
+/**
+ * Where a dropped wreck stays: its current server position when that is believable, else the
+ * last trusted sample. The current position is recorded on the track first, so a last-moment
+ * jump is caught; it is skipped when the drop reason itself says the wreck was pushed, or when
+ * it is missing (the part is gone) or not finite.
+ */
+export function dropPosition(track: TowTrack, current: Vec3 | undefined, now: number, reason?: string): Vec3 {
+	if (current !== undefined && isFiniteVec(current) && (reason === undefined || !UNTRUSTED_DROPS.has(reason))) {
+		track.add(current, now);
+	}
+	return track.lastTrusted();
 }
 
 export function insideBay(position: Vec3, bay: BayVolume): boolean {
@@ -160,8 +188,9 @@ export interface DockClaimInput {
 
 /**
  * Checks a dock claim. `not_in_bay` and `too_far_from_bay` can come from replication lag (the
- * client sees its wreck in the bay a moment before the server does), so the caller keeps the
- * tow and lets the client claim again; see isSoftReject.
+ * client sees its wreck in the bay a moment before the server does), and `too_fast` is cured by
+ * waiting (the tow time only grows while the path is checked separately), so the caller keeps
+ * the tow and lets the client claim again; see isSoftReject.
  */
 export function validateDockClaim(input: DockClaimInput, tow: TowConstants): Verdict {
 	const track = input.track;
@@ -178,7 +207,7 @@ export function validateDockClaim(input: DockClaimInput, tow: TowConstants): Ver
 	return OK;
 }
 
-/** Rejections that keep the tow going (the client may claim again); the rest reset the wreck. */
+/** Rejections that keep the tow going (the client may claim again); the rest drop the tow. */
 export function isSoftReject(reason: TowRejectReason): boolean {
-	return reason === "not_in_bay" || reason === "too_far_from_bay";
+	return reason === "not_in_bay" || reason === "too_far_from_bay" || reason === "too_fast";
 }
