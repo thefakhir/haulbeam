@@ -17,6 +17,7 @@
 // The folder gets the attribute Ready = true when every model has a template, and LoadedCount /
 // FallbackCount for the smoke test. Templates carry Fallback (bool) and FallbackReason.
 import { AssetService, ReplicatedStorage } from "@rbxts/services";
+import { ART_LOAD_TIMEOUT_SECONDS } from "shared/art/attach";
 import { IMPORT_FACING_FIX_DEGREES } from "shared/art/fit";
 import { AssetOutcome, FallbackReason, modelOutcome, shouldLoad, summarise } from "shared/art/loadPlan";
 import { findPart, styleForPart } from "shared/art/style";
@@ -29,8 +30,8 @@ export const ATTR_ART_READY = "Ready";
 export const ATTR_FALLBACK = "Fallback";
 export const ATTR_FALLBACK_REASON = "FallbackReason";
 
-/** A model that has not loaded by then falls back with reason "timeout". */
-const LOAD_TIMEOUT_SECONDS = 45;
+/** A model that has not loaded by then falls back with reason "timeout" (shared, so the client waits as long). */
+const LOAD_TIMEOUT_SECONDS = ART_LOAD_TIMEOUT_SECONDS;
 
 let folder: Folder | undefined;
 const outcomes = new Array<AssetOutcome>();
@@ -80,8 +81,11 @@ function fallbackTemplate(model: ArtModel, reason: FallbackReason): Model {
 	box.CanQuery = false;
 	box.CanTouch = false;
 	box.Parent = m;
+	// With a PrimaryPart set, Roblox ignores WorldPivot and pivots the model at
+	// PrimaryPart.CFrame * PivotOffset. This offset puts the pivot at the .glb origin (base
+	// centre), like a loaded template, so PivotTo places the box's base, not its centre.
 	m.PrimaryPart = box;
-	m.WorldPivot = new CFrame();
+	box.PivotOffset = box.CFrame.Inverse();
 	m.SetAttribute(ATTR_FALLBACK, true);
 	m.SetAttribute(ATTR_FALLBACK_REASON, reason);
 	return m;
@@ -166,6 +170,18 @@ export function loadAll(): void {
 	f.SetAttribute("FallbackCount", s.fallback);
 	f.SetAttribute(ATTR_ART_READY, true);
 	print(`[Haulbeam] art: ${s.loaded} of ${s.total} models loaded, ${s.fallback} on fallback`);
+}
+
+/** True once loadAll has given every model its template (mesh or fallback). */
+export function isReady(): boolean {
+	return folder?.GetAttribute(ATTR_ART_READY) === true;
+}
+
+/** Yields until isReady(), or until a little after the load timeout. Returns isReady(). */
+export function waitReady(): boolean {
+	const deadline = os.clock() + LOAD_TIMEOUT_SECONDS + 15;
+	while (!isReady() && os.clock() < deadline) task.wait(0.25);
+	return isReady();
 }
 
 /** Every model's outcome so far (for the smoke test and logs). */

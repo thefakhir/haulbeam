@@ -7,7 +7,7 @@ import { ATTR_READY } from "shared/tow/contract";
 import { flushAssetFallbacks, forgetPlayer, logFunnel } from "./Analytics";
 import { loadAll } from "./AssetLoader";
 import * as Debug from "./Debug";
-import { dressDockRing } from "./DockRingArt";
+import { dressDockRing, dressSurfaces } from "./DockRingArt";
 import { attachEmitter } from "./Emitter";
 import * as Dock from "./Dock";
 import * as Docks from "./Docks";
@@ -73,6 +73,7 @@ export function startArt(): void {
 	if (artStarted) return;
 	artStarted = true;
 	task.spawn(() => {
+		dressSurfaces();
 		loadAll();
 		dressDockRing();
 		// Plots and bots built while the art was loading switch to the meshes now.

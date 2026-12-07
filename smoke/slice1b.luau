@@ -10,8 +10,9 @@
 --      scuttler test upload) with MeshParts, so a fallback above is not a broken loader API.
 --   3. Lighting has Atmosphere, Sky, Bloom and ColorCorrection, the sky's six faces are set and
 --      its sun and moon are hidden.
---   4. Workspace.DockRingArt has the set pieces, and the deck has its Textures. (The dock pads
---      are on the players' dock plots since slice 2; smoke/slice2.luau checks them.)
+--   4. Workspace.DockRingArt has the set pieces, the on-deck pieces have their Hitbox parts, and
+--      the deck has its Textures. (The dock pads are on the players' dock plots since slice 2;
+--      smoke/slice2.luau checks them.)
 --   5. The part count stays inside a budget (a rough guard against a runaway spawn).
 -- Prints "SMOKE PASS" or one "SMOKE FAIL: ..." line per failed check, and returns true only when
 -- every check passed.
@@ -25,25 +26,25 @@ local Workspace = game:GetService("Workspace")
 local BOOT_WAIT_SECONDS = 5
 local ART_WAIT_SECONDS = 60
 local CONTROL_MODEL_ID = 75301147837982
-local MODEL_KEYS = {
-	"dock_platform",
-	"pad_dock",
-	"ship_salvage_tug",
-	"ship_beam_emitter",
-	"hull_fragment_window",
-	"hull_fragment_rib",
-	"debris_dish_broken",
-	"debris_pipe_elbow",
-	"debris_tank_cracked",
-	"env_station_chunk_a",
-	"env_station_chunk_b",
-	"env_asteroid_dock",
-	"env_ring_station",
-	"env_planet_ringed",
-	-- Slice 2.
-	"scuttler_rustback",
-	"pickup_scrap_cluster",
-}
+-- The model keys come from the generated art table in the place (src/shared/generated/art.ts),
+-- so this list never drifts from what AssetLoader loads.
+local MODEL_KEYS: { string } = {}
+do
+	local ok, err = pcall(function()
+		local ts = ReplicatedStorage:WaitForChild("TS", 10)
+		local generated = ts and ts:WaitForChild("generated", 10)
+		local artModule = generated and generated:WaitForChild("art", 10)
+		assert(artModule and artModule:IsA("ModuleScript"), "ReplicatedStorage.TS.generated.art is missing")
+		local art = (require :: any)(artModule)
+		for _, key in art.ART_MODEL_KEYS do
+			table.insert(MODEL_KEYS, key)
+		end
+	end)
+	if not ok or #MODEL_KEYS == 0 then
+		print("SMOKE FAIL: read ART_MODEL_KEYS from the generated art table: " .. tostring(err))
+		return false
+	end
+end
 local SET_PIECES = {
 	"DockPlatform",
 	"SalvageTug",
@@ -55,7 +56,10 @@ local SET_PIECES = {
 	"RingedPlanet",
 }
 local SKY_FACES = { "SkyboxBk", "SkyboxDn", "SkyboxFt", "SkyboxLf", "SkyboxRt", "SkyboxUp" }
+-- A rough guard against a runaway spawn, not a content number: no generated table holds it.
 local PART_BUDGET = 5000
+-- On-deck set pieces that carry an invisible Hitbox part (DockRingArt.ts).
+local HITBOX_PIECES = { "DockPlatform", "SalvageTug" }
 
 local failures = {}
 
@@ -185,6 +189,11 @@ if art then
 	for _, name in SET_PIECES do
 		local piece = art:FindFirstChild(name)
 		check(piece ~= nil and piece:IsA("Model"), "set piece " .. name .. " is placed")
+	end
+	for _, name in HITBOX_PIECES do
+		local piece = art:FindFirstChild(name)
+		local box = piece and piece:FindFirstChild("Hitbox")
+		check(box ~= nil and box:IsA("BasePart") and box.CanCollide, name .. " has a colliding Hitbox")
 	end
 end
 local world = Workspace:FindFirstChild("HaulbeamWorld")

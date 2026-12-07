@@ -10,10 +10,22 @@ export const ART_FOLDER_NAME = "HaulbeamArt";
 /** Name of the look model welded onto a hitbox part. */
 export const LOOK_NAME = "Look";
 
-/** The template for a key, waiting up to `timeout` seconds for the server to publish it. */
-export function waitTemplate(key: ArtModelKey, timeout = 30): Model | undefined {
+/** Must match AssetLoader.ATTR_ART_READY (server): set once every model has a template. */
+export const ATTR_ART_READY_NAME = "Ready";
+/** The server gives a model this long to load before it falls back (AssetLoader). */
+export const ART_LOAD_TIMEOUT_SECONDS = 45;
+
+/**
+ * The template for a key. Waits until the server marks the art folder Ready (every model has its
+ * mesh or fallback), so the client never settles on a fallback the server is about to replace.
+ * The default wait is longer than the server's load timeout plus some replication time.
+ */
+export function waitTemplate(key: ArtModelKey, timeout = ART_LOAD_TIMEOUT_SECONDS + 15): Model | undefined {
+	const deadline = os.clock() + timeout;
 	const folder = ReplicatedStorage.WaitForChild(ART_FOLDER_NAME, timeout);
-	const t = folder?.WaitForChild(key, timeout);
+	if (folder === undefined) return undefined;
+	while (folder.GetAttribute(ATTR_ART_READY_NAME) !== true && os.clock() < deadline) task.wait(0.25);
+	const t = folder.WaitForChild(key, math.max(deadline - os.clock(), 1));
 	return t !== undefined && t.IsA("Model") ? t : undefined;
 }
 

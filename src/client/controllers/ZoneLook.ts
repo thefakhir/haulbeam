@@ -3,7 +3,7 @@
 // file already carries the Dock Ring values (default.project.json), so this matters for zone
 // changes (slice 5) and Lite. Lite also turns Glass art parts into a flat dark colour.
 // Client-side only: Lighting changes made here are not seen by other players.
-import { Lighting, ReplicatedStorage } from "@rbxts/services";
+import { Lighting, ReplicatedStorage, Workspace } from "@rbxts/services";
 import { ZoneId, zoneLook } from "shared/look/zoneLook";
 import { isLite, onLiteChanged } from "client/settings/lite";
 
@@ -62,32 +62,49 @@ function apply(zone: ZoneId, lite: boolean): void {
 	applyGlass(lite, v.liteGlassHex);
 }
 
-/** Lite: Glass art parts become flat and opaque; back to Glass when Lite is off. */
+/** Restyles one Glass art part: flat and opaque in Lite, back to Glass when Lite is off. */
+function styleGlass(d: Instance, lite: boolean, liteHex: string): void {
+	if (!d.IsA("MeshPart") || d.GetAttribute("Slot") !== "glass") return;
+	if (lite) {
+		if (d.GetAttribute(ATTR_GLASS_TRANSPARENCY) === undefined) {
+			d.SetAttribute(ATTR_GLASS_TRANSPARENCY, d.Transparency);
+			d.SetAttribute("GlassColor", d.Color);
+		}
+		d.Material = Enum.Material.SmoothPlastic;
+		d.Color = Color3.fromHex(liteHex);
+		d.Transparency = 0;
+	} else {
+		const t = d.GetAttribute(ATTR_GLASS_TRANSPARENCY);
+		const c = d.GetAttribute("GlassColor");
+		if (!typeIs(t, "number")) return;
+		d.Material = Enum.Material.Glass;
+		d.Transparency = t;
+		if (typeIs(c, "Color3")) d.Color = c;
+	}
+}
+
+let liteGlassHex: string | undefined;
+let glassWatch: RBXScriptConnection | undefined;
+
+/**
+ * Lite: Glass art parts become flat and opaque; back to Glass when Lite is off. While Lite is on,
+ * parts added later (looks cloned after the toggle, art streamed in) are restyled as they arrive.
+ */
 function applyGlass(lite: boolean, liteHex: string): void {
 	const roots: Instance[] = [];
 	const art = ReplicatedStorage.FindFirstChild(ART_FOLDER);
 	if (art !== undefined) roots.push(art);
-	roots.push(game.GetService("Workspace"));
-	for (const root of roots) {
-		for (const d of root.GetDescendants()) {
-			if (!d.IsA("MeshPart") || d.GetAttribute("Slot") !== "glass") continue;
-			if (lite) {
-				if (d.GetAttribute(ATTR_GLASS_TRANSPARENCY) === undefined) {
-					d.SetAttribute(ATTR_GLASS_TRANSPARENCY, d.Transparency);
-					d.SetAttribute("GlassColor", d.Color);
-				}
-				d.Material = Enum.Material.SmoothPlastic;
-				d.Color = Color3.fromHex(liteHex);
-				d.Transparency = 0;
-			} else {
-				const t = d.GetAttribute(ATTR_GLASS_TRANSPARENCY);
-				const c = d.GetAttribute("GlassColor");
-				if (!typeIs(t, "number")) continue;
-				d.Material = Enum.Material.Glass;
-				d.Transparency = t;
-				if (typeIs(c, "Color3")) d.Color = c;
-			}
-		}
+	roots.push(Workspace);
+	for (const root of roots) for (const d of root.GetDescendants()) styleGlass(d, lite, liteHex);
+	liteGlassHex = lite ? liteHex : undefined;
+	if (lite && glassWatch === undefined) {
+		glassWatch = game.DescendantAdded.Connect((d) => {
+			if (liteGlassHex === undefined || !(d.IsDescendantOf(Workspace) || d.IsDescendantOf(ReplicatedStorage))) return;
+			styleGlass(d, true, liteGlassHex);
+		});
+	} else if (!lite && glassWatch !== undefined) {
+		glassWatch.Disconnect();
+		glassWatch = undefined;
 	}
 }
 
