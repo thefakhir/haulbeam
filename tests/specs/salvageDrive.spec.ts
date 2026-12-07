@@ -3,8 +3,9 @@
 // Run: scripts/test-file.sh tests/specs/salvageDrive.spec.ts
 import { DRIVE } from "shared/content/generatedDrive";
 import { beaconText, decodeNames, encodeNames, meterText } from "shared/drive/contract";
-import { DriveMeter, DriveRules, driveReward, driveTarget } from "shared/drive/meter";
+import { Contributor, DriveMeter, DriveRules, Payee, drivePayouts, driveReward, driveTarget } from "shared/drive/meter";
 import { OddsRow, stormTable, tableSum } from "shared/drive/storm";
+import { STORM_FIXTURES } from "./fixtures/stormTables";
 import { describe, expect } from "./harness";
 
 const RULES: DriveRules = DRIVE;
@@ -191,6 +192,37 @@ describe("drive reward", (it) => {
 	});
 });
 
+describe("drive payouts", (it) => {
+	const C = (userId: number, tows: number): Contributor => ({ userId, name: `P${userId}`, tows });
+	const pay = (contributors: Array<Contributor>, states: Map<number, Payee>) =>
+		drivePayouts(contributors, (id) => states.get(id) ?? { state: "absent", dockRateBp: 0 }, 60, 25);
+	it("pays each present contributor from their own dock rate", () => {
+		const out = pay([C(1, 5), C(2, 3)], new Map([[1, { state: "present", dockRateBp: 12 * 10000 }], [2, { state: "present", dockRateBp: 0 }]]));
+		expect(out.size()).toBe(2);
+		expect(out[0].userId).toBe(1);
+		expect(out[0].amount).toBe(720);
+		expect(out[1].userId).toBe(2);
+		expect(out[1].amount).toBe(25);
+	});
+	it("pays nobody who left, is leaving or is frozen", () => {
+		const states = new Map<number, Payee>([
+			[1, { state: "leaving", dockRateBp: 50000 }],
+			[2, { state: "frozen", dockRateBp: 50000 }],
+			[3, { state: "absent", dockRateBp: 50000 }],
+			[4, { state: "present", dockRateBp: 0 }],
+		]);
+		const out = pay([C(1, 9), C(2, 8), C(3, 7), C(4, 1), C(5, 1)], states);
+		expect(out.size()).toBe(1);
+		expect(out[0].userId).toBe(4);
+		expect(out[0].amount).toBe(25);
+	});
+	it("pays a userId once, and nothing with no contributors", () => {
+		const states = new Map<number, Payee>([[1, { state: "present", dockRateBp: 0 }]]);
+		expect(pay([C(1, 2), C(1, 3)], states).size()).toBe(1);
+		expect(pay([], states).size()).toBe(0);
+	});
+});
+
 describe("Bonus Storm bp sums", (it) => {
 	it("doubles every mutation row and keeps 10,000 on the base table", () => {
 		const out = stormTable(BASE, 20000);
@@ -203,6 +235,14 @@ describe("Bonus Storm bp sums", (it) => {
 		expect(tableSum(out)).toBe(10000);
 		expect(out[1].weight).toBe(1500);
 		expect(out[0].weight).toBe(10000 - 2 * (10000 - 8800));
+	});
+	it("matches the content check on the shared fixtures", () => {
+		for (const f of STORM_FIXTURES) {
+			const out = stormTable(f.rows, f.multiplierBp);
+			expect(out.size()).toBe(f.expected.size());
+			for (let i = 0; i < out.size(); i++) check(out[i].weight === f.expected[i], `${f.name}: row ${i} is ${out[i].weight}, not ${f.expected[i]}`);
+			expect(tableSum(out)).toBe(10000);
+		}
 	});
 	it("leaves a table alone at x1", () => {
 		const out = stormTable(BASE, 10000);

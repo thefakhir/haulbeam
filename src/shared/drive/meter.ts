@@ -155,3 +155,46 @@ export class DriveMeter {
 export function driveReward(dockRateBp: number, rewardDockSeconds: number, rewardMinScrap: number): number {
 	return math.max(rewardMinScrap, math.floor((dockRateBp * rewardDockSeconds) / BP));
 }
+
+/**
+ * Where a contributor stands when the meter fills:
+ * - present: in the server with a loaded, writable profile;
+ * - absent: not in the server, or no profile loaded;
+ * - leaving: the player whose leaving filled the meter (they lowered the target on the way out);
+ * - frozen: the profile is frozen, so nothing may be written to it.
+ */
+export type PayeeState = "present" | "absent" | "leaving" | "frozen";
+
+export interface Payee {
+	readonly state: PayeeState;
+	/** The contributor's dock rate in basis points per second; read only when present. */
+	readonly dockRateBp: number;
+}
+
+export interface DrivePayout {
+	readonly userId: number;
+	readonly amount: number;
+}
+
+/**
+ * Who gets paid when the meter fills, and how much: every contributor who is present gets
+ * driveReward of their own dock rate; anyone absent, leaving or frozen gets nothing. One payout
+ * per userId, in contributor order. The server only applies the result.
+ */
+export function drivePayouts(
+	contributors: ReadonlyArray<Contributor>,
+	payee: (userId: number) => Payee,
+	rewardDockSeconds: number,
+	rewardMinScrap: number,
+): Array<DrivePayout> {
+	const out = new Array<DrivePayout>();
+	const seen = new Set<number>();
+	for (const c of contributors) {
+		if (seen.has(c.userId)) continue;
+		seen.add(c.userId);
+		const p = payee(c.userId);
+		if (p.state !== "present") continue;
+		out.push({ userId: c.userId, amount: driveReward(p.dockRateBp, rewardDockSeconds, rewardMinScrap) });
+	}
+	return out;
+}

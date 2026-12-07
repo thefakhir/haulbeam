@@ -5,17 +5,20 @@
 // "drive"). The rules live in shared/drive (pure); this file wires them to players, profiles and
 // the replicated attributes.
 //
-// The mutation roll (slice 6) reads mutationOddsBp() at spawn and passes its table through
-// stormRollTable(), so a storm doubles mutation odds on the base and the weather-boosted tables.
+// Not wired yet: nothing calls stormRollTable() or mutationOddsBp(). The mutation roll comes with
+// slice 6; once this branch sits on it, the spawn roll passes each table it rolls through
+// stormRollTable(), and the odds viewer shows the storm tables while a storm runs. Until then a
+// storm changes no odds, and the HUD does not claim that it does.
 import { Players, ReplicatedStorage, Workspace } from "@rbxts/services";
 import { mintScrap } from "@haulbeam/ledger";
 import { ECONOMY } from "shared/content/generated";
 import { DRIVE } from "shared/content/generatedDrive";
 import { BEACON_ASSET, BEACON_NAME, DRIVE_ATTR, DRIVE_FOLDER, SOURCE_DRIVE, encodeNames } from "shared/drive/contract";
-import { DriveFill, DriveMeter, driveReward } from "shared/drive/meter";
+import { DriveFill, DriveMeter, Payee, drivePayouts } from "shared/drive/meter";
 import { OddsRow, stormTable } from "shared/drive/storm";
 import { dockRateBp } from "shared/economy/income";
 import { PLAYER_ATTR } from "shared/fleet/contract";
+import { ProfileV1 } from "shared/profile/schema";
 import { serverClock } from "../serverClock";
 import { logEconomySource } from "./Analytics";
 import { cloneTemplate } from "./BotBuilder";
@@ -51,20 +54,30 @@ export function stormRollTable(rows: ReadonlyArray<OddsRow>): Array<OddsRow> {
 }
 
 /**
- * Pays each contributor still in the server, through the ledger. Frozen profiles get nothing, and
- * neither does a player who is leaving (a leaver can trigger the fill by lowering the target).
+ * Pays each contributor still in the server, through the ledger. Who is paid and how much is the
+ * pure drivePayouts (specced); this only looks players up and applies the mints. Frozen profiles
+ * get nothing, and neither does a player who is leaving (a leaver can trigger the fill by
+ * lowering the target).
  */
 function reward(fill: DriveFill, leaving?: Player): void {
-	for (const c of fill.contributors) {
-		const player = Players.GetPlayerByUserId(c.userId);
-		if (!player || player === leaving || player.Parent !== Players) continue;
+	const present = new Map<number, { player: Player; data: ProfileV1 }>();
+	const payee = (userId: number): Payee => {
+		const player = Players.GetPlayerByUserId(userId);
+		if (!player || player.Parent !== Players) return { state: "absent", dockRateBp: 0 };
+		if (player === leaving) return { state: "leaving", dockRateBp: 0 };
 		const session = Profile.sessionOf(player);
-		if (!session || session.frozen()) continue;
+		if (!session) return { state: "absent", dockRateBp: 0 };
+		if (session.frozen()) return { state: "frozen", dockRateBp: 0 };
 		const data = session.data();
-		const amount = driveReward(dockRateBp(data, ECONOMY), DRIVE.rewardDockSeconds, DRIVE.rewardMinScrap);
-		if (mintScrap(data, SOURCE_DRIVE, amount)) {
-			player.SetAttribute(PLAYER_ATTR.scrap, data.scrap);
-			logEconomySource(player, SOURCE_DRIVE, amount, data.scrap, "salvage_drive");
+		present.set(userId, { player, data });
+		return { state: "present", dockRateBp: dockRateBp(data, ECONOMY) };
+	};
+	for (const pay of drivePayouts(fill.contributors, payee, DRIVE.rewardDockSeconds, DRIVE.rewardMinScrap)) {
+		const p = present.get(pay.userId);
+		if (!p) continue;
+		if (mintScrap(p.data, SOURCE_DRIVE, pay.amount)) {
+			p.player.SetAttribute(PLAYER_ATTR.scrap, p.data.scrap);
+			logEconomySource(p.player, SOURCE_DRIVE, pay.amount, p.data.scrap, "salvage_drive");
 		}
 	}
 }
