@@ -49,7 +49,7 @@ for _, spec in args do
 	local file = compiledPath(spec)
 	print(`\n{spec}`)
 	if not fs.isFile(file) then
-		print(`  LOAD ERROR: {file} not found (compile first: scripts/test.sh does this)`)
+		print(`  LOAD ERROR: {file} not found (compile first: scripts/test-file.sh does this)`)
 		failed += 1
 		continue
 	end

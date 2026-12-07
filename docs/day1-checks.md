@@ -74,7 +74,7 @@ the compiler line up again; if a newer roblox-ts ships, re-check this.
   `Players` raises the "not emulated" error.
 - `tests/lune/runner.luau` runs the named spec files and exits 1 if any test fails, 2 with no files.
 
-Evidence: `scripts/test.sh tests/specs/formulas.spec.ts` passes 6 tests. The spec imports a
+Evidence: `scripts/test-file.sh tests/specs/formulas.spec.ts` passes 6 tests. The spec imports a
 workspace package through the `@haulbeam/rng` path alias (an `index.ts` module that itself has a
 relative import), a module from `src/shared`, and uses `instanceof` and try/catch. A spec with
 a wrong assertion was run once to confirm the runner then exits 1.
@@ -87,7 +87,7 @@ separately with 32-bit unsigned arithmetic in Python: inputs at or above 2^31, n
 inputs at or above 2^32, shifts of 32 or more, negative shift amounts, `arshift` sign fill,
 rotates, a 32x32 multiply split into 16-bit halves, and FNV-1a over three strings.
 
-Lune 0.11.2: 23 passed, 0 failed (`scripts/test.sh tests/lune/bit32-golden.luau`).
+Lune 0.11.2: 23 passed, 0 failed (`scripts/test-file.sh tests/lune/bit32-golden.luau`).
 Roblox: pending keys. Once the TEST experience and its key exist, the slice-1 smoke runner sends
 this file as a Luau Execution task. The file prints a "SMOKE FAIL: ..." line for each wrong
 vector and "SMOKE PASS" when all match, and returns true only then; the runner passes the task

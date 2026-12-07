@@ -6,7 +6,9 @@
 # Needs: HB_TEST_UNIVERSE_ID, HB_TEST_PLACE_ID (in .envrc) and TEST_PUBLISH
 # (in .envrc.secrets). On success it prints only the new version number on
 # stdout, so you can chain it:  smoke-test.sh --version "$(publish-test.sh build/haulbeam.rbxl)" smoke/hello.luau
-# Everything else goes to stderr.
+# Everything else goes to stderr. It also writes a local build record,
+# build/releases/<commit>.json (git-ignored): commit, place sha256, TEST place
+# and version; smoke-test.sh --version N adds its result to the same record.
 #
 # --dry-run checks the file and settings, then prints the request it would
 # send (method, URL, form fields, the key shown as <redacted>) without any
@@ -82,6 +84,7 @@ if ((DRY)); then
   echo "  form    fileContent=@$(basename "$FILE");type=$CTYPE ($size bytes)"
   echo "then GET $CLOUD_BASE/assets/v1/operations/{operationId} every ${POLL_EVERY}s, up to ${POLL_LIMIT}s, until done=true"
   echo "then print response.revisionId"
+  echo "then write build/releases/<commit>.json (commit, place sha256 $(file_sha256 "$FILE"), TEST version)"
   if ((${#missing[@]})); then
     echo "pending: ${missing[*]} not set (needed for a real run)."
   else
@@ -138,4 +141,6 @@ published="$(jq -r '.response | if has("isPublished") then .isPublished else (.p
 [[ "$published" == "true" ]] || die "version $version was saved but is not published (check the key has universe:publish)."
 
 info "published TEST place $HB_TEST_PLACE_ID version $version"
+record="$(build_record_write "$FILE" "$HB_TEST_PLACE_ID" "$version")"
+info "build record: ${record#"$HB_ROOT"/}"
 printf '%s\n' "$version"

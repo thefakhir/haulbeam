@@ -1,14 +1,18 @@
 #!/usr/bin/env bash
-# Run the named spec files in Lune. Refuses to run with no file: name the specs you changed.
-# Usage: test.sh tests/specs/foo.spec.ts [more spec files...]
-#        test.sh tests/lune/bit32-golden.luau   (a standalone Lune check script)
-#        test.sh tests/node/content.test.ts     (a Node spec for build-time tools, run with node:test)
+# Run one spec file. Refuses to run with no file or with more than one: name a spec you changed,
+# and run the next one with a separate command.
+# Usage: test-file.sh tests/specs/foo.spec.ts
+#        test-file.sh tests/lune/bit32-golden.luau   (a standalone Lune check script)
+#        test-file.sh tests/node/content.test.ts     (a Node spec for build-time tools, run with node:test)
 # TypeScript specs are compiled first (tsconfig.spec.json -> out-test/), so results never
 # come from stale output. Exits non-zero if any test fails.
 source "$(dirname "$0")/toolchain.sh"
 
 if (($# == 0)); then
-  die "name the spec files to run, for example: scripts/test.sh tests/specs/formulas.spec.ts (running every spec at once is not allowed locally)"
+  die "name the spec file to run, for example: scripts/test-file.sh tests/specs/formulas.spec.ts (running every spec at once is not allowed locally)"
+fi
+if (($# > 1)); then
+  die "one spec file per run: got $#. Run each file with its own scripts/test-file.sh command."
 fi
 need_tool lune "Run scripts/bootstrap.sh."
 

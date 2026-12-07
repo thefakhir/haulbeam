@@ -13,8 +13,8 @@
 --      spec attributes, and TowedBy is 0.
 --   5. No player is marked Ready without a character. A task has no players, so the Ready
 --      attribute itself can only be checked in a live play test.
--- Prints "SMOKE PASS" or one "SMOKE FAIL: ..." line per failed check; smoke-test.sh fails on
--- any "SMOKE FAIL" line.
+-- Prints "SMOKE PASS" or one "SMOKE FAIL: ..." line per failed check, and returns true only when
+-- every check passed; smoke-test.sh needs both "SMOKE PASS" and the true return value.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")

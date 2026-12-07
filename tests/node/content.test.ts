@@ -1,6 +1,6 @@
 // Content validation and codegen specs. They run in Node (node:test through tsx), not Lune,
 // because zod and the codegen only run in Node at build time and never ship to Roblox.
-// Run: scripts/test.sh tests/node/content.test.ts
+// Run: scripts/test-file.sh tests/node/content.test.ts
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";

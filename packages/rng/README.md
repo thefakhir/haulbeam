@@ -29,4 +29,4 @@ Rules the code and the golden vectors pin down:
   Zero-weight entries are never picked.
 
 Golden vectors come from the independent Python reference, `tools/py/ref_rng.py`
-(see `tools/py/README.md`). Run the spec with `scripts/test.sh tests/specs/rng.spec.ts`.
+(see `tools/py/README.md`). Run the spec with `scripts/test-file.sh tests/specs/rng.spec.ts`.

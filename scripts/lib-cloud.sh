@@ -8,6 +8,7 @@
 #                             file (mode 600) as an "x-api-key: ..." header line
 #   cloud_request ...         curl with retries on 429 and 5xx
 #   redact_key                print "<redacted>" in place of any key
+#   build_record_*            the local build record, build/releases/<commit>.json
 #
 # The key never appears on a command line or in output: curl reads the header
 # from the file with -H @file, and the file is deleted when the script exits.
@@ -27,7 +28,8 @@
 # never use --location (a redirect would resend the key to another host) and
 # never use set -x in scripts that source this file.
 
-CLOUD_BASE="${CLOUD_BASE:-https://apis.roblox.com}"
+# Fixed on purpose: a base taken from the environment could send the key to another host.
+CLOUD_BASE="https://apis.roblox.com"
 CLOUD_MAX_TRIES="${CLOUD_MAX_TRIES:-5}"
 CLOUD_MAX_WAIT="${CLOUD_MAX_WAIT:-60}"   # cap on any single wait, in seconds
 
@@ -93,6 +95,8 @@ cloud_request() {
   while (($#)) && [[ "$1" != "--" ]]; do args+=("$1"); shift; done
   [[ "${1:-}" == "--" ]] || die "cloud_request: missing -- before the URL."
   local url="$2"
+  # The key header goes only to Open Cloud, never to any other host.
+  [[ "$url" == "$CLOUD_BASE/"* ]] || die "cloud_request: refusing to send the key to a URL outside $CLOUD_BASE/."
   local dir hdr code try=1 wait backoff=1
   dir="$(cloud_tmpdir)"
   hdr="$dir/resp.hdr"
@@ -134,4 +138,63 @@ cloud_error_summary() {
     head -c 300 "$f" | tr -cd '[:print:]\n'
   fi
   echo
+}
+
+# ----- Build record -----
+# publish-test.sh writes build/releases/<commit>.json (git-ignored) after a TEST publish:
+#   {commit, dirty, place, placeSha256, testPlaceId, testVersion, publishedAt, smoke: []}
+# smoke-test.sh appends one entry to "smoke" per run against that version:
+#   {script, result: "pass" | "fail", state, at}
+
+BUILD_RECORD_DIR="$HB_ROOT/build/releases"
+
+# file_sha256 FILE : prints the file's sha256 in hex.
+file_sha256() {
+  if command -v sha256sum >/dev/null 2>&1; then
+    sha256sum "$1" | cut -d' ' -f1
+  elif command -v shasum >/dev/null 2>&1; then
+    shasum -a 256 "$1" | cut -d' ' -f1
+  else
+    die "neither sha256sum nor shasum is installed."
+  fi
+}
+
+utc_now() { date -u +%Y-%m-%dT%H:%M:%SZ; }
+
+# build_record_write PLACE_FILE PLACE_ID VERSION : writes the record for HEAD; prints its path.
+build_record_write() {
+  local place="$1" place_id="$2" version="$3" commit dirty=false sha out
+  commit="$(git -C "$HB_ROOT" rev-parse HEAD)" || die "not a git checkout; cannot write a build record."
+  [[ -z "$(git -C "$HB_ROOT" status --porcelain --untracked-files=no)" ]] || dirty=true
+  sha="$(file_sha256 "$place")"
+  mkdir -p "$BUILD_RECORD_DIR"
+  out="$BUILD_RECORD_DIR/$commit.json"
+  jq -n --arg commit "$commit" --argjson dirty "$dirty" --arg place "$(basename "$place")" \
+    --arg sha "$sha" --argjson placeId "$place_id" --argjson version "$version" --arg at "$(utc_now)" \
+    '{commit: $commit, dirty: $dirty, place: $place, placeSha256: $sha, testPlaceId: $placeId,
+      testVersion: $version, publishedAt: $at, smoke: []}' >"$out.tmp"
+  mv "$out.tmp" "$out"
+  printf '%s\n' "$out"
+}
+
+# build_record_find PLACE_ID VERSION : prints the newest record for that TEST version, or nothing.
+build_record_find() {
+  local place_id="$1" version="$2" f
+  [[ -d "$BUILD_RECORD_DIR" ]] || return 0
+  while IFS= read -r f; do
+    if jq -e --argjson p "$place_id" --argjson v "$version" \
+        '.testPlaceId == $p and .testVersion == $v' "$f" >/dev/null 2>&1; then
+      printf '%s\n' "$f"
+      return 0
+    fi
+  done < <(ls -t "$BUILD_RECORD_DIR"/*.json 2>/dev/null)
+  return 0
+}
+
+# build_record_add_smoke RECORD SCRIPT RESULT STATE : appends a smoke result to RECORD.
+build_record_add_smoke() {
+  local rec="$1" script="$2" result="$3" state="$4"
+  jq --arg script "$script" --arg result "$result" --arg state "$state" --arg at "$(utc_now)" \
+    '.smoke += [{script: $script, result: $result, state: $state, at: $at}]' "$rec" >"$rec.tmp"
+  mv "$rec.tmp" "$rec"
 }

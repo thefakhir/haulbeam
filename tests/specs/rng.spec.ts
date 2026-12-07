@@ -1,6 +1,6 @@
 // Spec for packages/rng. The compiled package must reproduce every golden vector written by the
 // independent Python reference (tools/py/ref_rng.py), including the bit32-sensitive set.
-// Run: scripts/test.sh tests/specs/rng.spec.ts
+// Run: scripts/test-file.sh tests/specs/rng.spec.ts
 import {
 	BASIS_POINTS_TOTAL,
 	checkBasisPoints,

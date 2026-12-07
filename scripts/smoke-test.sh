@@ -9,9 +9,16 @@
 # With --version N the task runs against that place version (use the number
 # publish-test.sh prints); without it, against the latest version (assumed).
 #
-# Exit codes: 0 when the task completes and no log line contains "SMOKE FAIL";
-# 1 when the task fails, is cancelled, times out, or logs "SMOKE FAIL";
-# 2 for bad usage.
+# A smoke script passes only on positive proof: the task state is COMPLETE, a
+# log line is exactly "SMOKE PASS", no log line contains "SMOKE FAIL", and the
+# script's first return value is true. Every script in smoke/ follows this.
+#
+# Exit codes: 0 when all of the above hold; 1 otherwise (the task fails, is
+# cancelled or times out, the logs cannot be read in full, the sentinel or the
+# true return value is missing, or a line says "SMOKE FAIL"); 2 for bad usage.
+#
+# With --version N the result is added to the build record publish-test.sh
+# wrote for that version (build/releases/<commit>.json), pass or fail.
 #
 # --dry-run checks the script file and settings, then prints the request it
 # would send (method, URL, body fields, the key shown as <redacted>) without
@@ -71,6 +78,7 @@ command -v jq >/dev/null 2>&1 || die "jq is not installed."
 
 POLL_EVERY="${HB_SMOKE_POLL_EVERY:-3}"
 POLL_LIMIT="${HB_SMOKE_POLL_LIMIT:-420}"   # seconds; tasks time out at 5 minutes, plus queue time
+LOG_PAGE_LIMIT=50
 
 task_url() {  # task_url UNIVERSE PLACE [VERSION]
   local u="$1" p="$2" v="${3:-}"
@@ -97,8 +105,11 @@ if ((DRY)); then
   echo "  header  content-type: application/json"
   echo "  body    {\"script\": <contents of $(basename "$FILE"), $size bytes>}"
   echo "then GET $CLOUD_BASE/cloud/v2/{task path} every ${POLL_EVERY}s, up to ${POLL_LIMIT}s, until state is COMPLETE, FAILED or CANCELLED"
-  echo "then GET $CLOUD_BASE/cloud/v2/{task path}/logs (following nextPageToken) and print every message"
-  echo "fail if the state is not COMPLETE or a log line contains \"SMOKE FAIL\""
+  echo "then GET $CLOUD_BASE/cloud/v2/{task path}/logs (following nextPageToken, up to $LOG_PAGE_LIMIT pages) and print every message"
+  echo "pass only if the state is COMPLETE, a log line is exactly \"SMOKE PASS\", no line contains \"SMOKE FAIL\" and output.results[0] is true"
+  if [[ -n "$VERSION" ]]; then
+    echo "then add the result to the build record for TEST version $VERSION (build/releases/<commit>.json)"
+  fi
   if ((${#missing[@]})); then
     echo "pending: ${missing[*]} not set (needed for a real run)."
   else
@@ -153,7 +164,7 @@ info "task state: $state"
 : >"$TMP/logs.txt"
 logs_ok=1
 page_token=""
-for _ in $(seq 1 50); do
+for _ in $(seq 1 "$LOG_PAGE_LIMIT"); do
   url="$CLOUD_BASE/cloud/v2/$task_path/logs"
   [[ -z "$page_token" ]] || url="$url?pageToken=$(jq -rn --arg t "$page_token" '$t|@uri')"
   if ! code="$(cloud_request "$KEY" "$TMP/logs.json" -- "$url")"; then
@@ -165,13 +176,17 @@ for _ in $(seq 1 50); do
   page_token="$(jq -r '.nextPageToken // empty' "$TMP/logs.json")"
   [[ -n "$page_token" ]] || break
 done
+if ((logs_ok)) && [[ -n "$page_token" ]]; then
+  echo "logs still had more pages after $LOG_PAGE_LIMIT; the rest were not read" >&2
+  logs_ok=0
+fi
 
 echo "----- task logs -----"
 cat "$TMP/logs.txt"
 echo "---------------------"
 
 if [[ "$state" == "COMPLETE" ]]; then
-  results="$(jq -c '.output.results // []' "$TMP/task.json")"
+  results="$(jq -c '.output.results // []' "$TMP/task.json" 2>/dev/null)" || results="(unreadable)"
   echo "return values: $results"
 fi
 
@@ -184,14 +199,32 @@ if [[ "$state" != "COMPLETE" ]]; then
     echo "task ended in state $state" >&2
   fi
 fi
-# A message can hold several lines; grep checks each line.
-if grep -q 'SMOKE FAIL' "$TMP/logs.txt"; then
+# A message can hold several lines; grep checks each line. Carriage returns are dropped first.
+tr -d '\r' <"$TMP/logs.txt" >"$TMP/logs.clean.txt"
+if grep -q 'SMOKE FAIL' "$TMP/logs.clean.txt"; then
   echo "smoke test reported SMOKE FAIL" >&2
   fail=1
 fi
 if ((!logs_ok)); then
-  echo "logs could not be read, so SMOKE FAIL lines could not be checked" >&2
+  echo "logs could not be read in full, so the SMOKE PASS and SMOKE FAIL lines could not be checked" >&2
   fail=1
+elif ! grep -qx 'SMOKE PASS' "$TMP/logs.clean.txt"; then
+  echo "no log line is exactly \"SMOKE PASS\"" >&2
+  fail=1
+fi
+if [[ "$state" == "COMPLETE" ]] && ! jq -e '.output.results[0] == true' "$TMP/task.json" >/dev/null 2>&1; then
+  echo "the script's first return value is not true" >&2
+  fail=1
+fi
+
+if [[ -n "$VERSION" ]]; then
+  record="$(build_record_find "$HB_TEST_PLACE_ID" "$VERSION")"
+  if [[ -n "$record" ]]; then
+    build_record_add_smoke "$record" "$(basename "$FILE")" "$(if ((fail)); then echo fail; else echo pass; fi)" "$state"
+    info "smoke result added to ${record#"$HB_ROOT"/}"
+  else
+    info "no build record for TEST version $VERSION; the result was not recorded"
+  fi
 fi
 
 if ((fail)); then exit 1; fi

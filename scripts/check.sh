@@ -7,7 +7,7 @@
 #   rng-ref   tools/py/ref_rng.py --check (the golden vectors match the Python reference)
 #   build     build.sh (rbxtsc, then rojo build -> build/haulbeam.rbxl)
 #   lint      lint.sh on the files changed on this branch against main
-#   spec      test.sh on each named spec file, one file per run
+#   spec      test-file.sh on each named spec file, one file per run
 # With no spec files the spec step is skipped: name the spec files this branch touched.
 # The summary carries step names, results and times only, so it can be pasted into a PR body.
 source "$(dirname "$0")/toolchain.sh"
@@ -44,16 +44,13 @@ skip() {
 }
 
 step content "$HB_ROOT/scripts/content.sh" --check
-if command -v python3 >/dev/null 2>&1; then
-  step rng-ref python3 -I tools/py/ref_rng.py --check
-else
-  skip rng-ref
-fi
+# A missing python3 fails this step; it is never skipped.
+step rng-ref python3 -I tools/py/ref_rng.py --check
 step build "$HB_ROOT/scripts/build.sh"
 step lint "$HB_ROOT/scripts/lint.sh"
 if (($#)); then
   for s in "$@"; do
-    step "spec ${s##*/}" "$HB_ROOT/scripts/test.sh" "$s"
+    step "spec ${s##*/}" "$HB_ROOT/scripts/test-file.sh" "$s"
   done
 else
   skip spec
