@@ -1,9 +1,24 @@
-// The Salvage Drive meter (top centre, under the Scrap counter): a bar that fills with every
-// docked tow in the server, then turns Bonus Storm green with a countdown while the storm runs.
+// The Salvage Drive meter (top centre, below the towing band): a bar that fills with every docked
+// tow in the server, then turns Bonus Storm green with a countdown while the storm runs.
 // It only reads the attributes the server sets on ReplicatedStorage.HaulbeamDrive.
+//
+// Placement: the band under the Scrap counter, y 72 to 116, belongs to the tension bar (shown
+// exactly while the player tows, which is when this meter moves), the zone result line and the
+// toasts. The space left of the Scrap counter goes to the weather bar and the space right of it
+// to the +Scrap and Beam Power pops, so the meter sits under the band instead.
+// Known clash to settle when this lands on the tow tutorial: its guide panel is also top centre
+// from y 120 and shows only during a new player's first tows. Then hide this meter while the
+// guide panel is visible (or move the guide below y 162), and keep BAND_BOTTOM in step with the
+// tension bar.
 import { RunService, Workspace } from "@rbxts/services";
 import { DRIVE_ATTR, meterText } from "shared/drive/contract";
 import { COLORS, GLASS_TRANSPARENCY, uiFont } from "./theme";
+
+/** Lowest edge of the towing band: the tension bar (y 80, 30 tall) and the zone result (y 80, 36 tall). */
+const BAND_BOTTOM = 116;
+const GAP = 8;
+const WIDTH = 260;
+const HEIGHT = 30;
 
 function num(folder: Instance, name: string): number {
 	const v = folder.GetAttribute(name);
@@ -14,8 +29,8 @@ export function createDriveMeter(gui: ScreenGui, folder: Instance): void {
 	const panel = new Instance("Frame");
 	panel.Name = "DriveMeter";
 	panel.AnchorPoint = new Vector2(0.5, 0);
-	panel.Position = new UDim2(0.5, 0, 0, 78);
-	panel.Size = UDim2.fromOffset(300, 34);
+	panel.Position = new UDim2(0.5, 0, 0, BAND_BOTTOM + GAP);
+	panel.Size = UDim2.fromOffset(WIDTH, HEIGHT);
 	panel.BackgroundColor3 = COLORS.glassTint;
 	panel.BackgroundTransparency = GLASS_TRANSPARENCY;
 	const corner = new Instance("UICorner");
@@ -42,7 +57,7 @@ export function createDriveMeter(gui: ScreenGui, folder: Instance): void {
 	label.BackgroundTransparency = 1;
 	label.Size = UDim2.fromScale(1, 1);
 	label.FontFace = uiFont(Enum.FontWeight.Bold);
-	label.TextSize = 15;
+	label.TextSize = 14;
 	label.TextColor3 = COLORS.textPrimary;
 	label.ZIndex = 2;
 	label.Parent = panel;
