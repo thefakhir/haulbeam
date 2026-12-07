@@ -17,7 +17,16 @@ if (($#)); then
     if [[ -d "$p" ]]; then find "$p" -type f; else echo "$p"; fi
   done)
 else
-  base="$(git merge-base HEAD main 2>/dev/null || git rev-parse HEAD)"
+  # Compare against main, or origin/main in a clone without a local main. Never fall back to
+  # HEAD: that diff is empty, and the lint would pass without checking anything.
+  base=""
+  for ref in main origin/main; do
+    if git rev-parse --verify -q "$ref^{commit}" >/dev/null; then
+      base="$(git merge-base HEAD "$ref")" || die "no common history with $ref."
+      break
+    fi
+  done
+  [[ -n "$base" ]] || die "no main or origin/main branch to compare against. Fetch main (git fetch origin main:main) or name the paths to lint."
   mapfile -t files < <({
     git diff --name-only --diff-filter=d "$base"
     git ls-files --others --exclude-standard
