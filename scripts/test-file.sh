@@ -10,8 +10,8 @@
 #
 # --record (first argument) also stores the result for the current commit in
 # build/specs/<commit>.json (git-ignored), for the release spec run (release-specs.sh). It refuses
-# when tracked files have uncommitted changes, or when the spec file is not committed, because the
-# result would not belong to the commit.
+# when there are uncommitted changes or untracked files that are not git-ignored, or when the spec
+# file is not committed, because the result would not belong to the commit.
 source "$(dirname "$0")/toolchain.sh"
 
 RECORD=0
