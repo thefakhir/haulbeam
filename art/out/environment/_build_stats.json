@@ -199,16 +199,51 @@
   "tris": 2102,
   "zone": "derelictFleet"
  },
+ "env_ice_floe": {
+  "kb": 23.8,
+  "kind": "ground",
+  "note": "Kenney meteorHalf flattened into a walkable ice floe, plus procedural crystal clusters",
+  "objects": [
+   {
+    "hex": "#BFEFFF",
+    "material": "HB_Secondary",
+    "name": "secondary_ice_floe",
+    "tris": 96
+   },
+   {
+    "hex": "#16304F",
+    "material": "HB_Trim",
+    "name": "trim_ice_floe",
+    "tris": 64
+   },
+   {
+    "hex": "#CFEBFF",
+    "material": "HB_Primary",
+    "name": "primary_ice_floe",
+    "tris": 100
+   }
+  ],
+  "size_studs_xyz_blender": [
+   34.0,
+   22.08,
+   11.2
+  ],
+  "sources": [
+   "kenney-space-kit/extracted/Models/meteorHalf.obj"
+  ],
+  "tris": 260,
+  "zone": "iceBelt"
+ },
  "env_ice_shard": {
-  "kb": 44.5,
+  "kb": 47.3,
   "kind": "landmark",
-  "note": "Procedural split ice shard + Kenney spaceCraft3 frozen inside",
+  "note": "Procedural split ice shard + Kenney spaceCraft3 frozen inside a dark see-through ice block: the wreck hull is Trim (#343A4E) with its cockpit ports as hazard-amber Glow, the block is the Glass slot (#0E0824)",
   "objects": [
    {
     "hex": "#0E0824",
     "material": "HB_Glass",
     "name": "glass_ice_shard",
-    "tris": 20
+    "tris": 18
    },
    {
     "hex": "#8FD8FF",
@@ -226,18 +261,24 @@
     "hex": "#343A4E",
     "material": "HB_Trim",
     "name": "trim_ice_shard",
-    "tris": 301
+    "tris": 305
+   },
+   {
+    "hex": "#FFB02E",
+    "material": "HB_Glow",
+    "name": "glow_ice_shard",
+    "tris": 20
    }
   ],
   "size_studs_xyz_blender": [
    52.86,
-   33.15,
+   34.89,
    65.43
   ],
   "sources": [
    "kenney-space-kit/extracted/Models/spaceCraft3.obj"
   ],
-  "tris": 462,
+  "tris": 484,
   "zone": "iceBelt"
  },
  "env_planet_ice": {
@@ -499,6 +540,49 @@
    "kenney-space-kit/extracted/Models/rocks.obj"
   ],
   "tris": 5000,
+  "zone": "rustMoon"
+ },
+ "env_rust_mesa": {
+  "kb": 104.3,
+  "kind": "ground",
+  "note": "Quaternius Rock Large x2 stacked into a flat-topped mesa, KayKit structure_low ruin on top",
+  "objects": [
+   {
+    "hex": "#FF7A1A",
+    "material": "HB_Glow",
+    "name": "glow_rust_mesa",
+    "tris": 108
+   },
+   {
+    "hex": "#6B2A1C",
+    "material": "HB_Primary",
+    "name": "primary_rust_mesa",
+    "tris": 720
+   },
+   {
+    "hex": "#D9703A",
+    "material": "HB_Secondary",
+    "name": "secondary_rust_mesa",
+    "tris": 228
+   },
+   {
+    "hex": "#343A4E",
+    "material": "HB_Trim",
+    "name": "trim_rust_mesa",
+    "tris": 96
+   }
+  ],
+  "size_studs_xyz_blender": [
+   38.2,
+   25.92,
+   18.0
+  ],
+  "sources": [
+   "kaykit-space-base-bits/extracted/KayKit-Space-Base-Bits-1.0-main/addons/kaykit_space_base_bits/Assets/gltf/structure_low.gltf",
+   "quaternius-ultimate-space-kit/x/Rock Large-d2VWOdthtR.glb",
+   "quaternius-ultimate-space-kit/x/Rock Large.glb"
+  ],
+  "tris": 1152,
   "zone": "rustMoon"
  },
  "env_sign_tower": {

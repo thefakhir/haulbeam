@@ -1,10 +1,10 @@
 {
  "generated_by": "art/src/assets_manifest.py",
- "date": "2026-12-05",
+ "date": "2026-12-07",
  "policy": "CC0 or public domain first. CC-BY 3.0/4.0 only with author and URL recorded. No NC, ND, SA, personal-use-only, editorial-only, unclear provenance or ripped game meshes.",
  "counts": {
   "sources": 21,
-  "assets": 63,
+  "assets": 90,
   "need_attribution": 3
  },
  "sources": [
@@ -64,6 +64,39 @@
    ],
    "attribution_text": "\"Drone with Orb\" by Adam Marc Williams, https://poly.pizza/m/b3PED-Q3avi, licensed under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/). Modified: restyled, recoloured, decimated and combined with new parts for Haulbeam.",
    "needs_attribution": true
+  },
+  {
+   "id": "kaykit-space-base-bits",
+   "pack": "KayKit Space Base Bits 1.0",
+   "author": "Kay Lousberg (www.kaylousberg.com)",
+   "licence": "CC0-1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source_url": "https://github.com/KayKit-Game-Assets/KayKit-Space-Base-Bits-1.0",
+   "other_urls": [
+    "www.kaylousberg.com (as printed in LICENSE.txt)",
+    "https://poly.pizza/bundle/Space-Bits-k0H16lrI3q"
+   ],
+   "vendor_dir": "art/vendor/kaykit-space-base-bits",
+   "licence_evidence": "extracted/KayKit-Space-Base-Bits-1.0-main/addons/kaykit_space_base_bits/Assets/LICENSE.txt says 'License: (Creative Commons Zero, CC0)' (read on 2026-12-07; the pack is already recorded as CC0 by the ship-beam-props and environment runs) Licence file read: art/vendor/kaykit-space-base-bits/extracted/KayKit-Space-Base-Bits-1.0-main/addons/kaykit_space_base_bits/Assets/LICENSE.txt License.txt inside the zip (CC0) and poly.pizza bundle page (CC0), read 2026-12-05",
+   "kinds": [
+    "Robots",
+    "Ship, beam, props",
+    "Environment"
+   ],
+   "used_by": [
+    "scuttler_dishback",
+    "driftling_lantern",
+    "hauler_lifter",
+    "hauler_scooper",
+    "ship_salvage_tug",
+    "pad_dock",
+    "pad_relay",
+    "crate_tow",
+    "env_rust_crawler",
+    "env_rust_mesa"
+   ],
+   "attribution_text": null,
+   "needs_attribution": false
   },
   {
    "id": "kenney-space-station-kit",
@@ -131,12 +164,14 @@
     "https://opengameart.org/node/126992"
    ],
    "vendor_dir": "art/vendor/quaternius-animated-mech-pack",
-   "licence_evidence": "License.txt in the zip says CC0 1.0 Universal; OGA page licence field: CC0; quaternius.com page: CC0",
+   "licence_evidence": "License.txt in the zip says CC0 1.0 Universal; OGA page licence field: CC0; quaternius.com page: CC0 (License.txt read again on 2026-12-07 for Stan and Mike)",
    "kinds": [
     "Robots"
    ],
    "used_by": [
-    "walker_strider"
+    "walker_strider",
+    "walker_brawler",
+    "walker_hopper"
    ],
    "attribution_text": null,
    "needs_attribution": false
@@ -157,8 +192,11 @@
     "Robots"
    ],
    "used_by": [
+    "orbiter_gyro",
     "orbiter_lens",
     "scuttler_rustback",
+    "scuttler_spindle",
+    "scuttler_pincer",
     "scuttler_platebug"
    ],
    "attribution_text": null,
@@ -175,18 +213,24 @@
     "https://poly.pizza/bundle/Ultimate-Space-Kit-YWh743lqGX"
    ],
    "vendor_dir": "art/vendor/quaternius-ultimate-space-kit",
-   "licence_evidence": "Page snapshots saved in vendor/quaternius-ultimate-space-kit/_licence_evidence/ on 2026-12-05: quaternius.com pack page (CC0), the Poly Pizza bundle page and the two model pages ('Public Domain (CC0)'). The two files used were downloaded again from Poly Pizza's Quaternius account and are byte-identical (sha256) to the copies in the zip; see EVIDENCE.txt there. The zip itself has no licence file. Page snapshots saved in vendor/quaternius-ultimate-space-kit/_licence_evidence/ on 2026-12-05: quaternius.com pack page (CC0), the Poly Pizza bundle page and the three planet model pages ('Public Domain (CC0)'). The zip has no licence file.",
+   "licence_evidence": "Page snapshots saved in vendor/quaternius-ultimate-space-kit/_licence_evidence/ on 2026-12-05: quaternius.com pack page (CC0), the Poly Pizza bundle page and the two model pages ('Public Domain (CC0)'). The two files used were downloaded again from Poly Pizza's Quaternius account and are byte-identical (sha256) to the copies in the zip; see EVIDENCE.txt there. The zip itself has no licence file. On 2026-12-07 the four files the slice 5 robots use (Rover.glb, Pickup Sphere, Geodesic Dome, Tree Blob) were downloaded again from their Poly Pizza model pages ('Public Domain (CC0)', 'Free Model By Quaternius'); each is byte-identical (sha256) to the vendor copy. Page snapshots and EVIDENCE.txt are in vendor/quaternius-ultimate-space-kit/_licence_evidence/slice5/. Page snapshots saved in vendor/quaternius-ultimate-space-kit/_licence_evidence/ on 2026-12-05: quaternius.com pack page (CC0), the Poly Pizza bundle page and the three planet model pages ('Public Domain (CC0)'). The zip has no licence file.",
    "kinds": [
     "Robots",
     "Environment"
    ],
    "used_by": [
+    "driftling_bell",
+    "orbiter_pip",
+    "orbiter_shard",
     "hauler_grabber",
     "hauler_dozer",
+    "hauler_driller",
+    "driftling_bloom",
     "env_asteroid_rust",
     "env_planet_ice",
     "env_planet_ringed",
-    "env_planet_rustmoon"
+    "env_planet_rustmoon",
+    "env_rust_mesa"
    ],
    "attribution_text": null,
    "needs_attribution": false
@@ -205,7 +249,8 @@
     "Robots"
    ],
    "used_by": [
-    "walker_stomper"
+    "walker_stomper",
+    "walker_trekker"
    ],
    "attribution_text": null,
    "needs_attribution": false
@@ -225,32 +270,6 @@
    ],
    "used_by": [
     "orbiter_halo"
-   ],
-   "attribution_text": null,
-   "needs_attribution": false
-  },
-  {
-   "id": "kaykit-space-base-bits",
-   "pack": "KayKit Space Base Bits 1.0",
-   "author": "Kay Lousberg (www.kaylousberg.com)",
-   "licence": "CC0-1.0",
-   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-   "source_url": "https://github.com/KayKit-Game-Assets/KayKit-Space-Base-Bits-1.0",
-   "other_urls": [
-    "https://poly.pizza/bundle/Space-Bits-k0H16lrI3q"
-   ],
-   "vendor_dir": "art/vendor/kaykit-space-base-bits",
-   "licence_evidence": "Licence file read: art/vendor/kaykit-space-base-bits/extracted/KayKit-Space-Base-Bits-1.0-main/addons/kaykit_space_base_bits/Assets/LICENSE.txt License.txt inside the zip (CC0) and poly.pizza bundle page (CC0), read 2026-12-05",
-   "kinds": [
-    "Ship, beam, props",
-    "Environment"
-   ],
-   "used_by": [
-    "ship_salvage_tug",
-    "pad_dock",
-    "pad_relay",
-    "crate_tow",
-    "env_rust_crawler"
    ],
    "attribution_text": null,
    "needs_attribution": false
@@ -302,6 +321,7 @@
     "env_asteroid_ore",
     "env_crater_rust",
     "env_hull_wreck",
+    "env_ice_floe",
     "env_ice_shard",
     "env_ring_station",
     "env_rust_crawler",
@@ -416,7 +436,7 @@
    "source_url": null,
    "other_urls": [],
    "vendor_dir": null,
-   "licence_evidence": "Generated by art/src/environment/restyle.py, art/src/environment/sky.py and art/src/ui/beam_chevron.py. No sourced meshes or images.",
+   "licence_evidence": "Generated by art/src/environment/restyle.py, art/src/environment/sky.py, art/src/ui/beam_chevron.py and art/src/ui/decals.py. No sourced meshes or images.",
    "kinds": [
     "Environment",
     "Skies"
@@ -430,7 +450,17 @@
     "sky_neonNebula",
     "sky_derelictFleet",
     "sky_voidEdge",
-    "ui_beam_chevron"
+    "ui_beam_chevron",
+    "ui_frame_common",
+    "ui_frame_uncommon",
+    "ui_frame_rare",
+    "ui_frame_epic",
+    "ui_frame_legendary",
+    "ui_emblem_driftlings",
+    "ui_emblem_haulers",
+    "ui_emblem_orbiters",
+    "ui_emblem_scuttlers",
+    "ui_emblem_walkers"
    ],
    "attribution_text": null,
    "needs_attribution": false
@@ -514,6 +544,63 @@
    ]
   },
   {
+   "name": "scuttler_spindle",
+   "family": "robots",
+   "tris": 1764,
+   "licences": [
+    "CC0-1.0"
+   ],
+   "needs_attribution": false,
+   "sources": [
+    "quaternius-scifi-essentials-kit"
+   ],
+   "modifications": "QuadShell body only (its thin legs dropped), squashed to 85% height, decimated to 380 tris, palette remap; new ring of 8 chunky splayed legs (mint knees), round eyes on dark plates pushed forward, dorsal glow strip on a teal plate",
+   "files": [
+    {
+     "path": "art/out/robots/scuttler_spindle.glb",
+     "sha256": "eb7ae222955b1ee0a99b34b1d41593205f9f3ffaec6b67a9af79d58ecae6e250"
+    }
+   ]
+  },
+  {
+   "name": "scuttler_pincer",
+   "family": "robots",
+   "tris": 1578,
+   "licences": [
+    "CC0-1.0"
+   ],
+   "needs_attribution": false,
+   "sources": [
+    "quaternius-scifi-essentials-kit"
+   ],
+   "modifications": "Trilobite body only, decimated, remap (only a small top patch is Secondary); new 4 legs in two side pairs, two front pincers (teal arm, salmon claw block, a long salmon jaw and a short dark jaw), large round eyes",
+   "files": [
+    {
+     "path": "art/out/robots/scuttler_pincer.glb",
+     "sha256": "7836261598d4e1018220a68cef22048483f3b56ddef61e350e0e36f7c6df47e4"
+    }
+   ]
+  },
+  {
+   "name": "scuttler_dishback",
+   "family": "robots",
+   "tris": 1904,
+   "licences": [
+    "CC0-1.0"
+   ],
+   "needs_attribution": false,
+   "sources": [
+    "kaykit-space-base-bits"
+   ],
+   "modifications": "KayKit lander_A body (not decimated; its four stub landing legs and door ramp removed by loose part), enlarged, squashed to 72% height and lifted onto 4 new short splayed legs (rust struts, dark knees, mint feet), colours sampled from the pack atlas and remapped (white hull and the mid greys, dish included -> primary; red tanks and the upward faces of the roof cap -> secondary; the remaining near-black parts -> trim), atlas dropped; new round eyes on dark plates either side of the door",
+   "files": [
+    {
+     "path": "art/out/robots/scuttler_dishback.glb",
+     "sha256": "cb0ab1108b2f9420a3151f43cbbd7fdeaa3e1ec29ae79cfe7a2c92c9e02a7062"
+    }
+   ]
+  },
+  {
    "name": "orbiter_lens",
    "family": "robots",
    "tris": 1604,
@@ -586,6 +673,63 @@
     {
      "path": "art/out/robots/walker_stomper.glb",
      "sha256": "5a666c923ea23b87e7b37f047dd08dc30e0c9600a2cda58df1e4c59f5171520d"
+    }
+   ]
+  },
+  {
+   "name": "walker_hopper",
+   "family": "robots",
+   "tris": 1862,
+   "licences": [
+    "CC0-1.0"
+   ],
+   "needs_attribution": false,
+   "sources": [
+    "quaternius-animated-mech-pack"
+   ],
+   "modifications": "Stan: only the head, chest, shoulder plates, shoulder balls and spine kept (arms, legs and the two eye lenses dropped by whole loose part), scaled to 2.7 studs of build space, decimated to 850, colours sampled from its texture and remapped, texture dropped; new hip block, reverse-knee legs (primary thighs, charcoal shins), ankle blocks, three toes per foot, wide visor bar on the chest",
+   "files": [
+    {
+     "path": "art/out/robots/walker_hopper.glb",
+     "sha256": "bcfc82ed69e18b62e9d584b9fac1793223f20a29a2e8ad1b7cacb57b47560249"
+    }
+   ]
+  },
+  {
+   "name": "walker_brawler",
+   "family": "robots",
+   "tris": 1902,
+   "licences": [
+    "CC0-1.0"
+   ],
+   "needs_attribution": false,
+   "sources": [
+    "quaternius-animated-mech-pack"
+   ],
+   "modifications": "Mike: only the torso kept (head, chest, shoulder pads and balls, belly disc, hip plates; arms, legs and eye lenses dropped by whole loose part), decimated to 950, texture-sampled remap with the shoulder balls as Secondary, texture dropped; new hip drums, short pillar legs with piston collars, round pad feet, wide visor bar",
+   "files": [
+    {
+     "path": "art/out/robots/walker_brawler.glb",
+     "sha256": "5882e584c33366b09d84f4afdfff638dc78723631cba3e4b8c7acfd68823be86"
+    }
+   ]
+  },
+  {
+   "name": "walker_trekker",
+   "family": "robots",
+   "tris": 1860,
+   "licences": [
+    "CC0-1.0"
+   ],
+   "needs_attribution": false,
+   "sources": [
+    "polypizza-quaternius-robot-enemy"
+   ],
+   "modifications": "Robot Enemy: legs cut off, torso kept and remapped as for stomper; new charcoal hips, angled primary struts down to tread pods (dark tread, primary pod, charcoal hubs), visor bar, shoulder lamp on the left",
+   "files": [
+    {
+     "path": "art/out/robots/walker_trekker.glb",
+     "sha256": "20b48d10b578d8007b109725bafc9939174c43abdc11cb653e9615d48ef7bcc6"
     }
    ]
   },
@@ -738,6 +882,177 @@
     {
      "path": "art/out/robots/kz4.glb",
      "sha256": "fc660aed7dfa791a86aee0e62d2ec9fb800cb77fc4b42de546dd8dc270784208"
+    }
+   ]
+  },
+  {
+   "name": "orbiter_pip",
+   "family": "robots",
+   "tris": 1768,
+   "licences": [
+    "CC0-1.0"
+   ],
+   "needs_attribution": false,
+   "sources": [
+    "quaternius-ultimate-space-kit"
+   ],
+   "modifications": "Quaternius Pickup Sphere: the central sphere kept, its orbiting chunks cut away; remapped to the slots; new lens (trim plate, glow disc, glass cap), FOUR rings (a wide flat ring, two latitude hoops, a hoop around the face), top fin, thruster with glow ring",
+   "files": [
+    {
+     "path": "art/out/robots/orbiter_pip.glb",
+     "sha256": "bc6d0506d86818479f864f83c17c852c8a72a37cc09d532263f088f9f3a007ba"
+    }
+   ]
+  },
+  {
+   "name": "orbiter_gyro",
+   "family": "robots",
+   "tris": 1980,
+   "licences": [
+    "CC0-1.0"
+   ],
+   "needs_attribution": false,
+   "sources": [
+    "quaternius-scifi-essentials-kit"
+   ],
+   "modifications": "Quaternius Sci-Fi Essentials EyeDrone (the base mesh of orbiter_lens), decimated and remapped; new lens and THREE gimbal rings (pivots ring_a, ring_b, ring_c), thruster with glow ring",
+   "files": [
+    {
+     "path": "art/out/robots/orbiter_gyro.glb",
+     "sha256": "9a79247cafb4c41bcac406efe7b21d383afdee2b6b4ee1de06ffa278afcacb7f"
+    }
+   ]
+  },
+  {
+   "name": "orbiter_shard",
+   "family": "robots",
+   "tris": 1176,
+   "licences": [
+    "CC0-1.0"
+   ],
+   "needs_attribution": false,
+   "sources": [
+    "quaternius-ultimate-space-kit"
+   ],
+   "modifications": "Quaternius Pickup Sphere: only the sphere is kept, as the core (its orbiting chunks are dropped); new shattered ring, a faceted hoop cut into six arcs (three long, three short and set lower) in one 'shards' object; lens, crown with glow tip, thruster",
+   "files": [
+    {
+     "path": "art/out/robots/orbiter_shard.glb",
+     "sha256": "584f5ebcd1e15079f5c7a9074b98ea31950cf5bcd4460d3392c34037593024a0"
+    }
+   ]
+  },
+  {
+   "name": "hauler_scooper",
+   "family": "robots",
+   "tris": 1454,
+   "licences": [
+    "CC0-1.0"
+   ],
+   "needs_attribution": false,
+   "sources": [
+    "kaykit-space-base-bits"
+   ],
+   "modifications": "KayKit spacetruck body (wheels dropped), one paint for the cab; new treads with fenders and hubs, front SCOOP bucket on two arms, glow lip, roof panel, cab window glow",
+   "files": [
+    {
+     "path": "art/out/robots/hauler_scooper.glb",
+     "sha256": "23ecf8f2601a855b3c4a087a3f588370af050dbd73042705f07213285996de87"
+    }
+   ]
+  },
+  {
+   "name": "hauler_lifter",
+   "family": "robots",
+   "tris": 1648,
+   "licences": [
+    "CC0-1.0"
+   ],
+   "needs_attribution": false,
+   "sources": [
+    "kaykit-space-base-bits"
+   ],
+   "modifications": "KayKit spacetruck_large body (wheels dropped), one paint; new treads, front FORK mast (two rails, carriage, two tines, mast lamp), roof stripe, cab window glow",
+   "files": [
+    {
+     "path": "art/out/robots/hauler_lifter.glb",
+     "sha256": "1663c6b9f3b4b48e234c0492115412eb401a24e8eb290bb4467b546648f80b65"
+    }
+   ]
+  },
+  {
+   "name": "hauler_driller",
+   "family": "robots",
+   "tris": 1756,
+   "licences": [
+    "CC0-1.0"
+   ],
+   "needs_attribution": false,
+   "sources": [
+    "quaternius-ultimate-space-kit"
+   ],
+   "modifications": "Quaternius Rover body (wheels dropped), mast and dish cut off with a capped horizontal cut, loose bits removed, decimated; new treads, front core DRILL (housing, collar, cone bit, glow ring), cab window glow",
+   "files": [
+    {
+     "path": "art/out/robots/hauler_driller.glb",
+     "sha256": "de8af1f5ac17002e744e8fbf84f832fbb5274490f140bcf28c7abe596082df27"
+    }
+   ]
+  },
+  {
+   "name": "driftling_lantern",
+   "family": "robots",
+   "tris": 1748,
+   "licences": [
+    "CC0-1.0"
+   ],
+   "needs_attribution": false,
+   "sources": [
+    "kaykit-space-base-bits"
+   ],
+   "modifications": "KayKit lander_B: legs cut off with a capped horizontal cut, remapped; new tall oval eyes on dark plates, belly plate, FOUR thick tentacles with glow tips",
+   "files": [
+    {
+     "path": "art/out/robots/driftling_lantern.glb",
+     "sha256": "10a29a24a33a29115f2c0af98bcca08bee5ed4a788c18a001fcbadc558a274aa"
+    }
+   ]
+  },
+  {
+   "name": "driftling_bell",
+   "family": "robots",
+   "tris": 1853,
+   "licences": [
+    "CC0-1.0"
+   ],
+   "needs_attribution": false,
+   "sources": [
+    "quaternius-ultimate-space-kit"
+   ],
+   "modifications": "Quaternius Geodesic Dome used as a faceted bell, decimated and remapped; new belly, tall oval eyes, glass crown with glow core, SEVEN tentacles",
+   "files": [
+    {
+     "path": "art/out/robots/driftling_bell.glb",
+     "sha256": "fdb4af3739527ef130ab07a05cfcc9f634bcf0eff31ac2129a5671513e86e070"
+    }
+   ]
+  },
+  {
+   "name": "driftling_bloom",
+   "family": "robots",
+   "tris": 1926,
+   "licences": [
+    "CC0-1.0"
+   ],
+   "needs_attribution": false,
+   "sources": [
+    "quaternius-ultimate-space-kit"
+   ],
+   "modifications": "Quaternius Tree Blob: pulled in toward its axis and its planted feet cut off (capped) so its four tendrils hang; remapped; new tall bell dome over its shoulders with a trim collar, a bud of six petals around a glass crown with glow core, tall oval eyes on the bell, four short inner tentacles (EIGHT in all)",
+   "files": [
+    {
+     "path": "art/out/robots/driftling_bloom.glb",
+     "sha256": "a460a947288a3794b8bfdecabfc4dd9e66b13444637684c129847586fc84758c"
     }
    ]
   },
@@ -1238,9 +1553,9 @@
    ]
   },
   {
-   "name": "env_ice_shard",
+   "name": "env_ice_floe",
    "family": "environment",
-   "tris": 462,
+   "tris": 260,
    "licences": [
     "CC0-1.0"
    ],
@@ -1248,11 +1563,30 @@
    "sources": [
     "kenney-space-kit"
    ],
-   "modifications": "Procedural split ice shard + Kenney spaceCraft3 frozen inside. Restyled by art/src/environment/restyle.py: remapped to the five HB_* slots with palette.json colours, images and UVs dropped, scaled to studs, origin at base centre (lowest Y=0), split one object per slot, flat shading on rocks/planets/ice and smooth-by-angle 30 deg elsewhere (only the procedural boxes get a real bevel; source meshes are not bevelled), grey vertex-colour bake 'Col', exported +Y up.",
+   "modifications": "Kenney meteorHalf flattened into a walkable ice floe, plus procedural crystal clusters. Restyled by art/src/environment/restyle.py: remapped to the five HB_* slots with palette.json colours, images and UVs dropped, scaled to studs, origin at base centre (lowest Y=0), split one object per slot, flat shading on rocks/planets/ice and smooth-by-angle 30 deg elsewhere (only the procedural boxes get a real bevel; source meshes are not bevelled), grey vertex-colour bake 'Col', exported +Y up.",
+   "files": [
+    {
+     "path": "art/out/environment/env_ice_floe.glb",
+     "sha256": "bede4ebff6a23fec7ad5aea66ccf3daf07f7f19adb14a4675b1fb2f3928f7733"
+    }
+   ]
+  },
+  {
+   "name": "env_ice_shard",
+   "family": "environment",
+   "tris": 484,
+   "licences": [
+    "CC0-1.0"
+   ],
+   "needs_attribution": false,
+   "sources": [
+    "kenney-space-kit"
+   ],
+   "modifications": "Procedural split ice shard + Kenney spaceCraft3 frozen inside a dark see-through ice block: the wreck hull is Trim (#343A4E) with its cockpit ports as hazard-amber Glow, the block is the Glass slot (#0E0824). Restyled by art/src/environment/restyle.py: remapped to the five HB_* slots with palette.json colours, images and UVs dropped, scaled to studs, origin at base centre (lowest Y=0), split one object per slot, flat shading on rocks/planets/ice and smooth-by-angle 30 deg elsewhere (only the procedural boxes get a real bevel; source meshes are not bevelled), grey vertex-colour bake 'Col', exported +Y up.",
    "files": [
     {
      "path": "art/out/environment/env_ice_shard.glb",
-     "sha256": "d193239e2f2d6fa738227dcdccc4708a0175276dc5a891ae0af9faa6c6af4f17"
+     "sha256": "3c871694467ea892564266037b766e5f96edf074941fd3fc6ee42655b0b3a3ed"
     }
    ]
   },
@@ -1387,6 +1721,26 @@
     {
      "path": "art/out/environment/env_rust_crawler.glb",
      "sha256": "fc0d73913b516142e03e3c31e819e6296234b90bf6f277070c968da7bb0b5620"
+    }
+   ]
+  },
+  {
+   "name": "env_rust_mesa",
+   "family": "environment",
+   "tris": 1152,
+   "licences": [
+    "CC0-1.0"
+   ],
+   "needs_attribution": false,
+   "sources": [
+    "kaykit-space-base-bits",
+    "quaternius-ultimate-space-kit"
+   ],
+   "modifications": "Quaternius Rock Large x2 stacked into a flat-topped mesa, KayKit structure_low ruin on top. Restyled by art/src/environment/restyle.py: remapped to the five HB_* slots with palette.json colours, images and UVs dropped, scaled to studs, origin at base centre (lowest Y=0), split one object per slot, flat shading on rocks/planets/ice and smooth-by-angle 30 deg elsewhere (only the procedural boxes get a real bevel; source meshes are not bevelled), grey vertex-colour bake 'Col', exported +Y up.",
+   "files": [
+    {
+     "path": "art/out/environment/env_rust_mesa.glb",
+     "sha256": "d94160cc3a2a3bdddf9c949f5f6eb1fbbd5908ac8cf1d37002aee3c0cbe0db10"
     }
    ]
   },
@@ -1878,6 +2232,196 @@
      "sha256": "4aa79b5d8a5eaf10cb45f642a2992aec8de3014a0febca2a2c7c49c989487187"
     }
    ]
+  },
+  {
+   "name": "ui_frame_common",
+   "family": "ui",
+   "tris": null,
+   "licences": [
+    "original work (procedural, this repo)"
+   ],
+   "needs_attribution": false,
+   "sources": [
+    "haulbeam-procedural"
+   ],
+   "modifications": "Generated by art/src/ui/decals.py: the common rarity card frame (bible 6.5); the tier letter is drawn with Titillium Web Black (OFL-1.1), and the font file is not shipped.",
+   "files": [
+    {
+     "path": "art/out/ui/frame_common.png",
+     "sha256": "096316a00cc949b4b2041ab57057b5b6d33e2d11aadbd8c269daf8d1565dc730"
+    }
+   ]
+  },
+  {
+   "name": "ui_frame_uncommon",
+   "family": "ui",
+   "tris": null,
+   "licences": [
+    "original work (procedural, this repo)"
+   ],
+   "needs_attribution": false,
+   "sources": [
+    "haulbeam-procedural"
+   ],
+   "modifications": "Generated by art/src/ui/decals.py: the uncommon rarity card frame (bible 6.5); the tier letter is drawn with Titillium Web Black (OFL-1.1), and the font file is not shipped.",
+   "files": [
+    {
+     "path": "art/out/ui/frame_uncommon.png",
+     "sha256": "38c7e785ba5ba7badde8f8f7b8adcfeb05bc22cf4c13e488b6b50df08dbb5f1d"
+    }
+   ]
+  },
+  {
+   "name": "ui_frame_rare",
+   "family": "ui",
+   "tris": null,
+   "licences": [
+    "original work (procedural, this repo)"
+   ],
+   "needs_attribution": false,
+   "sources": [
+    "haulbeam-procedural"
+   ],
+   "modifications": "Generated by art/src/ui/decals.py: the rare rarity card frame (bible 6.5); the tier letter is drawn with Titillium Web Black (OFL-1.1), and the font file is not shipped.",
+   "files": [
+    {
+     "path": "art/out/ui/frame_rare.png",
+     "sha256": "8aa4ef9c4d57e0a0ada26b290920b8a6453e373f6685eb968eea42774656c628"
+    }
+   ]
+  },
+  {
+   "name": "ui_frame_epic",
+   "family": "ui",
+   "tris": null,
+   "licences": [
+    "original work (procedural, this repo)"
+   ],
+   "needs_attribution": false,
+   "sources": [
+    "haulbeam-procedural"
+   ],
+   "modifications": "Generated by art/src/ui/decals.py: the epic rarity card frame (bible 6.5); the tier letter is drawn with Titillium Web Black (OFL-1.1), and the font file is not shipped.",
+   "files": [
+    {
+     "path": "art/out/ui/frame_epic.png",
+     "sha256": "cefde0ac2b1d2224f5897e3015e252182f69e09ee6c899f5a2a6a4fb0c1932c2"
+    }
+   ]
+  },
+  {
+   "name": "ui_frame_legendary",
+   "family": "ui",
+   "tris": null,
+   "licences": [
+    "original work (procedural, this repo)"
+   ],
+   "needs_attribution": false,
+   "sources": [
+    "haulbeam-procedural"
+   ],
+   "modifications": "Generated by art/src/ui/decals.py: the legendary rarity card frame (bible 6.5); the tier letter is drawn with Titillium Web Black (OFL-1.1), and the font file is not shipped.",
+   "files": [
+    {
+     "path": "art/out/ui/frame_legendary.png",
+     "sha256": "69e195ec41079d72447d9cd905ba918e9b94d5ee99d542ccc9d9f8e3e69c4e7d"
+    }
+   ]
+  },
+  {
+   "name": "ui_emblem_driftlings",
+   "family": "ui",
+   "tris": null,
+   "licences": [
+    "original work (procedural, this repo)"
+   ],
+   "needs_attribution": false,
+   "sources": [
+    "haulbeam-procedural"
+   ],
+   "modifications": "Generated by art/src/ui/decals.py: the driftlings family emblem (bible 6.3).",
+   "files": [
+    {
+     "path": "art/out/ui/emblem_driftlings.png",
+     "sha256": "cee8e3237e33ba295a59ac33e64a6e205f8872afe7bacad86baa280d2d5a15e1"
+    }
+   ]
+  },
+  {
+   "name": "ui_emblem_haulers",
+   "family": "ui",
+   "tris": null,
+   "licences": [
+    "original work (procedural, this repo)"
+   ],
+   "needs_attribution": false,
+   "sources": [
+    "haulbeam-procedural"
+   ],
+   "modifications": "Generated by art/src/ui/decals.py: the haulers family emblem (bible 6.3).",
+   "files": [
+    {
+     "path": "art/out/ui/emblem_haulers.png",
+     "sha256": "ce70b9d9a9823061b9224b3ca7e3d9b9f1d658cc79aff975f92ad42bc726e13b"
+    }
+   ]
+  },
+  {
+   "name": "ui_emblem_orbiters",
+   "family": "ui",
+   "tris": null,
+   "licences": [
+    "original work (procedural, this repo)"
+   ],
+   "needs_attribution": false,
+   "sources": [
+    "haulbeam-procedural"
+   ],
+   "modifications": "Generated by art/src/ui/decals.py: the orbiters family emblem (bible 6.3).",
+   "files": [
+    {
+     "path": "art/out/ui/emblem_orbiters.png",
+     "sha256": "2562cefd72fb8673ff7581b5c442e4f230abef2c2a4231911c7a4caca91edb65"
+    }
+   ]
+  },
+  {
+   "name": "ui_emblem_scuttlers",
+   "family": "ui",
+   "tris": null,
+   "licences": [
+    "original work (procedural, this repo)"
+   ],
+   "needs_attribution": false,
+   "sources": [
+    "haulbeam-procedural"
+   ],
+   "modifications": "Generated by art/src/ui/decals.py: the scuttlers family emblem (bible 6.3).",
+   "files": [
+    {
+     "path": "art/out/ui/emblem_scuttlers.png",
+     "sha256": "3264250034d0796d0d1daaea5537f4af299a54157da0273c322abaa117729fff"
+    }
+   ]
+  },
+  {
+   "name": "ui_emblem_walkers",
+   "family": "ui",
+   "tris": null,
+   "licences": [
+    "original work (procedural, this repo)"
+   ],
+   "needs_attribution": false,
+   "sources": [
+    "haulbeam-procedural"
+   ],
+   "modifications": "Generated by art/src/ui/decals.py: the walkers family emblem (bible 6.3).",
+   "files": [
+    {
+     "path": "art/out/ui/emblem_walkers.png",
+     "sha256": "2d2100498405c89ef9d5d28b6b3ed95fcf8e1f933ab0f5a3463392a151740236"
+    }
+   ]
   }
  ],
  "rejected": [
@@ -2005,6 +2549,76 @@
    "url": "",
    "licence": "store licences / unclear",
    "reason": "Not CC0 or CC-BY; not downloaded.",
+   "family": "robots"
+  },
+  {
+   "name": "Quaternius Animated Mech Pack: George",
+   "url": "https://opengameart.org/node/126992",
+   "licence": "CC0",
+   "reason": "Licence fine. Thin spindly limbs and a narrow torso; the torso alone did not give a Walker box. Not used.",
+   "family": "robots"
+  },
+  {
+   "name": "Quaternius Animated Mech Pack: Stan and Mike as whole bodies",
+   "url": "https://opengameart.org/node/126992",
+   "licence": "CC0",
+   "reason": "The base manifest rejects George, Mike and Stan for thin limbs. That still holds for their legs and arms. Slice 4 uses only the torsos of Stan and Mike (whole loose parts kept), with new chunky legs, so the thin-limb reason no longer applies to what ships.",
+   "family": "robots"
+  },
+  {
+   "name": "KayKit Space Base Bits: lander_B",
+   "url": "https://github.com/KayKit-Game-Assets/KayKit-Space-Base-Bits-1.0",
+   "licence": "CC0",
+   "reason": "Licence fine. Same octagonal body as lander_A with a dome instead of a dish; two Scuttlers from one hull would read as a palette swap.",
+   "family": "robots"
+  },
+  {
+   "name": "Kenney Space Kit: robot.obj",
+   "url": "",
+   "licence": "CC0 (extracted/License.txt in the vendored zip)",
+   "reason": "A 100-triangle block (a tiny prop figure), not a robot body.",
+   "family": "robots"
+  },
+  {
+   "name": "Quaternius Ultimate Space Kit: House Pod",
+   "url": "https://quaternius.com/packs/ultimatespacekit.html",
+   "licence": "CC0",
+   "reason": "A building; no robot read. Previewed only. (Pickup Sphere was rejected as a whole in slice 4; slice 5 uses only its sphere, as an Orbiter core.)",
+   "family": "robots"
+  },
+  {
+   "name": "polypizza-amw-drone-with-orb (driftling_jelly's saucer) as the driftling_bloom base",
+   "url": "",
+   "licence": "CC-BY-3.0",
+   "reason": "Tried first; after the petals and body went on, the saucer was almost fully hidden, so a CC-BY credit for an invisible part made no sense. Replaced by the CC0 Quaternius Tree Blob.",
+   "family": "robots"
+  },
+  {
+   "name": "Quaternius Ultimate Space Kit: Enemy Small, Enemy Large, Enemy Flying (as Orbiter or Driftling cores)",
+   "url": "https://quaternius.com/packs/ultimatespacekit.html",
+   "licence": "CC0",
+   "reason": "Creature faces (eyes, mouths) that the bible forbids (4.1) and that would sit under our lens.",
+   "family": "robots"
+  },
+  {
+   "name": "KayKit Space Base Bits: lander_A for a Driftling",
+   "url": "https://github.com/KayKit-Game-Assets/KayKit-Space-Base-Bits-1.0",
+   "licence": "CC0",
+   "reason": "The dish on top fights the dome silhouette; lander_B used instead.",
+   "family": "robots"
+  },
+  {
+   "name": "Kenney Space Kit: spaceCraft1-6 as Hauler bodies",
+   "url": "https://kenney.nl/assets/space-kit",
+   "licence": "CC0",
+   "reason": "Read as flying ships, not tread machines.",
+   "family": "robots"
+  },
+  {
+   "name": "Quaternius Sci-Fi Essentials Kit: Prop_SatelliteDish (as a Scuttler tool)",
+   "url": "https://quaternius.com/packs/scifiessentialskit.html",
+   "licence": "CC0",
+   "reason": "3,302 triangles on a thin pole; the lander's own dish does the job inside the budget.",
    "family": "robots"
   },
   {

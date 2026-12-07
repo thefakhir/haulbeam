@@ -5,6 +5,11 @@ Deterministic. Each model pair comes from the family base pair by moving hue by 
 most +-15 degrees and Lab L by at most +-18 (primary and secondary separately).
 Siblings must differ by dE76 >= 20 in primary OR secondary, and every model
 primary must be >= 20 from the beam. The script fails loudly if a rule breaks.
+
+Orbiter exception (bible 2.6): white has no hue to move and cannot get lighter, so
+an Orbiter secondary may move Lab L by up to +-30 (RELAX), and orbiter_shard's
+secondary is one fixed pale lilac tint of the white (TINT). Without them at most
+three Orbiter models fit the sibling rule inside the lightness cap.
 """
 import json, math, os, re, sys
 
@@ -13,16 +18,38 @@ PAL = os.path.normpath(os.path.join(HERE, "..", "..", "design", "palette.json"))
 
 # family -> [(model, (dHue_p, dL_p), (dHue_s, dL_s))]. First model = base pair.
 MODELS = {
-    "scuttlers":  [("rustback", (0, 0), (0, 0)), ("platebug", (12, 16), (-10, -16))],
-    "orbiters":   [("lens", (0, 0), (0, 0)), ("halo", (15, -18), (0, -18))],
-    "walkers":    [("strider", (0, 0), (0, 0)), ("stomper", (-12, -14), (0, 14))],
-    "driftlings": [("jelly", (0, 0), (0, 0)), ("wisp", (-15, 12), (12, -16))],
+    # Slice 4 rows (spindle..dishback, hopper..trekker) were chosen by an exhaustive search (walkers: hue
+    # step 3, L step 3; secondary L only, since a hue turn barely moves charcoal) that maximised the
+    # smallest sibling primary dE, keeping only colours whose measured offset (after shift() clamps to
+    # sRGB) stays inside hue +-15 and L +-18. The yellow corner is cramped: with strider and stomper
+    # fixed, no three new Walkers keep every primary pair >= 20, so hopper/brawler passes on the
+    # secondary (rule: primary OR secondary >= 20). Then an art-director pass replaced three colours:
+    #  - spindle secondary was #55E5E3, dE 10 from the beam #3FF0FF; now a mint 25 from the beam.
+    #  - brawler and trekker secondary was #151823, darker than the darkest allowed surface #1B1E2B;
+    #    now L -6, just above that floor; hopper's secondary went lighter (+16) so hopper/brawler pass.
+    "scuttlers":  [("rustback", (0, 0), (0, 0)), ("platebug", (12, 16), (-10, -16)),
+                   ("spindle", (-12, -18), (-8, 12)), ("pincer", (-15, 14), (0, -12)), ("dishback", (15, -18), (-13, 10))],
+    # Slice 5 rows (pip..shard, lantern..bloom, scooper..driller): hue offsets that came out past 15
+    # degrees once shift() clamped to sRGB were pulled in, and main() checks the measured hue and L of
+    # every emitted hex. scooper and lifter share a pale apricot secondary (#FFCE74; their primaries
+    # differ by 25); pip and gyro share the light grey (primaries 22 apart).
+    "orbiters":   [("lens", (0, 0), (0, 0)), ("halo", (15, -18), (0, -18)),
+                   ("pip", (15, 12), (0, -30)), ("gyro", (-15, -9), (0, -30)), ("shard", (15, -18), (0, 0))],
+    "walkers":    [("strider", (0, 0), (0, 0)), ("stomper", (-12, -14), (0, 14)),
+                   ("hopper", (15, 9), (0, 16)), ("brawler", (-15, 18), (0, -6)), ("trekker", (12, -15), (0, -6))],
+    "driftlings": [("jelly", (0, 0), (0, 0)), ("wisp", (-15, 12), (12, -16)),
+                   ("lantern", (-15, -12), (12, 12)), ("bell", (14, -12), (0, -6)), ("bloom", (5, 12), (-13, 12))],
     # grabber: was (-15, 18), which came out tan (#C2B462) and left the olive family. Now a lighter olive.
-    "haulers":    [("dozer", (0, 0), (0, 0)), ("grabber", (0, 6), (-15, -14))],
+    "haulers":    [("dozer", (0, 0), (0, 0)), ("grabber", (0, 6), (-15, -14)),
+                   ("scooper", (-15, -12), (-15, 18)), ("lifter", (15, 0), (-15, 18)), ("driller", (0, 0), (15, -12))],
     # warden: its base red (#E23B4E) read as Epic pink next to its pink eye, so it moves to a deeper
     # orange-red; beacon goes the other way (crimson) to keep the sibling dE above 20.
     "sentinels":  [("warden", (0, 0), (12, -10)), ("beacon", (0, -18), (-12, -18))],
 }
+# Per-family limit on the secondary's Lab L move, where the bible allows more than 18.
+RELAX = {"orbiters": {"secondary_dl": 30}}
+# (family, model) -> fixed secondary hex that the hue/L rule cannot produce (bible 2.6).
+TINT = {("orbiters", "shard"): "#E9D5FD"}
 
 
 def hex2rgb(h):
@@ -82,10 +109,13 @@ def main():
     for fam, rows in MODELS.items():
         base = p["families"][fam]
         models = {}
+        dl_s_max = RELAX.get(fam, {}).get("secondary_dl", 18)
         for name, (hp, lp), (hs, ls) in rows:
-            assert abs(hp) <= 15 and abs(lp) <= 18 and abs(hs) <= 15 and abs(ls) <= 18
+            assert abs(hp) <= 15 and abs(lp) <= 18 and abs(hs) <= 15 and abs(ls) <= dl_s_max, name
             models[name] = {"primary": shift(base["primary"], hp, lp),
-                            "secondary": shift(base["secondary"], hs, ls)}
+                            "secondary": TINT.get((fam, name)) or shift(base["secondary"], hs, ls)}
+            if (fam, name) in TINT:
+                models[name]["fixedSecondary"] = True
         names = list(models)
         for i in range(len(names)):
             m = models[names[i]]
@@ -111,8 +141,9 @@ def main():
             sys.exit("could not find one line for family %s" % fam)
         i = hits[0]
         m = pat.match(lines[i])
-        mods = ", ".join('"%s": { "primary": "%s", "secondary": "%s" }' % (k, v["primary"], v["secondary"])
-                         for k, v in p["families"][fam]["models"].items())
+        mods = ", ".join('"%s": { "primary": "%s", "secondary": "%s"%s }' % (
+            k, v["primary"], v["secondary"], ', "fixedSecondary": true' if v.get("fixedSecondary") else "")
+            for k, v in p["families"][fam]["models"].items())
         lines[i] = m.group(1) + ', "models": { ' + mods + ' }' + m.group(3)
     text = "\n".join(lines)
     json.loads(text)  # must still parse

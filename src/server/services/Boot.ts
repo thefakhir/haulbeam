@@ -7,6 +7,7 @@ import { ATTR_READY } from "shared/tow/contract";
 import { flushAssetFallbacks, forgetPlayer, logFunnel } from "./Analytics";
 import { loadAll } from "./AssetLoader";
 import { CAPACITOR_RIG_ASSET, hasSourceTemplate } from "./BotBuilder";
+import * as Collection from "./Collection";
 import * as Debug from "./Debug";
 import { dressDockRing, dressSurfaces } from "./DockRingArt";
 import { attachEmitter } from "./Emitter";
@@ -20,6 +21,8 @@ import * as Spawn from "./Spawn";
 import * as Tow from "./Tow";
 import * as Training from "./Training";
 import { CHARACTER_GROUP, buildCapacitorRig, buildWorld } from "./World";
+import * as Zone from "./Zone";
+import { buildZoneWorld, dressZoneSurfaces, dressZones } from "./ZoneArt";
 
 const RESPAWN_DELAY = 3;
 const JOIN_FAILED_MESSAGE = "Something went wrong while joining. Please rejoin.";
@@ -92,7 +95,7 @@ export function onPlayer(player: Player): void {
 let artStarted = false;
 
 /**
- * Loads the art, dresses the Dock Ring (slice 1b) and moves the docks onto the meshes. It yields while models load, so it runs in
+ * Loads the art, dresses the Dock Ring (slice 1b) and the other zones (slice 5) and moves the docks onto the meshes. It yields while models load, so it runs in
  * its own thread: the primitive world from buildWorld is playable meanwhile, and every piece of
  * art has a fallback. Safe to call more than once.
  */
@@ -101,8 +104,10 @@ export function startArt(): void {
 	artStarted = true;
 	task.spawn(() => {
 		dressSurfaces();
+		dressZoneSurfaces();
 		loadAll();
 		dressDockRing();
+		dressZones();
 		// Plots and bots built while the art was loading switch to the meshes now.
 		Docks.refreshPads();
 		Fleet.refreshAll();
@@ -113,12 +118,17 @@ export function startArt(): void {
 
 export function boot(): void {
 	buildWorld();
+	buildZoneWorld();
 	startArt();
 	createRemotes();
 	Profile.start();
+	Zone.start();
+	// A player sent back out of a zone they have not opened lets go of their wreck.
+	Zone.setOnSentBack((player) => Tow.dropTow(player, "zone_locked"));
 	Fleet.start();
 	Income.start();
 	Debug.start();
+	Collection.start();
 	Spawn.start();
 	Tow.start();
 	Dock.start();

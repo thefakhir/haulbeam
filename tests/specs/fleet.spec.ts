@@ -2,7 +2,8 @@
 // ledger, Beam Power per tow, pad pruning, plot layout, the debug gate and the Lite/perf helpers.
 // Run: scripts/test-file.sh tests/specs/fleet.spec.ts
 import { audit } from "@haulbeam/ledger";
-import { DOCK, PLACEHOLDER_ROLLS } from "shared/content/generated";
+import { DOCK } from "shared/content/generated";
+import { PLACEHOLDER_ROLLS } from "shared/content/generatedCollection";
 import { debugAllowed, parseGrant } from "shared/fleet/debugGate";
 import { BEAM_POWER_PER_TOW, canReboot, dockedBots, placeholderBot, pruneDocked, rebootBot } from "shared/fleet/fleet";
 import { freePlot, padOffset, plotOrigin, plotSize } from "shared/fleet/layout";

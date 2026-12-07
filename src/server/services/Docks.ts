@@ -8,7 +8,8 @@
 // at the same place on either, and plots built before the art loaded are re-dressed by
 // refreshPads(). Either way the pad is named Pad<n> and its glow part PadRing<n>.
 import { Workspace } from "@rbxts/services";
-import { BOT_MODELS, BotModelId, DOCK } from "shared/content/generated";
+import { isModelId } from "shared/collection/catalog";
+import { DOCK } from "shared/content/generated";
 import {
 	BOT_ATTR,
 	DOCKS_FOLDER,
@@ -40,10 +41,6 @@ const PAD_ART = ART_MODELS.pad_dock;
 const PAD_ART_SCALE = DOCK.padDiameterStuds / math.max(PAD_ART.boundsMax.x - PAD_ART.boundsMin.x, 0.1);
 /** Pad height above the deck top (the pad_dock mesh's height); bots stand on top of it. */
 const PAD_HEIGHT = PAD_ART.boundsMax.y * PAD_ART_SCALE;
-
-function isBotModelId(id: string): id is BotModelId {
-	return BOT_MODELS[id as BotModelId] !== undefined;
-}
 
 function folder(): Folder {
 	const existing = Workspace.FindFirstChild(DOCKS_FOLDER);
@@ -228,8 +225,8 @@ export function renderBots(index: number, bots: ReadonlyArray<DockedBot>, reboot
 		const upgrade =
 			want !== undefined &&
 			child.GetAttribute(BOT_ATTR.source) === "primitive" &&
-			isBotModelId(want.bot.model) &&
-			hasSourceTemplate(BOT_MODELS[want.bot.model].meshAsset);
+			isModelId(want.bot.model) &&
+			hasSourceTemplate(want.bot.model);
 		if (want === undefined || upgrade || child.GetAttribute(BOT_ATTR.pad) !== want.pad) {
 			child.Destroy();
 		} else {
@@ -237,16 +234,17 @@ export function renderBots(index: number, bots: ReadonlyArray<DockedBot>, reboot
 		}
 	}
 	for (const [, d] of wanted) {
-		if (!isBotModelId(d.bot.model)) {
+		if (!isModelId(d.bot.model)) {
 			warn(`[Haulbeam] bot ${d.uid} has unknown model ${d.bot.model}; not shown`);
 			continue;
 		}
-		const built = buildBot(d.bot.model, d.bot.rarity, d.bot.size);
+		const built = buildBot(d.bot.model, d.bot.rarity, d.bot.size, d.bot.variant);
 		const m = built.model;
 		m.Name = d.uid;
 		m.SetAttribute(BOT_ATTR.uid, d.uid);
 		m.SetAttribute(BOT_ATTR.model, d.bot.model);
 		m.SetAttribute(BOT_ATTR.rarity, d.bot.rarity);
+		m.SetAttribute(BOT_ATTR.variant, d.bot.variant);
 		m.SetAttribute(BOT_ATTR.pad, d.pad);
 		m.SetAttribute(BOT_ATTR.source, built.source);
 		m.SetAttribute(BOT_ATTR.rebootAt, d.uid === rebootUid && rebootAt !== undefined ? rebootAt : 0);

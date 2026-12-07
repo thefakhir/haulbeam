@@ -143,6 +143,14 @@
      "sha256": "630723b9703f9dbc74cd7d456f83b1173af08837713f6ca6d51bdf358e97a0a6"
     },
     {
+     "path": "extracted/KayKit-Space-Base-Bits-1.0-main/addons/kaykit_space_base_bits/Assets/gltf/lander_B.bin",
+     "sha256": "745d8df9c75eb55bd7c1688fa92cf53b73931043120d712336d7985b9369e5d8"
+    },
+    {
+     "path": "extracted/KayKit-Space-Base-Bits-1.0-main/addons/kaykit_space_base_bits/Assets/gltf/lander_B.gltf",
+     "sha256": "ff5bedc311964269c3020f4fd709f2c32abbd27f02be9513759b05dcb35f56fe"
+    },
+    {
      "path": "extracted/KayKit-Space-Base-Bits-1.0-main/addons/kaykit_space_base_bits/Assets/gltf/landingpad_large.bin",
      "sha256": "5f89a75d0e706d4a565c2757efd2026f40275d500302c95f0624365b7e5ca4dd"
     },
@@ -163,12 +171,28 @@
      "sha256": "f19fe5ced42f72104a3c2e9f15d591622723695dd461a380691a8a21ebb01ae9"
     },
     {
+     "path": "extracted/KayKit-Space-Base-Bits-1.0-main/addons/kaykit_space_base_bits/Assets/gltf/spacetruck.bin",
+     "sha256": "b99230dc223a9839be665f908146687b9811249232d41c22bac0736ce7553dd5"
+    },
+    {
+     "path": "extracted/KayKit-Space-Base-Bits-1.0-main/addons/kaykit_space_base_bits/Assets/gltf/spacetruck.gltf",
+     "sha256": "4bf9dcd2eb32b547ece2d9323ab86eea6d7b2f44abf30dc936d613b42e2e874b"
+    },
+    {
      "path": "extracted/KayKit-Space-Base-Bits-1.0-main/addons/kaykit_space_base_bits/Assets/gltf/spacetruck_large.bin",
      "sha256": "4cacc7909e3c752a3cd9902bb86798449c36cde51ecc108bedacc8bd6887d1ed"
     },
     {
      "path": "extracted/KayKit-Space-Base-Bits-1.0-main/addons/kaykit_space_base_bits/Assets/gltf/spacetruck_large.gltf",
      "sha256": "b7dffb0fd40d92efd2def7e6b8093a5b5331c8fea7a276f40aa0282d29729642"
+    },
+    {
+     "path": "extracted/KayKit-Space-Base-Bits-1.0-main/addons/kaykit_space_base_bits/Assets/gltf/structure_low.bin",
+     "sha256": "89d8d514e9d5685e7e31bf150f3d9be13a602ce0a624013ba9cf74d4910c7503"
+    },
+    {
+     "path": "extracted/KayKit-Space-Base-Bits-1.0-main/addons/kaykit_space_base_bits/Assets/gltf/structure_low.gltf",
+     "sha256": "11b2b4f4afaa4bdb68be35a46390ac498f02b116f3cf62e832f46a796e1d573f"
     }
    ]
   },
@@ -275,6 +299,14 @@
     {
      "path": "extracted/Models/meteorFullRound.obj",
      "sha256": "e6be8e79d844768e3186c00d64ac1ef6ee1c19ea583b9b1acd481876534195d7"
+    },
+    {
+     "path": "extracted/Models/meteorHalf.mtl",
+     "sha256": "3b5fef69048045087f95ec99d75cd932109aa1fa7bf7885e82ac1bb8152e4ac8"
+    },
+    {
+     "path": "extracted/Models/meteorHalf.obj",
+     "sha256": "187df7f4b020190a8a73b669aa66aa47144332945556c3cfda9e7f997c5e0456"
     },
     {
      "path": "extracted/Models/pipeStraight.mtl",
@@ -550,8 +582,32 @@
      "sha256": "0ee159a4bfec60eb07d17bb41b17155516408bff6f2c1bb0de006a604461a3b8"
     },
     {
+     "path": "x/Animated Mech Pack - March 2021/OBJ/Mike.mtl",
+     "sha256": "3f0893f89d3f0137270a43eac140578912f3e1c53b60ddd0b0925844771e4faf"
+    },
+    {
+     "path": "x/Animated Mech Pack - March 2021/OBJ/Mike.obj",
+     "sha256": "a94fe47e88417418966d45393a3bfd1fa4d72e65df60e0e994fa26928b160ee3"
+    },
+    {
+     "path": "x/Animated Mech Pack - March 2021/OBJ/Stan.mtl",
+     "sha256": "e6e8eb67b1bde746abacbcdc20005244f792a2a76a181c2a9f86b3ce69e884c9"
+    },
+    {
+     "path": "x/Animated Mech Pack - March 2021/OBJ/Stan.obj",
+     "sha256": "a08fef7f766e32bfd2b37396e6b5db65a41ca56bbb2929133a319647438b0fdd"
+    },
+    {
      "path": "x/Animated Mech Pack - March 2021/Textures/Leela_Texture.png",
      "sha256": "2ee1b71e542746c76cdb1a7cd80249660962b35855166a681937cc8e61d1517d"
+    },
+    {
+     "path": "x/Animated Mech Pack - March 2021/Textures/Mike_Texture.png",
+     "sha256": "100128ef553e31a1ae90f0bfc291341fa29b6ce2753b0a17e3e85b1a69404d92"
+    },
+    {
+     "path": "x/Animated Mech Pack - March 2021/Textures/Stan_Texture.png",
+     "sha256": "396ce9997423f52943908f29f210175e624e6c58451026311d988aea0f658f54"
     }
    ]
   },
@@ -628,6 +684,14 @@
     {
      "path": "x/glTF/T_Enemies_Large_BaseColor.png",
      "sha256": "ae0067d40a62d5fcd236bee0db3a2fdf6bb7ae9d0e6515517b60d4c6c7cb0aa4"
+    },
+    {
+     "path": "x/glTF/T_Enemies_Normal.png",
+     "sha256": "3e1f78e93b93df32828ee9a9389665e9ccbe330065a36f365267bd9e094d2187"
+    },
+    {
+     "path": "x/glTF/T_Enemies_ORM.png",
+     "sha256": "c9b85f821df22954ca63cbeb09bc392bba4e12a3776c413886ea86b8457fd08d"
     }
    ]
   },
@@ -649,6 +713,14 @@
      "sha256": "61ee5a5199d1abe419bb15ca580ab047449c3c4500b73962d4be01faa11bf8a0"
     },
     {
+     "path": "x/Geodesic Dome.glb",
+     "sha256": "f10eebff62916341665063e7564c545e93f99105559c6a36849997604df815e7"
+    },
+    {
+     "path": "x/Pickup Sphere.glb",
+     "sha256": "6ef9dd5963101a757174865cf49a3e6f5c5e3f9db23db238d7045983aa4d3b8a"
+    },
+    {
      "path": "x/Planet-5zzi8WUMXj.glb",
      "sha256": "38c6c8cc0856c9fa088bee93a92d750ac4b7fdcf20596ef9498a46c004277611"
     },
@@ -661,6 +733,10 @@
      "sha256": "cd82db8ade5349da5184d25530e5698bb44764ab8a712dfe5d679056ff4645c3"
     },
     {
+     "path": "x/Rock Large-d2VWOdthtR.glb",
+     "sha256": "76f1f4babfefed5ff852c97978065ac6ff1eec5b6930bae9e62ea095bfae0fb5"
+    },
+    {
      "path": "x/Rock Large.glb",
      "sha256": "c4e9f04c04419e67e919c4533dfd6044abc5f0640afa9d0e174cf474285d380c"
     },
@@ -671,6 +747,14 @@
     {
      "path": "x/Rover-WRd1piJOfh.glb",
      "sha256": "df1fd99793c1c2a6da7e50ee942531022021c21adbf77e844b6ff79c14ac5e6e"
+    },
+    {
+     "path": "x/Rover.glb",
+     "sha256": "ad5eb17a05507f02404ab4760067df6f316d1ab2b0fadb7d2ade2c0c6afb4d12"
+    },
+    {
+     "path": "x/Tree Blob.glb",
+     "sha256": "a55790a807e9d5af80674d4fefd4fb03d8a6bd22e8def40b86172a0359a369d8"
     }
    ]
   }

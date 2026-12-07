@@ -22,6 +22,39 @@
     "trim": 0.183
    }
   },
+  "scuttler_spindle": {
+   "tris": 1764,
+   "kb": 102.90234375,
+   "objects": 4,
+   "shares": {
+    "glow": 0.03,
+    "primary": 0.583,
+    "secondary": 0.204,
+    "trim": 0.184
+   }
+  },
+  "scuttler_pincer": {
+   "tris": 1578,
+   "kb": 90.70703125,
+   "objects": 4,
+   "shares": {
+    "glow": 0.026,
+    "primary": 0.543,
+    "secondary": 0.263,
+    "trim": 0.169
+   }
+  },
+  "scuttler_dishback": {
+   "tris": 1904,
+   "kb": 96.4296875,
+   "objects": 4,
+   "shares": {
+    "glow": 0.026,
+    "primary": 0.592,
+    "secondary": 0.239,
+    "trim": 0.143
+   }
+  },
   "orbiter_lens": {
    "tris": 1604,
    "kb": 108.6015625,
@@ -65,6 +98,39 @@
     "primary": 0.551,
     "secondary": 0.293,
     "trim": 0.128
+   }
+  },
+  "walker_hopper": {
+   "tris": 1862,
+   "kb": 111.7890625,
+   "objects": 4,
+   "shares": {
+    "glow": 0.02,
+    "primary": 0.626,
+    "secondary": 0.203,
+    "trim": 0.15
+   }
+  },
+  "walker_brawler": {
+   "tris": 1902,
+   "kb": 113.88671875,
+   "objects": 4,
+   "shares": {
+    "glow": 0.021,
+    "primary": 0.587,
+    "secondary": 0.274,
+    "trim": 0.118
+   }
+  },
+  "walker_trekker": {
+   "tris": 1860,
+   "kb": 94.54296875,
+   "objects": 4,
+   "shares": {
+    "glow": 0.034,
+    "primary": 0.61,
+    "secondary": 0.165,
+    "trim": 0.191
    }
   },
   "driftling_jelly": {
@@ -157,6 +223,110 @@
     "secondary": 0.205,
     "trim": 0.193
    }
+  },
+  "orbiter_pip": {
+   "tris": 1768,
+   "kb": 80.06640625,
+   "objects": 8,
+   "shares": {
+    "glass": 0.038,
+    "glow": 0.039,
+    "primary": 0.484,
+    "secondary": 0.292,
+    "trim": 0.146
+   }
+  },
+  "orbiter_gyro": {
+   "tris": 1980,
+   "kb": 114.84375,
+   "objects": 8,
+   "shares": {
+    "glass": 0.051,
+    "glow": 0.047,
+    "primary": 0.437,
+    "secondary": 0.295,
+    "trim": 0.17
+   }
+  },
+  "orbiter_shard": {
+   "tris": 1176,
+   "kb": 58.68359375,
+   "objects": 6,
+   "shares": {
+    "glass": 0.053,
+    "glow": 0.055,
+    "primary": 0.472,
+    "secondary": 0.274,
+    "trim": 0.145
+   }
+  },
+  "hauler_scooper": {
+   "tris": 1454,
+   "kb": 79.34375,
+   "objects": 4,
+   "shares": {
+    "glow": 0.026,
+    "primary": 0.573,
+    "secondary": 0.276,
+    "trim": 0.125
+   }
+  },
+  "hauler_lifter": {
+   "tris": 1648,
+   "kb": 91.1640625,
+   "objects": 4,
+   "shares": {
+    "glow": 0.022,
+    "primary": 0.622,
+    "secondary": 0.161,
+    "trim": 0.195
+   }
+  },
+  "hauler_driller": {
+   "tris": 1756,
+   "kb": 91.12109375,
+   "objects": 4,
+   "shares": {
+    "glow": 0.032,
+    "primary": 0.588,
+    "secondary": 0.194,
+    "trim": 0.187
+   }
+  },
+  "driftling_lantern": {
+   "tris": 1748,
+   "kb": 80.921875,
+   "objects": 4,
+   "shares": {
+    "glow": 0.046,
+    "primary": 0.511,
+    "secondary": 0.286,
+    "trim": 0.157
+   }
+  },
+  "driftling_bell": {
+   "tris": 1853,
+   "kb": 89.12890625,
+   "objects": 5,
+   "shares": {
+    "glass": 0.022,
+    "glow": 0.024,
+    "primary": 0.598,
+    "secondary": 0.2,
+    "trim": 0.156
+   }
+  },
+  "driftling_bloom": {
+   "tris": 1926,
+   "kb": 99.66015625,
+   "objects": 5,
+   "shares": {
+    "glass": 0.023,
+    "glow": 0.034,
+    "primary": 0.553,
+    "secondary": 0.256,
+    "trim": 0.134
+   }
   }
  },
  "results": [
@@ -241,9 +411,14 @@
    "thinnest object bbox side 1.08 (trim_frame); 8% of height = 0.20"
   ],
   [
-   "WARN",
+   "OK",
    "scuttler_rustback",
-   "no masks yet (run render.py)"
+   "silhouette fill 46% of bbox (min 35%)"
+  ],
+  [
+   "OK",
+   "scuttler_rustback",
+   "eye/visor 8.6% of front silhouette (min 6%)"
   ],
   [
    "OK",
@@ -326,9 +501,284 @@
    "thinnest object bbox side 0.98 (primary_body); 8% of height = 0.20"
   ],
   [
-   "WARN",
+   "OK",
    "scuttler_platebug",
-   "no masks yet (run render.py)"
+   "silhouette fill 49% of bbox (min 35%)"
+  ],
+  [
+   "OK",
+   "scuttler_platebug",
+   "eye/visor 12.5% of front silhouette (min 6%)"
+  ],
+  [
+   "OK",
+   "scuttler_spindle",
+   "size 103 KB (target < 300)"
+  ],
+  [
+   "OK",
+   "scuttler_spindle",
+   "images in file: 0"
+  ],
+  [
+   "OK",
+   "scuttler_spindle",
+   "no skins/animations"
+  ],
+  [
+   "OK",
+   "scuttler_spindle",
+   "no root node / parenting"
+  ],
+  [
+   "OK",
+   "scuttler_spindle",
+   "materials only HB_* slots"
+  ],
+  [
+   "OK",
+   "scuttler_spindle",
+   "one material per object"
+  ],
+  [
+   "OK",
+   "scuttler_spindle",
+   "objects 4 (max 12)"
+  ],
+  [
+   "OK",
+   "scuttler_spindle",
+   "COLOR_0 vertex shading on every primitive"
+  ],
+  [
+   "OK",
+   "scuttler_spindle",
+   "COLOR_0 range 0.720..1.000, grey=True (want 0.72..1.00, R=G=B)"
+  ],
+  [
+   "OK",
+   "scuttler_spindle",
+   "tris 1764 (budget 2000)"
+  ],
+  [
+   "OK",
+   "scuttler_spindle",
+   "height 2.50 (want 2.50 +-2%)"
+  ],
+  [
+   "OK",
+   "scuttler_spindle",
+   "lowest Y 0.000"
+  ],
+  [
+   "OK",
+   "scuttler_spindle",
+   "bbox centre X 0.000 Z 0.000"
+  ],
+  [
+   "OK",
+   "scuttler_spindle",
+   "glow centroid Z -0.96 (must be < 0, faces -Z)"
+  ],
+  [
+   "OK",
+   "scuttler_spindle",
+   "slot shares prim 58%, seco 20%, trim 18%, glow 3%, glas 0%"
+  ],
+  [
+   "OK",
+   "scuttler_spindle",
+   "thinnest object bbox side 1.48 (secondary_panels); 8% of height = 0.20"
+  ],
+  [
+   "OK",
+   "scuttler_spindle",
+   "silhouette fill 44% of bbox (min 35%)"
+  ],
+  [
+   "OK",
+   "scuttler_spindle",
+   "eye/visor 7.8% of front silhouette (min 6%)"
+  ],
+  [
+   "OK",
+   "scuttler_pincer",
+   "size 91 KB (target < 300)"
+  ],
+  [
+   "OK",
+   "scuttler_pincer",
+   "images in file: 0"
+  ],
+  [
+   "OK",
+   "scuttler_pincer",
+   "no skins/animations"
+  ],
+  [
+   "OK",
+   "scuttler_pincer",
+   "no root node / parenting"
+  ],
+  [
+   "OK",
+   "scuttler_pincer",
+   "materials only HB_* slots"
+  ],
+  [
+   "OK",
+   "scuttler_pincer",
+   "one material per object"
+  ],
+  [
+   "OK",
+   "scuttler_pincer",
+   "objects 4 (max 12)"
+  ],
+  [
+   "OK",
+   "scuttler_pincer",
+   "COLOR_0 vertex shading on every primitive"
+  ],
+  [
+   "OK",
+   "scuttler_pincer",
+   "COLOR_0 range 0.746..1.000, grey=True (want 0.72..1.00, R=G=B)"
+  ],
+  [
+   "OK",
+   "scuttler_pincer",
+   "tris 1578 (budget 2000)"
+  ],
+  [
+   "OK",
+   "scuttler_pincer",
+   "height 2.50 (want 2.50 +-2%)"
+  ],
+  [
+   "OK",
+   "scuttler_pincer",
+   "lowest Y 0.000"
+  ],
+  [
+   "OK",
+   "scuttler_pincer",
+   "bbox centre X 0.000 Z -0.000"
+  ],
+  [
+   "OK",
+   "scuttler_pincer",
+   "glow centroid Z -1.03 (must be < 0, faces -Z)"
+  ],
+  [
+   "OK",
+   "scuttler_pincer",
+   "slot shares prim 54%, seco 26%, trim 17%, glow 3%, glas 0%"
+  ],
+  [
+   "OK",
+   "scuttler_pincer",
+   "thinnest object bbox side 1.39 (secondary_panels); 8% of height = 0.20"
+  ],
+  [
+   "OK",
+   "scuttler_pincer",
+   "silhouette fill 45% of bbox (min 35%)"
+  ],
+  [
+   "OK",
+   "scuttler_pincer",
+   "eye/visor 15.8% of front silhouette (min 6%)"
+  ],
+  [
+   "OK",
+   "scuttler_dishback",
+   "size 96 KB (target < 300)"
+  ],
+  [
+   "OK",
+   "scuttler_dishback",
+   "images in file: 0"
+  ],
+  [
+   "OK",
+   "scuttler_dishback",
+   "no skins/animations"
+  ],
+  [
+   "OK",
+   "scuttler_dishback",
+   "no root node / parenting"
+  ],
+  [
+   "OK",
+   "scuttler_dishback",
+   "materials only HB_* slots"
+  ],
+  [
+   "OK",
+   "scuttler_dishback",
+   "one material per object"
+  ],
+  [
+   "OK",
+   "scuttler_dishback",
+   "objects 4 (max 12)"
+  ],
+  [
+   "OK",
+   "scuttler_dishback",
+   "COLOR_0 vertex shading on every primitive"
+  ],
+  [
+   "OK",
+   "scuttler_dishback",
+   "COLOR_0 range 0.741..1.000, grey=True (want 0.72..1.00, R=G=B)"
+  ],
+  [
+   "OK",
+   "scuttler_dishback",
+   "tris 1904 (budget 2000)"
+  ],
+  [
+   "OK",
+   "scuttler_dishback",
+   "height 2.50 (want 2.50 +-2%)"
+  ],
+  [
+   "OK",
+   "scuttler_dishback",
+   "lowest Y 0.000"
+  ],
+  [
+   "OK",
+   "scuttler_dishback",
+   "bbox centre X 0.000 Z 0.000"
+  ],
+  [
+   "OK",
+   "scuttler_dishback",
+   "glow centroid Z -1.39 (must be < 0, faces -Z)"
+  ],
+  [
+   "OK",
+   "scuttler_dishback",
+   "slot shares prim 59%, seco 24%, trim 14%, glow 3%, glas 0%"
+  ],
+  [
+   "OK",
+   "scuttler_dishback",
+   "thinnest object bbox side 1.55 (trim_frame); 8% of height = 0.20"
+  ],
+  [
+   "OK",
+   "scuttler_dishback",
+   "silhouette fill 56% of bbox (min 35%)"
+  ],
+  [
+   "OK",
+   "scuttler_dishback",
+   "eye/visor 12.5% of front silhouette (min 6%)"
   ],
   [
    "OK",
@@ -411,9 +861,14 @@
    "thinnest object bbox side 0.43 (glass_dome); 8% of height = 0.24"
   ],
   [
-   "WARN",
+   "OK",
    "orbiter_lens",
-   "no masks yet (run render.py)"
+   "silhouette fill 56% of bbox (min 35%)"
+  ],
+  [
+   "OK",
+   "orbiter_lens",
+   "eye/visor 10.5% of front silhouette (min 6%)"
   ],
   [
    "OK",
@@ -496,9 +951,14 @@
    "thinnest object bbox side 1.12 (secondary_panels); 8% of height = 0.24"
   ],
   [
-   "WARN",
+   "OK",
    "orbiter_halo",
-   "no masks yet (run render.py)"
+   "silhouette fill 60% of bbox (min 35%)"
+  ],
+  [
+   "OK",
+   "orbiter_halo",
+   "eye/visor 8.1% of front silhouette (min 6%)"
   ],
   [
    "OK",
@@ -581,9 +1041,14 @@
    "thinnest object bbox side 1.42 (trim_frame); 8% of height = 0.36"
   ],
   [
-   "WARN",
+   "OK",
    "walker_strider",
-   "no masks yet (run render.py)"
+   "silhouette fill 42% of bbox (min 35%)"
+  ],
+  [
+   "OK",
+   "walker_strider",
+   "eye/visor 7.1% of front silhouette (min 6%)"
   ],
   [
    "OK",
@@ -666,9 +1131,284 @@
    "thinnest object bbox side 1.93 (trim_frame); 8% of height = 0.36"
   ],
   [
-   "WARN",
+   "OK",
    "walker_stomper",
-   "no masks yet (run render.py)"
+   "silhouette fill 59% of bbox (min 35%)"
+  ],
+  [
+   "OK",
+   "walker_stomper",
+   "eye/visor 10.3% of front silhouette (min 6%)"
+  ],
+  [
+   "OK",
+   "walker_hopper",
+   "size 112 KB (target < 300)"
+  ],
+  [
+   "OK",
+   "walker_hopper",
+   "images in file: 0"
+  ],
+  [
+   "OK",
+   "walker_hopper",
+   "no skins/animations"
+  ],
+  [
+   "OK",
+   "walker_hopper",
+   "no root node / parenting"
+  ],
+  [
+   "OK",
+   "walker_hopper",
+   "materials only HB_* slots"
+  ],
+  [
+   "OK",
+   "walker_hopper",
+   "one material per object"
+  ],
+  [
+   "OK",
+   "walker_hopper",
+   "objects 4 (max 12)"
+  ],
+  [
+   "OK",
+   "walker_hopper",
+   "COLOR_0 vertex shading on every primitive"
+  ],
+  [
+   "OK",
+   "walker_hopper",
+   "COLOR_0 range 0.720..1.000, grey=True (want 0.72..1.00, R=G=B)"
+  ],
+  [
+   "OK",
+   "walker_hopper",
+   "tris 1862 (budget 2000)"
+  ],
+  [
+   "OK",
+   "walker_hopper",
+   "height 4.50 (want 4.50 +-2%)"
+  ],
+  [
+   "OK",
+   "walker_hopper",
+   "lowest Y 0.000"
+  ],
+  [
+   "OK",
+   "walker_hopper",
+   "bbox centre X 0.000 Z 0.000"
+  ],
+  [
+   "OK",
+   "walker_hopper",
+   "glow centroid Z -1.00 (must be < 0, faces -Z)"
+  ],
+  [
+   "OK",
+   "walker_hopper",
+   "slot shares prim 63%, seco 20%, trim 15%, glow 2%, glas 0%"
+  ],
+  [
+   "OK",
+   "walker_hopper",
+   "thinnest object bbox side 1.49 (secondary_panels); 8% of height = 0.36"
+  ],
+  [
+   "OK",
+   "walker_hopper",
+   "silhouette fill 51% of bbox (min 35%)"
+  ],
+  [
+   "OK",
+   "walker_hopper",
+   "eye/visor 7.0% of front silhouette (min 6%)"
+  ],
+  [
+   "OK",
+   "walker_brawler",
+   "size 114 KB (target < 300)"
+  ],
+  [
+   "OK",
+   "walker_brawler",
+   "images in file: 0"
+  ],
+  [
+   "OK",
+   "walker_brawler",
+   "no skins/animations"
+  ],
+  [
+   "OK",
+   "walker_brawler",
+   "no root node / parenting"
+  ],
+  [
+   "OK",
+   "walker_brawler",
+   "materials only HB_* slots"
+  ],
+  [
+   "OK",
+   "walker_brawler",
+   "one material per object"
+  ],
+  [
+   "OK",
+   "walker_brawler",
+   "objects 4 (max 12)"
+  ],
+  [
+   "OK",
+   "walker_brawler",
+   "COLOR_0 vertex shading on every primitive"
+  ],
+  [
+   "OK",
+   "walker_brawler",
+   "COLOR_0 range 0.720..1.000, grey=True (want 0.72..1.00, R=G=B)"
+  ],
+  [
+   "OK",
+   "walker_brawler",
+   "tris 1902 (budget 2000)"
+  ],
+  [
+   "OK",
+   "walker_brawler",
+   "height 4.50 (want 4.50 +-2%)"
+  ],
+  [
+   "OK",
+   "walker_brawler",
+   "lowest Y 0.000"
+  ],
+  [
+   "OK",
+   "walker_brawler",
+   "bbox centre X 0.000 Z 0.000"
+  ],
+  [
+   "OK",
+   "walker_brawler",
+   "glow centroid Z -0.83 (must be < 0, faces -Z)"
+  ],
+  [
+   "OK",
+   "walker_brawler",
+   "slot shares prim 59%, seco 27%, trim 12%, glow 2%, glas 0%"
+  ],
+  [
+   "OK",
+   "walker_brawler",
+   "thinnest object bbox side 1.29 (trim_frame); 8% of height = 0.36"
+  ],
+  [
+   "OK",
+   "walker_brawler",
+   "silhouette fill 69% of bbox (min 35%)"
+  ],
+  [
+   "OK",
+   "walker_brawler",
+   "eye/visor 6.3% of front silhouette (min 6%)"
+  ],
+  [
+   "OK",
+   "walker_trekker",
+   "size 95 KB (target < 300)"
+  ],
+  [
+   "OK",
+   "walker_trekker",
+   "images in file: 0"
+  ],
+  [
+   "OK",
+   "walker_trekker",
+   "no skins/animations"
+  ],
+  [
+   "OK",
+   "walker_trekker",
+   "no root node / parenting"
+  ],
+  [
+   "OK",
+   "walker_trekker",
+   "materials only HB_* slots"
+  ],
+  [
+   "OK",
+   "walker_trekker",
+   "one material per object"
+  ],
+  [
+   "OK",
+   "walker_trekker",
+   "objects 4 (max 12)"
+  ],
+  [
+   "OK",
+   "walker_trekker",
+   "COLOR_0 vertex shading on every primitive"
+  ],
+  [
+   "OK",
+   "walker_trekker",
+   "COLOR_0 range 0.720..1.000, grey=True (want 0.72..1.00, R=G=B)"
+  ],
+  [
+   "OK",
+   "walker_trekker",
+   "tris 1860 (budget 2000)"
+  ],
+  [
+   "OK",
+   "walker_trekker",
+   "height 4.50 (want 4.50 +-2%)"
+  ],
+  [
+   "OK",
+   "walker_trekker",
+   "lowest Y 0.000"
+  ],
+  [
+   "OK",
+   "walker_trekker",
+   "bbox centre X 0.000 Z -0.000"
+  ],
+  [
+   "OK",
+   "walker_trekker",
+   "glow centroid Z -1.05 (must be < 0, faces -Z)"
+  ],
+  [
+   "OK",
+   "walker_trekker",
+   "slot shares prim 61%, seco 16%, trim 19%, glow 3%, glas 0%"
+  ],
+  [
+   "OK",
+   "walker_trekker",
+   "thinnest object bbox side 2.13 (secondary_panels); 8% of height = 0.36"
+  ],
+  [
+   "OK",
+   "walker_trekker",
+   "silhouette fill 48% of bbox (min 35%)"
+  ],
+  [
+   "OK",
+   "walker_trekker",
+   "eye/visor 12.6% of front silhouette (min 6%)"
   ],
   [
    "OK",
@@ -751,9 +1491,14 @@
    "thinnest object bbox side 0.52 (glass_dome); 8% of height = 0.28"
   ],
   [
-   "WARN",
+   "OK",
    "driftling_jelly",
-   "no masks yet (run render.py)"
+   "silhouette fill 53% of bbox (min 35%)"
+  ],
+  [
+   "OK",
+   "driftling_jelly",
+   "eye/visor 6.3% of front silhouette (min 6%)"
   ],
   [
    "OK",
@@ -836,9 +1581,14 @@
    "thinnest object bbox side 1.15 (trim_frame); 8% of height = 0.28"
   ],
   [
-   "WARN",
+   "OK",
    "driftling_wisp",
-   "no masks yet (run render.py)"
+   "silhouette fill 50% of bbox (min 35%)"
+  ],
+  [
+   "OK",
+   "driftling_wisp",
+   "eye/visor 6.2% of front silhouette (min 6%)"
   ],
   [
    "OK",
@@ -926,9 +1676,14 @@
    "thinnest object bbox side 2.26 (trim_frame); 8% of height = 0.24"
   ],
   [
-   "WARN",
+   "OK",
    "hauler_dozer",
-   "no masks yet (run render.py)"
+   "silhouette fill 56% of bbox (min 35%)"
+  ],
+  [
+   "OK",
+   "hauler_dozer",
+   "eye/visor 14.1% of front silhouette (min 6%)"
   ],
   [
    "OK",
@@ -1016,9 +1771,14 @@
    "thinnest object bbox side 0.35 (trim_arm); 8% of height = 0.24"
   ],
   [
-   "WARN",
+   "OK",
    "hauler_grabber",
-   "no masks yet (run render.py)"
+   "silhouette fill 54% of bbox (min 35%)"
+  ],
+  [
+   "OK",
+   "hauler_grabber",
+   "eye/visor 11.7% of front silhouette (min 6%)"
   ],
   [
    "OK",
@@ -1101,9 +1861,14 @@
    "thinnest object bbox side 0.96 (trim_frame); 8% of height = 0.40"
   ],
   [
-   "WARN",
+   "OK",
    "sentinel_warden",
-   "no masks yet (run render.py)"
+   "silhouette fill 61% of bbox (min 35%)"
+  ],
+  [
+   "OK",
+   "sentinel_warden",
+   "eye/visor 6.9% of front silhouette (min 6%)"
   ],
   [
    "OK",
@@ -1186,9 +1951,14 @@
    "thinnest object bbox side 0.63 (glass_dome); 8% of height = 0.40"
   ],
   [
-   "WARN",
+   "OK",
    "sentinel_beacon",
-   "no masks yet (run render.py)"
+   "silhouette fill 59% of bbox (min 35%)"
+  ],
+  [
+   "OK",
+   "sentinel_beacon",
+   "eye/visor 6.5% of front silhouette (min 6%)"
   ],
   [
    "OK",
@@ -1271,9 +2041,14 @@
    "thinnest object bbox side 1.46 (trim_frame); 8% of height = 0.40"
   ],
   [
-   "WARN",
+   "OK",
    "bolt9",
-   "no masks yet (run render.py)"
+   "silhouette fill 50% of bbox (min 35%)"
+  ],
+  [
+   "OK",
+   "bolt9",
+   "eye/visor 6.4% of front silhouette (min 6%)"
   ],
   [
    "OK",
@@ -1356,14 +2131,909 @@
    "thinnest object bbox side 1.67 (trim_frame); 8% of height = 0.32"
   ],
   [
-   "WARN",
+   "OK",
    "kz4",
-   "no masks yet (run render.py)"
+   "silhouette fill 49% of bbox (min 35%)"
+  ],
+  [
+   "OK",
+   "kz4",
+   "eye/visor 7.8% of front silhouette (min 6%)"
+  ],
+  [
+   "OK",
+   "orbiter_pip",
+   "size 80 KB (target < 300)"
+  ],
+  [
+   "OK",
+   "orbiter_pip",
+   "images in file: 0"
+  ],
+  [
+   "OK",
+   "orbiter_pip",
+   "no skins/animations"
+  ],
+  [
+   "OK",
+   "orbiter_pip",
+   "no root node / parenting"
+  ],
+  [
+   "OK",
+   "orbiter_pip",
+   "materials only HB_* slots"
+  ],
+  [
+   "OK",
+   "orbiter_pip",
+   "one material per object"
+  ],
+  [
+   "OK",
+   "orbiter_pip",
+   "objects 8 (max 12)"
+  ],
+  [
+   "OK",
+   "orbiter_pip",
+   "COLOR_0 vertex shading on every primitive"
+  ],
+  [
+   "OK",
+   "orbiter_pip",
+   "COLOR_0 range 0.778..1.000, grey=True (want 0.72..1.00, R=G=B)"
+  ],
+  [
+   "OK",
+   "orbiter_pip",
+   "tris 1768 (budget 2000)"
+  ],
+  [
+   "OK",
+   "orbiter_pip",
+   "height 3.00 (want 3.00 +-2%)"
+  ],
+  [
+   "OK",
+   "orbiter_pip",
+   "lowest Y 0.000"
+  ],
+  [
+   "OK",
+   "orbiter_pip",
+   "bbox centre X 0.000 Z 0.000"
+  ],
+  [
+   "OK",
+   "orbiter_pip",
+   "glow centroid Z -0.83 (must be < 0, faces -Z)"
+  ],
+  [
+   "OK",
+   "orbiter_pip",
+   "slot shares prim 48%, seco 29%, trim 15%, glow 4%, glas 4%"
+  ],
+  [
+   "OK",
+   "orbiter_pip",
+   "thinnest object bbox side 0.25 (secondary_ring_face); 8% of height = 0.24"
+  ],
+  [
+   "OK",
+   "orbiter_pip",
+   "silhouette fill 54% of bbox (min 35%)"
+  ],
+  [
+   "OK",
+   "orbiter_pip",
+   "eye/visor 7.2% of front silhouette (min 6%)"
+  ],
+  [
+   "OK",
+   "orbiter_gyro",
+   "size 115 KB (target < 300)"
+  ],
+  [
+   "OK",
+   "orbiter_gyro",
+   "images in file: 0"
+  ],
+  [
+   "OK",
+   "orbiter_gyro",
+   "no skins/animations"
+  ],
+  [
+   "OK",
+   "orbiter_gyro",
+   "no root node / parenting"
+  ],
+  [
+   "OK",
+   "orbiter_gyro",
+   "materials only HB_* slots"
+  ],
+  [
+   "OK",
+   "orbiter_gyro",
+   "one material per object"
+  ],
+  [
+   "OK",
+   "orbiter_gyro",
+   "objects 8 (max 12)"
+  ],
+  [
+   "OK",
+   "orbiter_gyro",
+   "COLOR_0 vertex shading on every primitive"
+  ],
+  [
+   "OK",
+   "orbiter_gyro",
+   "COLOR_0 range 0.720..1.000, grey=True (want 0.72..1.00, R=G=B)"
+  ],
+  [
+   "OK",
+   "orbiter_gyro",
+   "tris 1980 (budget 2000)"
+  ],
+  [
+   "OK",
+   "orbiter_gyro",
+   "height 3.00 (want 3.00 +-2%)"
+  ],
+  [
+   "OK",
+   "orbiter_gyro",
+   "lowest Y 0.000"
+  ],
+  [
+   "OK",
+   "orbiter_gyro",
+   "bbox centre X 0.000 Z 0.000"
+  ],
+  [
+   "OK",
+   "orbiter_gyro",
+   "glow centroid Z -0.63 (must be < 0, faces -Z)"
+  ],
+  [
+   "OK",
+   "orbiter_gyro",
+   "slot shares prim 44%, seco 29%, trim 17%, glow 5%, glas 5%"
+  ],
+  [
+   "OK",
+   "orbiter_gyro",
+   "thinnest object bbox side 0.39 (glass_dome); 8% of height = 0.24"
+  ],
+  [
+   "OK",
+   "orbiter_gyro",
+   "silhouette fill 56% of bbox (min 35%)"
+  ],
+  [
+   "OK",
+   "orbiter_gyro",
+   "eye/visor 9.2% of front silhouette (min 6%)"
+  ],
+  [
+   "OK",
+   "orbiter_shard",
+   "size 59 KB (target < 300)"
+  ],
+  [
+   "OK",
+   "orbiter_shard",
+   "images in file: 0"
+  ],
+  [
+   "OK",
+   "orbiter_shard",
+   "no skins/animations"
+  ],
+  [
+   "OK",
+   "orbiter_shard",
+   "no root node / parenting"
+  ],
+  [
+   "OK",
+   "orbiter_shard",
+   "materials only HB_* slots"
+  ],
+  [
+   "OK",
+   "orbiter_shard",
+   "one material per object"
+  ],
+  [
+   "OK",
+   "orbiter_shard",
+   "objects 6 (max 12)"
+  ],
+  [
+   "OK",
+   "orbiter_shard",
+   "COLOR_0 vertex shading on every primitive"
+  ],
+  [
+   "OK",
+   "orbiter_shard",
+   "COLOR_0 range 0.770..1.000, grey=True (want 0.72..1.00, R=G=B)"
+  ],
+  [
+   "OK",
+   "orbiter_shard",
+   "tris 1176 (budget 2000)"
+  ],
+  [
+   "OK",
+   "orbiter_shard",
+   "height 3.00 (want 3.00 +-2%)"
+  ],
+  [
+   "OK",
+   "orbiter_shard",
+   "lowest Y 0.000"
+  ],
+  [
+   "OK",
+   "orbiter_shard",
+   "bbox centre X -0.000 Z 0.000"
+  ],
+  [
+   "OK",
+   "orbiter_shard",
+   "glow centroid Z -0.74 (must be < 0, faces -Z)"
+  ],
+  [
+   "OK",
+   "orbiter_shard",
+   "slot shares prim 47%, seco 27%, trim 15%, glow 6%, glas 5%"
+  ],
+  [
+   "OK",
+   "orbiter_shard",
+   "thinnest object bbox side 0.49 (glass_dome); 8% of height = 0.24"
+  ],
+  [
+   "OK",
+   "orbiter_shard",
+   "silhouette fill 60% of bbox (min 35%)"
+  ],
+  [
+   "OK",
+   "orbiter_shard",
+   "eye/visor 9.3% of front silhouette (min 6%)"
+  ],
+  [
+   "OK",
+   "hauler_scooper",
+   "size 79 KB (target < 300)"
+  ],
+  [
+   "OK",
+   "hauler_scooper",
+   "images in file: 0"
+  ],
+  [
+   "OK",
+   "hauler_scooper",
+   "no skins/animations"
+  ],
+  [
+   "OK",
+   "hauler_scooper",
+   "no root node / parenting"
+  ],
+  [
+   "OK",
+   "hauler_scooper",
+   "materials only HB_* slots"
+  ],
+  [
+   "OK",
+   "hauler_scooper",
+   "one material per object"
+  ],
+  [
+   "OK",
+   "hauler_scooper",
+   "objects 4 (max 12)"
+  ],
+  [
+   "OK",
+   "hauler_scooper",
+   "COLOR_0 vertex shading on every primitive"
+  ],
+  [
+   "OK",
+   "hauler_scooper",
+   "COLOR_0 range 0.720..1.000, grey=True (want 0.72..1.00, R=G=B)"
+  ],
+  [
+   "OK",
+   "hauler_scooper",
+   "tris 1454 (budget 2000)"
+  ],
+  [
+   "OK",
+   "hauler_scooper",
+   "height 3.00 (want 3.00 +-2%)"
+  ],
+  [
+   "OK",
+   "hauler_scooper",
+   "lowest Y 0.000"
+  ],
+  [
+   "OK",
+   "hauler_scooper",
+   "length 5.01 (bible 5.0)"
+  ],
+  [
+   "OK",
+   "hauler_scooper",
+   "bbox centre X 0.000 Z 0.000"
+  ],
+  [
+   "OK",
+   "hauler_scooper",
+   "glow centroid Z -1.95 (must be < 0, faces -Z)"
+  ],
+  [
+   "OK",
+   "hauler_scooper",
+   "slot shares prim 57%, seco 28%, trim 13%, glow 3%, glas 0%"
+  ],
+  [
+   "OK",
+   "hauler_scooper",
+   "thinnest object bbox side 2.55 (primary_body); 8% of height = 0.24"
+  ],
+  [
+   "OK",
+   "hauler_scooper",
+   "silhouette fill 74% of bbox (min 35%)"
+  ],
+  [
+   "OK",
+   "hauler_scooper",
+   "eye/visor 12.3% of front silhouette (min 6%)"
+  ],
+  [
+   "OK",
+   "hauler_lifter",
+   "size 91 KB (target < 300)"
+  ],
+  [
+   "OK",
+   "hauler_lifter",
+   "images in file: 0"
+  ],
+  [
+   "OK",
+   "hauler_lifter",
+   "no skins/animations"
+  ],
+  [
+   "OK",
+   "hauler_lifter",
+   "no root node / parenting"
+  ],
+  [
+   "OK",
+   "hauler_lifter",
+   "materials only HB_* slots"
+  ],
+  [
+   "OK",
+   "hauler_lifter",
+   "one material per object"
+  ],
+  [
+   "OK",
+   "hauler_lifter",
+   "objects 4 (max 12)"
+  ],
+  [
+   "OK",
+   "hauler_lifter",
+   "COLOR_0 vertex shading on every primitive"
+  ],
+  [
+   "OK",
+   "hauler_lifter",
+   "COLOR_0 range 0.720..1.000, grey=True (want 0.72..1.00, R=G=B)"
+  ],
+  [
+   "OK",
+   "hauler_lifter",
+   "tris 1648 (budget 2000)"
+  ],
+  [
+   "OK",
+   "hauler_lifter",
+   "height 3.00 (want 3.00 +-2%)"
+  ],
+  [
+   "OK",
+   "hauler_lifter",
+   "lowest Y 0.000"
+  ],
+  [
+   "OK",
+   "hauler_lifter",
+   "length 5.12 (bible 5.0)"
+  ],
+  [
+   "OK",
+   "hauler_lifter",
+   "bbox centre X 0.000 Z 0.000"
+  ],
+  [
+   "OK",
+   "hauler_lifter",
+   "glow centroid Z -1.29 (must be < 0, faces -Z)"
+  ],
+  [
+   "OK",
+   "hauler_lifter",
+   "slot shares prim 62%, seco 16%, trim 20%, glow 2%, glas 0%"
+  ],
+  [
+   "OK",
+   "hauler_lifter",
+   "thinnest object bbox side 2.32 (primary_body); 8% of height = 0.24"
+  ],
+  [
+   "OK",
+   "hauler_lifter",
+   "silhouette fill 68% of bbox (min 35%)"
+  ],
+  [
+   "OK",
+   "hauler_lifter",
+   "eye/visor 10.3% of front silhouette (min 6%)"
+  ],
+  [
+   "OK",
+   "hauler_driller",
+   "size 91 KB (target < 300)"
+  ],
+  [
+   "OK",
+   "hauler_driller",
+   "images in file: 0"
+  ],
+  [
+   "OK",
+   "hauler_driller",
+   "no skins/animations"
+  ],
+  [
+   "OK",
+   "hauler_driller",
+   "no root node / parenting"
+  ],
+  [
+   "OK",
+   "hauler_driller",
+   "materials only HB_* slots"
+  ],
+  [
+   "OK",
+   "hauler_driller",
+   "one material per object"
+  ],
+  [
+   "OK",
+   "hauler_driller",
+   "objects 4 (max 12)"
+  ],
+  [
+   "OK",
+   "hauler_driller",
+   "COLOR_0 vertex shading on every primitive"
+  ],
+  [
+   "OK",
+   "hauler_driller",
+   "COLOR_0 range 0.720..1.000, grey=True (want 0.72..1.00, R=G=B)"
+  ],
+  [
+   "OK",
+   "hauler_driller",
+   "tris 1756 (budget 2000)"
+  ],
+  [
+   "OK",
+   "hauler_driller",
+   "height 3.00 (want 3.00 +-2%)"
+  ],
+  [
+   "OK",
+   "hauler_driller",
+   "lowest Y 0.000"
+  ],
+  [
+   "OK",
+   "hauler_driller",
+   "length 4.83 (bible 5.0)"
+  ],
+  [
+   "OK",
+   "hauler_driller",
+   "bbox centre X 0.000 Z 0.000"
+  ],
+  [
+   "OK",
+   "hauler_driller",
+   "glow centroid Z -1.30 (must be < 0, faces -Z)"
+  ],
+  [
+   "OK",
+   "hauler_driller",
+   "slot shares prim 59%, seco 19%, trim 19%, glow 3%, glas 0%"
+  ],
+  [
+   "OK",
+   "hauler_driller",
+   "thinnest object bbox side 2.57 (primary_body); 8% of height = 0.24"
+  ],
+  [
+   "OK",
+   "hauler_driller",
+   "silhouette fill 59% of bbox (min 35%)"
+  ],
+  [
+   "OK",
+   "hauler_driller",
+   "eye/visor 18.3% of front silhouette (min 6%)"
+  ],
+  [
+   "OK",
+   "driftling_lantern",
+   "size 81 KB (target < 300)"
+  ],
+  [
+   "OK",
+   "driftling_lantern",
+   "images in file: 0"
+  ],
+  [
+   "OK",
+   "driftling_lantern",
+   "no skins/animations"
+  ],
+  [
+   "OK",
+   "driftling_lantern",
+   "no root node / parenting"
+  ],
+  [
+   "OK",
+   "driftling_lantern",
+   "materials only HB_* slots"
+  ],
+  [
+   "OK",
+   "driftling_lantern",
+   "one material per object"
+  ],
+  [
+   "OK",
+   "driftling_lantern",
+   "objects 4 (max 12)"
+  ],
+  [
+   "OK",
+   "driftling_lantern",
+   "COLOR_0 vertex shading on every primitive"
+  ],
+  [
+   "OK",
+   "driftling_lantern",
+   "COLOR_0 range 0.720..1.000, grey=True (want 0.72..1.00, R=G=B)"
+  ],
+  [
+   "OK",
+   "driftling_lantern",
+   "tris 1748 (budget 2000)"
+  ],
+  [
+   "OK",
+   "driftling_lantern",
+   "height 3.50 (want 3.50 +-2%)"
+  ],
+  [
+   "OK",
+   "driftling_lantern",
+   "lowest Y 0.000"
+  ],
+  [
+   "OK",
+   "driftling_lantern",
+   "bbox centre X 0.000 Z 0.000"
+  ],
+  [
+   "OK",
+   "driftling_lantern",
+   "glow centroid Z -0.43 (must be < 0, faces -Z)"
+  ],
+  [
+   "OK",
+   "driftling_lantern",
+   "slot shares prim 51%, seco 29%, trim 16%, glow 5%, glas 0%"
+  ],
+  [
+   "OK",
+   "driftling_lantern",
+   "thinnest object bbox side 1.04 (trim_frame); 8% of height = 0.28"
+  ],
+  [
+   "OK",
+   "driftling_lantern",
+   "silhouette fill 52% of bbox (min 35%)"
+  ],
+  [
+   "OK",
+   "driftling_lantern",
+   "eye/visor 8.8% of front silhouette (min 6%)"
+  ],
+  [
+   "OK",
+   "driftling_bell",
+   "size 89 KB (target < 300)"
+  ],
+  [
+   "OK",
+   "driftling_bell",
+   "images in file: 0"
+  ],
+  [
+   "OK",
+   "driftling_bell",
+   "no skins/animations"
+  ],
+  [
+   "OK",
+   "driftling_bell",
+   "no root node / parenting"
+  ],
+  [
+   "OK",
+   "driftling_bell",
+   "materials only HB_* slots"
+  ],
+  [
+   "OK",
+   "driftling_bell",
+   "one material per object"
+  ],
+  [
+   "OK",
+   "driftling_bell",
+   "objects 5 (max 12)"
+  ],
+  [
+   "OK",
+   "driftling_bell",
+   "COLOR_0 vertex shading on every primitive"
+  ],
+  [
+   "OK",
+   "driftling_bell",
+   "COLOR_0 range 0.768..1.000, grey=True (want 0.72..1.00, R=G=B)"
+  ],
+  [
+   "OK",
+   "driftling_bell",
+   "tris 1853 (budget 2000)"
+  ],
+  [
+   "OK",
+   "driftling_bell",
+   "height 3.50 (want 3.50 +-2%)"
+  ],
+  [
+   "OK",
+   "driftling_bell",
+   "lowest Y 0.000"
+  ],
+  [
+   "OK",
+   "driftling_bell",
+   "bbox centre X 0.000 Z 0.000"
+  ],
+  [
+   "OK",
+   "driftling_bell",
+   "glow centroid Z -0.77 (must be < 0, faces -Z)"
+  ],
+  [
+   "OK",
+   "driftling_bell",
+   "slot shares prim 60%, seco 20%, trim 16%, glow 2%, glas 2%"
+  ],
+  [
+   "OK",
+   "driftling_bell",
+   "thinnest object bbox side 0.43 (glass_dome); 8% of height = 0.28"
+  ],
+  [
+   "OK",
+   "driftling_bell",
+   "silhouette fill 55% of bbox (min 35%)"
+  ],
+  [
+   "OK",
+   "driftling_bell",
+   "eye/visor 6.7% of front silhouette (min 6%)"
+  ],
+  [
+   "OK",
+   "driftling_bloom",
+   "size 100 KB (target < 300)"
+  ],
+  [
+   "OK",
+   "driftling_bloom",
+   "images in file: 0"
+  ],
+  [
+   "OK",
+   "driftling_bloom",
+   "no skins/animations"
+  ],
+  [
+   "OK",
+   "driftling_bloom",
+   "no root node / parenting"
+  ],
+  [
+   "OK",
+   "driftling_bloom",
+   "materials only HB_* slots"
+  ],
+  [
+   "OK",
+   "driftling_bloom",
+   "one material per object"
+  ],
+  [
+   "OK",
+   "driftling_bloom",
+   "objects 5 (max 12)"
+  ],
+  [
+   "OK",
+   "driftling_bloom",
+   "COLOR_0 vertex shading on every primitive"
+  ],
+  [
+   "OK",
+   "driftling_bloom",
+   "COLOR_0 range 0.720..1.000, grey=True (want 0.72..1.00, R=G=B)"
+  ],
+  [
+   "OK",
+   "driftling_bloom",
+   "tris 1926 (budget 2000)"
+  ],
+  [
+   "OK",
+   "driftling_bloom",
+   "height 3.50 (want 3.50 +-2%)"
+  ],
+  [
+   "OK",
+   "driftling_bloom",
+   "lowest Y 0.000"
+  ],
+  [
+   "OK",
+   "driftling_bloom",
+   "bbox centre X 0.000 Z 0.000"
+  ],
+  [
+   "OK",
+   "driftling_bloom",
+   "glow centroid Z -0.72 (must be < 0, faces -Z)"
+  ],
+  [
+   "OK",
+   "driftling_bloom",
+   "slot shares prim 55%, seco 26%, trim 13%, glow 3%, glas 2%"
+  ],
+  [
+   "OK",
+   "driftling_bloom",
+   "thinnest object bbox side 0.38 (glass_dome); 8% of height = 0.28"
+  ],
+  [
+   "OK",
+   "driftling_bloom",
+   "silhouette fill 53% of bbox (min 35%)"
+  ],
+  [
+   "OK",
+   "driftling_bloom",
+   "eye/visor 7.2% of front silhouette (min 6%)"
+  ],
+  [
+   "OK",
+   "all",
+   "worst cross-family sil IoU 0.64 (kz4 vs sentinel_beacon)"
+  ],
+  [
+   "OK",
+   "all",
+   "worst cross-family side IoU 0.72 (sentinel_warden vs walker_brawler)"
+  ],
+  [
+   "OK",
+   "scuttlers",
+   "siblings dishback/pincer dE primary 40.7 secondary 23.6 (one must be >= 20)"
+  ],
+  [
+   "OK",
+   "scuttlers",
+   "siblings dishback/platebug dE primary 34.6 secondary 26.0 (one must be >= 20)"
+  ],
+  [
+   "OK",
+   "scuttlers",
+   "siblings dishback/rustback dE primary 22.0 secondary 13.6 (one must be >= 20)"
+  ],
+  [
+   "OK",
+   "scuttlers",
+   "siblings dishback/spindle dE primary 23.0 secondary 4.2 (one must be >= 20)"
+  ],
+  [
+   "OK",
+   "scuttlers",
+   "siblings pincer/platebug dE primary 27.6 secondary 8.4 (one must be >= 20)"
+  ],
+  [
+   "OK",
+   "scuttlers",
+   "siblings pincer/rustback dE primary 20.7 secondary 12.0 (one must be >= 20)"
+  ],
+  [
+   "OK",
+   "scuttlers",
+   "siblings pincer/spindle dE primary 32.1 secondary 24.4 (one must be >= 20)"
   ],
   [
    "OK",
    "scuttlers",
    "siblings platebug/rustback dE primary 20.2 secondary 17.6 (one must be >= 20)"
+  ],
+  [
+   "OK",
+   "scuttlers",
+   "siblings platebug/spindle dE primary 41.8 secondary 28.0 (one must be >= 20)"
+  ],
+  [
+   "OK",
+   "scuttlers",
+   "siblings rustback/spindle dE primary 21.7 secondary 13.2 (one must be >= 20)"
+  ],
+  [
+   "OK",
+   "scuttlers",
+   "dishback primary vs beam dE 104.6"
+  ],
+  [
+   "OK",
+   "scuttlers",
+   "pincer primary vs beam dE 104.5"
   ],
   [
    "OK",
@@ -1377,8 +3047,63 @@
   ],
   [
    "OK",
+   "scuttlers",
+   "spindle primary vs beam dE 115.1"
+  ],
+  [
+   "OK",
+   "orbiters",
+   "siblings gyro/halo dE primary 20.1 secondary 11.9 (one must be >= 20)"
+  ],
+  [
+   "OK",
+   "orbiters",
+   "siblings gyro/lens dE primary 12.8 secondary 30.0 (one must be >= 20)"
+  ],
+  [
+   "OK",
+   "orbiters",
+   "siblings gyro/pip dE primary 22.1 secondary 0.0 (one must be >= 20)"
+  ],
+  [
+   "OK",
+   "orbiters",
+   "siblings gyro/shard dE primary 20.1 secondary 29.8 (one must be >= 20)"
+  ],
+  [
+   "OK",
    "orbiters",
    "siblings halo/lens dE primary 20.1 secondary 18.1 (one must be >= 20)"
+  ],
+  [
+   "OK",
+   "orbiters",
+   "siblings halo/pip dE primary 33.1 secondary 11.9 (one must be >= 20)"
+  ],
+  [
+   "OK",
+   "orbiters",
+   "siblings halo/shard dE primary 0.0 secondary 22.4 (one must be >= 20)"
+  ],
+  [
+   "OK",
+   "orbiters",
+   "siblings lens/pip dE primary 15.1 secondary 30.0 (one must be >= 20)"
+  ],
+  [
+   "OK",
+   "orbiters",
+   "siblings lens/shard dE primary 20.1 secondary 22.0 (one must be >= 20)"
+  ],
+  [
+   "OK",
+   "orbiters",
+   "siblings pip/shard dE primary 33.1 secondary 29.8 (one must be >= 20)"
+  ],
+  [
+   "OK",
+   "orbiters",
+   "gyro primary vs beam dE 24.5"
   ],
   [
    "OK",
@@ -1392,8 +3117,73 @@
   ],
   [
    "OK",
+   "orbiters",
+   "pip primary vs beam dE 20.0"
+  ],
+  [
+   "OK",
+   "orbiters",
+   "shard primary vs beam dE 43.0"
+  ],
+  [
+   "OK",
+   "walkers",
+   "siblings brawler/hopper dE primary 15.1 secondary 22.2 (one must be >= 20)"
+  ],
+  [
+   "OK",
+   "walkers",
+   "siblings brawler/stomper dE primary 37.5 secondary 20.1 (one must be >= 20)"
+  ],
+  [
+   "OK",
+   "walkers",
+   "siblings brawler/strider dE primary 20.1 secondary 6.2 (one must be >= 20)"
+  ],
+  [
+   "OK",
+   "walkers",
+   "siblings brawler/trekker dE primary 27.8 secondary 0.0 (one must be >= 20)"
+  ],
+  [
+   "OK",
+   "walkers",
+   "siblings hopper/stomper dE primary 41.5 secondary 2.1 (one must be >= 20)"
+  ],
+  [
+   "OK",
+   "walkers",
+   "siblings hopper/strider dE primary 21.1 secondary 16.0 (one must be >= 20)"
+  ],
+  [
+   "OK",
+   "walkers",
+   "siblings hopper/trekker dE primary 24.6 secondary 22.2 (one must be >= 20)"
+  ],
+  [
+   "OK",
    "walkers",
    "siblings stomper/strider dE primary 21.1 secondary 13.9 (one must be >= 20)"
+  ],
+  [
+   "OK",
+   "walkers",
+   "siblings stomper/trekker dE primary 30.6 secondary 20.1 (one must be >= 20)"
+  ],
+  [
+   "OK",
+   "walkers",
+   "siblings strider/trekker dE primary 21.9 secondary 6.2 (one must be >= 20)"
+  ],
+  [
+   "OK",
+   "walkers",
+   "brawler primary vs beam dE 86.1"
+  ],
+  [
+   "OK",
+   "walkers",
+   "hopper primary vs beam dE 94.6"
   ],
   [
    "OK",
@@ -1407,8 +3197,68 @@
   ],
   [
    "OK",
+   "walkers",
+   "trekker primary vs beam dE 94.9"
+  ],
+  [
+   "OK",
+   "driftlings",
+   "siblings bell/bloom dE primary 27.6 secondary 24.1 (one must be >= 20)"
+  ],
+  [
+   "OK",
+   "driftlings",
+   "siblings bell/jelly dE primary 22.6 secondary 5.9 (one must be >= 20)"
+  ],
+  [
+   "OK",
+   "driftlings",
+   "siblings bell/lantern dE primary 38.9 secondary 22.5 (one must be >= 20)"
+  ],
+  [
+   "OK",
+   "driftlings",
+   "siblings bell/wisp dE primary 45.3 secondary 18.3 (one must be >= 20)"
+  ],
+  [
+   "OK",
+   "driftlings",
+   "siblings bloom/jelly dE primary 9.8 secondary 20.5 (one must be >= 20)"
+  ],
+  [
+   "OK",
+   "driftlings",
+   "siblings bloom/lantern dE primary 29.0 secondary 32.3 (one must be >= 20)"
+  ],
+  [
+   "OK",
+   "driftlings",
+   "siblings bloom/wisp dE primary 20.3 secondary 41.7 (one must be >= 20)"
+  ],
+  [
+   "OK",
+   "driftlings",
+   "siblings jelly/lantern dE primary 23.2 secondary 19.5 (one must be >= 20)"
+  ],
+  [
+   "OK",
    "driftlings",
    "siblings jelly/wisp dE primary 23.3 secondary 22.1 (one must be >= 20)"
+  ],
+  [
+   "OK",
+   "driftlings",
+   "siblings lantern/wisp dE primary 23.9 secondary 25.1 (one must be >= 20)"
+  ],
+  [
+   "OK",
+   "driftlings",
+   "bell primary vs beam dE 120.8"
+  ],
+  [
+   "OK",
+   "driftlings",
+   "bloom primary vs beam dE 109.3"
   ],
   [
    "OK",
@@ -1418,7 +3268,17 @@
   [
    "OK",
    "driftlings",
+   "lantern primary vs beam dE 112.6"
+  ],
+  [
+   "OK",
+   "driftlings",
    "wisp primary vs beam dE 106.1"
+  ],
+  [
+   "OK",
+   "haulers",
+   "siblings dozer/driller dE primary 0.0 secondary 22.6 (one must be >= 20)"
   ],
   [
    "OK",
@@ -1428,12 +3288,67 @@
   [
    "OK",
    "haulers",
+   "siblings dozer/lifter dE primary 11.2 secondary 27.3 (one must be >= 20)"
+  ],
+  [
+   "OK",
+   "haulers",
+   "siblings dozer/scooper dE primary 16.3 secondary 27.3 (one must be >= 20)"
+  ],
+  [
+   "OK",
+   "haulers",
+   "siblings driller/grabber dE primary 6.1 secondary 37.2 (one must be >= 20)"
+  ],
+  [
+   "OK",
+   "haulers",
+   "siblings driller/lifter dE primary 11.2 secondary 27.7 (one must be >= 20)"
+  ],
+  [
+   "OK",
+   "haulers",
+   "siblings driller/scooper dE primary 16.3 secondary 27.7 (one must be >= 20)"
+  ],
+  [
+   "OK",
+   "haulers",
+   "siblings grabber/lifter dE primary 12.7 secondary 42.2 (one must be >= 20)"
+  ],
+  [
+   "OK",
+   "haulers",
+   "siblings grabber/scooper dE primary 21.2 secondary 42.2 (one must be >= 20)"
+  ],
+  [
+   "OK",
+   "haulers",
+   "siblings lifter/scooper dE primary 25.1 secondary 0.0 (one must be >= 20)"
+  ],
+  [
+   "OK",
+   "haulers",
    "dozer primary vs beam dE 71.5"
   ],
   [
    "OK",
    "haulers",
+   "driller primary vs beam dE 71.5"
+  ],
+  [
+   "OK",
+   "haulers",
    "grabber primary vs beam dE 68.9"
+  ],
+  [
+   "OK",
+   "haulers",
+   "lifter primary vs beam dE 64.3"
+  ],
+  [
+   "OK",
+   "haulers",
+   "scooper primary vs beam dE 83.5"
   ],
   [
    "OK",

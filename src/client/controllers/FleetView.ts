@@ -1,12 +1,17 @@
-// Client-side look of the docks (performance foundation, PLAN 1.10):
+// Client-side look of the docks:
 // - the reboot reveal (bible 6.6): parts snap in over 1.2 s in reveal order, the eyes flick on at
 //   1.4 s, the name card slides up at 1.6 s in the rarity colour;
 // - idle breathing (±0.15 stud bob, 2-3 s period, offset per bot) for docks within
 //   dock.idleRadiusStuds of the camera, moved with Workspace:BulkMoveTo; dock.liteIdleHz in Lite;
-// - beyond that radius the dock's bots are hidden and its one-part impostor is shown.
+// - beyond that radius the dock's bots are hidden and its one-part impostor is shown;
+// - the rarity extras (Epic shell, Legendary pulse and light), redone when Lite mode changes and
+//   taken off while a dock is far (a hidden bot keeps no light, pulse or pulse budget slot).
+// The name card shows over other players' bots; the owner sees the reveal card instead.
 // All of this is local to this client; the server's parts never move.
-import { RunService, TweenService, Workspace } from "@rbxts/services";
-import { DOCK, RARITIES, RarityId, BOT_MODELS, BotModelId } from "shared/content/generated";
+import { Players, RunService, TweenService, Workspace } from "@rbxts/services";
+import { isModelId, isRarityId, modelOf, rarityOf } from "shared/collection/catalog";
+import { PulseBudget } from "shared/collection/looks";
+import { DOCK } from "shared/content/generated";
 import {
 	BOT_ATTR,
 	DOCKS_FOLDER,
@@ -14,11 +19,13 @@ import {
 	PART_SLOT_ATTR,
 	PLOT_BOTS_FOLDER,
 	PLOT_DECK,
+	PLOT_ATTR,
 	PLOT_IMPOSTOR,
 } from "shared/fleet/contract";
 import { DIM_EYE_HEX } from "@haulbeam/primitive-bot-grammar";
 import { COLORS, uiFont } from "../ui/theme";
 import { LiteMode } from "./LiteMode";
+import { AppliedLook, applyRarityLook } from "./RarityLook";
 
 const SNAP_SECONDS = 1.2;
 const EYES_AT = 1.4;
@@ -32,12 +39,19 @@ const IMPOSTOR_TRANSPARENCY = 0.15;
 
 interface IdleBot {
 	readonly model: Model;
+	/** The bot's own parts first (ownParts of them), then any rarity shell copies. */
 	readonly parts: Array<BasePart>;
 	readonly base: Array<CFrame>;
+	readonly ownParts: number;
+	look: AppliedLook;
 	readonly period: number;
 	readonly phase: number;
 	revealing: boolean;
+	/** True while the bot's dock is beyond dock.idleRadiusStuds: hidden, with no rarity extras. */
+	far: boolean;
 }
+
+const NO_LOOK: AppliedLook = { shells: [], remove: () => undefined };
 
 function botParts(model: Model): Array<BasePart> {
 	const out = new Array<BasePart>();
@@ -59,9 +73,9 @@ function setHidden(parts: ReadonlyArray<BasePart>, hidden: boolean): void {
 function nameCard(model: Model): void {
 	const rarity = model.GetAttribute(BOT_ATTR.rarity);
 	const modelId = model.GetAttribute(BOT_ATTR.model);
-	const r = typeIs(rarity, "string") ? RARITIES[rarity as RarityId] : undefined;
-	const row = typeIs(modelId, "string") ? BOT_MODELS[modelId as BotModelId] : undefined;
-	if (!r || !row || !model.PrimaryPart) return;
+	if (!isRarityId(rarity) || !isModelId(modelId) || !model.PrimaryPart) return;
+	const r = rarityOf(rarity);
+	const row = modelOf(modelId);
 	const gui = new Instance("BillboardGui");
 	gui.Name = "RebootCard";
 	gui.Size = UDim2.fromOffset(220, 40);
@@ -72,7 +86,7 @@ function nameCard(model: Model): void {
 	label.Size = UDim2.fromScale(1, 1);
 	label.Position = UDim2.fromScale(0, 0.4);
 	label.BackgroundTransparency = 1;
-	label.Text = `${row.displayName} · ${r.name}`;
+	label.Text = `${row.displayName} · ${r.displayName}`;
 	label.TextColor3 = Color3.fromHex(r.colorHex);
 	label.FontFace = uiFont(Enum.FontWeight.Bold);
 	label.TextSize = 20;
@@ -87,6 +101,34 @@ function nameCard(model: Model): void {
 	const info = new TweenInfo(0.22, Enum.EasingStyle.Quart, Enum.EasingDirection.Out);
 	TweenService.Create(label, info, { Position: UDim2.fromScale(0, 0), TextTransparency: 0 }).Play();
 	task.delay(CARD_SECONDS, () => gui.Destroy());
+}
+
+/** True when the bot sits on the local player's own dock (they get the reveal card instead). */
+function onOwnDock(model: Model): boolean {
+	const plot = model.FindFirstAncestorWhichIsA("Model");
+	return plot !== undefined && plot.GetAttribute(PLOT_ATTR.owner) === Players.LocalPlayer.UserId;
+}
+
+/** Takes a bot's rarity extras off (shells, light, pulse and its budget slot). */
+function dropLook(bot: IdleBot): void {
+	bot.look.remove();
+	while (bot.parts.size() > bot.ownParts) {
+		bot.parts.pop();
+		bot.base.pop();
+	}
+	bot.look = NO_LOOK;
+}
+
+/** Drops a bot's rarity extras and adds them again for the current Lite mode (not while far). */
+function redoLook(bot: IdleBot, lite: boolean, budget: PulseBudget): void {
+	dropLook(bot);
+	if (bot.far) return;
+	bot.look = applyRarityLook(bot.model, bot.parts, lite, budget);
+	for (const s of bot.look.shells) {
+		bot.parts.push(s.part);
+		bot.base.push(bot.base[s.sourceIndex]);
+		s.part.CFrame = bot.parts[s.sourceIndex].CFrame;
+	}
 }
 
 /** The reboot reveal for a bot that just docked. */
@@ -129,7 +171,9 @@ function reveal(bot: IdleBot, onDone: () => void): void {
 			TweenService.Create(e, new TweenInfo(0.18), { Size: e.Size.div(1.3) }).Play();
 		});
 	});
-	task.delay(CARD_AT, () => nameCard(bot.model));
+	task.delay(CARD_AT, () => {
+		if (!onOwnDock(bot.model)) nameCard(bot.model);
+	});
 	task.delay(CARD_AT + 0.2, () => {
 		bot.revealing = false;
 		onDone();
@@ -139,6 +183,11 @@ function reveal(bot: IdleBot, onDone: () => void): void {
 export function startFleetView(lite: LiteMode): void {
 	const bots = new Map<Model, IdleBot>();
 	const plots = new Set<Model>();
+	const budget = new PulseBudget();
+	lite.onChange((isLite) => {
+		// A bot mid-reveal gets its look when the reveal ends (with the Lite mode of that moment).
+		for (const [, bot] of bots) if (!bot.revealing) redoLook(bot, isLite, budget);
+	});
 
 	const track = (model: Model) => {
 		if (bots.has(model)) return;
@@ -149,14 +198,22 @@ export function startFleetView(lite: LiteMode): void {
 			model,
 			parts,
 			base: parts.map((p) => p.CFrame),
+			ownParts: parts.size(),
+			look: NO_LOOK,
 			period: 2 + h,
 			phase: h * math.pi * 2,
 			revealing: false,
+			far: false,
 		};
 		bots.set(model, bot);
 		const at = model.GetAttribute(BOT_ATTR.rebootAt);
 		if (typeIs(at, "number") && at > 0 && Workspace.GetServerTimeNow() - at < REVEAL_FRESH_SECONDS) {
-			reveal(bot, () => undefined);
+			// The rarity look (shell, pulse, light) comes on once the bot has rebooted.
+			reveal(bot, () => {
+				if (bots.get(model) === bot) redoLook(bot, lite.isLite(), budget);
+			});
+		} else {
+			redoLook(bot, lite.isLite(), budget);
 		}
 	};
 
@@ -176,7 +233,9 @@ export function startFleetView(lite: LiteMode): void {
 		folder.GetChildren().forEach(add);
 		folder.ChildAdded.Connect(add);
 		folder.ChildRemoved.Connect((child) => {
-			if (child.IsA("Model")) bots.delete(child);
+			if (!child.IsA("Model")) return;
+			bots.get(child)?.look.remove();
+			bots.delete(child);
 		});
 	};
 
@@ -203,7 +262,14 @@ export function startFleetView(lite: LiteMode): void {
 					if (isNear) near.add(plot);
 					else near.delete(plot);
 					for (const [model, bot] of bots) {
-						if (model.IsDescendantOf(plot) && !bot.revealing) setHidden(bot.parts, !isNear);
+						if (!model.IsDescendantOf(plot) || bot.revealing) continue;
+						if (bot.far === isNear) {
+							// The extras come off when the dock goes far and back on when it comes near.
+							bot.far = !isNear;
+							if (bot.far) dropLook(bot);
+							else redoLook(bot, lite.isLite(), budget);
+						}
+						setHidden(bot.parts, !isNear);
 					}
 					if (impostor && impostor.IsA("BasePart")) {
 						impostor.Transparency = !isNear && hasBots ? IMPOSTOR_TRANSPARENCY : 1;

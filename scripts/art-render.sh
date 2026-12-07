@@ -10,6 +10,7 @@
 # (art/renders/.stamps/<family>/<name>.sha256). So a branch renders each new or changed asset
 # once, and a rerun with nothing changed renders nothing. Contact sheets:
 #   art/renders/robots/_sheet.png, art/renders/ship-beam-props/_sheet.png (composite.py),
+#   (robots also refresh the committed art/out/robots/silhouettes.json the silhouette lint reads)
 #   art/renders/environment/_sheet.png
 # Blender: art/tools/blender/blender (git-ignored; fetch it as art/tools/README.md says, and it is
 # checked against art/tools/blender-5.3.0.sha256 when downloaded). Set HB_BLENDER to use another.
@@ -68,6 +69,12 @@ if ((${#robots[@]})); then
   info "robots: ${robots[*]}"
   run_blender art/src/robots/render.py -- "${robots[@]}"
   python3 -I art/src/robots/sheet.py
+  # The committed 64 px silhouettes the silhouette lint reads. --write needs every robot's masks,
+  # so a checkout that has never rendered the others renders all of them once.
+  if ! python3 -I art/tools/check_silhouettes.py --write >/dev/null 2>&1; then
+    run_blender art/src/robots/render.py -- --masks
+    python3 -I art/tools/check_silhouettes.py --write >/dev/null
+  fi
   stamp_all robots "${robots[@]}"
 fi
 if ((${#props[@]})); then

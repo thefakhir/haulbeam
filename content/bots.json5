@@ -1,35 +1,148 @@
-// Bot models and rarity tiers. Slice 2 has one placeholder model; slice 4 adds the model set,
-// the rolled rarity, size and variant, and their odds tables.
+// Bot models. Each row is one Registry entry: family, rarity tier, display name, its own palette
+// pair (bible 2.6), its counted feature, and the fields the primitive fallback builds from.
+// The model id is also the mesh name the art pipeline exports (art/out/robots/<id>.glb) and the
+// key in content/art.json5, so AssetLoader finds the template by this id.
+// Slice 4: the 10 Dock Ring models; slice 5: the 15 Ice Belt and Rust Moon models. One model per
+// rarity tier per family. Rarity is a column of the
+// model: a spawn roll picks a tier (rarities.json5), then a model of that tier (spawns.json5).
+// The palette pairs equal art/design/palette.json families.<family>.models.<name> (a Node spec
+// checks it), and art/tools/check_palette.py checks the pairs against the bible.
 {
-  // Rarity tiers (PLAN 1.3: C, U, R, E, L). colorHex is the bible 2.4 rarity colour, used for the
-  // eyes of a docked bot and its name card.
-  rarities: [
-    { id: "C", name: "Common", colorHex: "#B8C0CC" },
-    { id: "U", name: "Uncommon", colorHex: "#4ADE80" },
-    { id: "R", name: "Rare", colorHex: "#B46BFF" },
-    { id: "E", name: "Epic", colorHex: "#FF4FD8" },
-    { id: "L", name: "Legendary", colorHex: "#FFC23D" },
-  ],
   models: [
+    // Scuttlers (bible 4.1): a wedge on N legs, 2.5 studs tall. Counted feature: legs and tool.
     {
-      id: "scuttler_rustback",
-      displayName: "Rust Scuttler",
-      family: "scuttlers",
-      // Height at size 1.0, in studs (bible 4.1: Scuttlers are 2.5).
-      heightStuds: 2.5,
-      // The family's counted feature (bible 4.1): Scuttler legs. The primitive grammar builds
-      // 8 + legs parts, so at most 4 legs fit in the 12-part budget.
-      legs: 4,
-      // Slot colours (bible 2.6 Scuttlers pair; trim is the bible 2.2 dark metal).
-      primaryHex: "#C8612E",
-      secondaryHex: "#2FB8A6",
-      trimHex: "#343A4E",
-      // The mesh asset name the art pipeline uploads (art/out/robots/<meshAsset>.glb). Until its
-      // id lands, BotBuilder falls back to the primitive grammar.
-      meshAsset: "scuttler_rustback",
+      id: "scuttler_rustback", family: "scuttlers", rarity: "C", displayName: "Rust Scuttler",
+      feature: "4 legs", legs: 4, heightStuds: 2.5,
+      primaryHex: "#C8612E", secondaryHex: "#2FB8A6", trimHex: "#343A4E",
+    },
+    {
+      id: "scuttler_platebug", family: "scuttlers", rarity: "U", displayName: "Plate Bug",
+      feature: "6 legs and a crest", legs: 6, heightStuds: 2.5,
+      primaryHex: "#EC9346", secondaryHex: "#008C70", trimHex: "#343A4E",
+    },
+    {
+      id: "scuttler_spindle", family: "scuttlers", rarity: "R", displayName: "Spindle",
+      feature: "8 legs in a ring", legs: 8, heightStuds: 2.5,
+      primaryHex: "#9B2817", secondaryHex: "#66D9BC", trimHex: "#343A4E",
+    },
+    {
+      id: "scuttler_pincer", family: "scuttlers", rarity: "E", displayName: "Pincer",
+      feature: "4 legs and two pincers", legs: 4, heightStuds: 2.5,
+      primaryHex: "#FF7C66", secondaryHex: "#009787", trimHex: "#343A4E",
+    },
+    {
+      id: "scuttler_dishback", family: "scuttlers", rarity: "L", displayName: "Dishback",
+      feature: "4 legs and a dorsal dish", legs: 4, heightStuds: 2.5,
+      primaryHex: "#834100", secondaryHex: "#69D3B0", trimHex: "#343A4E",
+    },
+    // Walkers (bible 4.1): a box torso on two legs, 4.5 studs tall. Counted feature: leg style.
+    {
+      id: "walker_stomper", family: "walkers", rarity: "C", displayName: "Stomper",
+      feature: "straight box legs", legs: 2, heightStuds: 4.5,
+      primaryHex: "#DD9203", secondaryHex: "#494C58", trimHex: "#343A4E",
+    },
+    {
+      id: "walker_hopper", family: "walkers", rarity: "U", displayName: "Hopper",
+      feature: "reverse-knee legs", legs: 2, heightStuds: 4.5,
+      primaryHex: "#EDE64D", secondaryHex: "#4E515D", trimHex: "#343A4E",
+    },
+    {
+      id: "walker_brawler", family: "walkers", rarity: "R", displayName: "Brawler",
+      feature: "piston pillar legs", legs: 2, heightStuds: 4.5,
+      primaryHex: "#FFE770", secondaryHex: "#1D202B", trimHex: "#343A4E",
+    },
+    {
+      id: "walker_trekker", family: "walkers", rarity: "E", displayName: "Trekker",
+      feature: "tread-pod legs", legs: 2, heightStuds: 4.5,
+      primaryHex: "#ACA200", secondaryHex: "#1D202B", trimHex: "#343A4E",
+    },
+    {
+      id: "walker_strider", family: "walkers", rarity: "L", displayName: "Mech Strider",
+      feature: "mech legs", legs: 2, heightStuds: 4.5,
+      primaryHex: "#F2C230", secondaryHex: "#2A2D38", trimHex: "#343A4E",
+    },
+    // Orbiters (bible 4.1): a sphere inside tilted rings, 3.0 studs tall. Counted feature: rings.
+    {
+      id: "orbiter_pip", family: "orbiters", rarity: "C", displayName: "Pip",
+      feature: "four rings", legs: 0, heightStuds: 3.0,
+      primaryHex: "#94E5FF", secondaryHex: "#9EA2A6", trimHex: "#343A4E",
+    },
+    {
+      id: "orbiter_lens", family: "orbiters", rarity: "U", displayName: "Lens Orb",
+      feature: "one ring", legs: 0, heightStuds: 3.0,
+      primaryHex: "#58C7F2", secondaryHex: "#F1F5FA", trimHex: "#343A4E",
+    },
+    {
+      id: "orbiter_halo", family: "orbiters", rarity: "R", displayName: "Halo",
+      feature: "two rings", legs: 0, heightStuds: 3.0,
+      primaryHex: "#3493C6", secondaryHex: "#BEC2C7", trimHex: "#343A4E",
+    },
+    {
+      id: "orbiter_gyro", family: "orbiters", rarity: "E", displayName: "Gyro",
+      feature: "three gimbal rings", legs: 0, heightStuds: 3.0,
+      primaryHex: "#1EB1CE", secondaryHex: "#9EA2A6", trimHex: "#343A4E",
+    },
+    {
+      id: "orbiter_shard", family: "orbiters", rarity: "L", displayName: "Shardring",
+      feature: "a shattered ring", legs: 0, heightStuds: 3.0,
+      primaryHex: "#3493C6", secondaryHex: "#E9D5FD", trimHex: "#343A4E",
+    },
+    // Haulers (bible 4.1): treads plus a front tool, 3.0 studs tall. Counted feature: the tool.
+    {
+      id: "hauler_scooper", family: "haulers", rarity: "C", displayName: "Scooper",
+      feature: "a scoop bucket", legs: 0, heightStuds: 3.0,
+      primaryHex: "#6F6716", secondaryHex: "#FFCE74", trimHex: "#343A4E",
+    },
+    {
+      id: "hauler_dozer", family: "haulers", rarity: "U", displayName: "Dozer",
+      feature: "a dozer blade", legs: 0, heightStuds: 3.0,
+      primaryHex: "#7C8A3A", secondaryHex: "#FFAA2B", trimHex: "#343A4E",
+    },
+    {
+      id: "hauler_grabber", family: "haulers", rarity: "R", displayName: "Grabber",
+      feature: "a claw arm", legs: 0, heightStuds: 3.0,
+      primaryHex: "#8C9A49", secondaryHex: "#EA761D", trimHex: "#343A4E",
+    },
+    {
+      id: "hauler_lifter", family: "haulers", rarity: "E", displayName: "Lifter",
+      feature: "a fork mast", legs: 0, heightStuds: 3.0,
+      primaryHex: "#678E45", secondaryHex: "#FFCE74", trimHex: "#343A4E",
+    },
+    {
+      id: "hauler_driller", family: "haulers", rarity: "L", displayName: "Driller",
+      feature: "a core drill", legs: 0, heightStuds: 3.0,
+      primaryHex: "#7C8A3A", secondaryHex: "#BE9700", trimHex: "#343A4E",
+    },
+    // Driftlings (bible 4.1): a dome with hanging tentacles, 3.5 studs tall. Counted feature: tentacles.
+    {
+      id: "driftling_lantern", family: "driftlings", rarity: "C", displayName: "Lantern",
+      feature: "four thick tentacles", legs: 0, heightStuds: 3.5,
+      primaryHex: "#AB35B5", secondaryHex: "#86FFA2", trimHex: "#343A4E",
+    },
+    {
+      id: "driftling_bell", family: "driftlings", rarity: "U", displayName: "Bell",
+      feature: "seven tentacles", legs: 0, heightStuds: 3.5,
+      primaryHex: "#D2007A", secondaryHex: "#7AD75A", trimHex: "#343A4E",
+    },
+    {
+      id: "driftling_jelly", family: "driftlings", rarity: "R", displayName: "Jelly",
+      feature: "five tentacles", legs: 0, heightStuds: 3.5,
+      primaryHex: "#E845B8", secondaryHex: "#8BE86A", trimHex: "#343A4E",
+    },
+    {
+      id: "driftling_wisp", family: "driftlings", rarity: "E", displayName: "Wisp",
+      feature: "three twisting tendrils", legs: 0, heightStuds: 3.5,
+      primaryHex: "#F179F9", secondaryHex: "#25BE58", trimHex: "#343A4E",
+    },
+    {
+      id: "driftling_bloom", family: "driftlings", rarity: "L", displayName: "Bloom",
+      feature: "eight tentacles and a bud", legs: 0, heightStuds: 3.5,
+      primaryHex: "#FF66CE", secondaryHex: "#D2FF75", trimHex: "#343A4E",
     },
   ],
-  // The fixed rolls every reboot gets until slice 4 rolls them on the server at spawn.
+  // The roll a docked wreck gets when the server has no roll for it (a wreck that spawned before
+  // the Collection service started). Specs use it as a plain Common bot. rarity must be the
+  // model's tier.
   placeholder: {
     model: "scuttler_rustback",
     rarity: "C",

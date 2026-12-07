@@ -1,5 +1,6 @@
 """Contact sheet of the robot hero renders: python3 -I art/src/robots/sheet.py [suffix]
-Writes art/renders/robots/_sheet.png (or _sheet<suffix>.png for lite renders)."""
+Writes art/renders/robots/_sheet.png (or _sheet<suffix>.png: "_lite" for the Lite renders, "_epic" and
+"_legendary" for the rarity-look previews of render.py --rarity)."""
 import json, os, sys
 from PIL import Image, ImageDraw, ImageFont
 
@@ -7,9 +8,11 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ART = os.path.normpath(os.path.join(HERE, "..", ".."))
 REN = os.path.join(ART, "renders", "robots")
 LOG = json.load(open(os.path.join(ART, "out", "robots", "build_log.json")))
+PAL = json.load(open(os.path.join(ART, "design", "palette.json")))
 suffix = sys.argv[1] if len(sys.argv) > 1 else ""
 COLS, T, LAB = 5, 320, 46
-names = list(LOG)
+# The rarity previews exist only for bots, so the characters are left off those sheets.
+names = [n for n in LOG if suffix not in ("_epic", "_legendary") or LOG[n]["rarity"]]
 rows = (len(names) + COLS - 1) // COLS
 sheet = Image.new("RGB", (COLS * T, rows * (T + LAB)), (11, 8, 22))
 d = ImageDraw.Draw(sheet)
@@ -27,8 +30,8 @@ for i, n in enumerate(names):
     p = os.path.join(REN, n + suffix + ".png")
     if os.path.exists(p):
         sheet.paste(Image.open(p).convert("RGB").resize((T, T), Image.LANCZOS), (x, y))
-    tier = info["rarity"] or "character"
-    g = info["glow"].lstrip("#")
+    tier = suffix.lstrip("_") if suffix in ("_epic", "_legendary") else (info["rarity"] or "character")
+    g = (PAL["rarity"][tier] if suffix in ("_epic", "_legendary") else info["glow"]).lstrip("#")
     col = tuple(int(g[k:k + 2], 16) for k in (0, 2, 4))
     d.rectangle([x, y + T, x + T - 1, y + T + LAB - 1], fill=(21, 16, 39))
     d.rectangle([x, y + T, x + 5, y + T + LAB - 1], fill=col)

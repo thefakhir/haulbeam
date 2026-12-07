@@ -155,12 +155,12 @@ describe("fleet and economy content", () => {
 		raw.bots.placeholder.model = "no_such_bot";
 		expectErrors(raw, "bots.placeholder.model");
 	});
-	it("fails on a bot the grammar would build with more than 12 parts", () => {
+	it("fails on an odd leg count (the fallback builds legs in pairs)", () => {
 		const raw = rawCopy();
 		const model = raw.bots.models[0];
 		assert.ok(model);
-		model.legs = 6;
-		expectErrors(raw, "would build 14 parts");
+		model.legs = 5;
+		expectErrors(raw, "legs must be even");
 	});
 	it("fails on more pads than the simulation covers", () => {
 		const raw = rawCopy();

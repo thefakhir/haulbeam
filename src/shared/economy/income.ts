@@ -1,8 +1,9 @@
-// Income maths (PLAN 1.3): the dock rate, live accrual and offline income. Pure: no Roblox
+// Income maths: the dock rate, live accrual and offline income. Pure: no Roblox
 // services. Rates are kept in basis points of Scrap per second (Scrap/s x 10000), so every
 // multiplier is an integer and the order of steps matches the economy simulation in
 // content/validate.ts, which proves every intermediate stays below 2^53.
 import { mintScrap } from "@haulbeam/ledger";
+import { variantTermBp } from "shared/collection/income";
 import { EconomyConstants } from "shared/content/generated";
 import { DockedBot, dockedBots } from "shared/fleet/fleet";
 import { Bot, ProfileV1 } from "shared/profile/schema";
@@ -17,11 +18,15 @@ export const BP = 10000;
 /** Longest stretch one accrual step may cover; a longer gap (a stalled server) is cut to this. */
 export const MAX_ACCRUAL_SECONDS = 60;
 
-/** One bot's rate: base by rarity x size. Slices 4 and 6 add variant, mutation and Core Shards. */
+/**
+ * One bot's rate in bp of Scrap per second: base by rarity x size, then x the variant term
+ * (floored once). Slice 6 adds the mutation term and Decommission the Core Shards; the economy
+ * simulation in content/validate.ts multiplies in the same order.
+ */
 export function botRateBp(bot: Bot, economy: EconomyConstants): number {
 	const base = economy.baseByRarity[bot.rarity];
 	if (base === undefined) return 0;
-	return base * bot.size;
+	return math.floor((base * bot.size * variantTermBp(bot.variant)) / BP);
 }
 
 /** The dock rate: the sum over bots on pads. */

@@ -1,14 +1,12 @@
 // Proves the generated content module compiles with roblox-ts and loads in Lune.
 // The validation rules themselves are specced in Node: tests/node/content.test.ts.
+import { modelOf, rarityOf } from "shared/collection/catalog";
+import { PLACEHOLDER_ROLLS, RARITIES } from "shared/content/generatedCollection";
 import {
-	BOT_MODELS,
 	CAPACITOR,
 	DOCK,
 	ECONOMY,
 	FLAG_DEFAULTS,
-	PLACEHOLDER_ROLLS,
-	RARITIES,
-	RARITY_IDS,
 	TOW,
 	TRAINING,
 	UPGRADES,
@@ -47,12 +45,12 @@ describe("generated content", (it) => {
 describe("generated fleet content", (it) => {
 	it("has the placeholder bot and its model row", () => {
 		expect(PLACEHOLDER_ROLLS.model).toBe("scuttler_rustback");
-		expect(BOT_MODELS[PLACEHOLDER_ROLLS.model].family).toBe("scuttlers");
-		expect(RARITIES[PLACEHOLDER_ROLLS.rarity].name).toBe("Common");
+		expect(modelOf(PLACEHOLDER_ROLLS.model).family).toBe("scuttlers");
+		expect(rarityOf(PLACEHOLDER_ROLLS.rarity).displayName).toBe("Common");
 	});
-	it("has a base rate for every rarity", () => {
-		expect(RARITY_IDS.size()).toBe(5);
-		for (const id of RARITY_IDS) expect(ECONOMY.baseByRarity[id] >= 0).toBe(true);
+	it("has a base rate above 0 for every rarity", () => {
+		expect(RARITIES.size()).toBe(5);
+		for (const r of RARITIES) expect(ECONOMY.baseByRarity[r.id] > 0).toBe(true);
 	});
 	it("has 6 pads, storage for 300 and offline 50% for 8 h", () => {
 		expect(DOCK.padCount).toBe(6);

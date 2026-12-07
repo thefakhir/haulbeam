@@ -3,7 +3,8 @@
 // into older saves, so adding a field needs no schema bump before launch.
 // Pure: no Roblox services, so Lune specs can use it.
 import { LedgerBook, emptyBook } from "@haulbeam/ledger";
-import { RarityId, UPGRADE_IDS, UpgradeId } from "shared/content/generated";
+import { UPGRADE_IDS, UpgradeId } from "shared/content/generated";
+import type { RarityId } from "shared/content/generatedCollection";
 
 /** The newest schema this build understands. A save with a higher one is refused. */
 export const LATEST_SCHEMA = 1;
@@ -20,13 +21,13 @@ export function noUpgrades(): UpgradeLevels {
 	return out;
 }
 
-/** One robot. Rolls are made on the server (fixed placeholder rolls until slice 4). */
+/** One robot. Its rolls are made on the server when its wreck spawns (shared/collection). */
 export interface Bot {
-	/** Bot model id (content/bots.json5). */
+	/** Bot model id (content/bots.json5). A string: a save may hold a model this build lacks. */
 	model: string;
 	/**
-	 * Rarity id. PLAN 2.2's Bot has no rarity field, but 1.3 rolls rarity per bot, so it is stored
-	 * with the bot.
+	 * Rarity id: always the model's tier (a roll picks the tier, then a model of it). Stored with
+	 * the bot so income needs no model lookup and a save keeps its tier if a model is retuned.
 	 */
 	rarity: RarityId;
 	/** Size in basis points (10000 = 1.0x). */
@@ -58,6 +59,13 @@ export interface ProfileV1 {
 	capacitor: { gains: Array<{ at: number; amount: number }> };
 	/** Bot uid (a GUID) -> bot. At most dock.storageCap entries. */
 	bots: Record<string, Bot>;
+	/**
+	 * Zones unlocked (slice 5), as zone ids. A string list: a save may hold a zone this build
+	 * lacks. The starting zone needs no entry; read it through normalizeZoneList.
+	 */
+	zones: Array<string>;
+	/** Zones whose Relay Pad the player bought (slice 5). Kept by Decommission. */
+	relays: Array<string>;
 	/** Uids of the bots on dock pads, in pad order. The rest are in storage. */
 	docked: Array<string>;
 	/** Offline income waiting on the "While you were away" claim, in Scrap. */
@@ -78,6 +86,8 @@ export function newProfile(): ProfileV1 {
 		beamPower: 0,
 		upgrades: noUpgrades(),
 		capacitor: { gains: [] },
+		zones: [],
+		relays: [],
 		bots: {},
 		docked: [],
 		offlinePending: 0,
