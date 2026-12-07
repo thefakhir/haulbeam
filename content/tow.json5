@@ -16,7 +16,8 @@
   dockMaxCharacterDistanceStuds: 20,
   // Minimum tow time = path length / towSpeedStudsPerSecond * this factor.
   minElapsedTimeFactor: 0.9,
-  // A sampled step longer than towSpeedStudsPerSecond * dt * this factor is a jump.
+  // Over any window of about a second, the server allows towSpeedStudsPerSecond * the time
+  // taken * this factor, plus a small fixed slack; more is a jump and resets the wreck.
   maxPathStepFactor: 1.5,
 
   // Server clamps on the unanchored wreck while a player owns it.

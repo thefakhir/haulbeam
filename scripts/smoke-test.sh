@@ -225,6 +225,8 @@ if [[ -n "$VERSION" ]]; then
   else
     info "no build record for TEST version $VERSION; the result was not recorded"
   fi
+else
+  info "no --version given; the result was not added to a build record"
 fi
 
 if ((fail)); then exit 1; fi
