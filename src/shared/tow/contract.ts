@@ -1,4 +1,4 @@
-// Names the server and client agree on for wrecks, the dock bay and the Ready signal, plus helpers
+// Names the server and client agree on for wrecks, remotes and the Ready signal, plus helpers
 // to write and read a wreck's drift spec. The server owns the logic; this file only fixes the
 // names so both sides use the same ones.
 //
@@ -35,8 +35,27 @@ export const WRECK_ATTR = {
 	towedBy: "TowedBy",
 } as const;
 
-// The tow remotes (TowLock, TowDrop, DockClaim and the server's TowResult and DockResult) are
-// declared in shared/net/remotes.ts with their guards, not here.
+/** ReplicatedStorage folder holding the tow remotes. */
+export const REMOTES_FOLDER = "Remotes";
+
+/** RemoteEvent names used by towing. */
+export const TOW_REMOTES = {
+	/** Client -> server: (wreckId: string). Ask to lock a drifting wreck. */
+	towLock: "TowLock",
+	/** Client -> server: (wreckId: string). Let go of the wreck. */
+	towDrop: "TowDrop",
+	/** Client -> server: (wreckId: string). The towed wreck is in the dock bay; claim it. */
+	dockClaim: "DockClaim",
+	/** Server -> client: (kind: TowEventKind, wreckId: string). Results for this player. */
+	towEvent: "TowEvent",
+} as const;
+
+/** Kinds the server sends on the TowEvent remote. */
+export type TowEventKind = "locked" | "rejected" | "dropped" | "docked";
+
+export function isTowEventKind(value: unknown): value is TowEventKind {
+	return value === "locked" || value === "rejected" || value === "dropped" || value === "docked";
+}
 
 /** Player attribute the server sets to true once the world and profile are ready. */
 export const ATTR_READY = "Ready";

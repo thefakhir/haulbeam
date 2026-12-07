@@ -54,8 +54,7 @@ export function startTowInput(deps: TowInputDeps): TowInput {
 					deps.net.lock(effect.wreckId);
 					break;
 				case "sendDrop":
-					// TowDrop takes no id: the server drops whatever this player tows.
-					deps.net.drop();
+					deps.net.drop(effect.wreckId);
 					break;
 				case "showBeam": {
 					const target = deps.drift.getBeamAttachment(effect.wreckId);
