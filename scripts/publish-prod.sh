@@ -75,7 +75,7 @@ gate_status=0
 tsx tools/release.ts gate --commit "$COMMIT" --sha256 "$SHA" --build-record "$RECORD" \
   --spec-record "$SPEC_RECORD_DIR/$COMMIT.json" --test-place "${HB_TEST_PLACE_ID:-}" || gate_status=$?
 if ((gate_status == 1)); then
-  echo "refused: nothing was sent to PROD. See release-specs.sh for the spec files still needed." >&2
+  echo "refused: nothing was sent to PROD." >&2
   exit 1
 fi
 ((gate_status == 0)) || die "tools/release.ts failed; nothing was sent to PROD."
