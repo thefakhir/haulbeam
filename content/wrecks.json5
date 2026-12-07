@@ -1,0 +1,17 @@
+// Wreck types that drift into the Dock Ring. Slice 1 has one; slice 4 adds the model set.
+{
+  wrecks: [
+    {
+      id: "hull_fragment",
+      displayName: "Hull Fragment",
+      // Size of the placeholder block until the restyled mesh lands (slice 1b).
+      sizeStuds: { x: 4, y: 2, z: 3 },
+      // Must stay within minWreckMass and maxWreckMass in tow.json5.
+      mass: 5,
+      // Drift path: the wreck sways around its spawn point.
+      driftAmplitudeStuds: 3,
+      driftPeriodSeconds: 12,
+      colorHex: "#8A94A6",
+    },
+  ],
+}
