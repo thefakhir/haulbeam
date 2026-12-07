@@ -235,7 +235,7 @@ export const ART_MODELS: { readonly [K in ArtModelKey]: ArtModel } = {
 	scuttler_platebug: {
 		key: "scuttler_platebug",
 		path: "robots/scuttler_platebug.glb",
-		assetId: 0,
+		assetId: 135868481228558,
 		parts: [
 			{ name: "glow_eyes", slot: "glow", colorHex: "#4ADE80", alpha: 1 },
 			{ name: "primary_body", slot: "primary", colorHex: "#EC9346", alpha: 1 },
@@ -248,7 +248,7 @@ export const ART_MODELS: { readonly [K in ArtModelKey]: ArtModel } = {
 	scuttler_spindle: {
 		key: "scuttler_spindle",
 		path: "robots/scuttler_spindle.glb",
-		assetId: 0,
+		assetId: 97254816305200,
 		parts: [
 			{ name: "glow_eyes", slot: "glow", colorHex: "#B46BFF", alpha: 1 },
 			{ name: "primary_body", slot: "primary", colorHex: "#9B2817", alpha: 1 },
@@ -261,7 +261,7 @@ export const ART_MODELS: { readonly [K in ArtModelKey]: ArtModel } = {
 	scuttler_pincer: {
 		key: "scuttler_pincer",
 		path: "robots/scuttler_pincer.glb",
-		assetId: 0,
+		assetId: 101029965850348,
 		parts: [
 			{ name: "glow_eyes", slot: "glow", colorHex: "#FF4FD8", alpha: 1 },
 			{ name: "primary_body", slot: "primary", colorHex: "#FF7C66", alpha: 1 },
@@ -274,7 +274,7 @@ export const ART_MODELS: { readonly [K in ArtModelKey]: ArtModel } = {
 	scuttler_dishback: {
 		key: "scuttler_dishback",
 		path: "robots/scuttler_dishback.glb",
-		assetId: 0,
+		assetId: 114799221149111,
 		parts: [
 			{ name: "glow_eyes", slot: "glow", colorHex: "#FFC23D", alpha: 1 },
 			{ name: "primary_body", slot: "primary", colorHex: "#834100", alpha: 1 },
@@ -287,7 +287,7 @@ export const ART_MODELS: { readonly [K in ArtModelKey]: ArtModel } = {
 	walker_stomper: {
 		key: "walker_stomper",
 		path: "robots/walker_stomper.glb",
-		assetId: 0,
+		assetId: 128857899784240,
 		parts: [
 			{ name: "glow_eyes", slot: "glow", colorHex: "#B8C0CC", alpha: 1 },
 			{ name: "primary_body", slot: "primary", colorHex: "#DD9203", alpha: 1 },
@@ -300,7 +300,7 @@ export const ART_MODELS: { readonly [K in ArtModelKey]: ArtModel } = {
 	walker_hopper: {
 		key: "walker_hopper",
 		path: "robots/walker_hopper.glb",
-		assetId: 0,
+		assetId: 79981820888314,
 		parts: [
 			{ name: "glow_eyes", slot: "glow", colorHex: "#4ADE80", alpha: 1 },
 			{ name: "primary_body", slot: "primary", colorHex: "#EDE64D", alpha: 1 },
@@ -313,7 +313,7 @@ export const ART_MODELS: { readonly [K in ArtModelKey]: ArtModel } = {
 	walker_brawler: {
 		key: "walker_brawler",
 		path: "robots/walker_brawler.glb",
-		assetId: 0,
+		assetId: 108499382742467,
 		parts: [
 			{ name: "glow_eyes", slot: "glow", colorHex: "#B46BFF", alpha: 1 },
 			{ name: "primary_body", slot: "primary", colorHex: "#FFE770", alpha: 1 },
@@ -326,7 +326,7 @@ export const ART_MODELS: { readonly [K in ArtModelKey]: ArtModel } = {
 	walker_trekker: {
 		key: "walker_trekker",
 		path: "robots/walker_trekker.glb",
-		assetId: 0,
+		assetId: 110142650001492,
 		parts: [
 			{ name: "glow_eyes", slot: "glow", colorHex: "#FF4FD8", alpha: 1 },
 			{ name: "primary_body", slot: "primary", colorHex: "#ACA200", alpha: 1 },
@@ -339,7 +339,7 @@ export const ART_MODELS: { readonly [K in ArtModelKey]: ArtModel } = {
 	walker_strider: {
 		key: "walker_strider",
 		path: "robots/walker_strider.glb",
-		assetId: 0,
+		assetId: 75274227891078,
 		parts: [
 			{ name: "glow_eyes", slot: "glow", colorHex: "#FFC23D", alpha: 1 },
 			{ name: "primary_body", slot: "primary", colorHex: "#F2C230", alpha: 1 },
@@ -424,13 +424,13 @@ export const ART_IMAGES: { readonly [K in ArtImageKey]: ArtImage } = {
 	deck_tread_color: { key: "deck_tread_color", path: "environment/materials/deck_tread/deck_tread_color.png", assetId: 82026218629412 },
 	hull_plating_color: { key: "hull_plating_color", path: "environment/materials/hull_plating/hull_plating_color.png", assetId: 115804066686831 },
 	beam_chevron: { key: "beam_chevron", path: "ui/beam_chevron.png", assetId: 115703738412130 },
-	frame_common: { key: "frame_common", path: "ui/frame_common.png", assetId: 0 },
-	frame_uncommon: { key: "frame_uncommon", path: "ui/frame_uncommon.png", assetId: 0 },
-	frame_rare: { key: "frame_rare", path: "ui/frame_rare.png", assetId: 0 },
-	frame_epic: { key: "frame_epic", path: "ui/frame_epic.png", assetId: 0 },
-	frame_legendary: { key: "frame_legendary", path: "ui/frame_legendary.png", assetId: 0 },
-	emblem_scuttlers: { key: "emblem_scuttlers", path: "ui/emblem_scuttlers.png", assetId: 0 },
-	emblem_walkers: { key: "emblem_walkers", path: "ui/emblem_walkers.png", assetId: 0 },
+	frame_common: { key: "frame_common", path: "ui/frame_common.png", assetId: 134166994596694 },
+	frame_uncommon: { key: "frame_uncommon", path: "ui/frame_uncommon.png", assetId: 126567198281569 },
+	frame_rare: { key: "frame_rare", path: "ui/frame_rare.png", assetId: 115363569772228 },
+	frame_epic: { key: "frame_epic", path: "ui/frame_epic.png", assetId: 90916181446673 },
+	frame_legendary: { key: "frame_legendary", path: "ui/frame_legendary.png", assetId: 82328455037977 },
+	emblem_scuttlers: { key: "emblem_scuttlers", path: "ui/emblem_scuttlers.png", assetId: 87827222599546 },
+	emblem_walkers: { key: "emblem_walkers", path: "ui/emblem_walkers.png", assetId: 109545252547976 },
 };
 
 /** Wreck type id -> the models its wrecks can look like (content/art.json5). */
