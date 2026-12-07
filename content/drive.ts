@@ -28,7 +28,9 @@ export interface OddsRow {
 }
 
 /**
- * The Bonus Storm on one roll table, the same rule as src/shared/drive/storm.ts: every row but
+ * The Bonus Storm on one roll table, the same rule as src/shared/drive/storm.ts (both are run on
+ * the same fixtures, tests/specs/fixtures/stormTables.ts, by tests/node/drive.test.ts and
+ * tests/specs/salvageDrive.spec.ts): every row but
  * "none" is multiplied (rounded down), and "none" gives up the difference. `clamped` is true when
  * the multiplied rows alone pass 10,000, which the game would have to scale back down.
  */
@@ -57,15 +59,43 @@ const mutationTablesSchema = z.object({
 	boosted: z.record(z.string(), z.array(z.object({ id: z.string(), weight: z.number().int() }))).optional(),
 });
 
-/** The mutation roll tables of content/mutations.json5 (slice 6), or undefined before it lands. */
-export function readMutationTables(contentDir: string): Record<string, OddsRow[]> | undefined {
+export const WEATHERS_FILE = "weathers.json5";
+
+export interface MutationTablesRead {
+	/** The tables by name ("base", "boosted.<weather>"); undefined before mutations.json5 exists. */
+	readonly tables?: Record<string, OddsRow[]>;
+	/** Set when mutations.json5 exists but this check cannot read its tables. */
+	readonly errors: string[];
+}
+
+/**
+ * The mutation roll tables of content/mutations.json5 (slice 6). Before that file lands there is
+ * nothing to check. Once it exists it must parse to { base, boosted: { <weather>: rows } }, and
+ * once weathers.json5 exists it must hold at least one boosted table: otherwise the Bonus Storm
+ * check would pass without checking anything, so this fails loudly instead.
+ */
+export function readMutationTables(contentDir: string): MutationTablesRead {
 	const path = join(contentDir, MUTATIONS_FILE);
-	if (!existsSync(path)) return undefined;
-	const parsed = mutationTablesSchema.safeParse(JSON5.parse<unknown>(readFileSync(path, "utf8")));
-	if (!parsed.success) return undefined; // the mutations loader reports its own shape errors
+	if (!existsSync(path)) return { errors: [] };
+	let raw: unknown;
+	try {
+		raw = JSON5.parse<unknown>(readFileSync(path, "utf8"));
+	} catch (err) {
+		return { errors: [`drive: cannot read ${MUTATIONS_FILE} for the Bonus Storm check: ${err instanceof Error ? err.message : String(err)}`] };
+	}
+	const parsed = mutationTablesSchema.safeParse(raw);
+	if (!parsed.success) {
+		const issues = parsed.error.issues.map((i) => `${i.path.join(".") || "(root)"}: ${i.message}`);
+		return {
+			errors: [`drive: ${MUTATIONS_FILE} no longer has the { base, boosted } roll tables the Bonus Storm check reads (${issues.join("; ")}); update content/drive.ts`],
+		};
+	}
 	const tables: Record<string, OddsRow[]> = { base: parsed.data.base };
 	for (const [k, rows] of Object.entries(parsed.data.boosted ?? {})) tables[`boosted.${k}`] = rows;
-	return tables;
+	if (existsSync(join(contentDir, WEATHERS_FILE)) && Object.keys(parsed.data.boosted ?? {}).length === 0) {
+		return { tables, errors: [`drive: ${WEATHERS_FILE} exists but ${MUTATIONS_FILE} has no boosted tables for the Bonus Storm check`] };
+	}
+	return { tables, errors: [] };
 }
 
 function crossChecks(drive: DriveContent, content: Content, mutationTables?: Record<string, OddsRow[]>): string[] {
@@ -125,7 +155,9 @@ export function readRawDrive(contentDir: string): unknown {
 
 /** Reads and validates content/drive.json5 against the rest of content/. */
 export function loadDrive(contentDir: string): DriveContent {
-	const result = validateDrive(readRawDrive(contentDir), loadContent(contentDir), readMutationTables(contentDir));
-	if (!result.ok) throw new Error(`${DRIVE_FILE} is invalid:\n  ${result.errors.join("\n  ")}`);
+	const mutations = readMutationTables(contentDir);
+	const result = validateDrive(readRawDrive(contentDir), loadContent(contentDir), mutations.tables);
+	const errors = [...mutations.errors, ...(result.ok ? [] : result.errors)];
+	if (errors.length > 0 || !result.ok) throw new Error(`${DRIVE_FILE} is invalid:\n  ${errors.join("\n  ")}`);
 	return result.drive;
 }

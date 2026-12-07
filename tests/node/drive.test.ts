@@ -3,13 +3,15 @@
 // Bonus Storm keeps every mutation table at exactly 10,000 basis points.
 // Run: scripts/test-file.sh tests/node/drive.test.ts
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { describe, it } from "node:test";
-import { type OddsRow, fillMinutes, readRawDrive, stormTable, targetFor, validateDrive } from "../../content/drive";
+import { type OddsRow, fillMinutes, readMutationTables, readRawDrive, stormTable, targetFor, validateDrive } from "../../content/drive";
 import { loadContent } from "../../content/validate";
 import { GENERATED_DRIVE_PATH, renderDrive } from "../../tools/codegen-drive";
 import type { DriveContent } from "../../tools/schema/drive";
+import { STORM_FIXTURES } from "../specs/fixtures/stormTables";
 
 const root = resolve(__dirname, "../..");
 const contentDir = join(root, "content");
@@ -100,6 +102,13 @@ describe("Bonus Storm odds", () => {
 		}
 		assert.equal(stormTable(BASE, 20000).rows[0]?.weight, 8600);
 	});
+	it("matches the game's storm rule on the shared fixtures", () => {
+		for (const f of STORM_FIXTURES) {
+			const out = stormTable(f.rows, f.multiplierBp);
+			assert.equal(out.clamped, false, f.name);
+			assert.deepEqual(out.rows.map((r) => r.weight), [...f.expected], f.name);
+		}
+	});
 	it("accepts the slice 6 tables", () => {
 		const r = validateDrive(raw(), content, { base: BASE, "boosted.void_eclipse": ECLIPSE });
 		assert.ok(r.ok, r.ok ? "" : r.errors.join("\n"));
@@ -109,6 +118,51 @@ describe("Bonus Storm odds", () => {
 	});
 	it("refuses a table with no none row", () => {
 		expectErrors(raw(), "no \"none\" row", { base: [{ id: "frosted", weight: 10000 }] });
+	});
+});
+
+describe("reading the mutation tables", () => {
+	function withContent(files: Record<string, string>, run: (dir: string) => void): void {
+		const dir = mkdtempSync(join(tmpdir(), "haulbeam-drive-"));
+		try {
+			for (const [name, text] of Object.entries(files)) writeFileSync(join(dir, name), text);
+			run(dir);
+		} finally {
+			rmSync(dir, { recursive: true, force: true });
+		}
+	}
+	const rows = JSON.stringify(BASE);
+	it("has nothing to check before mutations.json5 exists", () => {
+		withContent({}, (dir) => {
+			const r = readMutationTables(dir);
+			assert.equal(r.tables, undefined);
+			assert.deepEqual(r.errors, []);
+		});
+	});
+	it("reads base and every boosted table", () => {
+		withContent({ "mutations.json5": `{ base: ${rows}, boosted: { void_eclipse: ${JSON.stringify(ECLIPSE)} } }`, "weathers.json5": "{}" }, (dir) => {
+			const r = readMutationTables(dir);
+			assert.deepEqual(r.errors, []);
+			assert.deepEqual(Object.keys(r.tables ?? {}).sort(), ["base", "boosted.void_eclipse"]);
+		});
+	});
+	it("fails when the file changes shape instead of skipping the check", () => {
+		withContent({ "mutations.json5": `{ tables: { base: ${rows} } }` }, (dir) => {
+			const r = readMutationTables(dir);
+			assert.equal(r.errors.length, 1);
+			assert.match(r.errors[0] ?? "", /no longer has/);
+		});
+		withContent({ "mutations.json5": `{ base: [{ id: "none", weight: 9999.5 }] }` }, (dir) => {
+			assert.equal(readMutationTables(dir).errors.length, 1);
+		});
+		withContent({ "mutations.json5": "{ base: [" }, (dir) => {
+			assert.match(readMutationTables(dir).errors[0] ?? "", /cannot read/);
+		});
+	});
+	it("fails when weathers exist but no boosted table does", () => {
+		withContent({ "mutations.json5": `{ base: ${rows} }`, "weathers.json5": "{}" }, (dir) => {
+			assert.match(readMutationTables(dir).errors[0] ?? "", /no boosted tables/);
+		});
 	});
 });
 
