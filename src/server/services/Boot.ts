@@ -3,6 +3,7 @@
 // (default.project.json), so the server also respawns characters after death. A player whose
 // profile cannot load is kicked and never gets a character.
 import { Players } from "@rbxts/services";
+import { RETIRE_MESSAGE } from "shared/liveconfig/retire";
 import { ATTR_READY } from "shared/tow/contract";
 import { flushAssetFallbacks, forgetPlayer, logFunnel } from "./Analytics";
 import { loadAll } from "./AssetLoader";
@@ -14,6 +15,7 @@ import { attachEmitter } from "./Emitter";
 import * as Dock from "./Dock";
 import * as Docks from "./Docks";
 import * as Fleet from "./Fleet";
+import * as Flags from "./Flags";
 import * as Income from "./Income";
 import * as Profile from "./Profile";
 import { createRemotes } from "./RemoteGuard";
@@ -68,6 +70,11 @@ const joined = new Set<Player>();
 export function onPlayer(player: Player): void {
 	if (joined.has(player)) return;
 	joined.add(player);
+	// A server retiring for a newer content version takes no one new (live config).
+	if (Flags.refusesJoins()) {
+		player.Kick(RETIRE_MESSAGE);
+		return;
+	}
 	flushAssetFallbacks(player);
 	player.CharacterAdded.Connect((character) => onCharacter(player, character));
 	task.spawn(() => {
@@ -126,6 +133,7 @@ export function boot(): void {
 	startArt();
 	createRemotes();
 	Profile.start();
+	Flags.start();
 	Zone.start();
 	// A player sent back out of a zone they have not opened lets go of their wreck.
 	Zone.setOnSentBack((player) => Tow.dropTow(player, "zone_locked"));
