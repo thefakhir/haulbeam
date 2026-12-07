@@ -4,7 +4,7 @@
 import { ContextActionService, Players, RunService } from "@rbxts/services";
 import { HELD, walkable } from "@haulbeam/seeded-chunk-grid";
 import { DAILY_ATTR, RunSnapshot, worldToCell } from "shared/daily/contract";
-import { orthogonalSteps, snapFacing, trackCell } from "shared/daily/track";
+import { PendingMoves, orthogonalSteps, predictedCell, reconcileMoves, snapFacing, trackCell } from "shared/daily/track";
 import { DailyNet } from "client/net/dailyNet";
 import { DailyLocalWorld } from "./DailyLocalWorld";
 
@@ -22,7 +22,8 @@ export interface DailyInput {
 export function startDailyInput(net: DailyNet, world: DailyLocalWorld): DailyInput {
 	let slot = 0;
 	let active = false;
-	/** The cell the server last confirmed, then the cells we have asked for since. */
+	/** The cell the server last confirmed and the moves in flight since; `cell` is the newest. */
+	let moves: PendingMoves | undefined;
 	let cell: { x: number; y: number } | undefined;
 	let tracked: { x: number; y: number } | undefined;
 	/** A tracked cell the server just refused: not asked for again until the runner moves on. */
@@ -57,10 +58,13 @@ export function startDailyInput(net: DailyNet, world: DailyLocalWorld): DailyInp
 		}
 		let steps = orthogonalSteps(cell, tracked);
 		if (steps.size() > 1 && !canWalk(steps[0].x, steps[0].y)) steps = orthogonalSteps(cell, tracked, true);
+		const sent = moves ? [...moves.pending] : [];
 		for (let i = 0; i < math.min(steps.size(), MAX_STEPS_PER_FRAME); i++) {
 			net.send("move", steps[i].x, steps[i].y);
 			cell = steps[i];
+			sent.push(cell);
 		}
+		if (moves) moves = { confirmed: moves.confirmed, pending: sent };
 	}
 
 	function use(): void {
@@ -116,6 +120,7 @@ export function startDailyInput(net: DailyNet, world: DailyLocalWorld): DailyInp
 		begin(courseSlot) {
 			slot = courseSlot;
 			active = true;
+			moves = undefined;
 			cell = undefined;
 			tracked = undefined;
 			bind();
@@ -123,11 +128,21 @@ export function startDailyInput(net: DailyNet, world: DailyLocalWorld): DailyInp
 			conn = RunService.Heartbeat.Connect(frame);
 		},
 		apply(s) {
-			// After a refusal, remember where the character was heading so it is not re-sent each
-			// round trip (the server puts the character back on its cell).
-			refused = s.last !== "" && tracked !== undefined ? tracked : undefined;
-			cell = { x: s.x, y: s.y };
-			tracked = cell;
+			// A snapshot that answers a move still in flight keeps the newer moves: stepping again
+			// from the server's (older) cell would re-send moves the runner has already made.
+			const server = { x: s.x, y: s.y };
+			const r = moves ? reconcileMoves(moves, server, s.last === "") : { moves: { confirmed: server, pending: [] }, resynced: true };
+			moves = r.moves;
+			if (r.resynced) {
+				// After a refusal, remember where the character was heading so it is not re-sent each
+				// round trip (the server puts the character back on its cell).
+				refused = s.last !== "" && tracked !== undefined ? tracked : undefined;
+				cell = server;
+				tracked = cell;
+			} else {
+				refused = undefined;
+				cell = predictedCell(moves);
+			}
 			const holding = s.objects.some((o) => o.held);
 			if (active) ContextActionService.SetTitle(ACTION_USE, holding ? "Place" : "Grab");
 		},

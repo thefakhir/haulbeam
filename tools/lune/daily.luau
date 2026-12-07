@@ -14,11 +14,13 @@
 --       Regenerates src/server/daily/fallbackCourse.ts from the templates and the public
 --       fallback seed. Commit the result.
 --   lune run tools/lune/daily.luau -- publish --out DIR DATE...
---       Real courses for the dates, seeded by hash32(DAILY_SALT + date). DAILY_SALT comes from
+--       Real courses for the dates, seeded by publishSeed(DAILY_SALT, date) (a keyed hash, below).
+--       DAILY_SALT comes from
 --       the environment and is never printed. Writes DIR/<date>.json; prints only per-date
 --       status lines with no course details (the course is secret until its day).
 --   lune run tools/lune/daily.luau -- publish --test-salt --out DIR DATE...
---       The same with the public test salt, for --dry-run without the DAILY_SALT key.
+--       The same with the public test salt (same seed function), for --dry-run without the
+--       DAILY_SALT key.
 local fs = require("@lune/fs")
 local stdio = require("@lune/stdio")
 local serde = require("@lune/serde")
@@ -169,6 +171,14 @@ local function utcDate(offsetDays: number, start: string?): string
 	return dt:formatUniversalTime("%Y%m%d")
 end
 
+-- A published day's seed: the first 4 bytes of HMAC-SHA256(salt, date). A keyed hash, not
+-- hash32(salt .. date): FNV-1a can be run backwards over the date bytes, so one day's seed (which
+-- a search over the public templates can recover from that day's course) would give away the
+-- seed of every later day. With HMAC, knowing one day's seed says nothing about another's.
+local function publishSeed(salt: string, date: string): number
+	return tonumber(string.sub(serde.hmac("sha256", date, salt), 1, 8), 16) :: number
+end
+
 local function flag(name: string, default: string?): string?
 	for i, a in argv do
 		if a == name then
@@ -290,6 +300,11 @@ elseif mode == "proof" then
 	local start = flag("--start", nil)
 	local pool, templates, poolSeconds = buildPool()
 	local failures = 0
+	-- The publish seed function against a known HMAC-SHA256 vector (key "key", message "20270101").
+	if publishSeed("key", "20270101") ~= 0x65cce8b7 then
+		print("FAIL publish seed: HMAC-SHA256 does not match its known vector")
+		failures += 1
+	end
 	for _, e in pool.lintErrors do
 		print("FAIL lint: " .. e)
 		failures += 1
@@ -445,7 +460,7 @@ elseif mode == "publish" then
 	fs.writeDir(out)
 	local failed = 0
 	for _, date in dates do
-		local res = Grid.generateCourse(pool, Rng.hash32(salt .. date), date)
+		local res = Grid.generateCourse(pool, publishSeed(salt, date), date)
 		if not res.ok then
 			-- The salted course is secret: say only that this date failed.
 			print(`{date}: FALLBACK (not written)`)

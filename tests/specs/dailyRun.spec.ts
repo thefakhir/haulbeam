@@ -17,7 +17,7 @@ import { utcDateKey } from "shared/daily/date";
 import { formatRunTime } from "shared/daily/format";
 import { COURSE_PART_BUDGET, courseGrid, greedyRects, staticBlocks, staticPartCount } from "shared/daily/layout";
 import { DailyRun } from "shared/daily/run";
-import { orthogonalSteps, snapFacing, trackCell } from "shared/daily/track";
+import { orthogonalSteps, predictedCell, reconcileMoves, snapFacing, trackCell } from "shared/daily/track";
 import { RemoteGuardState } from "shared/net/guard";
 import { DailyCell } from "shared/net/remotes";
 import { FakeClock } from "./fakes/fakeClock";
@@ -221,6 +221,53 @@ describe("cell tracking", (it) => {
 		expect(snapFacing(0.9, -0.2).dx).toBe(1);
 		expect(snapFacing(-0.9, 0.2).dx).toBe(-1);
 		expect(snapFacing(0, 1).dy).toBe(-1);
+	});
+	it("keeps moves in flight when a snapshot answers an earlier one", () => {
+		const a = { x: 0, y: 0 };
+		const b = { x: 1, y: 0 };
+		const c = { x: 2, y: 0 };
+		const d = { x: 3, y: 0 };
+		// In order: B answered, C and D still in flight.
+		let r = reconcileMoves({ confirmed: a, pending: [b, c, d] }, b, true);
+		expect(r.resynced).toBe(false);
+		expect(r.moves.confirmed.x).toBe(1);
+		expect(r.moves.pending.size()).toBe(2);
+		expect(predictedCell(r.moves).x).toBe(3);
+		// A late answer for C skips B's: everything up to C is confirmed, D stays.
+		r = reconcileMoves({ confirmed: a, pending: [b, c, d] }, c, true);
+		expect(r.resynced).toBe(false);
+		expect(r.moves.pending.size()).toBe(1);
+		expect(predictedCell(r.moves).x).toBe(3);
+		// The last one answered: nothing in flight, the prediction is the server's cell.
+		r = reconcileMoves(r.moves, d, true);
+		expect(r.moves.pending.size()).toBe(0);
+		expect(predictedCell(r.moves).x).toBe(3);
+	});
+	it("ignores a grab or place answer at the confirmed cell while moves are in flight", () => {
+		const a = { x: 0, y: 0 };
+		const b = { x: 1, y: 0 };
+		// Walking back to A: the answer at A is the grab's, not the move back.
+		const r = reconcileMoves({ confirmed: a, pending: [b, a] }, a, true);
+		expect(r.resynced).toBe(false);
+		expect(r.moves.pending.size()).toBe(2);
+	});
+	it("resyncs on a refusal, a reset or a teleport", () => {
+		const a = { x: 0, y: 0 };
+		const b = { x: 1, y: 0 };
+		const c = { x: 2, y: 0 };
+		// Refused: the server's cell wins even when it is one of the pending cells.
+		let r = reconcileMoves({ confirmed: a, pending: [b, c] }, b, false);
+		expect(r.resynced).toBe(true);
+		expect(r.moves.pending.size()).toBe(0);
+		expect(predictedCell(r.moves).x).toBe(1);
+		// A room reset (laser, fall, R) lands on the checkpoint, a cell the client never asked for.
+		r = reconcileMoves({ confirmed: a, pending: [b, c] }, { x: 5, y: 2 }, true);
+		expect(r.resynced).toBe(true);
+		expect(predictedCell(r.moves).x).toBe(5);
+		expect(predictedCell(r.moves).y).toBe(2);
+		// A laser or fall reported by the server's own check carries a reason: also a resync.
+		r = reconcileMoves({ confirmed: a, pending: [] }, a, false);
+		expect(r.resynced).toBe(true);
 	});
 });
 

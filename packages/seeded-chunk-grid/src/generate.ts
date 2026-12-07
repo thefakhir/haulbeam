@@ -234,7 +234,7 @@ export function stitch(chosen: ReadonlyArray<Candidate>, date: string, practice:
 	return { ...body, courseHash: courseHashOf(body) };
 }
 
-/** The day's course from its seed (hash32(salt + date) in daily-publish; the test salt in check). */
+/** The day's course from its seed (a keyed hash of the secret salt and the date in daily-publish). */
 export function generateCourse(
 	pool: Pool,
 	seed: number,

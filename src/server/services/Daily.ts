@@ -53,6 +53,13 @@ export const RUNNER_GROUP = "HaulbeamDailyRunners";
 /** Parts placed per frame while a course builds. */
 const PARTS_PER_FRAME = 40;
 const READ_TRIES = 3;
+/**
+ * A Practice Day caused by a failed read or a missing entry reads the store again after this many
+ * seconds (one try, on the next entry), so one outage does not cost that server the whole day.
+ */
+const RECHECK_SECONDS = 60;
+/** Key suffix of a Practice Day course that a late read replaced; its runners finish on it. */
+const RETIRED_SUFFIX = ":practice";
 /** How far (in cells) the character may stray from its logical cell before it is put back. */
 const DRIFT_CELLS = 2.5;
 const DRIFT_GRACE_SECONDS = 1;
@@ -70,6 +77,8 @@ interface Course {
 	readonly grid: CourseGrid;
 	built: boolean;
 	runners: number;
+	/** os.clock() after which a Practice Day may read the store again; undefined: never. */
+	recheckAt?: number;
 }
 
 interface Runner {
@@ -85,6 +94,8 @@ const courses = new Map<string, Course>();
 /** Players between the first check of enter() and becoming a runner (enter yields). */
 const entering = new Set<Player>();
 const building = new Map<string, boolean>();
+/** Slots taken by a course that is still reading or building (not in `courses` yet). */
+const reservedSlots = new Map<string, number>();
 const runners = new Map<Player, Runner>();
 let eventRemote: RemoteEvent | undefined;
 
@@ -123,24 +134,35 @@ export function fallbackCourse(): CourseSpec {
 	return r.spec;
 }
 
-/** Reads today's spec; falls back to the Practice Day course. Yields. */
-export function readSpec(date: string): { spec: CourseSpec; practice: boolean; json: string } {
+export interface SpecRead {
+	readonly spec: CourseSpec;
+	readonly practice: boolean;
+	readonly json: string;
+	/** A Practice Day worth reading again later: the read failed, or there was no entry yet. */
+	readonly retry: boolean;
+}
+
+/** Reads a date's spec; falls back to the Practice Day course. Yields. */
+export function readSpec(date: string, tries = READ_TRIES): SpecRead {
 	const [okStore, store] = pcall(() => DataStoreService.GetDataStore(STORE_NAME));
+	let retry = true;
 	if (okStore) {
-		for (let attempt = 1; attempt <= READ_TRIES; attempt++) {
+		for (let attempt = 1; attempt <= tries; attempt++) {
 			const [ok, value] = pcall(() => store.GetAsync(date)[0]);
 			if (ok) {
 				if (typeIs(value, "string")) {
 					const r = decodeJson(value, date);
-					if (r.ok) return { spec: r.spec, practice: false, json: value };
+					if (r.ok) return { spec: r.spec, practice: false, json: value, retry: false };
 					warn(`[Haulbeam] daily spec ${date} is unreadable (${r.reason}); Practice Day`);
+					// Present but bad: a published date never changes, so reading again will not help.
+					retry = false;
 				}
-				break; // absent, or present but bad: retrying will not help
+				break; // absent (retry later) or bad
 			}
-			task.wait(attempt);
+			if (attempt < tries) task.wait(attempt);
 		}
 	}
-	return { spec: fallbackCourse(), practice: true, json: FALLBACK_COURSE_JSON };
+	return { spec: fallbackCourse(), practice: true, json: FALLBACK_COURSE_JSON, retry };
 }
 
 // ---- Build ---------------------------------------------------------------------------------------
@@ -149,6 +171,7 @@ function freeSlot(): number | undefined {
 	for (let s = 0; s < COURSE_SLOTS; s++) {
 		let used = false;
 		for (const [, c] of courses) if (c.slot === s) used = true;
+		for (const [, r] of reservedSlots) if (r === s) used = true;
 		if (!used) return s;
 	}
 	return undefined;
@@ -193,19 +216,50 @@ function buildStatic(course: Course): void {
 	course.folder.SetAttribute("Built", true);
 }
 
+/**
+ * A Practice Day course that is due a re-read: reads once more, and if the date now has a real
+ * spec, moves the Practice Day course aside (its runners finish there; the sweep removes it once
+ * empty) and returns the read so the caller builds the real course. Yields.
+ */
+function recheck(date: string, existing: Course): SpecRead | undefined {
+	existing.recheckAt = os.clock() + RECHECK_SECONDS; // one re-read at a time; others keep this course
+	const read = readSpec(date, 1);
+	if (read.practice || courses.get(date) !== existing) return undefined;
+	courses.delete(date);
+	courses.set(date + RETIRED_SUFFIX, existing);
+	return read;
+}
+
 /** Today's course, built. Yields while it reads and builds; undefined if no slot is free. */
 function courseFor(date: string): Course | undefined {
 	while (building.get(date) === true) RunService.Heartbeat.Wait();
 	const existing = courses.get(date);
-	if (existing) return existing;
+	let preRead: SpecRead | undefined;
+	if (existing) {
+		if (existing.recheckAt === undefined || os.clock() < existing.recheckAt) return existing;
+		preRead = recheck(date, existing);
+		if (!preRead) return courses.get(date) ?? existing;
+		// Nothing below yields until the slot is taken, so no other entry builds this date twice.
+	}
 	// A course left over from an earlier date with nobody on it gives its slot up first.
 	sweepCourses(date);
 	const slot = freeSlot();
-	if (slot === undefined) return undefined;
+	if (slot === undefined) {
+		if (existing && courses.get(date) === undefined) {
+			// No room for the real course yet: keep the Practice Day course and read again later.
+			courses.delete(date + RETIRED_SUFFIX);
+			courses.set(date, existing);
+		}
+		return courses.get(date);
+	}
+	// Take the slot before anything yields, so two dates never build on the same slot.
 	building.set(date, true);
+	reservedSlots.set(date, slot);
+	const made: { folder?: Folder } = {};
 	const [ok, result] = pcall(() => {
-		const read = readSpec(date);
+		const read = preRead ?? readSpec(date);
 		const folder = new Instance("Folder");
+		made.folder = folder;
 		folder.Name = `DerelictHull_${date}`;
 		folder.SetAttribute("Date", date);
 		folder.SetAttribute("Practice", read.practice);
@@ -221,6 +275,7 @@ function courseFor(date: string): Course | undefined {
 			grid: courseGrid(read.spec, COURSE_WIDTH),
 			built: false,
 			runners: 0,
+			recheckAt: read.retry ? os.clock() + RECHECK_SECONDS : undefined,
 		};
 		courses.set(date, course);
 		buildStatic(course);
@@ -228,9 +283,11 @@ function courseFor(date: string): Course | undefined {
 		return course;
 	});
 	building.delete(date);
+	reservedSlots.delete(date);
 	if (!ok) {
 		warn(`[Haulbeam] daily course ${date} failed to build: ${tostring(result)}`);
-		courses.delete(date);
+		if (made.folder !== undefined && courses.get(date)?.folder === made.folder) courses.delete(date);
+		made.folder?.Destroy();
 		return undefined;
 	}
 	return result;
@@ -354,6 +411,10 @@ function enterSteps(player: Player): string | undefined {
 	const course = courseFor(date);
 	if (!course) return "no_course";
 	if (player.Parent !== Players) return "left";
+	// A dead character has a respawn pending (Boot, a few seconds after the death); loading the
+	// suit now would let that respawn end the run as soon as it starts.
+	const current = player.Character?.FindFirstChildOfClass("Humanoid");
+	if (current && (current.Health <= 0 || current.GetState() === Enum.HumanoidStateType.Dead)) return "dead";
 	Tow.dropTow(player);
 	const start = course.spec.chunks[0];
 	const entryX = start.x0 + (start.rows[0].find("E")[0] ?? 1) - 1;
@@ -414,7 +475,10 @@ function onFinished(player: Player, r: Runner): void {
 		date: r.course.date,
 	};
 	fire(player, "finish", result);
-	task.delay(FINISH_HOLD_SECONDS, () => endRun(player, false));
+	// Only this run: the player may leave and start another one before the hold ends.
+	task.delay(FINISH_HOLD_SECONDS, () => {
+		if (runners.get(player) === r) endRun(player, false);
+	});
 }
 
 function onFail(player: Player, r: Runner, chunkIndex: number): void {

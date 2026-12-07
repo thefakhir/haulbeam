@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Publish the next Daily Derelict courses: generate, solve and check each date's self-contained
-# course spec with the secret salt, then write it to the DataStore DailyCourses_v1/<yyyymmdd>
+# course spec with the secret salt (seed: the first 4 bytes of HMAC-SHA256(DAILY_SALT, date), so one
+# day's seed does not reveal another's), then write it to the DataStore DailyCourses_v1/<yyyymmdd>
 # through Open Cloud. Only dates with no entry are written, so a published day never changes.
 # Run by the operator from main once a week (Monday) and on demand; nothing runs it on a timer.
 #
@@ -13,8 +14,10 @@
 #              with the public test salt, and prints the requests it would send (key redacted)
 #
 # Needs (not --dry-run): DAILY_SALT and DAILY_PUBLISH in .envrc.secrets (see .envrc.secrets.example),
-# HB_TEST_UNIVERSE_ID or HB_PROD_UNIVERSE_ID in .envrc, a clean checkout of main, and build.sh
-# run first (it compiles the generator into out/).
+# HB_TEST_UNIVERSE_ID or HB_PROD_UNIVERSE_ID in .envrc, and a clean checkout of main (no changed
+# or untracked files anywhere). The script runs build.sh itself, so the generator in out/ is the
+# one compiled from this commit, and checks again that the build left the tree clean. --dry-run
+# skips the branch, tree and build checks and uses whatever out/ holds.
 #
 # Secrecy: the salt reaches the generator only through its environment and is never printed.
 # The generated specs stay in a private temp folder (mode 700) that is deleted on exit; output
@@ -70,7 +73,6 @@ if [[ "$TARGET" == "prod" ]]; then UNIVERSE_VAR="HB_PROD_UNIVERSE_ID"; else UNIV
 UNIVERSE="${!UNIVERSE_VAR:-}"
 
 need_tool lune "Run scripts/bootstrap.sh."
-[[ -f out/packages/seeded-chunk-grid/src/init.luau ]] || die "out/ has no compiled generator; run scripts/build.sh first."
 
 missing=()
 [[ -n "$UNIVERSE" ]] || missing+=("$UNIVERSE_VAR")
@@ -82,8 +84,13 @@ fi
 if ((!DRY)); then
   branch="$(git rev-parse --abbrev-ref HEAD)"
   [[ "$branch" == "main" ]] || die "run from main (on $branch): a published course must come from merged templates."
-  [[ -z "$(git status --porcelain -- content/chunks packages/seeded-chunk-grid)" ]] || die "content/chunks or the generator has uncommitted changes."
+  [[ -z "$(git status --porcelain)" ]] || die "the checkout has changed or untracked files; publish from a clean main."
+  # A published day never changes, so the generator must be the one compiled from this commit.
+  info "building from $(git rev-parse --short HEAD) so out/ matches the commit"
+  "$HB_ROOT/scripts/build.sh" || die "build.sh failed; nothing was written."
+  [[ -z "$(git status --porcelain)" ]] || die "build.sh changed tracked files (stale generated code?); commit them on main first."
 fi
+[[ -f out/packages/seeded-chunk-grid/src/init.luau ]] || die "out/ has no compiled generator; run scripts/build.sh first."
 
 cloud_init
 SPECS="$(cloud_tmpdir)/specs"

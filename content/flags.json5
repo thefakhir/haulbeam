@@ -3,9 +3,6 @@
 // within 5 minutes. A flag that defaults to true and is turned off live is a kill switch.
 {
   flags: {
-    // /daily: the owner enters today's Daily Derelict on TEST even while daily.enabled is off,
-    // to play-test the course before the airlock opens. Same universe and owner rules as below.
-    "debug.daily": true,
     // Debug chat commands (/resetme, /grant). They also need the experience owner and a TEST
     // universe listed below, so they never run in PROD.
     "debug.resetme": true,
@@ -25,6 +22,9 @@
     // Decommission (the week-1 update). While off, a player past the first threshold sees the
     // "Decommission arrives Saturday" banner instead.
     "decommission.enabled": false,
+    // /daily: the owner enters today's Daily Derelict on TEST even while daily.enabled is off,
+    // to play-test the course before the airlock opens. Same universe and owner rules as below.
+    "debug.daily": true,
   },
   // Universe ids where debug commands may run: the TEST experience only, never PROD. This id is
   // the same public value as HB_TEST_UNIVERSE_ID in .envrc; it is not a secret.
