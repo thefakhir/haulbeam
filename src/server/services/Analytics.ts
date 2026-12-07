@@ -133,3 +133,19 @@ export function logWeatherPresent(player: Player, weatherId: string): void {
 		AnalyticsService.LogCustomEvent(player, "weather_present", 1, { [FIELD_1]: weatherId }),
 	);
 }
+
+/** Scrap minted from a named ledger source (exchange_fill, salvage): an economy source event. */
+export function logEconomySource(player: Player, source: string, amount: number, endingBalance: number, item: string): void {
+	if (amount <= 0) return;
+	safely(source, () =>
+		AnalyticsService.LogEconomyEvent(
+			player,
+			Enum.AnalyticsEconomyFlowType.Source,
+			"Scrap",
+			amount,
+			endingBalance,
+			Enum.AnalyticsEconomyTransactionType.Gameplay.Name,
+			`${source}:${item}`,
+		),
+	);
+}

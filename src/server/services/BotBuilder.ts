@@ -13,6 +13,8 @@ import {
 	Slot,
 	buildBotSpec,
 	buildCapacitorRigSpec,
+	buildExchangeStallSpec,
+	buildKz4Spec,
 	buildPowerCellSpec,
 	buildScrapClusterSpec,
 	DIM_EYE_HEX,
@@ -24,6 +26,9 @@ export const SCRAP_CLUSTER_ASSET = "pickup_scrap_cluster";
 /** Slice 3 props: the Capacitor Rig set piece and the Beam Power cell. */
 export const CAPACITOR_RIG_ASSET = "capacitor_rig";
 export const POWER_CELL_ASSET = "pickup_power_cell";
+/** Slice 10: Broker Unit KZ-4 and its exchange stall. */
+export const KZ4_ASSET = "kz4";
+export const EXCHANGE_STALL_ASSET = "kz4_exchange_stall";
 
 const SLOT_MATERIAL: { readonly [K in Slot]: Enum.Material } = {
 	primary: Enum.Material.SmoothPlastic,
@@ -98,6 +103,10 @@ function primitiveTemplate(assetName: string): Model | undefined {
 		model = modelFromSpec(assetName, buildCapacitorRigSpec());
 	} else if (assetName === POWER_CELL_ASSET) {
 		model = modelFromSpec(assetName, buildPowerCellSpec());
+	} else if (assetName === KZ4_ASSET) {
+		model = modelFromSpec(assetName, buildKz4Spec());
+	} else if (assetName === EXCHANGE_STALL_ASSET) {
+		model = modelFromSpec(assetName, buildExchangeStallSpec());
 	} else {
 		if (isModelId(assetName)) {
 			// Eyes are recoloured per bot (rarity glow); the template uses the dim wreck colour.

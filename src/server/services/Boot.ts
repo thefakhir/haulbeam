@@ -15,6 +15,7 @@ import { refreshHomes } from "./DockHome";
 import { attachEmitter } from "./Emitter";
 import * as Dock from "./Dock";
 import * as Docks from "./Docks";
+import * as Exchange from "./Exchange";
 import * as Fleet from "./Fleet";
 import * as Flags from "./Flags";
 import * as Income from "./Income";
@@ -131,6 +132,7 @@ export function startArt(): void {
 		refreshHomes();
 		Fleet.refreshAll();
 		if (hasSourceTemplate(CAPACITOR_RIG_ASSET)) buildCapacitorRig();
+		Exchange.buildStall();
 		for (const player of Players.GetPlayers()) flushAssetFallbacks(player);
 	});
 }
@@ -157,6 +159,7 @@ export function boot(): void {
 	Dock.start();
 	Training.start();
 	Suit.start();
+	Exchange.start();
 
 	Players.PlayerAdded.Connect(onPlayer);
 	Players.PlayerRemoving.Connect((player) => {

@@ -1,0 +1,350 @@
+// The KZ-4 order board (slice 10): a "station terminal" glass panel with KZ-4's mint accent and a
+// notched top-right corner (bible 6.2). Three tabs:
+//   ORDERS  the four buy orders, each with the player's bots that fill it and a SELL button;
+//   SALVAGE every free bot with its Salvage payout (0 past the daily cap) and a SALVAGE button;
+//   ODDS    the true odds of every order slot (shared/exchange/view orderOdds).
+// It only draws an ExchangeView from the server and sends ids back; the server decides every sale.
+import { Workspace } from "@rbxts/services";
+import { EXCHANGE } from "shared/content/generatedExchange";
+import { slotStart, versionAt } from "shared/exchange/board";
+import { BotOffer, ExchangeView, OrderView } from "shared/exchange/service";
+import { botLabel, clockText, orderOdds, premiumText, wantTitle } from "shared/exchange/view";
+import { COLORS, GLASS_TRANSPARENCY, corner, stroke, titleFont, uiFont } from "./theme";
+
+/** KZ-4's one accent colour (bible 6.2: KZ-4 panels use mint). */
+export const KZ4_MINT = Color3.fromHex("#46E6A1");
+const NOTCH_PX = 14;
+const PANEL_W = 560;
+const PANEL_H = 540;
+const ROW_H = 40;
+/** Candidate bots shown per order; the rest are one tap away on the SALVAGE tab or after a sale. */
+const MAX_CANDIDATES = 4;
+
+export type BoardTab = "orders" | "salvage" | "odds";
+
+export interface BoardActions {
+	readonly sellToOrder: (orderIndex: number, uid: string) => void;
+	readonly salvage: (uid: string) => void;
+	readonly close: () => void;
+}
+
+export interface ExchangeBoard {
+	readonly frame: Frame;
+	setVisible(visible: boolean): void;
+	isVisible(): boolean;
+	/** Draws a new board from the server. */
+	update(view: ExchangeView): void;
+	/** Shows a one-line result under the board. */
+	showResult(text: string, good: boolean): void;
+	/** Redraws the countdowns (once a second). */
+	tick(nowUnix: number): void;
+}
+
+function text(
+	parent: Instance,
+	name: string,
+	value: string,
+	size: number,
+	color: Color3,
+	weight: Enum.FontWeight = Enum.FontWeight.SemiBold,
+): TextLabel {
+	const l = new Instance("TextLabel");
+	l.Name = name;
+	l.BackgroundTransparency = 1;
+	l.Size = new UDim2(1, 0, 0, size + 8);
+	l.TextXAlignment = Enum.TextXAlignment.Left;
+	l.TextWrapped = true;
+	l.FontFace = uiFont(weight);
+	l.TextSize = size;
+	l.TextColor3 = color;
+	l.Text = value;
+	l.Parent = parent;
+	return l;
+}
+
+function smallButton(parent: Instance, name: string, label: string, enabled: boolean, onClick: () => void): TextButton {
+	const b = new Instance("TextButton");
+	b.Name = name;
+	b.AnchorPoint = new Vector2(1, 0.5);
+	b.Position = new UDim2(1, -4, 0.5, 0);
+	b.Size = UDim2.fromOffset(150, ROW_H - 6);
+	b.AutoButtonColor = enabled;
+	b.BackgroundColor3 = enabled ? KZ4_MINT : COLORS.surface3;
+	b.TextColor3 = enabled ? COLORS.textOnAccent : COLORS.textDisabled;
+	b.FontFace = uiFont(Enum.FontWeight.Bold);
+	b.TextSize = 16;
+	b.Text = label;
+	b.BorderSizePixel = 0;
+	corner(8, b);
+	b.Parent = parent;
+	if (enabled) b.Activated.Connect(onClick);
+	return b;
+}
+
+function botRow(parent: Instance, offer: BotOffer, order: number, button: (row: Frame) => void): void {
+	const row = new Instance("Frame");
+	row.Name = `Bot_${offer.uid}`;
+	row.LayoutOrder = order;
+	row.BackgroundColor3 = COLORS.surface1;
+	row.BackgroundTransparency = 0.2;
+	row.Size = new UDim2(1, 0, 0, ROW_H);
+	corner(8, row);
+	const l = text(row, "Label", `${botLabel(offer)}${offer.docked ? "  (on a pad)" : ""}`, 15, COLORS.textPrimary);
+	l.Position = UDim2.fromOffset(10, 0);
+	l.Size = new UDim2(1, -170, 1, 0);
+	l.TextTruncate = Enum.TextTruncate.AtEnd;
+	button(row);
+	row.Parent = parent;
+}
+
+function list(parent: Instance): ScrollingFrame {
+	const s = new Instance("ScrollingFrame");
+	s.Name = "Body";
+	s.BackgroundTransparency = 1;
+	s.BorderSizePixel = 0;
+	s.Position = UDim2.fromOffset(0, 112);
+	s.Size = new UDim2(1, 0, 1, -150);
+	s.CanvasSize = new UDim2();
+	s.AutomaticCanvasSize = Enum.AutomaticSize.Y;
+	s.ScrollBarThickness = 6;
+	s.ScrollBarImageColor3 = KZ4_MINT;
+	const layout = new Instance("UIListLayout");
+	layout.Padding = new UDim(0, 6);
+	layout.SortOrder = Enum.SortOrder.LayoutOrder;
+	layout.Parent = s;
+	s.Parent = parent;
+	return s;
+}
+
+export function createExchangeBoard(gui: ScreenGui, actions: BoardActions): ExchangeBoard {
+	const panel = new Instance("Frame");
+	panel.Name = "ExchangeBoard";
+	panel.AnchorPoint = new Vector2(0.5, 0.5);
+	panel.Position = UDim2.fromScale(0.5, 0.5);
+	panel.Size = UDim2.fromOffset(PANEL_W, PANEL_H);
+	panel.BackgroundColor3 = COLORS.glassTint;
+	panel.BackgroundTransparency = GLASS_TRANSPARENCY;
+	panel.BorderSizePixel = 0;
+	panel.ClipsDescendants = true;
+	panel.Visible = false;
+	corner(20, panel);
+	stroke(KZ4_MINT, panel);
+	const sizeLimit = new Instance("UISizeConstraint");
+	sizeLimit.MaxSize = new Vector2(PANEL_W, PANEL_H);
+	sizeLimit.Parent = panel;
+	panel.Parent = gui;
+
+	// The station-terminal notch: the top-right corner cut at 45 degrees.
+	const notch = new Instance("Frame");
+	notch.Name = "Notch";
+	notch.AnchorPoint = new Vector2(0.5, 0.5);
+	notch.Position = new UDim2(1, 0, 0, 0);
+	notch.Size = UDim2.fromOffset(NOTCH_PX * 2, NOTCH_PX * 2);
+	notch.Rotation = 45;
+	notch.BackgroundColor3 = COLORS.bg;
+	notch.BorderSizePixel = 0;
+	notch.ZIndex = 5;
+	notch.Parent = panel;
+
+	const inner = new Instance("Frame");
+	inner.Name = "Inner";
+	inner.BackgroundTransparency = 1;
+	inner.Position = UDim2.fromOffset(18, 14);
+	inner.Size = new UDim2(1, -36, 1, -28);
+	inner.Parent = panel;
+
+	const title = new Instance("TextLabel");
+	title.Name = "Title";
+	title.BackgroundTransparency = 1;
+	title.Size = new UDim2(1, -50, 0, 32);
+	title.TextXAlignment = Enum.TextXAlignment.Left;
+	title.FontFace = titleFont();
+	title.TextSize = 24;
+	title.TextColor3 = KZ4_MINT;
+	title.Text = "KZ-4 EXCHANGE";
+	title.Parent = inner;
+
+	const close = new Instance("TextButton");
+	close.Name = "Close";
+	close.AnchorPoint = new Vector2(1, 0);
+	close.Position = new UDim2(1, -10, 0, 0);
+	close.Size = UDim2.fromOffset(34, 34);
+	close.BackgroundColor3 = COLORS.surface2;
+	close.TextColor3 = COLORS.textPrimary;
+	close.FontFace = uiFont(Enum.FontWeight.Bold);
+	close.TextSize = 18;
+	close.Text = "X";
+	corner(8, close);
+	close.Parent = inner;
+	close.Activated.Connect(() => actions.close());
+
+	const status = text(inner, "Status", "", 15, COLORS.textSecondary);
+	status.Position = UDim2.fromOffset(0, 36);
+
+	const tabs = new Instance("Frame");
+	tabs.Name = "Tabs";
+	tabs.BackgroundTransparency = 1;
+	tabs.Position = UDim2.fromOffset(0, 68);
+	tabs.Size = new UDim2(1, 0, 0, 36);
+	const tabLayout = new Instance("UIListLayout");
+	tabLayout.FillDirection = Enum.FillDirection.Horizontal;
+	tabLayout.Padding = new UDim(0, 8);
+	tabLayout.Parent = tabs;
+	tabs.Parent = inner;
+
+	let body = list(inner);
+	const result = text(inner, "Result", "", 16, COLORS.textPrimary, Enum.FontWeight.Bold);
+	result.AnchorPoint = new Vector2(0, 1);
+	result.Position = new UDim2(0, 0, 1, 0);
+	result.Size = new UDim2(1, 0, 0, 30);
+
+	let tab: BoardTab = "orders";
+	let view: ExchangeView | undefined;
+	/** After a SELL press, buttons stay off until the server's next board arrives. */
+	let waiting = false;
+	let resultShown = 0;
+
+	const tabButtons = new Map<BoardTab, TextButton>();
+	const paintTabs = () => {
+		for (const [id, b] of tabButtons) {
+			b.BackgroundColor3 = id === tab ? KZ4_MINT : COLORS.surface2;
+			b.TextColor3 = id === tab ? COLORS.textOnAccent : COLORS.textPrimary;
+		}
+	};
+
+	const statusText = (now: number): string => {
+		if (view === undefined) return "Contacting KZ-4...";
+		if (!view.enabled) return "KZ-4 is closed right now.";
+		if (!view.unlocked) return `KZ-4 trades after 15 minutes of play: ${clockText(view.unlockInSeconds)} to go.`;
+		return (
+			`New orders in ${clockText(view.slotEndsAt - now)}  ·  Fills today ${view.fillsToday}/${view.dailyFillCap}` +
+			`  ·  Salvage ${view.salvagePaidToday}/${view.salvageCap} Scrap`
+		);
+	};
+
+	const drawOrder = (o: OrderView, order: number) => {
+		const card = new Instance("Frame");
+		card.Name = `Order_${o.index}`;
+		card.LayoutOrder = order;
+		card.BackgroundColor3 = COLORS.surface2;
+		card.BackgroundTransparency = 0.15;
+		card.AutomaticSize = Enum.AutomaticSize.Y;
+		card.Size = new UDim2(1, -10, 0, 0);
+		corner(12, card);
+		const pad = new Instance("UIPadding");
+		pad.PaddingTop = new UDim(0, 8);
+		pad.PaddingBottom = new UDim(0, 8);
+		pad.PaddingLeft = new UDim(0, 10);
+		pad.PaddingRight = new UDim(0, 10);
+		pad.Parent = card;
+		const layout = new Instance("UIListLayout");
+		layout.Padding = new UDim(0, 4);
+		layout.SortOrder = Enum.SortOrder.LayoutOrder;
+		layout.Parent = card;
+		const head = text(card, "Want", `WANTS: ${wantTitle(o)}`, 18, COLORS.textPrimary, Enum.FontWeight.Bold);
+		head.LayoutOrder = 0;
+		const terms = `Pays ${premiumText(o.premiumBp)} its value  ·  ${o.fillsLeft} fill${o.fillsLeft === 1 ? "" : "s"} left`;
+		text(card, "Terms", terms, 14, COLORS.textSecondary).LayoutOrder = 1;
+		if (o.registryCredit) text(card, "Rare", "Rare request: counts for your Registry", 14, KZ4_MINT).LayoutOrder = 2;
+		if (o.candidates.size() === 0) {
+			text(card, "None", "You have no bot for this order yet.", 14, COLORS.textDisabled).LayoutOrder = 3;
+		}
+		o.candidates.forEach((c, i) => {
+			if (i >= MAX_CANDIDATES) return;
+			botRow(card, c, 10 + i, (row) =>
+				smallButton(row, "Sell", `SELL +${c.payout}`, !waiting && o.fillsLeft > 0, () => {
+					waiting = true;
+					actions.sellToOrder(o.index, c.uid);
+					redraw();
+				}),
+			);
+		});
+		card.Parent = body;
+	};
+
+	const redraw = () => {
+		body.Destroy();
+		body = list(inner);
+		status.Text = statusText(Workspace.GetServerTimeNow());
+		paintTabs();
+		if (view === undefined) return;
+		if (tab === "odds") {
+			let n = 0;
+			for (const group of orderOdds(versionAt(EXCHANGE.versions, slotStart(view.slot)))) {
+				text(body, "Heading", group.heading, 16, KZ4_MINT, Enum.FontWeight.Bold).LayoutOrder = n++;
+				for (const row of group.rows) {
+					text(body, "Row", `${row.title}  ·  ${row.odds}  ·  pays ${row.premium}`, 14, COLORS.textPrimary).LayoutOrder = n++;
+				}
+			}
+			text(body, "Note", "Each order is drawn on its own from its list. Salvage always pays 0.4x.", 13, COLORS.textSecondary).LayoutOrder = n++;
+			return;
+		}
+		if (!view.enabled || !view.unlocked) {
+			text(body, "Closed", statusText(Workspace.GetServerTimeNow()), 18, COLORS.textPrimary);
+			return;
+		}
+		if (tab === "orders") {
+			view.orders.forEach((o, i) => drawOrder(o, i));
+			return;
+		}
+		if (view.salvage.size() === 0) text(body, "Empty", "You have no bots KZ-4 can take.", 16, COLORS.textDisabled);
+		view.salvage.forEach((s, i) =>
+			botRow(body, s, i, (row) =>
+				smallButton(row, "Salvage", s.payout > 0 ? `SALVAGE +${s.payout}` : "SALVAGE +0 (cap)", !waiting, () => {
+					waiting = true;
+					actions.salvage(s.uid);
+					redraw();
+				}),
+			),
+		);
+	};
+
+	for (const [id, label] of [
+		["orders", "ORDERS"],
+		["salvage", "SALVAGE"],
+		["odds", "ODDS"],
+	] as const) {
+		const b = new Instance("TextButton");
+		b.Name = `Tab_${id}`;
+		b.Size = UDim2.fromOffset(120, 34);
+		b.FontFace = uiFont(Enum.FontWeight.Bold);
+		b.TextSize = 16;
+		b.Text = label;
+		b.BorderSizePixel = 0;
+		corner(8, b);
+		b.Parent = tabs;
+		b.Activated.Connect(() => {
+			tab = id;
+			redraw();
+		});
+		tabButtons.set(id, b);
+	}
+	redraw();
+
+	return {
+		frame: panel,
+		setVisible(visible) {
+			panel.Visible = visible;
+		},
+		isVisible() {
+			return panel.Visible;
+		},
+		update(fresh) {
+			view = fresh;
+			waiting = false;
+			redraw();
+		},
+		showResult(value, good) {
+			resultShown += 1;
+			const mine = resultShown;
+			result.Text = value;
+			result.TextColor3 = good ? KZ4_MINT : COLORS.warn;
+			task.delay(4, () => {
+				if (resultShown === mine) result.Text = "";
+			});
+		},
+		tick(now) {
+			status.Text = statusText(now);
+		},
+	};
+}

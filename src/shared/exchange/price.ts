@@ -8,12 +8,20 @@ import { BP_ONE, variantTermBp } from "shared/collection/income";
 import { EXCHANGE, ExchangeConstants, ExchangeWant } from "shared/content/generatedExchange";
 import { Bot } from "shared/profile/schema";
 
+/** The mutation bonus cap: +300% (the term is at most 4.0x). */
+export const MUTATION_CAP_BP = 30000;
+
 /**
- * The mutation term in bp (1 + the sum of the bot's mutation bonuses). Mutations arrive with the
- * weather slice; until then no bot carries a known mutation and the term is 1.0x.
+ * Mutation bonuses in bp by mutation id. Empty until the weather slice adds the mutation table;
+ * then this reads it, and a bot's ref rises with its mutations like its income does.
  */
-export function mutationTermBp(_muts: ReadonlyArray<string>): number {
-	return BP_ONE;
+const MUTATION_BONUS_BP: ReadonlyMap<string, number> = new Map<string, number>();
+
+/** The mutation term in bp: 1 + the sum of the bot's known mutation bonuses, capped at +300%. */
+export function mutationTermBp(muts: ReadonlyArray<string>): number {
+	let sum = 0;
+	for (const id of muts) sum += MUTATION_BONUS_BP.get(id) ?? 0;
+	return BP_ONE + math.min(sum, MUTATION_CAP_BP);
 }
 
 /** The bot's reference price. 0 for a rarity this build does not know. */

@@ -1,6 +1,7 @@
 // Names the server and client share for the KZ-4 Exchange: remotes, events, player attributes,
 // the stall in Workspace, and the bot uid shape the Sell remote accepts.
 // Pure: no Roblox services.
+import { Vec3, vec } from "shared/tow/vec";
 
 /** Client to server remotes (specs in shared/net/remotes.ts). */
 export const EXCHANGE_REMOTES = {
@@ -34,6 +35,21 @@ export const EXCHANGE_PROMPT_ANCHOR = "PromptAnchor";
 export const KZ4_MODEL = "KZ4";
 /** Parts of KZ-4 tagged with this attribute make up the ticker visor the client animates. */
 export const TICKER_ATTR = "Ticker";
+
+/**
+ * Where the stall stands on the Dock Ring deck: across the spawn from the Capacitor Rig, clear of
+ * the plots, the dock bay and the wreck lanes. Its counter faces EXCHANGE_STALL_FACES (the spawn).
+ * Hand-placed; tuned by eye in the play test.
+ */
+export const EXCHANGE_STALL_POSITION: Vec3 = vec(-18, 0, -16);
+export const EXCHANGE_STALL_FACES: Vec3 = vec(0, 0, -10);
+
+/** Horizontal distance from a character to the stall, for the trade range check. */
+export function distanceToStall(position: Vec3): number {
+	const dx = position.x - EXCHANGE_STALL_POSITION.x;
+	const dz = position.z - EXCHANGE_STALL_POSITION.z;
+	return math.sqrt(dx * dx + dz * dz);
+}
 
 /** HttpService GUIDs are 36 characters; specs use short ids. */
 export const BOT_UID_MAX_LENGTH = 36;
