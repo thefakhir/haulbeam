@@ -3,7 +3,7 @@
 // 2 s glow pulse at rest, and a brighter rim while held. It sits above Roblox's jump button
 // (also bottom-right) so the two never overlap.
 
-import { TweenService } from "@rbxts/services";
+import { TweenService, UserInputService } from "@rbxts/services";
 import { COLORS, uiFont } from "./theme";
 
 const SIZE = 120;
@@ -50,33 +50,35 @@ export function createBeamButton(parent: ScreenGui, onDown: () => void, onUp: ()
 	);
 	pulse.Play();
 
-	let held = false;
-	const press = () => {
-		if (held) return;
-		held = true;
-		rim.Color = COLORS.beamCore;
-		onDown();
-	};
+	// The touch that pressed the button. It is released when that same touch ends anywhere on
+	// the screen, so a finger that slides off the button and lifts elsewhere still lets go.
+	let touch: InputObject | undefined;
 	const release = () => {
-		if (!held) return;
-		held = false;
+		if (touch === undefined) return;
+		touch = undefined;
 		rim.Color = COLORS.accentLip;
 		onUp();
 	};
 	button.InputBegan.Connect((input) => {
-		if (input.UserInputType === Enum.UserInputType.Touch) press();
+		if (input.UserInputType !== Enum.UserInputType.Touch || touch !== undefined) return;
+		touch = input;
+		rim.Color = COLORS.beamCore;
+		onDown();
 	});
-	button.InputEnded.Connect((input) => {
-		if (input.UserInputType === Enum.UserInputType.Touch) release();
+	const ended = UserInputService.InputEnded.Connect((input) => {
+		if (input === touch) release();
 	});
-	// A finger that slides off the button also lets go.
-	button.MouseLeave.Connect(release);
+	const touchEnded = UserInputService.TouchEnded.Connect((input) => {
+		if (input === touch) release();
+	});
 
 	button.Parent = parent;
 
 	return {
 		destroy() {
 			release();
+			ended.Disconnect();
+			touchEnded.Disconnect();
 			pulse.Cancel();
 			button.Destroy();
 		},

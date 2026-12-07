@@ -72,6 +72,7 @@ function ensureAttachment(part: BasePart): Attachment {
 
 export function startWreckDrift(): WreckDriftController {
 	const wrecks = new Map<string, LocalWreck>();
+	const visible = new Map<string, boolean>();
 	const localFolder = new Instance("Folder");
 	localFolder.Name = "HaulbeamLocalWrecks";
 	localFolder.Parent = Workspace;
@@ -143,6 +144,8 @@ export function startWreckDrift(): WreckDriftController {
 		for (const c of w.connections) c.Disconnect();
 		w.part.Destroy();
 		wrecks.delete(entry.Name);
+		// Forget the visibility flag too, so an entry re-added under the same id starts fresh.
+		visible.delete(entry.Name);
 	}
 
 	task.spawn(() => {
@@ -151,8 +154,6 @@ export function startWreckDrift(): WreckDriftController {
 		feed.ChildRemoved.Connect(remove);
 		for (const child of feed.GetChildren()) add(child);
 	});
-
-	const visible = new Map<string, boolean>();
 
 	RunService.RenderStepped.Connect(() => {
 		const now = Workspace.GetServerTimeNow();
@@ -174,9 +175,6 @@ export function startWreckDrift(): WreckDriftController {
 			cframes.push(new CFrame(p.x, p.y, p.z).mul(CFrame.Angles(0, yaw, 0)));
 		}
 		if (parts.size() > 0) Workspace.BulkMoveTo(parts, cframes, Enum.BulkMoveMode.FireCFrameChanged);
-		for (const [id] of visible) {
-			if (!wrecks.has(id)) visible.delete(id);
-		}
 	});
 
 	return {
