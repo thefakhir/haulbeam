@@ -1,8 +1,9 @@
 // Game-server DataStore request rate limits (PLAN 2.2, day-1 item 11). Open Cloud reads by the
 // audit share the experience's DataStore budget with live servers, so servers cap their own use
 // below the default budget. Checked in TEST by the slice-2 smoke test (2026-12-07): a server
-// accepts limits for GetAsync and SetIncrementAsync, and refuses UpdateAsync ("Does not apply to
-// DataStoreRequestType.UpdateAsync"), so ProfileStore's UpdateAsync calls cannot be capped here.
+// accepts the call for GetAsync and SetIncrementAsync, and refuses it for UpdateAsync ("Does not
+// apply to DataStoreRequestType.UpdateAsync"), so no limit is set for UpdateAsync, the request
+// ProfileStore mostly uses. Whether an accepted limit actually throttles requests is not checked.
 import { DataStoreService } from "@rbxts/services";
 
 /** Requests per minute: a base, plus this many for each player in the server. */

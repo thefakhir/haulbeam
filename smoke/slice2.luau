@@ -272,6 +272,7 @@ section("docks", function()
 	check(total <= dock.serverPartBudget, "8 full docks plus impostors are within the server part budget")
 	local root = docks.docksRoot()
 	local botModels, impostors, rings = 0, 0, 0
+	local standing = true
 	for i = 0, dock.plotCount - 1 do
 		local plot = root:FindFirstChild("Plot" .. (i + 1))
 		if plot then
@@ -291,6 +292,17 @@ section("docks", function()
 			local folder = plot:FindFirstChild("Bots")
 			for _, m in (folder and folder:GetChildren() or {}) do
 				botModels += 1
+				-- The bot stands on its pad: its lowest point is at the pad top (legs splay a little).
+				local pad = plot:FindFirstChild("Pad" .. tostring((m:GetAttribute("Pad") or 0) + 1))
+				local cf, size = m:GetBoundingBox()
+				local bottom = cf.Position.Y - size.Y / 2
+				if pad and pad:IsA("BasePart") then
+					local padTop = pad.Position.Y + 0.2
+					if bottom < padTop - 0.2 or bottom > padTop + 0.5 then
+						standing = false
+						print(string.format("info: %s bottom %.2f, pad top %.2f", m.Name, bottom, padTop))
+					end
+				end
 				local n = 0
 				for _, d in m:GetDescendants() do
 					if d:IsA("BasePart") then
@@ -306,6 +318,7 @@ section("docks", function()
 	check(botModels == dock.plotCount * dock.padCount, "every pad of every dock holds a bot")
 	check(impostors == dock.plotCount, "every dock has a one-part impostor")
 	check(rings == dock.plotCount * dock.padCount, "every pad has a Glow ring")
+	check(standing, "every bot stands on its pad (not sunk into the deck or floating)")
 	for i = 0, dock.plotCount - 1 do
 		docks.clearPlot(i)
 	end

@@ -63,7 +63,10 @@ export function modelFromSpec(name: string, spec: ReadonlyArray<PartSpec>): Mode
 		if (s.slot === "primary" && primary === undefined) primary = p;
 	}
 	model.PrimaryPart = primary;
-	model.WorldPivot = new CFrame();
+	// With a PrimaryPart, the model's pivot is PrimaryPart.CFrame * PivotOffset (WorldPivot is
+	// ignored), so move the pivot to the base centre: PivotTo then stands the bot on its base.
+	if (primary) primary.PivotOffset = primary.CFrame.Inverse();
+	else model.WorldPivot = new CFrame();
 	return model;
 }
 
