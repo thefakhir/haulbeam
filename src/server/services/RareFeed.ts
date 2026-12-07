@@ -3,6 +3,8 @@
 // shared/feed/feed) on MessagingService; every other server renders the same line from its own
 // preset templates. Each server keeps only the last few lines.
 // - Rate: one line per publishIntervalSeconds per server; reboots in between are not sent.
+//   Lines from other servers are capped too (REMOTE_LINE_INTERVAL_SECONDS), so many live
+//   servers cannot flood the feed.
 // - Opt-out: a player who turned their name off in Settings is sent with the anonymous
 //   template and no name at all.
 // - Policy: a player sees the feed only when PolicyGate allows endlessFeed; while their check
@@ -14,13 +16,17 @@ import { BotRoll } from "shared/collection/roll";
 import { FEED } from "shared/content/generatedFeed";
 import { FEED_ATTR, FEED_TOPIC, FEED_UPDATE_EVENT } from "shared/feed/contract";
 import {
+	FeedInbox,
 	FeedLine,
 	FeedLog,
 	FeedMessage,
 	FeedRateLimiter,
+	FeedSettings,
+	REMOTE_LINE_INTERVAL_SECONDS,
 	buildFeedMessage,
+	feedUpdateFor,
 	isFeedWorthy,
-	parseFeedMessage,
+	isOptedOut,
 	renderFeedLine,
 } from "shared/feed/feed";
 import { FeedClick, SetFeedOptOut } from "shared/net/remotes";
@@ -44,6 +50,12 @@ const SERVER_ID = HttpService.GenerateGUID(false);
 
 const log = new FeedLog(FEED.shownLines);
 const limiter = new FeedRateLimiter(FEED.publishIntervalSeconds);
+const remoteLimiter = new FeedRateLimiter(REMOTE_LINE_INTERVAL_SECONDS);
+const inbox = new FeedInbox(SERVER_ID, remoteLimiter);
+/** False stops messages from the live topic (smoke tests only; receive() still works). */
+let liveMessages = true;
+/** Where a player's saved settings come from. Replaceable so the smoke test can use a stub. */
+let settingsOf: (player: Player) => FeedSettings | undefined = (player) => Profile.sessionOf(player)?.data().settings;
 /** Lines changed since the last tick. */
 let dirty = false;
 /** Player -> what their client was last told: allowed or not. */
@@ -69,21 +81,38 @@ export function serverId(): string {
 	return SERVER_ID;
 }
 
-/** Adds a message's line to this server's feed. Returns false when it renders to nothing. */
-function show(message: FeedMessage): boolean {
-	const line = renderFeedLine(message);
-	if (!line) return false;
+/** Adds a line to this server's feed. */
+function show(line: FeedLine): void {
 	log.push(line);
 	dirty = true;
+}
+
+/**
+ * Handles one message from MessagingService (or the smoke test). Returns true when shown: not
+ * when it is malformed, this server's own echo, or over the rate for lines from other servers.
+ */
+export function receive(data: unknown): boolean {
+	if (!enabled()) return false;
+	const line = inbox.accept(data, serverClock.now());
+	if (!line) return false;
+	show(line);
 	return true;
 }
 
-/** Handles one message from MessagingService (or the smoke test). Returns true when shown. */
-export function receive(data: unknown): boolean {
-	if (!enabled()) return false;
-	const message = parseFeedMessage(data);
-	if (!message || message.s === SERVER_ID) return false;
-	return show(message);
+/** Turns messages from the live topic off or back on (smoke tests only). */
+export function setLiveMessagesForTests(on: boolean): void {
+	liveMessages = on;
+}
+
+/** Replaces where saved settings come from (smoke tests only). */
+export function setSettingsLookupForTests(lookup: (player: Player) => FeedSettings | undefined): void {
+	settingsOf = lookup;
+}
+
+/** Lets the next line out at once, both this server's and another's (smoke tests only). */
+export function resetLimitsForTests(): void {
+	limiter.reset();
+	remoteLimiter.reset();
 }
 
 /** Sends a message to every server. Replaceable so the smoke test never posts to live servers. */
@@ -115,7 +144,7 @@ function sendReboot(player: Player, roll: BotRoll): void {
 	if (!enabled() || !isFeedWorthy(roll.rarity)) return;
 	if (!limiter.tryTake(serverClock.now())) return;
 	// No profile (should not happen after a reboot): treat as opted out, never show the name.
-	const optOut = Profile.sessionOf(player)?.data().settings.feedOptOut !== false;
+	const optOut = isOptedOut(settingsOf(player));
 	const message = buildFeedMessage({
 		sender: SERVER_ID,
 		model: roll.model,
@@ -124,12 +153,10 @@ function sendReboot(player: Player, roll: BotRoll): void {
 		displayName: player.DisplayName,
 		optOut,
 	});
-	if (show(message)) publish(message);
-}
-
-function send(player: Player, allowed: boolean): void {
-	remoteEvent(FEED_UPDATE_EVENT)?.FireClient(player, allowed, allowed ? log.lines() : []);
-	told.set(player, allowed);
+	const line = renderFeedLine(message);
+	if (!line) return;
+	show(line);
+	publish(message);
 }
 
 /** Sends each Ready player the feed if it changed, or that it is now hidden or shown. */
@@ -138,9 +165,10 @@ function tick(): void {
 	dirty = false;
 	for (const player of Players.GetPlayers()) {
 		if (player.GetAttribute(ATTR_READY) !== true) continue;
-		const allowed = allowedFor(player);
-		const before = told.get(player);
-		if (before !== allowed || (allowed && changed)) send(player, allowed);
+		const update = feedUpdateFor(allowedFor(player), told.get(player), changed, log.lines());
+		if (!update) continue;
+		remoteEvent(FEED_UPDATE_EVENT)?.FireClient(player, update.allowed, update.lines);
+		told.set(player, update.allowed);
 	}
 }
 
@@ -150,7 +178,7 @@ function subscribe(): void {
 			if (attempt > 0) task.wait(SUBSCRIBE_RETRY_DELAYS[attempt - 1]);
 			const [ok, err] = pcall(() =>
 				MessagingService.SubscribeAsync(FEED_TOPIC, (packet) => {
-					receive((packet as { Data?: unknown }).Data);
+					if (liveMessages) receive((packet as { Data?: unknown }).Data);
 				}),
 			);
 			if (ok) {
@@ -168,16 +196,21 @@ export function isSubscribed(): boolean {
 	return subscribed;
 }
 
-function handleOptOut(player: Player, optOut: boolean): void {
-	const session = Profile.sessionOf(player);
-	if (!session) return;
-	session.data().settings.feedOptOut = optOut;
+/**
+ * Saves the player's choice (SetFeedOptOut) and mirrors it to their FeedOptOut attribute, which
+ * the client's button reads. Returns false when they have no profile (nothing saved).
+ */
+export function saveOptOut(player: Player, optOut: boolean): boolean {
+	const settings = settingsOf(player);
+	if (!settings) return false;
+	settings.feedOptOut = optOut;
 	player.SetAttribute(FEED_ATTR.optOut, optOut);
+	return true;
 }
 
 export function start(): void {
 	subscribe();
-	onClientRemote(SetFeedOptOut, (player, [optOut]) => handleOptOut(player, optOut));
+	onClientRemote(SetFeedOptOut, (player, [optOut]) => saveOptOut(player, optOut));
 	onClientRemote(FeedClick, (player) => {
 		if (allowedFor(player)) logFeedClick(player);
 	});

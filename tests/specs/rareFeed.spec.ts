@@ -6,14 +6,18 @@
 import { FEED, FeedConstants } from "shared/content/generatedFeed";
 import {
 	FEED_MESSAGE_VERSION,
+	FeedInbox,
 	FeedLog,
 	FeedMessage,
 	FeedRateLimiter,
+	REMOTE_LINE_INTERVAL_SECONDS,
 	articleFor,
 	buildFeedMessage,
 	cleanName,
+	feedUpdateFor,
 	fillTemplate,
 	isFeedWorthy,
+	isOptedOut,
 	parseFeedLines,
 	parseFeedMessage,
 	renderFeedLine,
@@ -202,5 +206,75 @@ describe("rate limit and length", (it) => {
 		expect(limiter.tryTake(0)).toBe(true);
 		expect(limiter.tryTake(29)).toBe(false);
 		expect(limiter.tryTake(30)).toBe(true);
+	});
+});
+
+describe("lines from other servers", (it) => {
+	const SELF = "this-server";
+	const other = (n: string) => ({ v: 1, s: "other", t: "named", m: "scuttler_pincer", z: "huge", x: "standard", n });
+	it("takes at most one line per REMOTE_LINE_INTERVAL_SECONDS and drops the rest", () => {
+		const inbox = new FeedInbox(SELF, new FeedRateLimiter(REMOTE_LINE_INTERVAL_SECONDS));
+		expect(inbox.accept(other("A"), 0)?.text).toBe("A rebooted a Huge Pincer!");
+		expect(inbox.accept(other("B"), 1) === undefined).toBe(true);
+		expect(inbox.accept(other("C"), REMOTE_LINE_INTERVAL_SECONDS - 0.1) === undefined).toBe(true);
+		expect(inbox.accept(other("D"), REMOTE_LINE_INTERVAL_SECONDS)?.text).toBe("D rebooted a Huge Pincer!");
+	});
+	it("a flood from 100 servers in 60 s shows at most one line per interval", () => {
+		const inbox = new FeedInbox(SELF, new FeedRateLimiter(REMOTE_LINE_INTERVAL_SECONDS));
+		let shown = 0;
+		for (let i = 0; i < 600; i++) if (inbox.accept(other(`P${i % 50}`), i * 0.1)) shown += 1;
+		expect(shown).toBe(math.ceil(60 / REMOTE_LINE_INTERVAL_SECONDS));
+	});
+	it("junk, below-tier lines and this server's own echo never use up the slot", () => {
+		const inbox = new FeedInbox(SELF, new FeedRateLimiter(REMOTE_LINE_INTERVAL_SECONDS));
+		expect(inbox.accept("junk", 0) === undefined).toBe(true);
+		expect(inbox.accept({ ...other("A"), s: SELF }, 0) === undefined).toBe(true);
+		expect(inbox.accept({ ...other("A"), m: "orbiter_halo" }, 0) === undefined).toBe(true);
+		expect(inbox.accept({ ...other("A"), n: "{model}" }, 0) === undefined).toBe(true);
+		expect(inbox.accept(other("B"), 0)?.text).toBe("B rebooted a Huge Pincer!");
+	});
+	it("reset lets the next line in at once", () => {
+		const limiter = new FeedRateLimiter(REMOTE_LINE_INTERVAL_SECONDS);
+		const inbox = new FeedInbox(SELF, limiter);
+		expect(inbox.accept(other("A"), 0) !== undefined).toBe(true);
+		expect(inbox.accept(other("B"), 0) === undefined).toBe(true);
+		limiter.reset();
+		expect(inbox.accept(other("B"), 0) !== undefined).toBe(true);
+	});
+});
+
+describe("the server's per-player decisions", (it) => {
+	it("only a saved false shows the name: no profile or no value keeps it out", () => {
+		expect(isOptedOut(undefined)).toBe(true);
+		expect(isOptedOut({})).toBe(true);
+		expect(isOptedOut({ feedOptOut: true })).toBe(true);
+		expect(isOptedOut({ feedOptOut: false })).toBe(false);
+	});
+	it("an opted-in player's message carries the name; an opted-out one's has no name field", () => {
+		const named = buildFeedMessage({ ...event(isOptedOut({ feedOptOut: false })) });
+		expect(named.t).toBe("named");
+		expect(named.n).toBe("Nova");
+		const hidden = buildFeedMessage({ ...event(isOptedOut({ feedOptOut: true })) });
+		expect(hidden.t).toBe("anonymous");
+		expect(hidden.n === undefined).toBe(true);
+		expect(lineOf(hidden)).toBe("A pilot rebooted a Colossal Chrome Pincer!");
+	});
+	const lines = [{ text: "Nova rebooted a Pincer!", rarity: "E" as const }];
+	it("a denied or pending player gets (false, []) once, never lines", () => {
+		const first = feedUpdateFor(false, undefined, true, lines);
+		expect(first !== undefined && first.allowed === false && first.lines.size() === 0).toBe(true);
+		expect(feedUpdateFor(false, false, true, lines) === undefined).toBe(true);
+		expect(feedUpdateFor(false, false, false, lines) === undefined).toBe(true);
+		const revoked = feedUpdateFor(false, true, false, lines);
+		expect(revoked !== undefined && revoked.allowed === false && revoked.lines.size() === 0).toBe(true);
+	});
+	it("an allowed player gets the lines when first allowed and whenever they change", () => {
+		const first = feedUpdateFor(true, undefined, false, lines);
+		expect(first !== undefined && first.allowed && first.lines.size() === 1).toBe(true);
+		const opened = feedUpdateFor(true, false, false, lines);
+		expect(opened !== undefined && opened.allowed && opened.lines.size() === 1).toBe(true);
+		expect(feedUpdateFor(true, true, false, lines) === undefined).toBe(true);
+		const changed = feedUpdateFor(true, true, true, lines);
+		expect(changed !== undefined && changed.allowed && changed.lines.size() === 1).toBe(true);
 	});
 });

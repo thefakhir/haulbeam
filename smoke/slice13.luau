@@ -7,10 +7,15 @@
 --      stub that says yes allows it; a player the gate has never seen is denied.
 --   3. The feed renders only preset templates: a message from "another server" with extra text
 --      shows the template line; this server's own echo is skipped; an unknown model is dropped;
---      the server keeps at most 5 lines.
+--      a second line from another server within the remote-line interval is dropped; the server
+--      keeps at most 5 lines.
 --   4. A reboot by a player with no profile goes out anonymous (no name); a Rare reboot does not
 --      go in the feed; the rate limit lets one line through per 10 s. The publish is replaced by
 --      a recorder here, so nothing reaches the live rarefeed topic.
+--   4b. With a stub for saved settings: an opted-in player's line and message carry the name; an
+--      opted-out player's do not; saveOptOut saves the choice and sets the FeedOptOut attribute.
+-- Messages from the live rarefeed topic are turned off for the whole run (direct receive() calls
+-- still work), so a line from a live TEST server cannot break the checks.
 --   5. Report only: whether MessagingService answers in this task (a publish and subscribe on a
 --      separate smoke topic, so live TEST servers never show a smoke line).
 -- Prints "SMOKE PASS" or one "SMOKE FAIL: ..." line per failed check, and returns true only when
@@ -111,6 +116,9 @@ local feed = load(shared, { "feed", "feed" })
 local generatedFeed = load(shared, { "content", "generatedFeed" })
 local PolicyGate = load(serverTs, { "services", "PolicyGate" })
 local RareFeed = load(serverTs, { "services", "RareFeed" })
+if RareFeed then
+	RareFeed.setLiveMessagesForTests(false)
+end
 
 -- 2. PolicyGate fails closed.
 section("policy gate", function()
@@ -189,6 +197,7 @@ section("feed templates", function()
 		n = "SmokeNova",
 		text = "visit example dot com",
 	}
+	RareFeed.resetLimitsForTests()
 	check(RareFeed.receive(forged), "a message from another server is shown")
 	local first = RareFeed.lines()[1]
 	check(
@@ -202,9 +211,13 @@ section("feed templates", function()
 	local unknown = table.clone(forged)
 	unknown.m = "not_a_model"
 	check(not RareFeed.receive(unknown), "an unknown model is dropped")
+	local second = table.clone(forged)
+	second.n = "SmokeSecond"
+	check(not RareFeed.receive(second), "a second line from another server within the interval is dropped")
 	for i = 1, 7 do
 		local m = table.clone(forged)
 		m.n = "Smoke" .. i
+		RareFeed.resetLimitsForTests()
 		RareFeed.receive(m)
 	end
 	check(#RareFeed.lines() == generatedFeed.FEED.shownLines, "the server keeps only the last 5 lines")
@@ -221,8 +234,8 @@ section("reboot lines", function()
 	RareFeed.setPublishForTests(function(message)
 		table.insert(published, message)
 	end)
-	-- Let any earlier interval run out first.
-	task.wait(generatedFeed.FEED.publishIntervalSeconds)
+	-- Start with no earlier line in the interval.
+	RareFeed.resetLimitsForTests()
 	local player = { UserId = -105, DisplayName = "SmokePilot", Name = "SmokePilot" }
 	local before = RareFeed.lines()[1]
 	RareFeed.onReboot(player, { model = "orbiter_halo", rarity = "R", size = "huge", variant = "chrome" })
@@ -243,6 +256,66 @@ section("reboot lines", function()
 	check(sent ~= nil and sent.t == "anonymous", "the published message uses the anonymous template")
 	check(sent ~= nil and sent.n == nil, "the published message has no name field")
 	check(sent ~= nil and sent.s == RareFeed.serverId(), "the published message carries this server's id")
+end)
+
+-- 4b. Opt-out through onReboot and saveOptOut, with a stub for the saved settings.
+section("opt-out", function()
+	if not RareFeed then
+		return
+	end
+	local published = {}
+	RareFeed.setPublishForTests(function(message)
+		table.insert(published, message)
+	end)
+	local settings = { feedOptOut = false }
+	local attributes = {}
+	local player = {
+		UserId = -106,
+		DisplayName = "SmokeNamed",
+		Name = "SmokeNamed",
+		SetAttribute = function(_self, key, value)
+			attributes[key] = value
+		end,
+	}
+	RareFeed.setSettingsLookupForTests(function(p)
+		return if p == player then settings else nil
+	end)
+	local reboot = { model = "scuttler_pincer", rarity = "E", size = "huge", variant = "standard" }
+
+	RareFeed.resetLimitsForTests()
+	RareFeed.onReboot(player, reboot)
+	local named = RareFeed.lines()[1]
+	check(
+		named ~= nil and named.text == "SmokeNamed rebooted a Huge Pincer!",
+		"an opted-in player's line carries the name: " .. tostring(named and named.text)
+	)
+	task.wait(0.5)
+	local sentNamed = published[1]
+	check(sentNamed ~= nil and sentNamed.t == "named", "an opted-in player's message uses the named template")
+	check(sentNamed ~= nil and sentNamed.n == "SmokeNamed", "an opted-in player's message carries the name")
+
+	check(RareFeed.saveOptOut(player, true), "saveOptOut saves when there are settings")
+	check(settings.feedOptOut == true, "saveOptOut stores the opt-out in the settings")
+	check(attributes.FeedOptOut == true, "saveOptOut sets the FeedOptOut attribute")
+
+	RareFeed.resetLimitsForTests()
+	RareFeed.onReboot(player, reboot)
+	local hidden = RareFeed.lines()[1]
+	check(
+		hidden ~= nil and hidden.text == "A pilot rebooted a Huge Pincer!",
+		"an opted-out player's line has no name: " .. tostring(hidden and hidden.text)
+	)
+	task.wait(0.5)
+	local sentHidden = published[2]
+	check(
+		sentHidden ~= nil and sentHidden.t == "anonymous",
+		"an opted-out player's message uses the anonymous template"
+	)
+	check(sentHidden ~= nil and sentHidden.n == nil, "an opted-out player's message has no name field")
+	check(#published == 2, "two messages published (got " .. #published .. ")")
+
+	local stranger = { UserId = -107, SetAttribute = function() end }
+	check(not RareFeed.saveOptOut(stranger, true), "saveOptOut saves nothing without settings")
 end)
 
 -- 5. MessagingService in this task (report only; real servers are checked in the play test).

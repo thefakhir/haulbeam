@@ -11,6 +11,12 @@ import { FEED, FeedConstants, FeedTemplateId } from "shared/content/generatedFee
 export const FEED_MESSAGE_VERSION = 1;
 /** Longest sender id a message may carry (a GUID is 36). */
 const MAX_SENDER_LENGTH = 64;
+/**
+ * Seconds between lines this server takes from other servers. Each server sends at most one line
+ * per publishIntervalSeconds, but with many servers live the lines from all of them add up; past
+ * this rate the rest are dropped, so the feed stays readable.
+ */
+export const REMOTE_LINE_INTERVAL_SECONDS = 3;
 /** Size and variant ids left out of a line: "a Standard Standard Pincer" reads badly. */
 const PLAIN_ID = "standard";
 
@@ -177,6 +183,61 @@ export class FeedRateLimiter {
 		this.last = now;
 		return true;
 	}
+
+	/** Forgets the last line, so the next one goes out at once (smoke tests only). */
+	reset(): void {
+		this.last = undefined;
+	}
+}
+
+/**
+ * Lines from other servers. A message is parsed, this server's own echo is skipped and the line
+ * is rendered before the rate is checked, so junk and echoes never use up the slot.
+ */
+export class FeedInbox {
+	constructor(
+		private readonly selfId: string,
+		private readonly limiter: FeedRateLimiter,
+		private readonly feed: FeedConstants = FEED,
+	) {}
+
+	/** The line to show for this message at `now`, or undefined when it is dropped. */
+	accept(data: unknown, now: number): FeedLine | undefined {
+		const message = parseFeedMessage(data, this.feed);
+		if (!message || message.s === this.selfId) return undefined;
+		const line = renderFeedLine(message, this.feed);
+		if (!line) return undefined;
+		return this.limiter.tryTake(now) ? line : undefined;
+	}
+}
+
+/** The part of a player's saved settings the feed reads and writes. */
+export interface FeedSettings {
+	feedOptOut?: boolean;
+}
+
+/**
+ * True when the player's name stays out of the feed. Only a saved false shows the name: no
+ * settings (no profile) or a missing value counts as opted out.
+ */
+export function isOptedOut(settings: FeedSettings | undefined): boolean {
+	return settings?.feedOptOut !== false;
+}
+
+/**
+ * What the server sends a player's client on an update tick, or undefined when nothing changed
+ * for them. A player who may not see the feed gets (false, []) once, never lines.
+ * - allowed: they may see the feed now. told: what their client was last told, if anything.
+ * - changed: the lines changed since the last tick.
+ */
+export function feedUpdateFor(
+	allowed: boolean,
+	told: boolean | undefined,
+	changed: boolean,
+	lines: ReadonlyArray<FeedLine>,
+): { readonly allowed: boolean; readonly lines: ReadonlyArray<FeedLine> } | undefined {
+	if (told === allowed && !(allowed && changed)) return undefined;
+	return allowed ? { allowed: true, lines } : { allowed: false, lines: [] };
 }
 
 /** The latest lines only, newest first: never an endless list. */

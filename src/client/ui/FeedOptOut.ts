@@ -3,9 +3,18 @@
 // where this player's own feed is hidden by policy: it controls what other players see.
 import { Players } from "@rbxts/services";
 import { FEED_ATTR } from "shared/feed/contract";
+import { OptOutLabel, OptOutToggle } from "shared/feed/optOutToggle";
 import { SETTINGS_PAGE_TITLES } from "shared/ui/credits";
 import { whenSettings } from "./Settings";
 import { button, COLORS, TYPE_SIZE, uiFont } from "./theme";
+
+const LABELS: { readonly [K in OptOutLabel]: string } = {
+	on: "NAME IN FEED: ON",
+	off: "NAME IN FEED: OFF",
+	saving: "NAME IN FEED: SAVING...",
+};
+/** Seconds between checks for a choice the server has not saved yet. */
+const UPDATE_SECONDS = 0.25;
 
 function buildSocialPage(content: ScrollingFrame, save: (optOut: boolean) => void): void {
 	const player = Players.LocalPlayer;
@@ -29,17 +38,22 @@ function buildSocialPage(content: ScrollingFrame, save: (optOut: boolean) => voi
 	note.LayoutOrder = 2;
 	note.Parent = content;
 
+	// The label follows the saved value only; OptOutToggle re-sends a choice the server dropped.
 	const optedOut = (): boolean => player.GetAttribute(FEED_ATTR.optOut) === true;
-	const label = (optOut: boolean) => {
-		toggle.Text = optOut ? "NAME IN FEED: OFF" : "NAME IN FEED: ON";
+	const toggleState = new OptOutToggle();
+	const refresh = (send: boolean | undefined) => {
+		if (send !== undefined) save(send);
+		toggle.Text = LABELS[toggleState.label(optedOut())];
 	};
-	toggle.Activated.Connect(() => {
-		const wanted = !optedOut();
-		save(wanted);
-		label(wanted);
+	toggle.Activated.Connect(() => refresh(toggleState.tap(optedOut(), os.clock())));
+	player.GetAttributeChangedSignal(FEED_ATTR.optOut).Connect(() => refresh(toggleState.update(optedOut(), os.clock())));
+	refresh(undefined);
+	task.spawn(() => {
+		while (toggle.Parent) {
+			task.wait(UPDATE_SECONDS);
+			refresh(toggleState.update(optedOut(), os.clock()));
+		}
 	});
-	player.GetAttributeChangedSignal(FEED_ATTR.optOut).Connect(() => label(optedOut()));
-	label(optedOut());
 }
 
 /** Adds the Social page with the name setting to the Settings screen once it exists. */

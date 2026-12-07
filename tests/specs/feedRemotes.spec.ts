@@ -2,7 +2,9 @@
 // boolean, FeedClick takes nothing; malformed payloads are rejected and counted; floods are
 // dropped silently without strikes; neither moves value.
 // Run: scripts/test-file.sh tests/specs/feedRemotes.spec.ts
+import { dispatchRemote } from "shared/net/dispatch";
 import { RemoteGuardState } from "shared/net/guard";
+import { EconomyMutex } from "shared/net/mutex";
 import { CLIENT_REMOTES, FeedClick, SERVER_EVENT_NAMES, SetFeedOptOut } from "shared/net/remotes";
 import { FEED_REMOTES, FEED_UPDATE_EVENT } from "shared/feed/contract";
 import { newProfile } from "shared/profile/schema";
@@ -70,5 +72,24 @@ describe("feed remote payloads", (it) => {
 	});
 	it("a fresh profile shows the name (opt-out off)", () => {
 		expect(newProfile().settings.feedOptOut).toBe(false);
+	});
+});
+
+describe("feed remotes out of order (the server dispatch)", (it) => {
+	it("SetFeedOptOut before the profile has loaded does not run its handler", () => {
+		let ran = false;
+		const noProfile = (c: string) => c !== "profileLoaded";
+		expect(dispatchRemote(SetFeedOptOut, USER, noProfile, new EconomyMutex(), () => (ran = true))).toBe("precondition");
+		expect(ran).toBe(false);
+		expect(dispatchRemote(SetFeedOptOut, USER, () => true, new EconomyMutex(), () => (ran = true))).toBe("ran");
+		expect(ran).toBe(true);
+	});
+	it("FeedClick before Ready does not run its handler", () => {
+		let ran = false;
+		const notReady = (c: string) => c !== "ready";
+		expect(dispatchRemote(FeedClick, USER, notReady, new EconomyMutex(), () => (ran = true))).toBe("precondition");
+		expect(ran).toBe(false);
+		expect(dispatchRemote(FeedClick, USER, () => true, new EconomyMutex(), () => (ran = true))).toBe("ran");
+		expect(ran).toBe(true);
 	});
 });
