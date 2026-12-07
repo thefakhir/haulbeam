@@ -10,7 +10,7 @@ import { gateVolume } from "shared/zones/layout";
 import { StaticZoneStateSource, ZoneStateSource } from "shared/zones/seams";
 import { ZonePlayerState, hasZone, isZoneId } from "shared/zones/state";
 import { gateViews, relayPadViews } from "shared/zones/view";
-import { mountRelayPadMarkers } from "./ui/RelayPadMarkers";
+import { RELAY_CARDS_FOLDER, mountRelayPadMarkers } from "./ui/RelayPadMarkers";
 import { mountZoneGatePanel } from "./ui/ZoneGatePanel";
 import { COLORS, GLASS_TRANSPARENCY, uiFont } from "./ui/theme";
 
@@ -183,7 +183,18 @@ export function startZoneClient(): void {
 			if (panelHolder.Visible) refresh();
 		});
 		// The Buy cards are BillboardGuis: they go straight under PlayerGui so their buttons get input.
-		mountRelayPadMarkers(world, player.WaitForChild("PlayerGui"), source, (zone) => send(ZONE_REMOTES.buyRelayPad, zone));
+		// They are set not to reset on spawn; if a respawn clears them anyway, mount them again.
+		const playerGui = player.WaitForChild("PlayerGui");
+		const mountMarkers = () =>
+			mountRelayPadMarkers(world, playerGui, source, (zone) => send(ZONE_REMOTES.buyRelayPad, zone));
+		let markers = mountMarkers();
+		player.CharacterAdded.Connect(() => {
+			task.defer(() => {
+				if (playerGui.FindFirstChild(RELAY_CARDS_FOLDER) !== undefined) return;
+				markers.destroy();
+				markers = mountMarkers();
+			});
+		});
 
 		if (!folder) {
 			warn("[Haulbeam] remotes folder missing; zone purchases are off");

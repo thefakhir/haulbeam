@@ -16,6 +16,9 @@ function statusColor(theme: ZoneUiTheme, status: RelayPadView["status"]): Color3
 	return theme.padLocked;
 }
 
+/** The folder of Buy cards under the GUI parent. */
+export const RELAY_CARDS_FOLDER = "RelayPadCards";
+
 export interface RelayPadMarkers {
 	destroy(): void;
 }
@@ -48,6 +51,7 @@ function drawMarker(
 	gui.AlwaysOnTop = false;
 	gui.MaxDistance = 120;
 	gui.Active = true;
+	gui.ResetOnSpawn = false;
 	// Under PlayerGui with an Adornee, so the Buy button receives input.
 	gui.Adornee = box;
 	gui.Parent = guiFolder;
@@ -104,7 +108,7 @@ export function mountRelayPadMarkers(
 	folder.Name = "RelayPadMarkers";
 	folder.Parent = worldParent;
 	const guiFolder = new Instance("Folder");
-	guiFolder.Name = "RelayPadCards";
+	guiFolder.Name = RELAY_CARDS_FOLDER;
 	guiFolder.Parent = guiParent;
 	const redraw = () => {
 		folder.ClearAllChildren();

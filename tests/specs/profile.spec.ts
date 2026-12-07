@@ -58,6 +58,9 @@ describe("profile load", (it) => {
 		// Slice 3: the slice-2 save has no upgrades; Reconcile fills every one in at level 0.
 		expect(p.Data.upgrades.tow_speed).toBe(0);
 		expect(p.Data.upgrades.pad_slots).toBe(0);
+		// Slice 5: the older save has no zone lists; Reconcile fills both in empty.
+		expect(p.Data.zones !== undefined && p.Data.zones.size() === 0).toBe(true);
+		expect(p.Data.relays !== undefined && p.Data.relays.size() === 0).toBe(true);
 		expect(p.Data.beamPower).toBe(PROFILE_V1_FIXTURE.beamPower);
 	});
 	it("fills fields missing from an older save with Reconcile", () => {
