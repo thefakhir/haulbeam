@@ -389,6 +389,45 @@ def build_avatar(mats):
     return everything
 
 
+def build_beacon(mats):
+    """Salvage Drive beacon mast (slice 12): a Kenney Space Kit barrelLarge drum as the foot, two
+    metalStructure lattice blocks stacked into a chunky tower, a barrel lamp housing on top, a dark
+    name plate on the front face and a cyan lamp as its own object (the client turns it storm
+    green and throws sparks from it). Not env_sign_tower: that is Neon Nebula's landmark."""
+    objs = []
+    foot = H.import_source("ksk", "barrelLarge")
+    H.centre_source(foot)
+    H.apply_slots(foot, mats, [{"mat": "^metal$", "slot": "secondary"}], "trim")
+    H.fit_source(foot, 4.2, "xy")
+    H.xform(foot, scale=(1, 1, 0.45))
+    objs.append(foot)
+    z = H.bbox_world([foot])[1].z
+    front = 0.0
+    for _ in range(2):
+        seg = H.import_source("ksk", "metalStructure")
+        H.centre_source(seg)
+        H.apply_slots(seg, mats, [{"mat": "^metal$", "slot": "primary"}, {"mat": "^pipe$", "slot": "secondary"}], "primary")
+        H.fit_source(seg, 4.6, "z")
+        H.xform(seg, scale=(0.85, 0.85, 1.0), loc=(0, 0, z))
+        objs.append(seg)
+        smn, smx = H.bbox_world([seg])
+        front = smx.y
+        z = smx.z
+    housing = H.import_source("ksk", "barrel")
+    H.centre_source(housing)
+    H.apply_slots(housing, mats, [{"mat": "^metal$", "slot": "secondary"}], "trim")
+    H.fit_source(housing, 1.4, "z")
+    H.xform(housing, loc=(0, 0, z))
+    objs.append(housing)
+    top = H.bbox_world([housing])[1].z
+    panel_z = z - 2.3
+    # The name panel is a dark plate (the names themselves are a client sign above the lamp); no
+    # glass slot, so the prop stays at four objects.
+    objs.append(H.new_obj("panel", H.prim_box((3.0, 0.24, 2.0), loc=(0, front + 0.1, panel_z)), mats, "trim"))
+    objs.append(H.new_obj("keep_glow_lamp", H.prim_ico(0.8, subdiv=2, loc=(0, 0, top + 0.7)), mats, "glow"))
+    return objs
+
+
 # ---------------------------------------------------------------- the asset table
 
 # --- the player's home dock (hangar gate): one mesh per plot, around the code-built deck and pads.
@@ -681,6 +720,14 @@ asset("pickup_scrap_cluster",
       size=None, bevel=0.0, budget=900,
       names={"primary": "chunks", "secondary": "chunk_sides", "glow": "glints"})
 
+
+# --- Salvage Drive (slice 12)
+asset("beacon_mast",
+      build=build_beacon,
+      colours={"primary": C["light"], "secondary": C["bone"], "trim": C["dark"], "glow": C["cyan"]},
+      size=None, bevel=0.03, budget=3000,
+      names={"primary": "mast", "secondary": "braces", "trim": "foot", "glow": "lamp_glow"},
+      pivots=["glow_lamp"])
 
 # ---------------------------------------------------------------- build
 

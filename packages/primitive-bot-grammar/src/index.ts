@@ -621,7 +621,7 @@ export function buildExchangeStallSpec(): Array<PartSpec> {
 
 /**
  * The fallback for the beacon_mast prop (Salvage Drive): a lattice mast on a dark base with two
- * bone bands, a dark glass name panel halfway up and a glowing lamp on top, where the Bonus Storm
+ * bone bands, a dark name plate halfway up and a glowing lamp on top, where the Bonus Storm
  * sparks rise from. About 14 studs tall; 7 parts. Hull metals plus the cyan lamp (bible 4.4).
  */
 export function buildBeaconMastSpec(): Array<PartSpec> {
@@ -660,7 +660,7 @@ export function buildBeaconMastSpec(): Array<PartSpec> {
 		band("BandHigh", 11),
 		{
 			name: "Panel",
-			slot: "glass",
+			slot: "trim",
 			shape: "block",
 			size: v(3.2, 2, 0.3),
 			offset: v(0, 7.5, -0.7),

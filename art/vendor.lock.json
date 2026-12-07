@@ -245,6 +245,14 @@
      "sha256": "d8670270d304e856e44be52e425c8834cdbd93bec4891ad8d34a41807f32cab5"
     },
     {
+     "path": "extracted/Models/barrelLarge.mtl",
+     "sha256": "9f6bf5f25ef414c1da3a9cafb91dc13ffa76b7eeaf83e5707408301a1ef9d7ce"
+    },
+    {
+     "path": "extracted/Models/barrelLarge.obj",
+     "sha256": "18e07c1a2b03da01b34d04179a57b00f240b3be9a5c2b7a8775917803b845da6"
+    },
+    {
      "path": "extracted/Models/buildingCorridor.mtl",
      "sha256": "4beedc90e36091fd2e6913765c6fb3a8c84d757fe3ac1997e569dc7b3c590df2"
     },

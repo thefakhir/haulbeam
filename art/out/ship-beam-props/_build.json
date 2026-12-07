@@ -73,6 +73,40 @@
   },
   "tris": 824
  },
+ "beacon_mast": {
+  "attach": null,
+  "bevel_segments": 1,
+  "budget_tris": 3000,
+  "colours": {
+   "glow": "#3FF0FF",
+   "primary": "#8C97AF",
+   "secondary": "#E6E2D6",
+   "trim": "#343A4E"
+  },
+  "dims": [
+   4.165,
+   13.229,
+   4.138
+  ],
+  "kb": 92.7,
+  "name": "beacon_mast",
+  "objects": [
+   "primary_mast",
+   "secondary_braces",
+   "trim_foot",
+   "glow_lamp"
+  ],
+  "pivots": [
+   "glow_lamp"
+  ],
+  "slot_share": {
+   "glow": 0.035,
+   "primary": 0.34,
+   "secondary": 0.506,
+   "trim": 0.119
+  },
+  "tris": 1599
+ },
  "capacitor_rig": {
   "attach": null,
   "bevel_segments": 1,
