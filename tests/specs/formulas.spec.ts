@@ -2,7 +2,7 @@
 // It also proves the harness: a path-alias import of a workspace package (index module),
 // a baseUrl import from src/shared, a relative import inside the package, and RuntimeLib
 // helpers (instanceof, try/catch).
-import { placeholderHash } from "@haulbeam/rng";
+import { hash32 } from "@haulbeam/rng";
 import { wreckSeed } from "shared/formulas";
 import { describe, expect } from "./harness";
 
@@ -12,12 +12,13 @@ describe("wreckSeed", (it) => {
 	it("is stable for the same inputs", () => {
 		expect(wreckSeed(1, 0)).toBe(wreckSeed(1, 0));
 	});
-	it("matches the placeholder hash of the seed", () => {
-		expect(wreckSeed(7, 0)).toBe(placeholderHash(7));
+	it("is hash32 of its key string", () => {
+		expect(wreckSeed(7, 0)).toBe(hash32("wreck:7:0"));
 	});
-	it("matches a fixed value", () => {
-		// 7 xor 0x9e3779b9
-		expect(wreckSeed(7, 0)).toBe(0x9e3779be);
+	it("matches fixed values from the Python reference", () => {
+		// hash32 in tools/py/ref_rng.py: "wreck:7:0" and "wreck:4294967295:0" (seed -1 wrapped).
+		expect(wreckSeed(7, 0)).toBe(0x0ace6410);
+		expect(wreckSeed(-1, 0)).toBe(0xf07bd354);
 	});
 	it("differs between wreck indexes", () => {
 		expect(wreckSeed(1, 0) !== wreckSeed(1, 1)).toBe(true);

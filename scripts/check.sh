@@ -1,17 +1,20 @@
 #!/usr/bin/env bash
 # The pre-PR gate. Needs no keys and makes no network call.
-# Usage: check.sh
+# Usage: check.sh [spec...]
 #
 # Steps, in order; every step runs even if an earlier one fails, and a summary ends the output:
+#   content   content.sh --check (zod validation and the codegen drift check)
+#   rng-ref   tools/py/ref_rng.py --check (the golden vectors match the Python reference)
 #   build     build.sh (rbxtsc, then rojo build -> build/haulbeam.rbxl)
-#   lint      lint.sh on the files changed on this branch against main (typecheck, eslint,
-#             selene and stylua --check)
-# Spec files are not run here: run the ones this branch touched with test.sh, one file per run.
-# Later slices add steps (content validation, the codegen drift check and more).
+#   lint      lint.sh on the files changed on this branch against main
+#   spec      test-file.sh on each named spec file, one file per run
+# With no spec files the spec step is skipped: name the spec files this branch touched.
 # The summary carries step names, results and times only, so it can be pasted into a PR body.
 source "$(dirname "$0")/toolchain.sh"
 
-(($# == 0)) || die "check.sh takes no arguments; run spec files with test.sh, one file per run."
+for s in "$@"; do
+  [[ -f "$s" ]] || die "no such spec file: $s"
+done
 
 names=()
 results=()
@@ -34,8 +37,24 @@ step() {
   times+=("$((SECONDS - start))s")
 }
 
+skip() {
+  names+=("$1")
+  results+=("skip")
+  times+=("-")
+}
+
+step content "$HB_ROOT/scripts/content.sh" --check
+# A missing python3 fails this step; it is never skipped.
+step rng-ref python3 -I tools/py/ref_rng.py --check
 step build "$HB_ROOT/scripts/build.sh"
 step lint "$HB_ROOT/scripts/lint.sh"
+if (($#)); then
+  for s in "$@"; do
+    step "spec ${s##*/}" "$HB_ROOT/scripts/test-file.sh" "$s"
+  done
+else
+  skip spec
+fi
 
 echo
 echo "| Step | Result | Time |"

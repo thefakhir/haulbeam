@@ -1,0 +1,27 @@
+// Tow constants for the walking skeleton (slice 1). Distances are in studs, times in seconds.
+// Values marked "placeholder" have no tuned number yet; slice 3 (weight and training) tunes them.
+{
+  // Beam reach. The client auto-targets the nearest wreck in a cone this long.
+  beamLengthStuds: 25,
+  // The server accepts a lock up to beamLengthStuds + lockSlackStuds + lockDriftToleranceStuds
+  // from the character, to allow for ping and the wreck's drift.
+  lockSlackStuds: 4,
+  lockDriftToleranceStuds: 2, // placeholder
+
+  // Beam speed: the most a towed wreck moves per second (AlignPosition MaxVelocity).
+  towSpeedStudsPerSecond: 14, // placeholder
+
+  // Dock claim: the wreck must be inside the bay, and the character close to it.
+  dockBayRadiusStuds: 6, // placeholder
+  dockMaxCharacterDistanceStuds: 20,
+  // Minimum tow time = path length / towSpeedStudsPerSecond * this factor.
+  minElapsedTimeFactor: 0.9,
+  // Over any window of about a second, the server allows towSpeedStudsPerSecond * the time
+  // taken * this factor, plus a small fixed slack; more is a jump and resets the wreck.
+  maxPathStepFactor: 1.5,
+
+  // Server clamps on the unanchored wreck while a player owns it.
+  maxWreckSpeedStudsPerSecond: 40, // placeholder
+  minWreckMass: 1, // placeholder
+  maxWreckMass: 50, // placeholder
+}

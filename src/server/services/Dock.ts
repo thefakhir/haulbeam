@@ -1,0 +1,47 @@
+// DockClaim. The client names the wreck; the server checks its own view: the wreck in the
+// bay, the character within 20 studs of the bay centre, enough tow time for the distance, and a
+// smooth sampled path. Accepted: the wreck docks and leaves. Refused because of lag (not in
+// the bay yet, character a step too far): the tow goes on and the client may claim again.
+// Refused otherwise: the wreck resets to its drift path. Every refusal logs tow_reject.
+import { TOW } from "shared/content/generated";
+import { DockClaim } from "shared/net/remotes";
+import { isSoftReject, validateDockClaim } from "shared/towserver/validation";
+import { serverClock } from "../serverClock";
+import { logFunnel, logTowReject } from "./Analytics";
+import { onClientRemote } from "./RemoteGuard";
+import { removeWreck } from "./Spawn";
+import { activeTow, dropTow, finishTow, rootPosition, toVec } from "./Tow";
+import { DOCK_BAY } from "./World";
+
+function handleClaim(player: Player, wreckId: string): void {
+	const tow = activeTow(player);
+	if (!tow || tow.wreckId !== wreckId) {
+		logTowReject(player, "not_towing");
+		return;
+	}
+	const verdict = validateDockClaim(
+		{
+			track: tow.track,
+			wreckPosition: toVec(tow.part.Position),
+			characterPosition: rootPosition(player),
+			bay: DOCK_BAY,
+			now: serverClock.now(),
+		},
+		TOW,
+	);
+	if (!verdict.ok) {
+		if (isSoftReject(verdict.reason)) {
+			logTowReject(player, verdict.reason);
+		} else {
+			dropTow(player, verdict.reason);
+		}
+		return;
+	}
+	finishTow(player);
+	removeWreck(wreckId);
+	logFunnel(player, "first_dock");
+}
+
+export function start(): void {
+	onClientRemote(DockClaim, (player, [wreckId]) => handleClaim(player, wreckId));
+}
