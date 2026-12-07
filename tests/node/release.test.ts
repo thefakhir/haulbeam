@@ -113,6 +113,13 @@ describe("gateReasons", () => {
 	it("refuses while the release spec run has no record at all", () => {
 		assert.equal(gateReasons(input({ specRecord: undefined })).length, 2);
 	});
+	it("counts missing specs instead of listing them when there are many", () => {
+		const many = Array.from({ length: 8 }, (_, i) => `tests/specs/s${i}.spec.ts`);
+		const r = gateReasons(input({ specFiles: many, specRecord: undefined }));
+		assert.deepEqual(r, [
+			"release spec run incomplete: 8 of 8 spec files have no recorded result (release-specs.sh lists them)",
+		]);
+	});
 	it("refuses while a spec's latest result is red", () => {
 		const r = gateReasons(
 			input({ specRecord: specs({ "tests/specs/a.spec.ts": ["pass", "fail"], "tests/node/b.test.ts": ["pass"] }) }),

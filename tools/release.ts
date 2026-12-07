@@ -17,6 +17,8 @@ import { resolve } from "node:path";
 
 /** A smoke script with this line near its top is not required for a release (probes, one-offs). */
 export const RELEASE_OPTIONAL_MARKER = "-- release: optional";
+/** Above this many missing specs the gate prints a count instead of every file. */
+const LIST_LIMIT = 5;
 /** How many lines from the top of a smoke script are searched for the marker. */
 const MARKER_LINES = 15;
 
@@ -144,7 +146,13 @@ export function gateReasons(input: GateInput): Array<string> {
 	}
 	const pending = pendingSpecs(input.specFiles, input.specRecord);
 	if (input.specFiles.length === 0) reasons.push("the commit has no spec files");
-	for (const file of pending.missing) reasons.push(`release spec run incomplete: ${file} has no recorded result`);
+	if (pending.missing.length > LIST_LIMIT) {
+		reasons.push(
+			`release spec run incomplete: ${pending.missing.length} of ${input.specFiles.length} spec files have no recorded result (release-specs.sh lists them)`,
+		);
+	} else {
+		for (const file of pending.missing) reasons.push(`release spec run incomplete: ${file} has no recorded result`);
+	}
 	for (const file of pending.red) reasons.push(`release spec run red: ${file} last failed`);
 	return reasons;
 }
