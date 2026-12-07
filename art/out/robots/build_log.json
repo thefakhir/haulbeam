@@ -470,5 +470,224 @@
     "primary": "#12241D",
     "secondary": "#46E6A1",
     "glow": "#B8FFD9"
+  },
+  "orbiter_pip": {
+    "name": "orbiter_pip",
+    "file": "out/robots/orbiter_pip.glb",
+    "family": "orbiters",
+    "model": "pip",
+    "rarity": "common",
+    "height": 3.0,
+    "tris": 1768,
+    "tri_budget": 2000,
+    "kb": 80.1,
+    "objects": [
+      "glass_dome",
+      "glow_eyes",
+      "primary_body",
+      "primary_ring_low",
+      "primary_ring_top",
+      "secondary_ring",
+      "secondary_ring_face",
+      "trim_frame"
+    ],
+    "sources": [
+      "quaternius-ultimate-space-kit/x/Pickup Sphere.glb"
+    ],
+    "primary": "#94E5FF",
+    "secondary": "#9EA2A6",
+    "glow": "#B8C0CC"
+  },
+  "orbiter_gyro": {
+    "name": "orbiter_gyro",
+    "file": "out/robots/orbiter_gyro.glb",
+    "family": "orbiters",
+    "model": "gyro",
+    "rarity": "epic",
+    "height": 3.0,
+    "tris": 1980,
+    "tri_budget": 2000,
+    "kb": 114.8,
+    "objects": [
+      "glass_dome",
+      "glow_eyes",
+      "primary_body",
+      "primary_ring_b",
+      "secondary_panels",
+      "secondary_ring_a",
+      "secondary_ring_c",
+      "trim_frame"
+    ],
+    "sources": [
+      "quaternius-scifi-essentials-kit/x/glTF/Enemy_EyeDrone.gltf"
+    ],
+    "primary": "#1EB1CE",
+    "secondary": "#9EA2A6",
+    "glow": "#FF4FD8"
+  },
+  "orbiter_shard": {
+    "name": "orbiter_shard",
+    "file": "out/robots/orbiter_shard.glb",
+    "family": "orbiters",
+    "model": "shard",
+    "rarity": "legendary",
+    "height": 3.0,
+    "tris": 1176,
+    "tri_budget": 2000,
+    "kb": 58.7,
+    "objects": [
+      "glass_dome",
+      "glow_eyes",
+      "primary_body",
+      "primary_shards",
+      "secondary_shards",
+      "trim_frame"
+    ],
+    "sources": [
+      "quaternius-ultimate-space-kit/x/Pickup Sphere.glb"
+    ],
+    "primary": "#3493C6",
+    "secondary": "#E9D5FD",
+    "glow": "#FFC23D"
+  },
+  "hauler_scooper": {
+    "name": "hauler_scooper",
+    "file": "out/robots/hauler_scooper.glb",
+    "family": "haulers",
+    "model": "scooper",
+    "rarity": "common",
+    "height": 3.0,
+    "tris": 1454,
+    "tri_budget": 2000,
+    "kb": 79.3,
+    "objects": [
+      "glow_eyes",
+      "primary_body",
+      "secondary_panels",
+      "trim_frame"
+    ],
+    "sources": [
+      "kaykit-space-base-bits/extracted/KayKit-Space-Base-Bits-1.0-main/addons/kaykit_space_base_bits/Assets/gltf/spacetruck.gltf"
+    ],
+    "primary": "#6F6716",
+    "secondary": "#FFCE74",
+    "glow": "#B8C0CC"
+  },
+  "hauler_lifter": {
+    "name": "hauler_lifter",
+    "file": "out/robots/hauler_lifter.glb",
+    "family": "haulers",
+    "model": "lifter",
+    "rarity": "epic",
+    "height": 3.0,
+    "tris": 1648,
+    "tri_budget": 2000,
+    "kb": 91.2,
+    "objects": [
+      "glow_eyes",
+      "primary_body",
+      "secondary_panels",
+      "trim_frame"
+    ],
+    "sources": [
+      "kaykit-space-base-bits/extracted/KayKit-Space-Base-Bits-1.0-main/addons/kaykit_space_base_bits/Assets/gltf/spacetruck_large.gltf"
+    ],
+    "primary": "#678E45",
+    "secondary": "#FFCE74",
+    "glow": "#FF4FD8"
+  },
+  "hauler_driller": {
+    "name": "hauler_driller",
+    "file": "out/robots/hauler_driller.glb",
+    "family": "haulers",
+    "model": "driller",
+    "rarity": "legendary",
+    "height": 3.0,
+    "tris": 1756,
+    "tri_budget": 2000,
+    "kb": 91.1,
+    "objects": [
+      "glow_eyes",
+      "primary_body",
+      "secondary_panels",
+      "trim_frame"
+    ],
+    "sources": [
+      "quaternius-ultimate-space-kit/x/Rover.glb"
+    ],
+    "primary": "#7C8A3A",
+    "secondary": "#BE9700",
+    "glow": "#FFC23D"
+  },
+  "driftling_lantern": {
+    "name": "driftling_lantern",
+    "file": "out/robots/driftling_lantern.glb",
+    "family": "driftlings",
+    "model": "lantern",
+    "rarity": "common",
+    "height": 3.5,
+    "tris": 1748,
+    "tri_budget": 2000,
+    "kb": 80.9,
+    "objects": [
+      "glow_eyes",
+      "primary_body",
+      "secondary_panels",
+      "trim_frame"
+    ],
+    "sources": [
+      "kaykit-space-base-bits/extracted/KayKit-Space-Base-Bits-1.0-main/addons/kaykit_space_base_bits/Assets/gltf/lander_B.gltf"
+    ],
+    "primary": "#AB35B5",
+    "secondary": "#86FFA2",
+    "glow": "#B8C0CC"
+  },
+  "driftling_bell": {
+    "name": "driftling_bell",
+    "file": "out/robots/driftling_bell.glb",
+    "family": "driftlings",
+    "model": "bell",
+    "rarity": "uncommon",
+    "height": 3.5,
+    "tris": 1853,
+    "tri_budget": 2000,
+    "kb": 89.1,
+    "objects": [
+      "glass_dome",
+      "glow_eyes",
+      "primary_body",
+      "secondary_panels",
+      "trim_frame"
+    ],
+    "sources": [
+      "quaternius-ultimate-space-kit/x/Geodesic Dome.glb"
+    ],
+    "primary": "#D2007A",
+    "secondary": "#7AD75A",
+    "glow": "#4ADE80"
+  },
+  "driftling_bloom": {
+    "name": "driftling_bloom",
+    "file": "out/robots/driftling_bloom.glb",
+    "family": "driftlings",
+    "model": "bloom",
+    "rarity": "legendary",
+    "height": 3.5,
+    "tris": 1926,
+    "tri_budget": 2000,
+    "kb": 99.7,
+    "objects": [
+      "glass_dome",
+      "glow_eyes",
+      "primary_body",
+      "secondary_panels",
+      "trim_frame"
+    ],
+    "sources": [
+      "quaternius-ultimate-space-kit/x/Tree Blob.glb"
+    ],
+    "primary": "#FF66CE",
+    "secondary": "#D2FF75",
+    "glow": "#FFC23D"
   }
 }

@@ -74,10 +74,10 @@
 
   "families": {
     "scuttlers":  { "primary": "#C8612E", "secondary": "#2FB8A6", "models": { "rustback": { "primary": "#C8612E", "secondary": "#2FB8A6" }, "platebug": { "primary": "#EC9346", "secondary": "#008C70" }, "spindle": { "primary": "#9B2817", "secondary": "#66D9BC" }, "pincer": { "primary": "#FF7C66", "secondary": "#009787" }, "dishback": { "primary": "#834100", "secondary": "#69D3B0" } } },
-    "orbiters":   { "primary": "#58C7F2", "secondary": "#F1F5FA", "models": { "lens": { "primary": "#58C7F2", "secondary": "#F1F5FA" }, "halo": { "primary": "#3493C6", "secondary": "#BEC2C7" } } },
+    "orbiters":   { "primary": "#58C7F2", "secondary": "#F1F5FA", "models": { "lens": { "primary": "#58C7F2", "secondary": "#F1F5FA" }, "halo": { "primary": "#3493C6", "secondary": "#BEC2C7" }, "pip": { "primary": "#94E5FF", "secondary": "#9EA2A6" }, "gyro": { "primary": "#1EB1CE", "secondary": "#9EA2A6" }, "shard": { "primary": "#3493C6", "secondary": "#E9D5FD", "fixedSecondary": true } } },
     "walkers":    { "primary": "#F2C230", "secondary": "#2A2D38", "models": { "strider": { "primary": "#F2C230", "secondary": "#2A2D38" }, "stomper": { "primary": "#DD9203", "secondary": "#494C58" }, "hopper": { "primary": "#EDE64D", "secondary": "#4E515D" }, "brawler": { "primary": "#FFE770", "secondary": "#1D202B" }, "trekker": { "primary": "#ACA200", "secondary": "#1D202B" } } },
-    "driftlings": { "primary": "#E845B8", "secondary": "#8BE86A", "models": { "jelly": { "primary": "#E845B8", "secondary": "#8BE86A" }, "wisp": { "primary": "#F179F9", "secondary": "#25BE58" } } },
-    "haulers":    { "primary": "#7C8A3A", "secondary": "#FFAA2B", "models": { "dozer": { "primary": "#7C8A3A", "secondary": "#FFAA2B" }, "grabber": { "primary": "#8C9A49", "secondary": "#EA761D" } } },
+    "driftlings": { "primary": "#E845B8", "secondary": "#8BE86A", "models": { "jelly": { "primary": "#E845B8", "secondary": "#8BE86A" }, "wisp": { "primary": "#F179F9", "secondary": "#25BE58" }, "lantern": { "primary": "#AB35B5", "secondary": "#86FFA2" }, "bell": { "primary": "#D2007A", "secondary": "#7AD75A" }, "bloom": { "primary": "#FF66CE", "secondary": "#D2FF75" } } },
+    "haulers":    { "primary": "#7C8A3A", "secondary": "#FFAA2B", "models": { "dozer": { "primary": "#7C8A3A", "secondary": "#FFAA2B" }, "grabber": { "primary": "#8C9A49", "secondary": "#EA761D" }, "scooper": { "primary": "#6F6716", "secondary": "#FFCE74" }, "lifter": { "primary": "#678E45", "secondary": "#FFCE74" }, "driller": { "primary": "#7C8A3A", "secondary": "#BE9700" } } },
     "sentinels":  { "primary": "#ECEFF4", "secondary": "#E23B4E", "models": { "warden": { "primary": "#ECEFF4", "secondary": "#BC2821" }, "beacon": { "primary": "#BABDC1", "secondary": "#AC003C" } } }
   },
 

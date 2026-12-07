@@ -18,8 +18,12 @@ OUT_PATH = os.path.join(ART, "design", "rarity-looks.json")
 R = PAL["rarity"]
 SHELL_ALPHA = PAL["rarityExtras"]["epicShellAlpha"]  # 0.25 opacity
 OUTS = [os.path.join(ART, "out", "robots")]
-DOCK_RING = ["scuttler_rustback", "scuttler_platebug", "scuttler_spindle", "scuttler_pincer", "scuttler_dishback",
-             "walker_strider", "walker_stomper", "walker_hopper", "walker_brawler", "walker_trekker"]
+# The 25 v1 bot models: the Dock Ring families (slice 4), then the Ice Belt and Rust Moon ones (slice 5).
+BOTS = ["scuttler_rustback", "scuttler_platebug", "scuttler_spindle", "scuttler_pincer", "scuttler_dishback",
+        "walker_strider", "walker_stomper", "walker_hopper", "walker_brawler", "walker_trekker",
+        "orbiter_lens", "orbiter_halo", "orbiter_pip", "orbiter_gyro", "orbiter_shard",
+        "hauler_dozer", "hauler_grabber", "hauler_scooper", "hauler_lifter", "hauler_driller",
+        "driftling_jelly", "driftling_wisp", "driftling_lantern", "driftling_bell", "driftling_bloom"]
 MAX_OBJECTS = 12
 
 
@@ -62,7 +66,7 @@ def main():
                                      "brightnessPulse": [0.7, 1.2], "lite": "drop"}},
     }
     models, problems = {}, []
-    for n in DOCK_RING:
+    for n in BOTS:
         objs = glb_nodes(find(n))
         prim = [o for o in objs if o.startswith("primary")]
         total = len(objs) + (len(prim) if prim else 0)

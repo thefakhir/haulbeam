@@ -83,8 +83,8 @@ L_CEIL_HEX = "#F1F5FA"
 # (family, model, slot, rule). Each entry says why and who fixes it. Keep this list short.
 WAIVERS = {
     ("haulers", "grabber", "secondary", "hue"): "committed in slice 1b with a requested -15 deg hue move that "
-    "rounds to -15.18 deg in the 8-bit hex; changing it needs a re-export and a new asset id, so the Haulers "
-    "slice (slice 5) decides it.",
+    "rounds to -15.18 deg in the 8-bit hex. Slice 5 (the Haulers slice) keeps it: 0.18 deg is not visible, and "
+    "a fix means a rebuilt .glb, a new silhouette and a new asset id for no visible change.",
 }
 
 

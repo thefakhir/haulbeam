@@ -468,9 +468,11 @@ def keep_islands(obj, fn):
 
 def source(rel, mats, name, classify=None, include=None, exclude=("Icosphere",), rot=(0, 0, 0),
            height=None, width=None, depth=None, at=(0, 0, 0), tris=None, cut=None, post=None, zscale=1.0, cut_z=None,
-           keep=None):
+           keep=None, cut_above=None, xyscale=1.0):
     """Import one vendor file, place it, remap to slots, decimate. Returns one object.
-    keep: island filter in source coordinates, see keep_islands()."""
+    keep: island filter in source coordinates, see keep_islands().
+    cut_above: cut flat at this height, keep the bottom and cap the hole.
+    xyscale: pull a sprawling source in toward its vertical axis."""
     path = os.path.join(VENDOR, rel)
     objs = import_meshes(path, include, exclude)
     if not objs:
@@ -481,6 +483,15 @@ def source(rel, mats, name, classify=None, include=None, exclude=("Icosphere",),
     place([obj], rot, height, width, depth, at)
     if zscale != 1.0:  # squash about the base (keeps `at` as the bottom)
         obj.data.transform(Matrix.Translation(Vector(at)) @ Matrix.Diagonal((1, 1, zscale, 1)) @ Matrix.Translation(-Vector(at)))
+    if xyscale != 1.0:  # pull a sprawling source in toward its axis
+        obj.data.transform(Matrix.Translation(Vector(at)) @ Matrix.Diagonal((xyscale, xyscale, 1, 1)) @ Matrix.Translation(-Vector(at)))
+    if cut_above is not None:  # clean horizontal cut, keep the BOTTOM, cap the hole (masts, antennas)
+        bm = bmesh.new(); bm.from_mesh(obj.data)
+        geom = bm.verts[:] + bm.edges[:] + bm.faces[:]
+        res = bmesh.ops.bisect_plane(bm, geom=geom, dist=1e-5, plane_co=(0, 0, cut_above), plane_no=(0, 0, 1), clear_outer=True)
+        cut_edges = [e for e in res["geom_cut"] if isinstance(e, bmesh.types.BMEdge)]
+        bmesh.ops.holes_fill(bm, edges=cut_edges, sides=0)
+        bm.to_mesh(obj.data); bm.free()
     if cut:
         delete_faces(obj, cut)
     caps = set()
@@ -1356,6 +1367,263 @@ def build_walker_trekker(m):
     parts.append(box(m, "secondary", "lamp_mount", (0.3, 0.3, 0.5), (-0.95, 0.1, bmx.z - 0.25)))
     parts.append(cyl(m, "trim", "lamp", 0.24, 0.3, (-0.95, -0.05, bmx.z + 0.05), rot=(90, 0, 0), verts=10))
     parts.append(cyl(m, "glow", "lamp_lens", 0.17, 0.08, (-0.95, -0.22, bmx.z + 0.05), rot=(90, 0, 0), verts=10, bevel=False))
+
+
+# ---------------------------------------------------------------- Ice Belt and Rust Moon models added in slice 5
+# Nine new models, three per family. Each one is a new CC0 source or a base mesh with a different
+# counted feature: Orbiter ring count, Hauler front tool, Driftling tentacle count.
+KAY = "kaykit-space-base-bits/extracted/KayKit-Space-Base-Bits-1.0-main/addons/kaykit_space_base_bits/Assets/gltf/"
+
+
+def drop_islands(min_diag):
+    """post= hook: delete loose bits (connected pieces whose bbox diagonal is under min_diag)
+    left floating after a cut or a decimate. Bible 4.1: no tiny greebles."""
+    def f(obj):
+        bm = bmesh.new(); bm.from_mesh(obj.data)
+        seen, kill = set(), []
+        for v0 in bm.verts:
+            if v0.index in seen:
+                continue
+            comp, st = [], [v0]
+            seen.add(v0.index)
+            while st:
+                a = st.pop(); comp.append(a)
+                for e in a.link_edges:
+                    b = e.other_vert(a)
+                    if b.index not in seen:
+                        seen.add(b.index); st.append(b)
+            co = [v.co for v in comp]
+            diag = (Vector([max(c[i] for c in co) for i in range(3)]) - Vector([min(c[i] for c in co) for i in range(3)])).length
+            if diag < min_diag:
+                kill += comp
+        if kill:
+            bmesh.ops.delete(bm, geom=kill, context="VERTS")
+        bm.to_mesh(obj.data); bm.free()
+    return f
+
+
+def centre_of(obj):
+    mn, mx = bbox([obj])
+    return (mn + mx) / 2, mn, mx
+
+
+def lens_front(m, core, z, r_plate, r_lens, verts=16, cap=True):
+    """Orbiter lens: dark plate, glow disc, optional glass cap, on the -Y face at height z."""
+    y = front_y(core, 0, z, r=r_plate * 0.6)
+    parts = [cyl(m, "trim", "lens_plate", r_plate, 0.24, (0, y + 0.02, z), rot=(90, 0, 0), verts=verts),
+             cyl(m, "glow", "lens", r_lens, 0.12, (0, y - 0.12, z), rot=(90, 0, 0), verts=verts, bevel=False)]
+    if cap:
+        parts.append(sphere(m, "glass", "lens_cap", r_lens * 1.2, (0, y - 0.1, z), scale=(1, 0.42, 1), seg=12, rings=6))
+    return parts
+
+
+# ---------------------------------------------------------------- Orbiters (counted feature: rings)
+def build_orbiter_pip(m):
+    """Small round core inside FOUR rings (a flat wide one, two latitude hoops, one face hoop), stubby top fin. New CC0 source."""
+    core = source(Q_USK + "Pickup Sphere.glb", m, "core", height=3.0, at=(0, 0, 0.5), tris=700,
+                  cut=lambda c, n: (c - Vector((0, 0, 2.0))).length > 1.25,  # keep the sphere, drop the orbiting chunks
+                  classify={"trim_lum": 0.03, "smooth": 1, "grey_as": "primary", "midgrey_as": "primary", "chroma_as": "primary"})
+    c, mn, mx = centre_of(core)
+    r = (mx.x - mn.x) / 2
+    parts = [core]
+    parts += lens_front(m, core, c.z, r * 0.6, r * 0.38)
+    # FOUR rings, an atom: one wide flat ring, two latitude hoops hugging the sphere, one hoop around the face
+    parts.append(torus(m, "secondary", "ring", r * 1.65, r * 0.125, (0, 0, c.z), rot=(10, 0, 0), major=28, minor=6, scale=(1, 1, 0.7)))
+    parts.append(torus(m, "primary", "ring_top", r * 0.84, r * 0.13, (0, 0, c.z + r * 0.66), rot=(0, 0, 0), major=18, minor=5))
+    parts.append(torus(m, "primary", "ring_low", r * 0.84, r * 0.13, (0, 0, c.z - r * 0.66), rot=(0, 0, 0), major=18, minor=5))
+    parts.append(torus(m, "secondary", "ring_face", r * 1.22, r * 0.125, (0, 0, c.z), rot=(90, 0, 0), major=24, minor=5))
+    parts.append(box(m, "trim", "fin", (r * 0.3, r * 0.9, r * 0.55), (0, r * 0.25, mx.z + r * 0.12), rot=(-20, 0, 0)))
+    parts.append(cyl(m, "trim", "thruster", r * 0.32, r * 0.35, (0, 0, mn.z - r * 0.1), verts=10))
+    parts.append(torus(m, "glow", "thruster_glow", r * 0.26, r * 0.05, (0, 0, mn.z - r * 0.28), major=12, minor=5))
+    return parts
+
+
+def build_orbiter_gyro(m):
+    """EyeDrone core (base mesh of orbiter_lens) inside THREE gimbal rings."""
+    core = source(Q_SCIFI + "Enemy_EyeDrone.gltf", m, "core", height=1.7, at=(0, 0, 0.65), tris=600,
+                  classify={"trim_lum": 0.04, "smooth": 2, "grey_as": "primary", "midgrey_as": "primary"})
+    parts = [core]
+    zc = 1.5
+    parts += lens_front(m, core, zc, 0.58, 0.42)
+    parts.append(torus(m, "secondary", "ring_a", 1.3, 0.11, (0, 0, zc), rot=(14, 0, 0), major=24, minor=6))
+    parts.append(torus(m, "primary", "ring_b", 1.5, 0.11, (0, 0, zc), rot=(90, 0, 42), major=24, minor=6))
+    parts.append(torus(m, "secondary", "ring_c", 1.4, 0.11, (0, 0, zc), rot=(90, 0, -42), major=24, minor=6))
+    parts.append(cyl(m, "trim", "thruster", 0.3, 0.35, (0, 0, 0.55), verts=12))
+    parts.append(torus(m, "glow", "thruster_glow", 0.24, 0.05, (0, 0, 0.36), major=12, minor=5))
+    return parts
+
+
+def build_orbiter_shard(m):
+    """Pickup Sphere core inside ONE SHATTERED ring: six chunky shards on a tilted circle (zero solid rings).
+    Art-director pass: the source's own chunks sat at the corners of a cube and read as a caged drone, not as
+    an Orbiter (bible 4.1: sphere inside tilted rings). They are dropped; the shards now trace a broken ring."""
+    cls = {"trim_lum": 0.03, "smooth": 1, "grey_as": "primary", "midgrey_as": "primary", "chroma_as": "primary"}
+    core = source(Q_USK + "Pickup Sphere.glb", m, "core", height=3.0, at=(0, 0, 0.5), tris=700,
+                  cut=lambda c, n: (c - Vector((0, 0, 2.0))).length > 1.25, classify=cls)
+    c, mn, mx = centre_of(core)
+    r = (mx.x - mn.x) / 2
+    parts = [core]
+    parts += lens_front(m, core, c.z, r * 0.64, r * 0.45)
+    R = (mx.x - mn.x) / 2 * 1.75
+    # rolled like a planet's ring, so the hoop shows from the front
+    tilt = Matrix.Translation(c) @ Euler((math.radians(18), math.radians(-28), 0)).to_matrix().to_4x4()
+    # one faceted hoop cut into six arcs: three long ones and three short ones set a little
+    # inside and lower, as if knocked loose (all Secondary: in Primary they merged with the core). Gaps sit dead ahead and astern so the lens stays clear.
+    for slot, keep_even, span, scale, drop in (("secondary", True, 26, 1.0, 0.0), ("secondary", False, 19, 0.9, -0.1)):
+        bpy.ops.mesh.primitive_torus_add(major_radius=R, minor_radius=R * 0.17, major_segments=36, minor_segments=4)
+        o = bpy.context.active_object
+
+        def gone(cc, n, keep_even=keep_even, span=span):
+            deg = math.degrees(math.atan2(cc.y, cc.x)) % 360
+            k = int(deg // 60)
+            return (k % 2 == 0) != keep_even or abs(deg - (k * 60 + 30)) > span
+        delete_faces(o, gone)
+        bm = bmesh.new(); bm.from_mesh(o.data)
+        bmesh.ops.holes_fill(bm, edges=[e for e in bm.edges if e.is_boundary], sides=0)
+        bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4])
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        bm.to_mesh(o.data); bm.free()
+        inner = [p.index for p in o.data.polygons if p.normal.x * p.center.x + p.normal.y * p.center.y < -1e-4]
+        o.data.transform(tilt @ Matrix.Translation((0, 0, drop * R)) @ Matrix.Diagonal((scale, scale, 1.25, 1)))
+        _finish_part(o, slot, m, "shards", bevel=False, smooth=False)
+        o.data.materials.append(m["primary"])  # two-tone shards: faces turned toward the core are body blue
+        for i in inner:
+            o.data.polygons[i].material_index = 1
+        parts.append(o)
+    parts.append(cyl(m, "trim", "crown", r * 0.35, r * 0.3, (0, 0, mx.z + r * 0.05), verts=8))
+    parts.append(cyl(m, "trim", "thruster", r * 0.34, r * 0.35, (0, 0, mn.z - r * 0.1), verts=10))
+    parts.append(torus(m, "glow", "thruster_glow", r * 0.27, r * 0.05, (0, 0, mn.z - r * 0.28), major=12, minor=5))
+    parts.append(sphere(m, "glow", "crown_tip", r * 0.15, (0, 0, mx.z + r * 0.3), seg=8, rings=5))
+    return parts
+
+
+# ---------------------------------------------------------------- Haulers (counted feature: front tool)
+def build_hauler_scooper(m):
+    """KayKit spacetruck cab on treads with a front SCOOP bucket. New CC0 source."""
+    body = source(KAY + "spacetruck.gltf", m, "body", include=["^spacetruck$"], depth=3.0, at=(0, 0.3, 0.8), tris=700,
+                  classify={"trim_lum": 0.03, "primary_hint": "light", "grey_as": "primary", "midgrey_as": "primary", "chroma_as": "primary",
+                            # one paint for the whole cab; amber lives on the scoop, roof and hubs
+                            "region": [(lambda c, n, col: luminance(col) >= 0.03, "primary")]})
+    parts = [body]
+    parts += treads(m, 3.2, 1.9, 0.8, z=0.0, gap=0.05)
+    bmn, bmx = bbox([body])
+    yf = bmn.y
+    # scoop: floor, back, two cheeks, lip strip
+    parts.append(box(m, "secondary", "scoop_floor", (2.5, 0.8, 0.18), (0, yf - 0.6, 0.25), rot=(8, 0, 0)))
+    parts.append(box(m, "secondary", "scoop_back", (2.5, 0.2, 1.05), (0, yf - 0.15, 0.72), rot=(-14, 0, 0)))
+    for sx in (-1, 1):
+        parts.append(box(m, "secondary", "scoop_cheek", (0.2, 0.8, 0.8), (sx * 1.2, yf - 0.5, 0.55)))
+        parts.append(box(m, "trim", "scoop_arm", (0.24, 0.9, 0.24), (sx * 0.75, yf + 0.2, 0.95), rot=(-25, 0, 0)))
+    parts.append(box(m, "glow", "scoop_lip", (2.3, 0.12, 0.16), (0, yf - 1.02, 0.32), bevel=False))
+    parts.append(box(m, "secondary", "roof", (1.1, 1.0, 0.12), (0, (bmn.y + bmx.y) / 2 - 0.35, bmx.z - 0.02)))
+    y = front_y(body, -0.45, bmx.z - 0.45, r=0.35)
+    parts.append(box(m, "trim", "cab_plate", (0.95, 0.12, 0.5), (-0.45, y - 0.02, bmx.z - 0.5)))
+    parts.append(box(m, "glow", "cab_light", (0.8, 0.1, 0.34), (-0.45, y - 0.1, bmx.z - 0.5), bevel=False))
+    return parts
+
+
+def build_hauler_lifter(m):
+    """KayKit spacetruck_large on treads with a front FORK mast (two tines)."""
+    body = source(KAY + "spacetruck_large.gltf", m, "body", include=["^spacetruck_large$"], depth=3.1, at=(0, 0.4, 0.6), tris=800,
+                  classify={"trim_lum": 0.03, "primary_hint": "light", "grey_as": "primary", "midgrey_as": "primary", "chroma_as": "primary",
+                            "region": [(lambda c, n, col: luminance(col) >= 0.03, "primary")]})
+    parts = [body]
+    parts += treads(m, 3.5, 1.9, 0.8, z=0.0, gap=0.05)
+    bmn, bmx = bbox([body])
+    yf = bmn.y - 0.25
+    mast = []
+    for sx in (-1, 1):
+        mast.append(box(m, "trim", "mast_rail", (0.24, 0.24, 2.3), (sx * 0.75, yf, 1.3)))
+        mast.append(box(m, "secondary", "tine", (0.32, 1.0, 0.22), (sx * 0.55, yf - 0.5, 0.35)))
+    mast.append(box(m, "secondary", "carriage", (1.8, 0.22, 0.9), (0, yf - 0.12, 0.75)))
+    mast.append(box(m, "trim", "mast_top", (1.74, 0.26, 0.3), (0, yf, 2.4)))
+    mast.append(box(m, "glow", "mast_lamp", (1.3, 0.1, 0.2), (0, yf - 0.16, 2.4), bevel=False))
+    mast.append(box(m, "secondary", "roof_stripe", (1.3, 0.5, 0.12), (0, bmx.y - 0.6, bmx.z - 0.02)))
+    parts += mast
+    y = front_y(body, 0.5, bmx.z - 0.5, r=0.35)
+    parts.append(box(m, "trim", "cab_plate", (0.85, 0.12, 0.5), (0.5, y - 0.02, bmx.z - 0.55)))
+    parts.append(box(m, "glow", "cab_light", (0.8, 0.1, 0.4), (0.5, y - 0.1, bmx.z - 0.55), bevel=False))
+    return parts
+
+
+def build_hauler_driller(m):
+    """Quaternius rover body (the third rover in the kit) on treads with a front core DRILL."""
+    body = source(Q_USK + "Rover.glb", m, "body", include=["^Rover_1$"], depth=2.7, at=(0, 0.3, 0.8), tris=1000,
+                  cut_above=2.3, post=drop_islands(0.3),  # drop the mast and dish on the roof, and the bits they leave
+                  classify={"trim_lum": 0.02, "primary_hint": "light", "grey_as": "primary", "midgrey_as": "secondary",
+                            "region": [(lambda c, n, col: c.z < 1.0 and luminance(col) < 0.2, "secondary")]})
+    parts = [body]
+    parts += treads(m, 3.0, 2.0, 0.8, z=0.0, gap=0.05)
+    bmn, bmx = bbox([body])
+    yf = bmn.y + 0.3  # the drill housing sits in the nose
+    zc = 1.05
+    parts.append(box(m, "primary", "drill_housing", (1.3, 0.5, 1.1), (0, yf - 0.15, zc)))
+    parts.append(cyl(m, "trim", "drill_collar", 0.62, 0.3, (0, yf - 0.52, zc), rot=(90, 0, 0), verts=12))
+    parts.append(cyl(m, "secondary", "drill_bit", 0.56, 0.8, (0, yf - 1.05, zc), rot=(90, 0, 0), verts=8, r2=0.12))
+    parts.append(torus(m, "glow", "drill_glow", 0.6, 0.07, (0, yf - 0.7, zc), rot=(90, 0, 0), major=16, minor=4))
+    y = front_y(body, 0.55, bmx.z - 0.45, r=0.3)
+    parts.append(box(m, "trim", "cab_plate", (0.85, 0.12, 0.42), (0.55, y + 0.02, bmx.z - 0.45)))
+    parts.append(box(m, "glow", "cab_light", (0.7, 0.1, 0.28), (0.55, y - 0.06, bmx.z - 0.45), bevel=False))
+    return parts
+
+
+# ---------------------------------------------------------------- Driftlings (counted feature: tentacles)
+def build_driftling_lantern(m):
+    """KayKit lander_B dome (legs cut off) with FOUR thick tentacles. New CC0 source."""
+    body = source(KAY + "lander_B.gltf", m, "body", width=2.3, at=(0, 0, 1.4), tris=800, cut_z=1.85,
+                  classify={"trim_lum": 0.03, "primary_hint": "light", "grey_as": "primary", "midgrey_as": "secondary"})
+    parts = [body]
+    bmn, bmx = bbox([body])
+    ez = bmn.z + (bmx.z - bmn.z) * 0.33
+    parts += eye_pair(m, 0.36, front_y(body, 0, ez, r=0.5), ez, 0.16, shape="oval")
+    parts.append(cyl(m, "trim", "belly", 0.75, 0.25, (0, 0, bmn.z - 0.05), verts=12))
+    parts += tentacles(m, 4, bmn.z, 1.75, 0.5, slots=("primary", "secondary"), sway=0.35, curl=0.25, r0=0.24, seg=3, start=45, tip_slot="glow")
+    return parts
+
+
+def build_driftling_bell(m):
+    """Quaternius geodesic dome as a faceted bell with SEVEN tentacles. New CC0 source."""
+    bell = source(Q_USK + "Geodesic Dome.glb", m, "bell", width=2.5, at=(0, 0, 1.85), tris=560,
+                  classify={"trim_lum": 0.03, "primary_hint": "light", "grey_as": "primary", "midgrey_as": "primary", "chroma_as": "secondary"})
+    parts = [bell]
+    bmn, bmx = bbox([bell])
+    parts.append(sphere(m, "secondary", "belly", 0.95, (0, 0, bmn.z + 0.05), scale=(1, 1, 0.45), seg=14, rings=6))
+    ez = bmn.z + 0.42
+    parts += eye_pair(m, 0.37, front_y(bell, 0, ez, r=0.4), ez, 0.17, shape="oval")
+    parts.append(sphere(m, "glass", "crown", 0.36, (0, 0, bmx.z - 0.08), seg=10, rings=5, cut_below=-0.1))
+    parts.append(sphere(m, "glow", "crown_core", 0.18, (0, 0, bmx.z + 0.02), seg=8, rings=4))
+    parts += tentacles(m, 7, bmn.z - 0.1, 1.8, 0.75, slots=("primary",), sway=0.25, curl=0.32, r0=0.16, seg=2, joint_slot="secondary", tip_slot="trim", twist=0.3)
+    return parts
+
+
+def build_driftling_bloom(m):
+    """Quaternius Tree Blob under a bell dome: FOUR long tendrils plus four short inner tentacles (eight in
+    all) and a bud of six petals on the crown. New CC0 source.
+    Art-director pass: without a dome it read as a little figure with arms and a flower hat. It now has the
+    family's bell (bible 4.1: dome with hanging tentacles), wide enough that the tendrils hang from under it,
+    and the eyes sit on the bell's front as on driftling_jelly."""
+    # the tendrils' planted feet are cut off (capped) and the tendrils pulled in, so they hang instead of stand
+    body = source(Q_USK + "Tree Blob.glb", m, "body", height=3.0, at=(0, 0, 0), tris=600, post=drop_islands(0.15),
+                  xyscale=0.72, cut_z=1.05,
+                  classify={"trim_lum": 0.02, "grey_as": "primary", "midgrey_as": "primary", "chroma_as": "primary",
+                            "region": [(lambda c, n, col: True, "primary"), (lambda c, n, col: c.z < 0.9, "secondary")]})
+    parts = [body]
+    bmn, bmx = bbox([body])
+    top = bmx.z
+    rim, br, bz = top - 1.2, 1.0, 1.15  # a tall bell that swallows the blob's shoulders: only the tendrils hang out
+    parts.append(sphere(m, "primary", "bell", br, (0, 0, rim), scale=(1, 1, bz), seg=14, rings=8, cut_below=0.0))
+    parts.append(torus(m, "trim", "collar", br - 0.02, 0.07, (0, 0, rim + 0.02), major=14, minor=4))
+    ctop = rim + br * bz
+    for k in range(6):
+        a = math.radians(90 + k * 60)
+        parts.append(sphere(m, "secondary", "petal", 0.34, (math.cos(a) * 0.4, math.sin(a) * 0.4, ctop + 0.02),
+                            scale=(0.5, 0.9, 1.2), rot=(0, 20, math.degrees(a)), seg=8, rings=4))
+    parts.append(sphere(m, "glass", "crown", 0.34, (0, 0, ctop - 0.08), seg=12, rings=6, cut_below=-0.2))
+    parts.append(sphere(m, "glow", "core", 0.18, (0, 0, ctop), seg=8, rings=4))
+    ez = rim + 0.42
+    ey = -br * math.sqrt(max(0.0, 1 - (0.42 / (br * bz)) ** 2 - (0.3 / br) ** 2))
+    parts += eye_pair(m, 0.3, ey - 0.02, ez, 0.16, shape="oval")
+    parts += tentacles(m, 4, bmn.z + 0.6, 1.3, 0.22, slots=("primary", "secondary"), sway=0.12, curl=0.1, r0=0.15, seg=2, start=45, tip_slot="trim", twist=0.5)
     return parts
 
 
@@ -1381,6 +1649,15 @@ ROSTER = {
     "sentinel_beacon": ("sentinels", "beacon", "rare", 5.0, 2000, build_sentinel_beacon, {}),
     "bolt9": ("characters", "bolt9", None, 5.0, 3000, build_bolt9, {}),
     "kz4": ("characters", "kz4", None, 4.0, 3000, build_kz4, {}),
+        "orbiter_pip": ("orbiters", "pip", "common", 3.0, 2000, build_orbiter_pip, {"ring": (0, 0, 2.0), "ring_top": (0, 0, 2.0), "ring_low": (0, 0, 2.0), "ring_face": (0, 0, 2.0)}),
+    "orbiter_gyro": ("orbiters", "gyro", "epic", 3.0, 2000, build_orbiter_gyro, {"ring_a": (0, 0, 1.5), "ring_b": (0, 0, 1.5), "ring_c": (0, 0, 1.5)}),
+    "orbiter_shard": ("orbiters", "shard", "legendary", 3.0, 2000, build_orbiter_shard, {"shards": (0, 0, 2.0)}),
+    "hauler_scooper": ("haulers", "scooper", "common", 3.0, 2000, build_hauler_scooper, {}),
+    "hauler_lifter": ("haulers", "lifter", "epic", 3.0, 2000, build_hauler_lifter, {}),
+    "hauler_driller": ("haulers", "driller", "legendary", 3.0, 2000, build_hauler_driller, {}),
+    "driftling_lantern": ("driftlings", "lantern", "common", 3.5, 2000, build_driftling_lantern, {}),
+    "driftling_bell": ("driftlings", "bell", "uncommon", 3.5, 2000, build_driftling_bell, {}),
+    "driftling_bloom": ("driftlings", "bloom", "legendary", 3.5, 2000, build_driftling_bloom, {}),
 }
 
 

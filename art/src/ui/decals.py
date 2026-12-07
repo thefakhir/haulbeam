@@ -148,6 +148,43 @@ def emblem(family, colour):
             d.rounded_rectangle([(x - 1.9) * u, 12 * u, (x + 1.9) * u, 19 * u], 1 * u, fill=255)
             d.rounded_rectangle([(x - 3.0) * u, 18.5 * u, (x + 3.0) * u, 21.5 * u], 1.2 * u, fill=255)
         c.rounded_rectangle([7 * u, 5.6 * u, 17 * u, 8.4 * u], 1.2 * u, fill=255)
+    elif family == "orbiters":
+        # sphere inside a tilted ring; a thin gap where the front of the ring crosses the sphere,
+        # the lens cut out around a filled glint, a stub thruster below
+        d.ellipse([6 * u, 3 * u, 18 * u, 15 * u], fill=255)
+        d.ellipse([1.5 * u, 8.5 * u, 22.5 * u, 15.5 * u], fill=255)
+        d.rounded_rectangle([10 * u, 16.5 * u, 14 * u, 19 * u], 1 * u, fill=255)
+        gap = Image.new("L", shape.size, 0)
+        g = ImageDraw.Draw(gap)
+        g.ellipse([4.2 * u, 10.2 * u, 19.8 * u, 14.6 * u], fill=255)
+        g.ellipse([4.2 * u, 10.2 * u, 19.8 * u, 13.8 * u], fill=0)
+        g.rectangle([0, 0, N * SS, 12 * u], fill=0)
+        g.rectangle([0, 0, 6.6 * u, N * SS], fill=0)
+        g.rectangle([17.4 * u, 0, N * SS, N * SS], fill=0)
+        c.bitmap((0, 0), gap, fill=255)
+        c.ellipse([9.5 * u, 6.5 * u, 14.5 * u, 11.5 * u], fill=255)
+        c.ellipse([10.8 * u, 7.8 * u, 13.2 * u, 10.2 * u], fill=0)
+    elif family == "haulers":
+        # long low tread base with its wheels cut out, cab at the back with a window, a front
+        # blade on an arm (the counted tool)
+        d.rounded_rectangle([3 * u, 15 * u, 21 * u, 20 * u], 2.5 * u, fill=255)
+        d.rounded_rectangle([10 * u, 7.5 * u, 19.5 * u, 16 * u], 2 * u, fill=255)
+        d.rounded_rectangle([4 * u, 12 * u, 11 * u, 16 * u], 1 * u, fill=255)
+        d.rounded_rectangle([0.8 * u, 9.5 * u, 3.8 * u, 20.5 * u], 1 * u, fill=255)
+        for x in (6, 10, 14, 18):
+            c.ellipse([(x - 1.1) * u, 16.4 * u, (x + 1.1) * u, 18.6 * u], fill=255)
+        c.rounded_rectangle([14.4 * u, 9.2 * u, 18 * u, 11.8 * u], 0.8 * u, fill=255)
+    elif family == "driftlings":
+        # tall dome with two tall oval eyes (cut out around a filled glint) and three hanging
+        # tentacles that curl in
+        for x0, bend in ((7.2, 1.2), (11.0, 0.0), (14.8, -1.2)):
+            d.rounded_rectangle([x0 * u, 11 * u, (x0 + 2) * u, 18 * u], 1 * u, fill=255)
+            d.ellipse([(x0 + bend - 0.2) * u, 16.8 * u, (x0 + bend + 2.2) * u, 21.6 * u], fill=255)
+        d.pieslice([4 * u, 2 * u, 20 * u, 22 * u], 180, 360, fill=255)
+        d.rounded_rectangle([4 * u, 11 * u, 20 * u, 14 * u], 1.5 * u, fill=255)
+        for x in (8.2, 13.0):
+            c.ellipse([x * u, 6.2 * u, (x + 2.8) * u, 11.6 * u], fill=255)
+            c.ellipse([(x + 0.8) * u, 7.2 * u, (x + 2.0) * u, 9.6 * u], fill=0)
     else:
         raise ValueError("no emblem drawing for family " + family)
     from PIL import ImageChops
@@ -166,8 +203,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ART = os.path.normpath(os.path.join(HERE, "..", ".."))
 OUT = os.path.join(ART, "out", "ui")
 FONT = os.path.join(ART, "tools", "fonts", "titilliumweb", "TitilliumWeb-Black.ttf")
-# Families shipped so far, so families with an emblem (slice 4: the Dock Ring two).
-FAMILIES = ["scuttlers", "walkers"]
+# Families shipped so far, so families with an emblem (slice 4: the Dock Ring two; slice 5: the
+# Ice Belt and Rust Moon three).
+FAMILIES = ["scuttlers", "walkers", "orbiters", "haulers", "driftlings"]
 
 
 def build():

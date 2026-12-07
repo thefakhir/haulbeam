@@ -177,6 +177,178 @@
       ],
       "objectsWithEpicShell": 5,
       "withinBudget": true
+    },
+    "orbiter_lens": {
+      "objects": 6,
+      "glowObjects": [
+        "glow_eyes"
+      ],
+      "epicShellClones": [
+        "primary_body"
+      ],
+      "objectsWithEpicShell": 7,
+      "withinBudget": true
+    },
+    "orbiter_halo": {
+      "objects": 6,
+      "glowObjects": [
+        "glow_eyes"
+      ],
+      "epicShellClones": [
+        "primary_body",
+        "primary_ring_b"
+      ],
+      "objectsWithEpicShell": 8,
+      "withinBudget": true
+    },
+    "orbiter_pip": {
+      "objects": 8,
+      "glowObjects": [
+        "glow_eyes"
+      ],
+      "epicShellClones": [
+        "primary_body",
+        "primary_ring_low",
+        "primary_ring_top"
+      ],
+      "objectsWithEpicShell": 11,
+      "withinBudget": true
+    },
+    "orbiter_gyro": {
+      "objects": 8,
+      "glowObjects": [
+        "glow_eyes"
+      ],
+      "epicShellClones": [
+        "primary_body",
+        "primary_ring_b"
+      ],
+      "objectsWithEpicShell": 10,
+      "withinBudget": true
+    },
+    "orbiter_shard": {
+      "objects": 6,
+      "glowObjects": [
+        "glow_eyes"
+      ],
+      "epicShellClones": [
+        "primary_body",
+        "primary_shards"
+      ],
+      "objectsWithEpicShell": 8,
+      "withinBudget": true
+    },
+    "hauler_dozer": {
+      "objects": 4,
+      "glowObjects": [
+        "glow_eyes"
+      ],
+      "epicShellClones": [
+        "primary_body"
+      ],
+      "objectsWithEpicShell": 5,
+      "withinBudget": true
+    },
+    "hauler_grabber": {
+      "objects": 8,
+      "glowObjects": [
+        "glow_arm",
+        "glow_eyes"
+      ],
+      "epicShellClones": [
+        "primary_arm",
+        "primary_body"
+      ],
+      "objectsWithEpicShell": 10,
+      "withinBudget": true
+    },
+    "hauler_scooper": {
+      "objects": 4,
+      "glowObjects": [
+        "glow_eyes"
+      ],
+      "epicShellClones": [
+        "primary_body"
+      ],
+      "objectsWithEpicShell": 5,
+      "withinBudget": true
+    },
+    "hauler_lifter": {
+      "objects": 4,
+      "glowObjects": [
+        "glow_eyes"
+      ],
+      "epicShellClones": [
+        "primary_body"
+      ],
+      "objectsWithEpicShell": 5,
+      "withinBudget": true
+    },
+    "hauler_driller": {
+      "objects": 4,
+      "glowObjects": [
+        "glow_eyes"
+      ],
+      "epicShellClones": [
+        "primary_body"
+      ],
+      "objectsWithEpicShell": 5,
+      "withinBudget": true
+    },
+    "driftling_jelly": {
+      "objects": 5,
+      "glowObjects": [
+        "glow_eyes"
+      ],
+      "epicShellClones": [
+        "primary_body"
+      ],
+      "objectsWithEpicShell": 6,
+      "withinBudget": true
+    },
+    "driftling_wisp": {
+      "objects": 5,
+      "glowObjects": [
+        "glow_eyes"
+      ],
+      "epicShellClones": [
+        "primary_body"
+      ],
+      "objectsWithEpicShell": 6,
+      "withinBudget": true
+    },
+    "driftling_lantern": {
+      "objects": 4,
+      "glowObjects": [
+        "glow_eyes"
+      ],
+      "epicShellClones": [
+        "primary_body"
+      ],
+      "objectsWithEpicShell": 5,
+      "withinBudget": true
+    },
+    "driftling_bell": {
+      "objects": 5,
+      "glowObjects": [
+        "glow_eyes"
+      ],
+      "epicShellClones": [
+        "primary_body"
+      ],
+      "objectsWithEpicShell": 6,
+      "withinBudget": true
+    },
+    "driftling_bloom": {
+      "objects": 5,
+      "glowObjects": [
+        "glow_eyes"
+      ],
+      "epicShellClones": [
+        "primary_body"
+      ],
+      "objectsWithEpicShell": 6,
+      "withinBudget": true
     }
   }
 }

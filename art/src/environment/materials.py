@@ -104,7 +104,7 @@ def build(name, spec):
     preview(name, od, tint, zone)
 
 
-def preview(name, od, tint, zone):
+def preview(name, od, tint, zone, outname=None):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     sc = bpy.context.scene
     bpy.ops.mesh.primitive_plane_add(size=2)
@@ -145,11 +145,24 @@ def preview(name, od, tint, zone):
     sc.render.engine = "CYCLES"; sc.cycles.device = "CPU"; sc.cycles.samples = 24
     sc.cycles.use_denoising = True; sc.view_settings.view_transform = "Standard"
     sc.render.resolution_x = sc.render.resolution_y = 512
-    sc.render.filepath = os.path.join(REN, f"mat_{name}.png")
+    sc.render.filepath = os.path.join(REN, outname or f"mat_{name}.png")
     bpy.ops.render.render(write_still=True)
+
+
+# The Ice Belt and Rust Moon use the grating and rock sets. The maps stay grey (one upload serves
+# every zone); the game tints them per zone (src/shared/look/zoneLook.ts). Previews per zone tint:
+ZONE_SETS = ("grating", "rock")
+ZONE_TINTS = {
+    "iceBelt": {"grating": "zones.iceBelt.rim", "rock": "zones.iceBelt.key"},
+    "rustMoon": {"grating": "zones.rustMoon.key", "rock": "zones.rustMoon.accent"},
+}
 
 
 if __name__ == "__main__":
     os.makedirs(REN, exist_ok=True)
     for k, v in SETS.items():
         build(k, v)
+    for k in ZONE_SETS:
+        for zone, tints in ZONE_TINTS.items():
+            preview(k, os.path.join(OUT, k), tints[k], zone, outname=f"mat_{k}_{zone}.png")
+            print("PREVIEW", k, zone, ref(tints[k]))

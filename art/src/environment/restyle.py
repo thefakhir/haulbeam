@@ -733,10 +733,10 @@ def env_ring_station(name, rng):
     return finish(name, parts, mats, smooth=True)
 
 
-@recipe("iceBelt", "landmark", "Procedural split ice shard + Kenney spaceCraft3 frozen inside")
+@recipe("iceBelt", "landmark", "Procedural split ice shard + Kenney spaceCraft3 frozen inside a dark see-through ice block: the wreck hull is Trim (#343A4E) with its cockpit ports as hazard-amber Glow, the block is the Glass slot (#0E0824)")
 def env_ice_shard(name, rng):
     mats = make_materials({"primary": "zones.iceBelt.rim", "secondary": "zones.iceBelt.accent", "trim": "hull.dark",
-                           "glow": "zones.iceBelt.accent", "glass": "slots.glass.hex",
+                           "glow": "hull.hazard", "glass": "slots.glass.hex",
                            "primary_metal": 0.0, "secondary_metal": 0.0, "primary_rough": 0.35, "secondary_rough": 0.3})
     parts = []
     parts.append(shard_obj("left", mats, rng, 62, 9, sides=6, lean=(0, -9), loc=(-12, 0, 0)))
@@ -745,11 +745,16 @@ def env_ice_shard(name, rng):
         ang = rng.uniform(0, 2 * math.pi); d = rng.uniform(16, 24); h = rng.uniform(10, 24)
         parts.append(shard_obj(f"s{i}", mats, rng, h, h * 0.2, sides=5,
                                lean=(rng.uniform(-25, 25), rng.uniform(-25, 25)), loc=(math.cos(ang) * d, math.sin(ang) * d * 0.7, 0)))
+    # the bible's "frozen wreck inside". The wreck is bigger, dark Trim metal with its cockpit as a
+    # hazard-amber Glow port so it reads through the ice, half inside a dark see-through block (Glass slot, bible 3.3).
     wreck = import_file(f"{KEN}/spaceCraft3.obj")[0]
-    assign_slots(wreck, mats, by_name({"_defaultMat": T, "metal": T, "pipe": T, "glass": GL}, T))
-    fit([wreck], 22)
-    xform([wreck], rot=(62, 0, 8), loc=(0, 0, 10))
+    assign_slots(wreck, mats, by_name({"_defaultMat": T, "metal": T, "pipe": T, "glass": G}, T))
+    fit([wreck], 30)
+    # nose stuck out of the ice towards the viewer, tail buried in the block
+    # art-director pass: rolled 40 degrees. Level, its two lit cockpit ports read as a pair of eyes (a face).
+    xform([wreck], rot=(-38, 40, 150), loc=(0, 7, 14))
     parts.append(wreck)
+    parts.append(shard_obj("block", mats, rng, 28, 8, sides=6, tip=0.1, lean=(0, 3), loc=(0, -1, 0), slot_a=GL, slot_b=GL))
     return finish(name, parts, mats, smooth=False)
 
 
@@ -969,6 +974,52 @@ def env_station_chunk_b(name, rng):
     lamp = box_obj("lamp", mats, (0.7, 3.5, 0.7), loc=(-9.9, 0, 10), slot=G)
     xform(obs + [lamp], rot=(-8, 6, -20))
     return finish(name, obs + [lamp], mats, smooth=True)
+
+# ---------------------------------------------------------------- Ice Belt and Rust Moon set pieces added in slice 5
+
+@recipe("iceBelt", "ground", "Kenney meteorHalf flattened into a walkable ice floe, plus procedural crystal clusters")
+def env_ice_floe(name, rng):
+    mats = make_materials({"primary": "zones.iceBelt.key", "secondary": "zones.iceBelt.accent", "trim": "zones.iceBelt.ambient",
+                           "primary_metal": 0.0, "secondary_metal": 0.0, "primary_rough": 0.4, "secondary_rough": 0.3, "trim_metal": 0.0})
+    a = import_file(f"{KEN}/meteorHalf.obj")[0]
+    def top_light(i, n, c, poly):
+        return P if poly.normal.z > 0.6 else T     # flat top is snow-ice, the sides are the dark ice body
+    assign_slots(a, mats, top_light)
+    fit([a], 34)
+    xform([a], scale=(1.0, 0.75, 0.35))
+    parts = [a]
+    for i in range(4):
+        ang = 2 * math.pi * i / 4 + rng.uniform(-0.4, 0.4)
+        x, y = math.cos(ang) * 11, math.sin(ang) * 7
+        for k in range(3):
+            h = rng.uniform(3, 8)
+            parts.append(shard_obj(f"c{i}{k}", mats, rng, h, h * 0.24, sides=5, lean=(rng.uniform(-25, 25), rng.uniform(-25, 25)),
+                                   loc=(x + rng.uniform(-1.5, 1.5), y + rng.uniform(-1.5, 1.5), 3.5), slot_a=S, slot_b=P))
+    return finish(name, parts, mats, smooth=False)
+
+
+@recipe("rustMoon", "ground", "Quaternius Rock Large x2 stacked into a flat-topped mesa, KayKit structure_low ruin on top")
+def env_rust_mesa(name, rng):
+    mats = make_materials({"primary": "zones.rustMoon.skyHorizon", "secondary": "zones.rustMoon.accent", "trim": "hull.dark",
+                           "glow": "zones.rustMoon.rim", "primary_metal": 0.05, "secondary_metal": 0.05, "primary_rough": 0.7})
+    a = import_file(f"{QUA}/Rock Large.glb")[0]
+    assign_slots(a, mats, speckle(rng, 0.18))
+    fit([a], 36)
+    xform([a], scale=(1.0, 0.8, 0.55), rot=(0, 0, 15))
+    b = import_file(f"{QUA}/Rock Large-d2VWOdthtR.glb")[0]
+    assign_slots(b, mats, speckle(rng, 0.3))
+    fit([b], 20)
+    xform([b], rot=(0, 0, 70), loc=(14, -6, -2))
+    cut_below(b, 0.0)
+    amn, amx = bbox([a])
+    ruin = join(import_file(f"{KAY}/structure_low.gltf"), "ruin")
+    def ruin_rule(i, n, c, poly):
+        return S if sat(c) > 0.35 else (P if luma(c) > 0.35 else T)
+    assign_slots(ruin, mats, ruin_rule)
+    fit([ruin], 10)
+    xform([ruin], rot=(4, -6, 25), loc=(-4, 2, amx.z - 1.2))
+    lamp = box_obj("lamp", mats, (1.2, 1.2, 1.2), loc=(-4, 2, amx.z + 4.5), slot=G, bev=0.15)
+    return finish(name, [a, b, ruin, lamp], mats, smooth=False)
 
 # ---------------------------------------------------------------- manifest
 
