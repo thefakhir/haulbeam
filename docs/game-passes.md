@@ -15,8 +15,16 @@ The passes are listed in `content/shop.json5`. Each one has a `passId`:
 
 ## Creating the passes (experience owner, Creator Dashboard)
 
-Create both passes on the experience the build is published to (TEST first; the PROD experience
-needs its own passes and its own ids when it ships).
+A game pass belongs to one experience, and content holds one id per pass. The ids in
+`content/shop.json5` must therefore be the passes of the experience that build is published to.
+The plan for that:
+
+- Until PROD launches, leave the ids at 0 and test the shop in TEST with `/passgrant` (below).
+  If you want to try a real purchase first, create the passes on TEST, paste the TEST ids, and
+  put them back to 0 (or the PROD ids) before the build is promoted.
+- At PROD launch, create the passes on the PROD experience and paste the PROD ids. A TEST build
+  with PROD ids would offer passes of another experience, so test the wear path there with
+  `/passgrant` instead of buying.
 
 1. Creator Dashboard > the experience > Monetization > Passes > Create a Pass.
 2. Fill in the name, description and icon below, then save.
@@ -52,7 +60,8 @@ Validation refuses a negative or fractional id, and two passes with the same non
 
 In TEST (or Studio), the experience owner can type `/passgrant beam_pack` or
 `/passgrant dock_pack` in chat. It grants the pass's cosmetics as a purchase would, behind the same
-owner-and-universe gate as `/grant`. `/resetme` clears them again.
+owner-and-universe gate as `/grant`. The grant is saved like any other; `/resetme` clears it (a
+debug grant is not remembered for the session, so the reset does not put it back).
 
 ## Private servers
 

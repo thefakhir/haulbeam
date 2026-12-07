@@ -43,5 +43,5 @@ export const SHOP_COSMETICS: ReadonlyArray<ShopCosmetic> = [
 	{ id: "beam_teal", slot: "beam", pass: "beam_pack", displayName: "Deep Teal", mainHex: "#00C2A8", glowHex: "#00806E" },
 	{ id: "dock_nebula", slot: "dock", pass: "dock_pack", displayName: "Nebula", mainHex: "#FF4FD8", glowHex: "#2A1D3F" },
 	{ id: "dock_rust", slot: "dock", pass: "dock_pack", displayName: "Rust Moon", mainHex: "#FF7A1A", glowHex: "#3B2420" },
-	{ id: "dock_void", slot: "dock", pass: "dock_pack", displayName: "Void Edge", mainHex: "#B79CFF", glowHex: "#1E0B4A" },
+	{ id: "dock_void", slot: "dock", pass: "dock_pack", displayName: "Void Edge", mainHex: "#B79CFF", glowHex: "#281650" },
 ];

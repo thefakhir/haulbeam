@@ -17,8 +17,8 @@
 // Dock themes recolour the player's own dock plot: ringHex lights the pad rings (the glow slot of
 // every pad), deckHex paints the deck plate. No parts are added, so the theme costs nothing in
 // the part budget and looks the same in Lite mode. Validation keeps the ring clear of the default
-// deck-glow cyan, the deck dark (relative luminance at most 0.05, like the hull metals) and the
-// ring readable on the deck (contrast at least 3).
+// deck-glow cyan, the deck within the hull metals' range (relative luminance from that of the
+// shadow metal #1B1E2B up to 0.05) and the ring readable on the deck (contrast at least 3).
 {
   passes: [
     {
@@ -41,6 +41,6 @@
     { id: "beam_teal", slot: "beam", pass: "beam_pack", displayName: "Deep Teal", mainHex: "#00C2A8", glowHex: "#00806E" },
     { id: "dock_nebula", slot: "dock", pass: "dock_pack", displayName: "Nebula", ringHex: "#FF4FD8", deckHex: "#2A1D3F" },
     { id: "dock_rust", slot: "dock", pass: "dock_pack", displayName: "Rust Moon", ringHex: "#FF7A1A", deckHex: "#3B2420" },
-    { id: "dock_void", slot: "dock", pass: "dock_pack", displayName: "Void Edge", ringHex: "#B79CFF", deckHex: "#1E0B4A" },
+    { id: "dock_void", slot: "dock", pass: "dock_pack", displayName: "Void Edge", ringHex: "#B79CFF", deckHex: "#281650" },
   ],
 }

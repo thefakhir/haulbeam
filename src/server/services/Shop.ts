@@ -9,8 +9,11 @@
 // - Purchase in game: the client prompts the purchase itself (MarketplaceService, no remote of
 //   ours). Roblox fires PromptGamePassPurchaseFinished on the server; when it reports a purchase
 //   of a pass in content (never id 0), the pass is cached and granted, and its first cosmetic is
-//   worn. The server event is raised by Roblox, not by a client remote, so it is trusted as is;
-//   UserOwnsGamePassAsync can stay false for a while after a purchase, so it is not asked again.
+//   worn. Decision: the server's copy of this event is taken as proof of purchase, on the
+//   assumption that Roblox raises it on the server from its own purchase flow and a client cannot
+//   forge it (not verified here; check it in the play test). UserOwnsGamePassAsync is not asked
+//   again because it can stay false for a while after a purchase. If the assumption were wrong, a
+//   forged event would grant the pack for good, since grants are never taken back.
 // - The cache is re-applied after a ledger freeze (which may put back data from before the grant)
 //   and after the TEST /resetme.
 // - Passes only ever touch the profile's cosmetics. Nothing here reads or writes Scrap, the
@@ -18,7 +21,8 @@
 //   the imports; tests/specs/shop.spec.ts checks a whole profile around every grant).
 // - The TEST debug command /passgrant <beam_pack|dock_pack> grants a pass that does not exist
 //   yet, behind the same owner and universe gate as /grant (see Debug.ts), so the shop's wear
-//   path can be play-tested before the passes are created.
+//   path can be play-tested before the passes are created. A debug grant is not cached, so
+//   /resetme clears it for good.
 import { MarketplaceService, Players } from "@rbxts/services";
 import { PassKey } from "shared/content/generatedShop";
 import { GrantMode, grantPass, isPassLive, livePasses, passById } from "shared/shop/passes";
@@ -29,7 +33,7 @@ import * as Registry from "./Registry";
 const OWNERSHIP_TRIES = 3;
 const RETRY_BACKOFF = [1, 3];
 
-/** userId -> passes confirmed this session (by the ownership check, a purchase or /passgrant). */
+/** userId -> passes confirmed this session (by the ownership check or a purchase). */
 const confirmed = new Map<number, Set<PassKey>>();
 /** Players whose join check has started, so it runs once per session. */
 const checking = new Set<number>();
@@ -82,7 +86,7 @@ function apply(player: Player, key: PassKey, mode: GrantMode, allowUnreleased = 
 export function reapply(player: Player): void {
 	const set = confirmed.get(player.UserId);
 	if (set === undefined) return;
-	for (const key of set) apply(player, key, "join", true);
+	for (const key of set) apply(player, key, "join");
 }
 
 /**
@@ -95,7 +99,9 @@ export function attach(player: Player): void {
 	task.spawn(() => {
 		for (const pass of livePasses()) {
 			if (player.Parent !== Players) return;
-			if (ownsPassAsync(player.UserId, pass.passId) !== true) continue;
+			const owns = ownsPassAsync(player.UserId, pass.passId);
+			// The check yields: a player who left meanwhile must not leave a cache entry behind.
+			if (owns !== true || player.Parent !== Players) continue;
 			remember(player, pass.key);
 			apply(player, pass.key, "join");
 		}
@@ -113,9 +119,11 @@ function onPurchaseFinished(player: Player, passId: number, purchased: boolean):
 	apply(player, pass.key, "purchase");
 }
 
-/** TEST only (Debug.ts gates it): grants a pass even while its id is 0, as a purchase would. */
+/**
+ * TEST only (Debug.ts gates it): grants a pass even while its id is 0, as a purchase would. Not
+ * cached, so /resetme (which re-applies the cache) clears it.
+ */
 export function debugGrant(player: Player, key: PassKey): void {
-	remember(player, key);
 	apply(player, key, "purchase", true);
 }
 

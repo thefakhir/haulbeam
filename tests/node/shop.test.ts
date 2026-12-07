@@ -112,6 +112,11 @@ describe("shop content", () => {
 		assert.ok(bc);
 		bc.deckHex = "#8C97AF";
 		expectErrors(bright, "is too bright");
+		const dark = raw();
+		const kc = dark.cosmetics[dockIndex(dark)];
+		assert.ok(kc);
+		kc.deckHex = "#1E0B4A";
+		expectErrors(dark, "darker than the darkest allowed surface");
 		const dim = raw();
 		const dc = dim.cosmetics[dockIndex(dim)];
 		assert.ok(dc);

@@ -8,7 +8,7 @@
 //     overload red, and its main colour is clear of every Registry beam colour and of the other
 //     shop beam colours, so a pack colour never looks like one the Registry gives;
 //   - every dock theme's ring is clear of the default deck-glow cyan, its deck is dark and the
-//     ring reads on the deck.
+//     ring reads on the deck; the deck is no darker than the bible's shadow metal.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import JSON5 from "json5";
@@ -22,6 +22,8 @@ export const SHOP_FILE = "shop.json5";
 export const DEFAULT_RING_HEX = "#3FF0FF";
 /** A theme deck is at most this bright (relative luminance), like the bible's hull metals. */
 export const MAX_DECK_LUMINANCE = 0.05;
+/** The bible's darkest allowed surface (2.2, shadow metal); a theme deck is no darker. */
+export const DARKEST_SURFACE_HEX = "#1B1E2B";
 /** A theme ring has at least this contrast against its deck. */
 export const MIN_RING_CONTRAST = 3;
 
@@ -103,6 +105,10 @@ function crossChecks(shop: ShopContent, registry: RegistryContent): string[] {
 		if (d < MIN_BEAM_DISTANCE) errors.push(`${where}: ring ${c.ringHex} is too close to the default ring ${DEFAULT_RING_HEX} (${d.toFixed(0)})`);
 		const lum = relativeLuminance(c.deckHex);
 		if (lum > MAX_DECK_LUMINANCE) errors.push(`${where}: deck ${c.deckHex} is too bright (luminance ${lum.toFixed(3)} > ${MAX_DECK_LUMINANCE})`);
+		const floor = relativeLuminance(DARKEST_SURFACE_HEX);
+		if (lum < floor) {
+			errors.push(`${where}: deck ${c.deckHex} is darker than the darkest allowed surface ${DARKEST_SURFACE_HEX} (luminance ${lum.toFixed(4)} < ${floor.toFixed(4)})`);
+		}
 		const contrast = contrastRatio(c.ringHex, c.deckHex);
 		if (contrast < MIN_RING_CONTRAST) errors.push(`${where}: ring on deck contrast ${contrast.toFixed(2)} < ${MIN_RING_CONTRAST}`);
 	});
