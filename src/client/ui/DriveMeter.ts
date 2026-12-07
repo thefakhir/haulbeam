@@ -1,0 +1,77 @@
+// The Salvage Drive meter (top centre, under the Scrap counter): a bar that fills with every
+// docked tow in the server, then turns Bonus Storm green with a countdown while the storm runs.
+// It only reads the attributes the server sets on ReplicatedStorage.HaulbeamDrive.
+import { RunService, Workspace } from "@rbxts/services";
+import { DRIVE_ATTR, meterText } from "shared/drive/contract";
+import { COLORS, GLASS_TRANSPARENCY, uiFont } from "./theme";
+
+function num(folder: Instance, name: string): number {
+	const v = folder.GetAttribute(name);
+	return typeIs(v, "number") ? v : 0;
+}
+
+export function createDriveMeter(gui: ScreenGui, folder: Instance): void {
+	const panel = new Instance("Frame");
+	panel.Name = "DriveMeter";
+	panel.AnchorPoint = new Vector2(0.5, 0);
+	panel.Position = new UDim2(0.5, 0, 0, 78);
+	panel.Size = UDim2.fromOffset(300, 34);
+	panel.BackgroundColor3 = COLORS.glassTint;
+	panel.BackgroundTransparency = GLASS_TRANSPARENCY;
+	const corner = new Instance("UICorner");
+	corner.CornerRadius = new UDim(0, 10);
+	corner.Parent = panel;
+	const stroke = new Instance("UIStroke");
+	stroke.Color = COLORS.stroke;
+	stroke.Parent = panel;
+	panel.Parent = gui;
+
+	const fill = new Instance("Frame");
+	fill.Name = "Fill";
+	fill.BorderSizePixel = 0;
+	fill.BackgroundColor3 = COLORS.accent;
+	fill.BackgroundTransparency = 0.55;
+	fill.Size = UDim2.fromScale(0, 1);
+	const fillCorner = new Instance("UICorner");
+	fillCorner.CornerRadius = new UDim(0, 10);
+	fillCorner.Parent = fill;
+	fill.Parent = panel;
+
+	const label = new Instance("TextLabel");
+	label.Name = "Label";
+	label.BackgroundTransparency = 1;
+	label.Size = UDim2.fromScale(1, 1);
+	label.FontFace = uiFont(Enum.FontWeight.Bold);
+	label.TextSize = 15;
+	label.TextColor3 = COLORS.textPrimary;
+	label.ZIndex = 2;
+	label.Parent = panel;
+
+	let lastText = "";
+	const draw = () => {
+		const points = num(folder, DRIVE_ATTR.points);
+		const target = math.max(1, num(folder, DRIVE_ATTR.target));
+		const left = num(folder, DRIVE_ATTR.stormEndsAt) - Workspace.GetServerTimeNow();
+		const storm = left > 0;
+		fill.Size = UDim2.fromScale(storm ? 1 : math.clamp(points / target, 0, 1), 1);
+		fill.BackgroundColor3 = storm ? COLORS.success : COLORS.accent;
+		stroke.Color = storm ? COLORS.success : COLORS.stroke;
+		const text = meterText(points, target, math.max(0, left));
+		if (text !== lastText) {
+			lastText = text;
+			label.Text = text;
+		}
+	};
+	for (const name of [DRIVE_ATTR.points, DRIVE_ATTR.target, DRIVE_ATTR.stormEndsAt]) {
+		folder.GetAttributeChangedSignal(name).Connect(draw);
+	}
+	// The countdown ticks once a second on its own; the draw skips when nothing changed.
+	let acc = 0;
+	RunService.Heartbeat.Connect((dt) => {
+		acc += dt;
+		if (acc < 0.25) return;
+		acc = 0;
+		draw();
+	});
+	draw();
+}

@@ -17,6 +17,7 @@ import { startTrainingClient } from "./trainingClient";
 import { startWeatherClient } from "./weatherClient";
 import { startZoneClient } from "./zoneClient";
 import { startRetireBanner } from "./ui/RetireBanner";
+import { startDriveClient } from "./driveClient";
 
 print(`[Haulbeam] client started, content version ${CONTENT_VERSION}`);
 
@@ -32,3 +33,4 @@ startWeatherClient();
 startRegistryClient();
 startRetireBanner();
 startExchangeClient(lite);
+startDriveClient();

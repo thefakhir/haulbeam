@@ -12,6 +12,7 @@ import {
 	PartSpec,
 	Slot,
 	buildBotSpec,
+	buildBeaconMastSpec,
 	buildCapacitorRigSpec,
 	buildExchangeStallSpec,
 	buildKz4Spec,
@@ -20,6 +21,7 @@ import {
 	DIM_EYE_HEX,
 } from "@haulbeam/primitive-bot-grammar";
 import { TEMPLATE_SOURCES } from "./BotTemplates";
+import { BEACON_ASSET } from "shared/drive/contract";
 import { TemplateSource } from "./TemplateSource";
 
 export const SCRAP_CLUSTER_ASSET = "pickup_scrap_cluster";
@@ -107,6 +109,8 @@ function primitiveTemplate(assetName: string): Model | undefined {
 		model = modelFromSpec(assetName, buildKz4Spec());
 	} else if (assetName === EXCHANGE_STALL_ASSET) {
 		model = modelFromSpec(assetName, buildExchangeStallSpec());
+	} else if (assetName === BEACON_ASSET) {
+		model = modelFromSpec(assetName, buildBeaconMastSpec());
 	} else {
 		if (isModelId(assetName)) {
 			// Eyes are recoloured per bot (rarity glow); the template uses the dim wreck colour.

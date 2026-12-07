@@ -32,6 +32,7 @@ import { serverClock } from "../serverClock";
 import { logFunnel, logTowReject } from "./Analytics";
 import { padPivot } from "./Docks";
 import * as Fleet from "./Fleet";
+import * as Drive from "./Drive";
 import { onClientRemote, runEconomy } from "./RemoteGuard";
 import { removeWreck, zoneOfWreck } from "./Spawn";
 import { ActiveTow, activeTow, dropTow, finishTow, rootPosition, toVec } from "./Tow";
@@ -103,6 +104,8 @@ function land(player: Player, tow: ActiveTow, wreckId: string, home: boolean): v
 	// A relay dock is far from the pads: its wreck just goes.
 	finishTow(player, home ? flightTarget(player, result) : undefined);
 	if (!ok) warn(`[Haulbeam] reboot of ${wreckId} failed: ${tostring(err)}`);
+	// Slice 12: an accepted, rebooted tow fills the Salvage Drive.
+	if (ok && result?.ok === true) Drive.onTowDocked(player);
 }
 
 /**

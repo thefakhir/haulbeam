@@ -46,3 +46,10 @@ export function beaconText(names: ReadonlyArray<string>): string {
 	if (names.size() === 0) return "SALVAGE DRIVE · every tow fills the meter";
 	return `THANK YOU  ·  ${names.join("  ·  ")}`;
 }
+
+/** The beacon mast Model in Workspace; the client adds the scrolling names and the sparks to it. */
+export const BEACON_NAME = "SalvageBeacon";
+/** The beacon's art key (content/art.json5) and primitive fallback name. */
+export const BEACON_ASSET = "beacon_mast";
+/** The ledger source the Drive reward mints from. */
+export const SOURCE_DRIVE = "drive";

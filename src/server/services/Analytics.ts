@@ -134,7 +134,7 @@ export function logWeatherPresent(player: Player, weatherId: string): void {
 	);
 }
 
-/** Scrap minted from a named ledger source (exchange_fill, salvage): an economy source event. */
+/** Scrap minted from a named ledger source (exchange_fill, salvage, drive): an economy source event. */
 export function logEconomySource(player: Player, source: string, amount: number, endingBalance: number, item: string): void {
 	if (amount <= 0) return;
 	safely(source, () =>

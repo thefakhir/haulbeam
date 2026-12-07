@@ -619,6 +619,78 @@ export function buildExchangeStallSpec(): Array<PartSpec> {
 	];
 }
 
+/**
+ * The fallback for the beacon_mast prop (Salvage Drive): a lattice mast on a dark base with two
+ * bone bands, a dark glass name panel halfway up and a glowing lamp on top, where the Bonus Storm
+ * sparks rise from. About 14 studs tall; 7 parts. Hull metals plus the cyan lamp (bible 4.4).
+ */
+export function buildBeaconMastSpec(): Array<PartSpec> {
+	const band = (name: string, y: number): PartSpec => ({
+		name,
+		slot: "secondary",
+		shape: "cylinder",
+		size: v(0.5, 1.6, 1.6),
+		offset: v(0, y, 0),
+		rotationDeg: UPRIGHT,
+		colorHex: "#E6E2D6",
+		revealOrder: 2,
+	});
+	return [
+		{
+			name: "Base",
+			slot: "trim",
+			shape: "block",
+			size: v(4, 0.6, 4),
+			offset: v(0, 0.3, 0),
+			rotationDeg: NO_ROTATION,
+			colorHex: "#343A4E",
+			revealOrder: 0,
+		},
+		{
+			name: "Mast",
+			slot: "primary",
+			shape: "cylinder",
+			size: v(12.4, 1, 1),
+			offset: v(0, 6.8, 0),
+			rotationDeg: UPRIGHT,
+			colorHex: "#8C97AF",
+			revealOrder: 1,
+		},
+		band("BandLow", 4),
+		band("BandHigh", 11),
+		{
+			name: "Panel",
+			slot: "glass",
+			shape: "block",
+			size: v(3.2, 2, 0.3),
+			offset: v(0, 7.5, -0.7),
+			rotationDeg: NO_ROTATION,
+			colorHex: "#1B1E2B",
+			revealOrder: 3,
+		},
+		{
+			name: "Cap",
+			slot: "trim",
+			shape: "cylinder",
+			size: v(0.4, 2, 2),
+			offset: v(0, 13.2, 0),
+			rotationDeg: UPRIGHT,
+			colorHex: "#5C6680",
+			revealOrder: 2,
+		},
+		{
+			name: "Lamp",
+			slot: "glow",
+			shape: "ball",
+			size: v(1.4, 1.4, 1.4),
+			offset: v(0, 14, 0),
+			rotationDeg: NO_ROTATION,
+			colorHex: "#3FF0FF",
+			revealOrder: 3,
+		},
+	];
+}
+
 /** The parts of a spec in one slot, for checks and Lite mode. */
 export function partsInSlot(spec: ReadonlyArray<PartSpec>, slot: Slot): Array<PartSpec> {
 	const out = new Array<PartSpec>();
