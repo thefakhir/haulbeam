@@ -1,0 +1,2 @@
+# selene lints the hand-written Luau (tests/lune, smoke). Compiled output is not linted.
+std = "roblox"

@@ -13,6 +13,8 @@ mockups/
 # Build output and deps
 node_modules/
 /out/
+/out-test/
+/build/
 include/
 *.rbxl
 *.rbxlx
