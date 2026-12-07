@@ -8,11 +8,11 @@
     {
       zone: "dock_ring",
       models: {
-        common: [{ id: "scuttler_rustback", weight: 5000 }, { id: "walker_plodder", weight: 5000 }],
-        uncommon: [{ id: "scuttler_platebug", weight: 5000 }, { id: "walker_stomper", weight: 5000 }],
-        rare: [{ id: "scuttler_skitterjaw", weight: 5000 }, { id: "walker_hopper", weight: 5000 }],
-        epic: [{ id: "scuttler_hexcrawler", weight: 5000 }, { id: "walker_tripod", weight: 5000 }],
-        legendary: [{ id: "scuttler_kingclaw", weight: 5000 }, { id: "walker_strider", weight: 5000 }],
+        C: [{ id: "scuttler_rustback", weight: 5000 }, { id: "walker_plodder", weight: 5000 }],
+        U: [{ id: "scuttler_platebug", weight: 5000 }, { id: "walker_stomper", weight: 5000 }],
+        R: [{ id: "scuttler_skitterjaw", weight: 5000 }, { id: "walker_hopper", weight: 5000 }],
+        E: [{ id: "scuttler_hexcrawler", weight: 5000 }, { id: "walker_tripod", weight: 5000 }],
+        L: [{ id: "scuttler_kingclaw", weight: 5000 }, { id: "walker_strider", weight: 5000 }],
       },
     },
   ],

@@ -63,7 +63,6 @@ export function renderCollection(content: Content): string {
 		"export interface Rarity {",
 		"\treadonly id: RarityId;",
 		"\treadonly displayName: string;",
-		"\treadonly letter: string;",
 		"\t/** Basis points of the base rarity table. */",
 		"\treadonly weight: number;",
 		"\treadonly colorHex: string;",

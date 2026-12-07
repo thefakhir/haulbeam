@@ -55,7 +55,7 @@ describe("collection content", (it) => {
 		}
 	});
 	it("matches the plan's fixed numbers", () => {
-		// PLAN 1.3 and 1.5: Tiny 0.6x, Colossal 2.2x; Chrome 1.1, Inverted 1.2, Prototype 2.0 at 1/500.
+		// The fixed design numbers: Tiny 0.6x, Colossal 2.2x; Chrome 1.1, Inverted 1.2, Prototype 2.0 at 1/500.
 		expect(SIZES[0].multiplierBp).toBe(6000);
 		expect(SIZES[SIZES.size() - 1].multiplierBp).toBe(22000);
 		const variant = new Map<string, { multiplierBp: number; weight: number }>();
@@ -69,11 +69,11 @@ describe("collection content", (it) => {
 	it("rarity colours are the bible's", () => {
 		const hex = new Map<string, string>();
 		for (const r of RARITIES) hex.set(r.id, r.colorHex);
-		expect(hex.get("common")).toBe("#B8C0CC");
-		expect(hex.get("uncommon")).toBe("#4ADE80");
-		expect(hex.get("rare")).toBe("#B46BFF");
-		expect(hex.get("epic")).toBe("#FF4FD8");
-		expect(hex.get("legendary")).toBe("#FFC23D");
+		expect(hex.get("C")).toBe("#B8C0CC");
+		expect(hex.get("U")).toBe("#4ADE80");
+		expect(hex.get("R")).toBe("#B46BFF");
+		expect(hex.get("E")).toBe("#FF4FD8");
+		expect(hex.get("L")).toBe("#FFC23D");
 	});
 	it("baseTables gives the Dock Ring tables", () => {
 		const t = baseTables("dock_ring");

@@ -83,26 +83,26 @@ describe("collection content fails", () => {
 	});
 	it("on a spawn tier table that does not sum to 10,000", () => {
 		const raw = rawCopy();
-		const common = first(raw.spawns.zones).models.common;
+		const common = first(raw.spawns.zones).models.C;
 		assert.ok(common);
 		first(common).weight = 4000;
-		expectErrors(raw, "spawns.zones.0 (dock_ring).models.common: weights sum to 9000");
+		expectErrors(raw, "spawns.zones.0 (dock_ring).models.C: weights sum to 9000");
 	});
 	it("on a missing tier with a non-zero weight", () => {
 		const raw = rawCopy();
-		delete first(raw.spawns.zones).models.legendary;
-		expectErrors(raw, "models.legendary: missing, but rarity legendary has weight 50");
+		delete first(raw.spawns.zones).models.L;
+		expectErrors(raw, "models.L: missing, but rarity L has weight 50");
 	});
 	it("on a model listed under the wrong tier", () => {
 		const raw = rawCopy();
-		const common = first(raw.spawns.zones).models.common;
+		const common = first(raw.spawns.zones).models.C;
 		assert.ok(common);
 		first(common).id = "walker_strider";
-		expectErrors(raw, "model walker_strider is legendary, not common");
+		expectErrors(raw, "model walker_strider is L, not C");
 	});
 	it("on an unknown model in a spawn table", () => {
 		const raw = rawCopy();
-		const rare = first(raw.spawns.zones).models.rare;
+		const rare = first(raw.spawns.zones).models.R;
 		assert.ok(rare);
 		first(rare).id = "orbiter_lens";
 		expectErrors(raw, "unknown model orbiter_lens");
@@ -121,13 +121,20 @@ describe("collection content fails", () => {
 	});
 	it("on an unknown rarity id", () => {
 		const raw = rawCopy();
-		first(raw.bots.models).rarity = "mythic";
+		first(raw.bots.models).rarity = "M";
 		expectErrors(raw, "bots.models.0.rarity");
 	});
 	it("on a model that spawns nowhere", () => {
 		const raw = rawCopy();
 		raw.bots.models.push({ ...first(raw.bots.models), id: "scuttler_extra", feature: "10 legs" });
 		expectErrors(raw, "bots.models (scuttler_extra): spawns in no zone");
+	});
+	it("on two sizes with the same multiplier", () => {
+		const raw = rawCopy();
+		const sizes = raw.sizes.sizes;
+		assert.ok(sizes[1]);
+		sizes[1].multiplierBp = first(sizes).multiplierBp;
+		expectErrors(raw, "two sizes share multiplierBp 6000");
 	});
 	it("on a first variant that is not 1.0x", () => {
 		const raw = rawCopy();

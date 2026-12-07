@@ -38,7 +38,7 @@ export const LITE_OFF: LiteModeSource = {
 };
 
 /**
- * Pulse tweens running at once on one client, capped (PLAN 1.10: 40 per client). A bot whose
+ * Pulse tweens running at once on one client, capped (40 per client by content). A bot whose
  * pulse is refused shows a steady glow instead. One budget per client, shared by every pulse
  * (rarity now, mutation pulses in slice 6).
  */

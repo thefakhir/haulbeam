@@ -23,6 +23,33 @@ mechanical): `tools/schema/content.ts` (spreads `collectionShape`), `content/val
 `COLLECTION_FILES` and calls `collectionChecks`), `tools/codegen.ts` (writes and checks two
 generated modules), `content/README.md` (file table).
 
+## Known collisions with the parallel branches (as of this commit)
+
+Checked read-only against the work in progress on `slice-2/fleet-earns` (commit `bed3b4a` plus
+uncommitted files) and `slice-5/logic-early` (commit `d165383`). Re-check them at merge time.
+
+| Collision | Slice 2 or 5 has | This branch has | Resolution (recommended) |
+|---|---|---|---|
+| `content/bots.json5` (add/add) | slice 2: `rarities` (C/U/R/E/L, name, colour), one model row (`heightStuds`, `legs`, `trimHex`, `meshAsset`) and `placeholder` rolls | `models`: 10 rows with `family`, `rarity`, `feature` and the palette pair | Merge into one file: keep slice 2's per-model build fields (`heightStuds`, `legs`, `trimHex`, `meshAsset`), add this branch's `rarity` and `feature`, and add the 9 other models. Move the rarity tiers to `content/rarities.json5` (this branch's has the weights and looks). Delete `placeholder` once step 3 below lands. |
+| Rarity tables | slice 2: `RARITIES` and `RarityId` in `generated.ts` | `RARITIES` and `RarityId` in `generatedCollection.ts` (same ids, C/U/R/E/L) | Keep one. This branch's has the roll weights and looks, so slice 2's imports move to `generatedCollection`. |
+| `BOT_MODELS` and `BotModel` | slice 2: `BotModelId`, a record keyed by id | `ModelId`, an array in content order | Keep one generated table and give it both forms (the array for roll and table order, the record for lookups). `catalog.modelOf` already gives the lookup. |
+| Rarity per bot | slice 2: `placeholder.rarity` suggests rarity is rolled per bot | rarity is a column of the model (the profile's `Bot` has no rarity field; "Rust Scuttler" is always Common) | Keep rarity on the model. Slice 2's income reads `modelOf(bot.model).rarity`. |
+| Legs in the primitive fallback | slice 2's grammar builds 8 + legs parts, so at most 4 legs fit in 12 | `scuttler_platebug` (6 legs, matching its mesh), `scuttler_hexcrawler` (8), `scuttler_kingclaw` (6 and a claw) | Cap the fallback at 4 legs and show the count another way (leg thickness or a marker part), or count leg pairs. The meshes keep their real leg count. |
+| `baseByRarity` | slice 2: C 1, U 3, R 8, E 20, L 60 Scrap/s | size terms down to 0.6x | 1 x 0.6 floors to 0 Scrap/s for a Tiny Common. Raise the bases, or round differently in slice 2's formula. Add a validate rule that no bot earns 0/s. |
+| Families and spawn tables | slice 5: family ids are singular (`scuttler`), and `zones.json5` `spawnTable` picks a **family** by bp, with a `ModelPicker.pick(family, roll)` seam for slice 4 | family ids are plural (`scuttlers`, matching `art/design/palette.json`), and `spawns.json5` picks a **rarity tier**, then a model of that tier in the zone | Pick one id spelling (plural matches the art palette). Pick one roll order. This branch's order (tier, then model) keeps the rarity odds a direct table, as the odds viewer and the bp rules want. Slice 5's family weights then become each zone's model list per tier. The other order also works: implement `ModelPicker` as a per-family, per-tier table and derive the rarity odds for the viewer. Do not keep both. |
+| Zone id | slice 5: `dock_ring` | `dock_ring` | Same. Unify the types `SpawnZoneId` and `ZoneId`. |
+| `tools/schema/content.ts`, `content/validate.ts`, `tools/codegen.ts`, `content/README.md` | slices 1b, 2 and 5 each add keys, files and checks | one spread, one call, two generated outputs | Mechanical: keep every side's lines. |
+
+## Slice 4 work that is not on this branch
+
+- The art: six new restyled models (3 per family), the per-model palette check in
+  `check_palette.py`, and the silhouette lint as a `check.sh` step.
+- `decals.py` with the 5 rarity frames and the family emblems. The reveal card draws its frame
+  from UI primitives until those exist.
+- The smoke test: BotBuilder builds every model within 12 objects.
+- All wiring below. Nothing calls `Collection.start` or `rollAtSpawn` yet, so the built place
+  does not roll anything until steps 1 and 2 are done.
+
 ## Seams (typed interfaces with a default)
 
 | Seam | Where | Default | Real implementation comes from |
@@ -35,7 +62,7 @@ generated modules), `content/README.md` (file table).
 | `CollectionAnalytics` | `shared/collection/analytics.ts` | `NO_COLLECTION_ANALYTICS` | `server/services/Analytics.ts` |
 | `CardTheme` | `client/ui/collectionTheme.ts` | built from slice 1's `client/ui/theme.ts` | slice 1b's full bible-6 theme |
 | `RevealCardProps.portrait(slot)` | `client/ui/RevealCard.ts` | empty | slice 7's cached ViewportFrame, or slice 2's BotBuilder clone |
-| `toBotFields(roll)` / `fromBotFields` | `shared/collection/bot.ts` | maps a roll to PLAN 2.2 `Bot` fields | used by slice 2's reboot path |
+| `toBotFields(roll)` / `fromBotFields` | `shared/collection/bot.ts` | maps a roll to the profile `Bot` fields (model, size in bp, muts, variant) | used by slice 2's reboot path |
 
 ## Wiring steps
 
@@ -141,6 +168,10 @@ generated modules), `content/README.md` (file table).
     `toBotFields` fills `muts`.
 16. **Slice 7:** compute the Registry bitmasks with `sizeBit` and `variantBit`. Sizes and variants
     are append-only (the content comments say so).
+    The profile stores `Bot.size` as the multiplier in bp, and `fromBotFields` reads it back
+    through `sizeIdFromBp` (validate refuses two sizes with the same multiplier). Retuning a size's
+    multiplier would orphan stored bots, so it needs a migration. The alternative is to store the
+    size id in the profile instead of the bp; decide this before the profile schema ships.
 17. **Slice 8:** the tutorial `RollTableSource` returns forced tables with
     `label: "Tutorial bonus"`. The odds viewer shows that label.
 
@@ -159,6 +190,8 @@ below is a first pass, and economy tuning should revisit it:
   by `check_palette.py`.
 - The placeholder base rates.
 - "Rare docked" means Rare or better.
+- The seed source: a 32-bit per-server secret hashed with a counter. It is good enough for v1,
+  but a determined client could recover it from several of its own reveals (see `roll.ts`).
 
 ## Commands
 

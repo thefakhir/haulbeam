@@ -11,8 +11,8 @@ import { describe, expect } from "./harness";
 
 // Golden rolls, computed independently with tools/py/ref_rng.py (hash32, xorshift32 and
 // pick_index there) over the same tables: "roll:<seed>:<attribute>" -> one xorshift32 step -> % 10000.
-const GOLDEN_1 = "epic/scuttler_hexcrawler/tiny/standard";
-const GOLDEN_2 = "uncommon/scuttler_platebug/large/standard";
+const GOLDEN_1 = "E/scuttler_hexcrawler/tiny/standard";
+const GOLDEN_2 = "U/scuttler_platebug/large/standard";
 const GOLDEN_RARITY_ROLL_1 = 9913;
 
 const TABLES = baseTables("dock_ring");
@@ -123,7 +123,7 @@ describe("roll distribution over 100,000 seeded rolls (chi-square, p = 0.001)", 
 		let c = 0; // other & standard
 		let d = 0; // other & other
 		for (const r of rolls) {
-			const common = r.rarity === "common";
+			const common = r.rarity === "C";
 			const standard = r.variant === "standard";
 			if (common && standard) a++;
 			else if (common) b++;
@@ -139,7 +139,7 @@ describe("roll distribution over 100,000 seeded rolls (chi-square, p = 0.001)", 
 		let c = 0;
 		let d = 0;
 		for (const r of rolls) {
-			const common = r.rarity === "common";
+			const common = r.rarity === "C";
 			const tiny = r.size === "tiny";
 			if (common && tiny) a++;
 			else if (common) b++;

@@ -107,7 +107,7 @@ export function revealCardView(payload: RevealPayload): RevealCardView {
 		subtitle: parts.join(" · "),
 		familyName: familyOf(model.family).displayName,
 		rarityName: rarity.displayName,
-		rarityLetter: rarity.letter,
+		rarityLetter: rarity.id,
 		rarityColorHex: rarity.colorHex,
 		look: rarity.look,
 		sizeName: size.displayName,

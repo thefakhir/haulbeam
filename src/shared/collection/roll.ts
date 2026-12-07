@@ -37,7 +37,10 @@ export function rollBot(seed: number, tables: RollTables): BotRoll {
 
 /**
  * SEAM: where spawn-roll seeds come from. The default (createSeedSource) hashes a per-server
- * secret with a counter. Only the server holds the secret, so clients cannot predict rolls.
+ * secret with a counter. The secret never leaves the server, so a casual client cannot predict
+ * rolls. KNOWN LIMIT: the secret is 32 bits and the counter is sequential, so a determined client
+ * that collects several of its own reveals could brute-force the secret and predict later rolls.
+ * Acceptable for v1 (no trading, earned-only rolls); a stronger source can replace this seam.
  */
 export interface RollSeedSource {
 	nextSeed(): number;

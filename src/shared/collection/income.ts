@@ -1,5 +1,5 @@
-// The collection's income terms: size and variant, as basis-point multipliers, for slice 2's
-// formula (PLAN 1.3): rate = baseByRarity x size x (1 + mutations) x variantMult x (1 + 0.15 x shards).
+// The collection's income terms: size and variant, as basis-point multipliers that slice 2's
+// income formula multiplies into a bot's base rate by rarity.
 // Pure integer math. Slice 2 owns the formula's rounding order and the 2^53 economy sim; these
 // helpers floor once, at the end, and refuse any product a double cannot hold exactly.
 import type { RarityId, SizeId, VariantId } from "shared/content/generatedCollection";
@@ -49,15 +49,15 @@ export interface BaseRateSource {
 export const PLACEHOLDER_BASE_RATES: BaseRateSource = {
 	baseRateFor(rarity) {
 		switch (rarity) {
-			case "common":
+			case "C":
 				return 10;
-			case "uncommon":
+			case "U":
 				return 25;
-			case "rare":
+			case "R":
 				return 60;
-			case "epic":
+			case "E":
 				return 150;
-			case "legendary":
+			case "L":
 				return 400;
 		}
 	},

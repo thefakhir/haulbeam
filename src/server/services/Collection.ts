@@ -1,6 +1,6 @@
 // Collection service (slice 4): rolls every wreck at spawn on the server and keeps the roll until
 // the wreck docks or expires. The roll never goes into the wreck feed, so clients learn it only
-// from the reveal. Not wired into Boot, Spawn or Dock yet: see INTEGRATION-slice4.md.
+// from the reveal (see the seed source's known limit in shared/collection/roll.ts). Not wired into Boot, Spawn or Dock yet: see INTEGRATION-slice4.md.
 import { SpawnRollBook } from "shared/collection/rollBook";
 import { BotRoll, RollSeedSource, createSeedSource } from "shared/collection/roll";
 import { RollTableSource, baseRollTableSource } from "shared/collection/tables";

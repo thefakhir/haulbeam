@@ -15,7 +15,7 @@ import { BotRoll } from "shared/collection/roll";
 import { SIZES, VARIANTS } from "shared/content/generatedCollection";
 import { describe, expect } from "./harness";
 
-const ROLL: BotRoll = { model: "scuttler_rustback", rarity: "common", size: "colossal", variant: "prototype" };
+const ROLL: BotRoll = { model: "scuttler_rustback", rarity: "C", size: "colossal", variant: "prototype" };
 
 describe("income terms", (it) => {
 	it("size term is the size's multiplier in bp", () => {
@@ -64,7 +64,7 @@ describe("income terms", (it) => {
 });
 
 describe("Bot fields", (it) => {
-	it("maps a roll to PLAN 2.2's Bot fields and back", () => {
+	it("maps a roll to the profile's Bot fields and back", () => {
 		const fields = toBotFields(ROLL);
 		expect(fields.model).toBe("scuttler_rustback");
 		expect(fields.size).toBe(22000);
@@ -72,7 +72,7 @@ describe("Bot fields", (it) => {
 		expect(fields.muts.size()).toBe(0);
 		const back = fromBotFields(fields);
 		expect(back?.size).toBe("colossal");
-		expect(back?.rarity).toBe("common");
+		expect(back?.rarity).toBe("C");
 	});
 	it("refuses an unknown size bp", () => {
 		expect(fromBotFields({ model: "walker_strider", size: 12345, variant: "standard" })).toBe(undefined);
@@ -81,21 +81,21 @@ describe("Bot fields", (it) => {
 
 describe("rarity looks", (it) => {
 	it("Legendary pulses and has a PointLight, dropped in Lite", () => {
-		const full = rarityLookPlan("legendary", false);
+		const full = rarityLookPlan("L", false);
 		expect(full.pointLight).toBe(true);
 		expect(full.pulseSeconds).toBe(1.6);
-		const lite = rarityLookPlan("legendary", true);
+		const lite = rarityLookPlan("L", true);
 		expect(lite.pointLight).toBe(false);
 		expect(lite.pulseSeconds).toBe(1.6);
 	});
 	it("Epic gets one shell at 25% opacity; Common gets nothing extra", () => {
-		expect(rarityLookPlan("epic", false).shellOpacity).toBe(0.25);
-		const common = rarityLookPlan("common", false);
+		expect(rarityLookPlan("E", false).shellOpacity).toBe(0.25);
+		const common = rarityLookPlan("C", false);
 		expect(common.shellOpacity).toBe(undefined);
 		expect(common.pulseSeconds).toBe(undefined);
 		expect(common.pointLight).toBe(false);
 		expect(common.eyeBrightness).toBe(1);
-		expect(rarityLookPlan("rare", false).eyeBrightness > 1).toBe(true);
+		expect(rarityLookPlan("R", false).eyeBrightness > 1).toBe(true);
 	});
 	it("pulse budget caps at 40 per client and frees slots", () => {
 		const budget = new PulseBudget();
@@ -113,10 +113,10 @@ describe("rarity looks", (it) => {
 
 describe("collection analytics", (it) => {
 	it("Rare and better count as rare docks", () => {
-		expect(isRareOrBetter("common")).toBe(false);
-		expect(isRareOrBetter("uncommon")).toBe(false);
-		expect(isRareOrBetter("rare")).toBe(true);
-		expect(isRareOrBetter("legendary")).toBe(true);
+		expect(isRareOrBetter("C")).toBe(false);
+		expect(isRareOrBetter("U")).toBe(false);
+		expect(isRareOrBetter("R")).toBe(true);
+		expect(isRareOrBetter("L")).toBe(true);
 	});
 	it("reportReveal sends reveal_seen always and rare_docked for Rare+", () => {
 		let seen = 0;
@@ -130,7 +130,7 @@ describe("collection analytics", (it) => {
 			},
 		};
 		reportReveal(sink, ROLL);
-		reportReveal(sink, { model: "walker_strider", rarity: "legendary", size: "tiny", variant: "standard" });
+		reportReveal(sink, { model: "walker_strider", rarity: "L", size: "tiny", variant: "standard" });
 		expect(seen).toBe(2);
 		expect(rare).toBe(1);
 		reportReveal(NO_COLLECTION_ANALYTICS, ROLL);

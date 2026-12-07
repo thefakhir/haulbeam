@@ -51,10 +51,14 @@ export function collectionChecks(c: CollectionContent): string[] {
 		["families.families", families.families.map((f) => f.id)],
 		["bots.models", bots.models.map((m) => m.id)],
 		["spawns.zones", spawns.zones.map((z) => z.zone)],
-		["rarities.rarities (letter)", rarities.rarities.map((r) => r.letter)],
 	];
 	for (const [where, ids] of tables) {
 		for (const id of duplicates(ids)) errors.push(`${where}: duplicate id ${id}`);
+	}
+
+	// A profile stores a bot's size as its multiplier in bp, so no two sizes may share one.
+	for (const bp of duplicates(sizes.sizes.map((s) => String(s.multiplierBp)))) {
+		errors.push(`sizes.sizes: two sizes share multiplierBp ${bp}; a stored size could not be read back`);
 	}
 
 	// Sizes and variants are bitmask positions in the Registry (bit i = entry i): at most 30.

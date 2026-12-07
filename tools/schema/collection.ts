@@ -12,7 +12,7 @@ const weightSchema = z.number().int().min(0).max(10000);
 /** A multiplier in basis points of 1.0x (10,000 = 1.0x). Capped at 10x to keep products small. */
 const multiplierBpSchema = z.number().int().min(1).max(100000);
 
-export const rarityIdSchema = z.enum(["common", "uncommon", "rare", "epic", "legendary"]);
+export const rarityIdSchema = z.enum(["C", "U", "R", "E", "L"]);
 
 export const rarityLookSchema = z.strictObject({
 	/** Multiplier on the Glow slot's brightness (eyes, visor). 1 = the model's own. */
@@ -35,7 +35,6 @@ export const rarityLookSchema = z.strictObject({
 export const raritySchema = z.strictObject({
 	id: rarityIdSchema,
 	displayName: nameSchema,
-	letter: z.string().regex(/^[A-Z]$/, "one capital letter"),
 	weight: weightSchema,
 	colorHex: hexSchema,
 	look: rarityLookSchema,

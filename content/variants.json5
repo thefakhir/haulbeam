@@ -1,5 +1,5 @@
 // Variants: the base roll table (basis points, sum 10,000), income multiplier and paint.
-// Multipliers are from the plan (1.5): Chrome 1.1, Inverted 1.2, Prototype 2.0, and Prototype is
+// Multipliers are fixed by the design: Chrome 1.1, Inverted 1.2, Prototype 2.0, and Prototype is
 // 1 in 500 (20 bp). The Chrome and Inverted weights are a first pass (ASSUMED).
 // Paint follows bible 2.7: variants change slot colours only, never the mesh. A paint value is a
 // #RRGGBB colour or "model.primary" / "model.secondary" (the model's own pair in bots.json5).

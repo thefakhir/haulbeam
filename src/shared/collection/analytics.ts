@@ -17,7 +17,7 @@ export const NO_COLLECTION_ANALYTICS: CollectionAnalytics = {
 
 /** "Rare docked" means Rare or better (ASSUMED reading of funnel step 6). */
 export function isRareOrBetter(rarity: RarityId): boolean {
-	return rarityRank(rarity) >= rarityRank("rare");
+	return rarityRank(rarity) >= rarityRank("R");
 }
 
 /** Reports one reveal: always reveal_seen, plus rare_docked for Rare and better. */

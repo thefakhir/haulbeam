@@ -10,7 +10,7 @@ import { describe, expect } from "./harness";
 
 const PAYLOAD = buildRevealPayload({
 	id: "w12",
-	roll: { model: "scuttler_rustback", rarity: "common", size: "small", variant: "standard" },
+	roll: { model: "scuttler_rustback", rarity: "C", size: "small", variant: "standard" },
 	ratePerSecond: 8,
 });
 
@@ -40,7 +40,7 @@ describe("buildRevealPayload", (it) => {
 	it("carries firstOfModel when given", () => {
 		const p = buildRevealPayload({
 			id: "w1",
-			roll: { model: "walker_strider", rarity: "legendary", size: "colossal", variant: "chrome" },
+			roll: { model: "walker_strider", rarity: "L", size: "colossal", variant: "chrome" },
 			ratePerSecond: 1,
 			firstOfModel: true,
 		});
@@ -64,7 +64,7 @@ describe("parseRevealPayload", (it) => {
 		expect(parseRevealPayload(withField("model", "orbiter_lens"))).toBe(undefined);
 		expect(parseRevealPayload(withField("size", "giant"))).toBe(undefined);
 		expect(parseRevealPayload(withField("variant", "gold"))).toBe(undefined);
-		expect(parseRevealPayload(withField("rarity", "legendary"))).toBe(undefined);
+		expect(parseRevealPayload(withField("rarity", "L"))).toBe(undefined);
 		expect(parseRevealPayload(withField("ratePerSecond", 1.5))).toBe(undefined);
 		expect(parseRevealPayload(withField("ratePerSecond", -1))).toBe(undefined);
 		expect(parseRevealPayload(withField("ratePerSecond", "8"))).toBe(undefined);
