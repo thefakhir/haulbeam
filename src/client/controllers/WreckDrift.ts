@@ -160,7 +160,7 @@ export function startWreckDrift(): WreckDriftController {
 			const t = waitTemplate(key);
 			if (t === undefined || isFallback(t) || wrecks.get(w.id) !== w) return;
 			const [ok, parts] = pcall(() => attachLook(w.part, key, t));
-			if (!ok) return;
+			if (!ok || parts.size() === 0) return;
 			w.lookParts = parts;
 			w.part.Transparency = 1;
 			const shown = visible.get(w.id) === true;

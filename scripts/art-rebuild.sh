@@ -8,7 +8,8 @@
 # Steps:
 #   1. art/tools/fetch_vendor.py: fetch the packs listed in art/vendor.lock.json and check them
 #      by sha256 (a pack without a recorded URL must be fetched by hand first).
-#   2. Check Blender against art/tools/blender-5.3.0.sha256 is the one in art/tools/blender.
+#   2. Check that art/tools/blender is Blender 5.3.0 (by its version; check the download itself
+#      against art/tools/blender-5.3.0.sha256 as art/tools/README.md says).
 #   3. Run every family's restyle in Blender, then the manifests and art/src/assets_manifest.py.
 #   4. Compare triangles, bounds and slots of every .glb with the copy before the rebuild
 #      (art/tools/glb_stats.py --diff), and render everything (art-render.sh --all).

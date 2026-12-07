@@ -86,8 +86,8 @@ function dressWreck(p: Part, wreckId: string): void {
 		if (key === undefined) return;
 		const t = template(key);
 		if (t === undefined || isFallback(t)) return;
-		attachLook(p, key, t);
-		p.Transparency = 1;
+		// Hide the hitbox only when the look has parts, so a wreck is never invisible.
+		if (attachLook(p, key, t).size() > 0) p.Transparency = 1;
 	});
 	if (!ok) warn(`[Haulbeam] wreck look for ${wreckId} failed: ${tostring(err)}`);
 }
