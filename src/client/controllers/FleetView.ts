@@ -173,7 +173,8 @@ export function startFleetView(lite: LiteMode): void {
 	const plots = new Set<Model>();
 	const budget = new PulseBudget();
 	lite.onChange((isLite) => {
-		for (const [, bot] of bots) redoLook(bot, isLite, budget);
+		// A bot mid-reveal gets its look when the reveal ends (with the Lite mode of that moment).
+		for (const [, bot] of bots) if (!bot.revealing) redoLook(bot, isLite, budget);
 	});
 
 	const track = (model: Model) => {
@@ -192,10 +193,14 @@ export function startFleetView(lite: LiteMode): void {
 			revealing: false,
 		};
 		bots.set(model, bot);
-		redoLook(bot, lite.isLite(), budget);
 		const at = model.GetAttribute(BOT_ATTR.rebootAt);
 		if (typeIs(at, "number") && at > 0 && Workspace.GetServerTimeNow() - at < REVEAL_FRESH_SECONDS) {
-			reveal(bot, () => undefined);
+			// The rarity look (shell, pulse, light) comes on once the bot has rebooted.
+			reveal(bot, () => {
+				if (bots.get(model) === bot) redoLook(bot, lite.isLite(), budget);
+			});
+		} else {
+			redoLook(bot, lite.isLite(), budget);
 		}
 	};
 

@@ -166,11 +166,27 @@ describe("collection codegen", () => {
 });
 
 describe("collection content agrees with the art design files", () => {
-	const design = (name: string) => JSON.parse(readFileSync(join(root, "art", "design", name), "utf8"));
+	interface Palette {
+		families: Record<string, { models: Record<string, { primary: string; secondary: string }> }>;
+		rarity: Record<string, string>;
+	}
+	interface RarityLooks {
+		tiers: Record<string, { glowLerpToWhite: number; shell?: unknown; pulse?: unknown; pointLight?: unknown }> & {
+			epic: { shell: { transparency: number; scale: number } };
+			legendary: {
+				pulse: { periodSeconds: number; glowLerpToWhite: [number, number] };
+				pointLight: { brightness: number; brightnessPulse: [number, number]; rangeStudsPerHeightStud: number };
+			};
+		};
+		models: Record<string, unknown>;
+	}
+	const read = (name: string): unknown => JSON.parse(readFileSync(join(root, "art", "design", name), "utf8"));
+	const palette = () => read("palette.json") as Palette;
+	const rarityLooks = () => read("rarity-looks.json") as RarityLooks;
 	const TIER_NAMES: Record<string, string> = { C: "common", U: "uncommon", R: "rare", E: "epic", L: "legendary" };
 
 	it("gives every model the primary and secondary from palette.json", () => {
-		const families = design("palette.json").families as Record<string, { models: Record<string, Row> }>;
+		const families = palette().families;
 		for (const row of committedContent().bots.models) {
 			const short = row.id.slice(row.id.indexOf("_") + 1);
 			const pair = families[row.family]?.models[short];
@@ -180,13 +196,13 @@ describe("collection content agrees with the art design files", () => {
 		}
 	});
 	it("uses the rarity colours from palette.json", () => {
-		const rarity = design("palette.json").rarity as Record<string, string>;
+		const rarity = palette().rarity;
 		for (const r of committedContent().rarities.rarities) {
 			assert.equal(r.colorHex, rarity[TIER_NAMES[r.id] ?? ""], `${r.id} colour`);
 		}
 	});
 	it("has the look numbers of rarity-looks.json", () => {
-		const looks = design("rarity-looks.json");
+		const looks = rarityLooks();
 		const c = committedContent().rarities;
 		for (const r of c.rarities) {
 			const tier = looks.tiers[TIER_NAMES[r.id] ?? ""];
@@ -209,7 +225,7 @@ describe("collection content agrees with the art design files", () => {
 		assert.equal(c.legendaryLightRangePerHeight, light.rangeStudsPerHeightStud);
 	});
 	it("has a rarity-looks.json entry for every model", () => {
-		const looks = design("rarity-looks.json");
+		const looks = rarityLooks();
 		for (const row of committedContent().bots.models) assert.ok(looks.models[row.id], row.id);
 	});
 });
