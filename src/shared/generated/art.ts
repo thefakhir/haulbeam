@@ -5,7 +5,7 @@
 /** The five material slots of the art bible (3.1). */
 export type SlotName = "primary" | "secondary" | "trim" | "glow" | "glass";
 
-export type ArtModelKey = "dock_platform" | "pad_dock" | "ship_salvage_tug" | "ship_beam_emitter" | "hull_fragment_window" | "hull_fragment_rib" | "debris_dish_broken" | "debris_pipe_elbow" | "debris_tank_cracked" | "env_station_chunk_a" | "env_station_chunk_b" | "env_asteroid_dock" | "env_ring_station" | "env_planet_ringed";
+export type ArtModelKey = "dock_platform" | "pad_dock" | "ship_salvage_tug" | "ship_beam_emitter" | "hull_fragment_window" | "hull_fragment_rib" | "debris_dish_broken" | "debris_pipe_elbow" | "debris_tank_cracked" | "scuttler_rustback" | "pickup_scrap_cluster" | "env_station_chunk_a" | "env_station_chunk_b" | "env_asteroid_dock" | "env_ring_station" | "env_planet_ringed";
 export type ArtImageKey = "sky_dockRing_Bk" | "sky_dockRing_Dn" | "sky_dockRing_Ft" | "sky_dockRing_Lf" | "sky_dockRing_Rt" | "sky_dockRing_Up" | "deck_tread_color" | "hull_plating_color" | "beam_chevron";
 
 /** One mesh object of a model: its slot and its colour from the .glb (sRGB #RRGGBB). */
@@ -46,6 +46,8 @@ export const ART_MODEL_KEYS: ReadonlyArray<ArtModelKey> = [
 	"debris_dish_broken",
 	"debris_pipe_elbow",
 	"debris_tank_cracked",
+	"scuttler_rustback",
+	"pickup_scrap_cluster",
 	"env_station_chunk_a",
 	"env_station_chunk_b",
 	"env_asteroid_dock",
@@ -166,6 +168,31 @@ export const ART_MODELS: { readonly [K in ArtModelKey]: ArtModel } = {
 		],
 		boundsMin: { x: -1.4, y: 0, z: -1.41 },
 		boundsMax: { x: 1.4, y: 3.364, z: 1.41 },
+	},
+	scuttler_rustback: {
+		key: "scuttler_rustback",
+		path: "robots/scuttler_rustback.glb",
+		assetId: 105257921497572,
+		parts: [
+			{ name: "glow_eyes", slot: "glow", colorHex: "#B8C0CC", alpha: 1 },
+			{ name: "primary_body", slot: "primary", colorHex: "#C8612E", alpha: 1 },
+			{ name: "secondary_panels", slot: "secondary", colorHex: "#2FB8A6", alpha: 1 },
+			{ name: "trim_frame", slot: "trim", colorHex: "#343A4E", alpha: 1 },
+		],
+		boundsMin: { x: -1.53, y: 0, z: -1.564 },
+		boundsMax: { x: 1.53, y: 2.5, z: 1.564 },
+	},
+	pickup_scrap_cluster: {
+		key: "pickup_scrap_cluster",
+		path: "ship-beam-props/pickup_scrap_cluster.glb",
+		assetId: 130198591000820,
+		parts: [
+			{ name: "glow_glints", slot: "glow", colorHex: "#7DFF6A", alpha: 1 },
+			{ name: "primary_chunks", slot: "primary", colorHex: "#8C97AF", alpha: 1 },
+			{ name: "secondary_chunk_sides", slot: "secondary", colorHex: "#5C6680", alpha: 1 },
+		],
+		boundsMin: { x: -0.823, y: 0, z: -0.9 },
+		boundsMax: { x: 0.823, y: 1.096, z: 0.9 },
 	},
 	env_station_chunk_a: {
 		key: "env_station_chunk_a",
