@@ -1,0 +1,1050 @@
+{
+  "family": "robots",
+  "generated_by": "art/src/robots/manifest.py",
+  "licences_checked_on": "2026-12-05",
+  "note": "Licences were read on each pack's own page and/or the licence file inside the download. Nothing here was uploaded anywhere. The shared art/assets.json and art/ASSETS.md were not edited by the robots run.",
+  "files": [
+    {
+      "name": "colormap",
+      "pack": "Space Station Kit 1.0",
+      "vendor_dir": "art/vendor/kenney-space-station-kit",
+      "source_url": "https://opengameart.org/content/space-station-kit",
+      "author_page": "https://kenney.nl/assets/space-station-kit",
+      "download_url": [
+        "https://opengameart.org/sites/default/files/kenney_space-station-kit.zip"
+      ],
+      "licence": "CC0-1.0",
+      "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "licence_evidence": "extracted/License.txt in the zip says 'License: (Creative Commons Zero, CC0)' (read again on 2026-12-05 for the Sentinel segments)",
+      "author": "Kenney (www.kenney.nl)",
+      "attribution_text": "Space Station Kit 1.0 by Kenney (www.kenney.nl) (CC0, no attribution required; credited as a courtesy).",
+      "original_file": "art/vendor/kenney-space-station-kit/extracted/Models/GLB format/Textures/colormap.png",
+      "sha256": "6ca023be9f12e8c2358fcf94320c8a894b4c05a3dd0bad1f5c268312053caca1",
+      "used_by": [
+        "sentinel_beacon",
+        "sentinel_warden"
+      ],
+      "modifications": "sentinel_beacon: Kenney Space Station Kit canister (container) x3, squashed and tapered, remapped, one-segment bevel; new skirt with 3 fins, dark collars, head with slit eye, glass lamp dome + glow lamp, glow seams; sentinel_warden: Kenney Space Station Kit canisters (container-tall + container) stacked as totem segments, colours sampled from the atlas and remapped (body -> white, bands -> red), one-segment bevel; new plinth, dark collars, head with slit eye and side shields, crest, glow seams. (The first pass used Quaternius barrels; they crumpled when decimated and were dropped.)"
+    },
+    {
+      "name": "container-tall",
+      "pack": "Space Station Kit 1.0",
+      "vendor_dir": "art/vendor/kenney-space-station-kit",
+      "source_url": "https://opengameart.org/content/space-station-kit",
+      "author_page": "https://kenney.nl/assets/space-station-kit",
+      "download_url": [
+        "https://opengameart.org/sites/default/files/kenney_space-station-kit.zip"
+      ],
+      "licence": "CC0-1.0",
+      "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "licence_evidence": "extracted/License.txt in the zip says 'License: (Creative Commons Zero, CC0)' (read again on 2026-12-05 for the Sentinel segments)",
+      "author": "Kenney (www.kenney.nl)",
+      "attribution_text": "Space Station Kit 1.0 by Kenney (www.kenney.nl) (CC0, no attribution required; credited as a courtesy).",
+      "original_file": "art/vendor/kenney-space-station-kit/extracted/Models/GLB format/container-tall.glb",
+      "sha256": "e790f12cdab2e50d266d54e1bbb8a05a1cd77629a065254be3734a67b6053358",
+      "used_by": [
+        "sentinel_warden"
+      ],
+      "modifications": "sentinel_warden: Kenney Space Station Kit canisters (container-tall + container) stacked as totem segments, colours sampled from the atlas and remapped (body -> white, bands -> red), one-segment bevel; new plinth, dark collars, head with slit eye and side shields, crest, glow seams. (The first pass used Quaternius barrels; they crumpled when decimated and were dropped.)"
+    },
+    {
+      "name": "container",
+      "pack": "Space Station Kit 1.0",
+      "vendor_dir": "art/vendor/kenney-space-station-kit",
+      "source_url": "https://opengameart.org/content/space-station-kit",
+      "author_page": "https://kenney.nl/assets/space-station-kit",
+      "download_url": [
+        "https://opengameart.org/sites/default/files/kenney_space-station-kit.zip"
+      ],
+      "licence": "CC0-1.0",
+      "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "licence_evidence": "extracted/License.txt in the zip says 'License: (Creative Commons Zero, CC0)' (read again on 2026-12-05 for the Sentinel segments)",
+      "author": "Kenney (www.kenney.nl)",
+      "attribution_text": "Space Station Kit 1.0 by Kenney (www.kenney.nl) (CC0, no attribution required; credited as a courtesy).",
+      "original_file": "art/vendor/kenney-space-station-kit/extracted/Models/GLB format/container.glb",
+      "sha256": "719b77f62979e9e02047489fcc1e86432be300ac35ed02fe496a2dfc6a3fcdd6",
+      "used_by": [
+        "sentinel_beacon",
+        "sentinel_warden"
+      ],
+      "modifications": "sentinel_beacon: Kenney Space Station Kit canister (container) x3, squashed and tapered, remapped, one-segment bevel; new skirt with 3 fins, dark collars, head with slit eye, glass lamp dome + glow lamp, glow seams; sentinel_warden: Kenney Space Station Kit canisters (container-tall + container) stacked as totem segments, colours sampled from the atlas and remapped (body -> white, bands -> red), one-segment bevel; new plinth, dark collars, head with slit eye and side shields, crest, glow seams. (The first pass used Quaternius barrels; they crumpled when decimated and were dropped.)"
+    },
+    {
+      "name": "amw-anti-gravity-drone",
+      "pack": "Anti-Gravity Drone (Poly Pizza, uploaded 2017)",
+      "vendor_dir": "art/vendor/polypizza-amw-anti-gravity-drone",
+      "source_url": "https://poly.pizza/m/fiYuC73Xlwp",
+      "author_page": "",
+      "download_url": [
+        "https://static.poly.pizza/704f7cba-d4fb-4cc3-9f26-7ddae68aebb0.glb"
+      ],
+      "licence": "CC-BY-3.0",
+      "licence_url": "https://creativecommons.org/licenses/by/3.0/",
+      "licence_evidence": "Poly Pizza model page: 'Creative Commons Attribution' (CC-BY 3.0); snapshot saved as _page_snapshot.html",
+      "author": "Adam Marc Williams",
+      "attribution_text": "\"Anti-Gravity Drone\" by Adam Marc Williams, https://poly.pizza/m/fiYuC73Xlwp, licensed under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/). Modified: restyled, recoloured, decimated and combined with new parts for Haulbeam.",
+      "original_file": "art/vendor/polypizza-amw-anti-gravity-drone/amw-anti-gravity-drone.glb",
+      "sha256": "0466ab662a6a483c63446ddaa44bb978d8f2da49042173c02ee6b82e98a1fa71",
+      "used_by": [
+        "driftling_wisp"
+      ],
+      "modifications": "driftling_wisp: Anti-Gravity Drone saucer, remap (cyan pods -> dark metal); new tall glass dome with a heart and tall oval eyes, 3 curling tentacles with glow tips"
+    },
+    {
+      "name": "amw-drone-with-orb",
+      "pack": "Drone with Orb (Poly Pizza, uploaded 2017)",
+      "vendor_dir": "art/vendor/polypizza-amw-drone-with-orb",
+      "source_url": "https://poly.pizza/m/b3PED-Q3avi",
+      "author_page": "",
+      "download_url": [
+        "https://static.poly.pizza/843bebb7-988d-451b-a901-2fb43fa11162.glb"
+      ],
+      "licence": "CC-BY-3.0",
+      "licence_url": "https://creativecommons.org/licenses/by/3.0/",
+      "licence_evidence": "Poly Pizza model page: 'Creative Commons Attribution' (CC-BY 3.0); snapshot saved as _page_snapshot.html",
+      "author": "Adam Marc Williams",
+      "attribution_text": "\"Drone with Orb\" by Adam Marc Williams, https://poly.pizza/m/b3PED-Q3avi, licensed under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/). Modified: restyled, recoloured, decimated and combined with new parts for Haulbeam.",
+      "original_file": "art/vendor/polypizza-amw-drone-with-orb/amw-drone-with-orb.glb",
+      "sha256": "65aec9cf9fbd0d94865bf34130573c5fe126d61e8a76b8a3ec37886442320236",
+      "used_by": [
+        "driftling_jelly"
+      ],
+      "modifications": "driftling_jelly: Drone with Orb saucer (centre cut under the new bell), remap; new primary bell dome with a dark collar, glass crown + glow core, tall oval eyes, 5 hanging tentacles with dark tips"
+    },
+    {
+      "name": "divevr-drobo",
+      "pack": "Drobo (Poly Pizza, uploaded 2017)",
+      "vendor_dir": "art/vendor/polypizza-divevr-drobo",
+      "source_url": "https://poly.pizza/m/cUj6rDSUIhT",
+      "author_page": "",
+      "download_url": [
+        "https://static.poly.pizza/baf6acf1-a6e8-4028-9774-d5325e315cfc.glb"
+      ],
+      "licence": "CC-BY-3.0",
+      "licence_url": "https://creativecommons.org/licenses/by/3.0/",
+      "licence_evidence": "Poly Pizza model page: 'Creative Commons Attribution' (CC-BY 3.0); snapshot saved as _page_snapshot.html",
+      "author": "The Dive VR Arcade",
+      "attribution_text": "\"Drobo\" by The Dive VR Arcade, https://poly.pizza/m/cUj6rDSUIhT, licensed under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/). Modified: restyled, recoloured, decimated and combined with new parts for Haulbeam.",
+      "original_file": "art/vendor/polypizza-divevr-drobo/divevr-drobo.glb",
+      "sha256": "62a60e92c6eb120ef1ca46da08f5a56f66d96a0681caa3666f1deeb2b8bd5e1e",
+      "used_by": [
+        "kz4"
+      ],
+      "modifications": "kz4: Drobo used as the flat head (rotated, red screen -> trim), remapped; new kiosk body, mint stripe, counter, till glow, ticker-strip visor, four small arms"
+    },
+    {
+      "name": "quaternius-robot-enemy-large",
+      "pack": "Robot Enemy Large (Poly Pizza)",
+      "vendor_dir": "art/vendor/polypizza-quaternius-robot-enemy-large",
+      "source_url": "https://poly.pizza/m/mPDR0L5uKx",
+      "author_page": "",
+      "download_url": [
+        "https://static.poly.pizza/86da7c34-9196-43b3-975d-db2325c83a65.glb"
+      ],
+      "licence": "CC0-1.0",
+      "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "licence_evidence": "Poly Pizza model page: 'Public Domain (CC0)'; snapshot saved as _page_snapshot.html",
+      "author": "Quaternius",
+      "attribution_text": "Robot Enemy Large (Poly Pizza) by Quaternius (CC0, no attribution required; credited as a courtesy).",
+      "original_file": "art/vendor/polypizza-quaternius-robot-enemy-large/quaternius-robot-enemy-large.glb",
+      "sha256": "1d21ee204a8080897623171baadcd3b4b10fd24c9c959eae2a94c0042a5462d7",
+      "used_by": [
+        "orbiter_halo"
+      ],
+      "modifications": "orbiter_halo: Robot Enemy Large: sphere only (legs dropped), remap (its own eye becomes the dark backing); new glow lens, two crossed rings, crooked antenna, thruster"
+    },
+    {
+      "name": "quaternius-robot-enemy",
+      "pack": "Robot Enemy (Poly Pizza)",
+      "vendor_dir": "art/vendor/polypizza-quaternius-robot-enemy",
+      "source_url": "https://poly.pizza/m/1gNo5ezvmr",
+      "author_page": "",
+      "download_url": [
+        "https://static.poly.pizza/9c45ab2b-c46a-4319-bc2a-88d6dbbc8e42.glb"
+      ],
+      "licence": "CC0-1.0",
+      "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "licence_evidence": "Poly Pizza model page: 'Public Domain (CC0)'; snapshot saved as _page_snapshot.html",
+      "author": "Quaternius",
+      "attribution_text": "Robot Enemy (Poly Pizza) by Quaternius (CC0, no attribution required; credited as a courtesy).",
+      "original_file": "art/vendor/polypizza-quaternius-robot-enemy/quaternius-robot-enemy.glb",
+      "sha256": "d5d1de1481560415c9006dd1989c2dd09ee1b59955c43bcd8d331445a5e69cb7",
+      "used_by": [
+        "walker_stomper"
+      ],
+      "modifications": "walker_stomper: Robot Enemy: legs cut off, torso kept and remapped (all three body paints -> primary, dark -> secondary); new box legs, hips and feet, visor bar, back pack"
+    },
+    {
+      "name": "Leela",
+      "pack": "Animated Mech Pack (March 2021)",
+      "vendor_dir": "art/vendor/quaternius-animated-mech-pack",
+      "source_url": "https://opengameart.org/node/126992",
+      "author_page": "https://quaternius.com/packs/animatedmech.html",
+      "download_url": [
+        "https://opengameart.org/sites/default/files/animated_mech_pack_-_march_2021.zip"
+      ],
+      "licence": "CC0-1.0",
+      "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "licence_evidence": "License.txt in the zip says CC0 1.0 Universal; OGA page licence field: CC0; quaternius.com page: CC0",
+      "author": "Quaternius",
+      "attribution_text": "Animated Mech Pack (March 2021) by Quaternius (CC0, no attribution required; credited as a courtesy).",
+      "original_file": "art/vendor/quaternius-animated-mech-pack/x/Animated Mech Pack - March 2021/OBJ/Leela.mtl",
+      "sha256": "2559e517c7cfe6c4e6ff4b5be33df93009cd12246d6c13718bfd98a90d353ccb",
+      "used_by": [
+        "walker_strider"
+      ],
+      "modifications": "walker_strider: Leela mech in rest pose (armature removed), colours sampled from its texture and remapped (browns and every grey above the hips -> yellow, greys on the legs -> charcoal), texture dropped; new horizontal visor bar, antenna"
+    },
+    {
+      "name": "Leela",
+      "pack": "Animated Mech Pack (March 2021)",
+      "vendor_dir": "art/vendor/quaternius-animated-mech-pack",
+      "source_url": "https://opengameart.org/node/126992",
+      "author_page": "https://quaternius.com/packs/animatedmech.html",
+      "download_url": [
+        "https://opengameart.org/sites/default/files/animated_mech_pack_-_march_2021.zip"
+      ],
+      "licence": "CC0-1.0",
+      "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "licence_evidence": "License.txt in the zip says CC0 1.0 Universal; OGA page licence field: CC0; quaternius.com page: CC0",
+      "author": "Quaternius",
+      "attribution_text": "Animated Mech Pack (March 2021) by Quaternius (CC0, no attribution required; credited as a courtesy).",
+      "original_file": "art/vendor/quaternius-animated-mech-pack/x/Animated Mech Pack - March 2021/OBJ/Leela.obj",
+      "sha256": "0ee159a4bfec60eb07d17bb41b17155516408bff6f2c1bb0de006a604461a3b8",
+      "used_by": [
+        "walker_strider"
+      ],
+      "modifications": "walker_strider: Leela mech in rest pose (armature removed), colours sampled from its texture and remapped (browns and every grey above the hips -> yellow, greys on the legs -> charcoal), texture dropped; new horizontal visor bar, antenna"
+    },
+    {
+      "name": "Leela_Texture",
+      "pack": "Animated Mech Pack (March 2021)",
+      "vendor_dir": "art/vendor/quaternius-animated-mech-pack",
+      "source_url": "https://opengameart.org/node/126992",
+      "author_page": "https://quaternius.com/packs/animatedmech.html",
+      "download_url": [
+        "https://opengameart.org/sites/default/files/animated_mech_pack_-_march_2021.zip"
+      ],
+      "licence": "CC0-1.0",
+      "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "licence_evidence": "License.txt in the zip says CC0 1.0 Universal; OGA page licence field: CC0; quaternius.com page: CC0",
+      "author": "Quaternius",
+      "attribution_text": "Animated Mech Pack (March 2021) by Quaternius (CC0, no attribution required; credited as a courtesy).",
+      "original_file": "art/vendor/quaternius-animated-mech-pack/x/Animated Mech Pack - March 2021/Textures/Leela_Texture.png",
+      "sha256": "2ee1b71e542746c76cdb1a7cd80249660962b35855166a681937cc8e61d1517d",
+      "used_by": [
+        "walker_strider"
+      ],
+      "modifications": "walker_strider: Leela mech in rest pose (armature removed), colours sampled from its texture and remapped (browns and every grey above the hips -> yellow, greys on the legs -> charcoal), texture dropped; new horizontal visor bar, antenna"
+    },
+    {
+      "name": "Robot",
+      "pack": "Animated LowPoly Robot (Oct 2018)",
+      "vendor_dir": "art/vendor/quaternius-animated-robot",
+      "source_url": "https://opengameart.org/content/animated-lowpoly-robot",
+      "author_page": "https://quaternius.com/packs/animatedrobot.html",
+      "download_url": [
+        "https://opengameart.org/sites/default/files/Animated%20Robot%20-%20Oct%202018.zip"
+      ],
+      "licence": "CC0-1.0",
+      "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "licence_evidence": "License.txt in the zip says CC0 1.0 Universal; OGA page licence field: CC0; quaternius.com page: CC0",
+      "author": "Quaternius",
+      "attribution_text": "Animated LowPoly Robot (Oct 2018) by Quaternius (CC0, no attribution required; credited as a courtesy).",
+      "original_file": "art/vendor/quaternius-animated-robot/x/Animated Robot - Oct 2018/OBJ/Robot.mtl",
+      "sha256": "34bd55c15149712e52798abc196827ccca56b8bad53c145f9523cca62ade553d",
+      "used_by": [
+        "bolt9"
+      ],
+      "modifications": "bolt9: Animated Robot in rest pose (armature removed), materials mapped Main->primary, Grey->secondary, Black->trim; new half-lidded eyes with lids, raised brow plate, crooked antenna, two dents"
+    },
+    {
+      "name": "Robot",
+      "pack": "Animated LowPoly Robot (Oct 2018)",
+      "vendor_dir": "art/vendor/quaternius-animated-robot",
+      "source_url": "https://opengameart.org/content/animated-lowpoly-robot",
+      "author_page": "https://quaternius.com/packs/animatedrobot.html",
+      "download_url": [
+        "https://opengameart.org/sites/default/files/Animated%20Robot%20-%20Oct%202018.zip"
+      ],
+      "licence": "CC0-1.0",
+      "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "licence_evidence": "License.txt in the zip says CC0 1.0 Universal; OGA page licence field: CC0; quaternius.com page: CC0",
+      "author": "Quaternius",
+      "attribution_text": "Animated LowPoly Robot (Oct 2018) by Quaternius (CC0, no attribution required; credited as a courtesy).",
+      "original_file": "art/vendor/quaternius-animated-robot/x/Animated Robot - Oct 2018/OBJ/Robot.obj",
+      "sha256": "ec8b63524aeca072ff7f6b69a911e3ea851e6b33aa9f26edd3786e3d5b9ec51e",
+      "used_by": [
+        "bolt9"
+      ],
+      "modifications": "bolt9: Animated Robot in rest pose (armature removed), materials mapped Main->primary, Grey->secondary, Black->trim; new half-lidded eyes with lids, raised brow plate, crooked antenna, two dents"
+    },
+    {
+      "name": "Enemy_EyeDrone",
+      "pack": "Sci-Fi Essentials Kit (free/standard version)",
+      "vendor_dir": "art/vendor/quaternius-scifi-essentials-kit",
+      "source_url": "https://opengameart.org/content/sci-fi-essentials-kit",
+      "author_page": "https://quaternius.com/packs/scifiessentialskit.html",
+      "download_url": [
+        "https://opengameart.org/sites/default/files/sci-fi_essentials_kit_models.zip",
+        "https://opengameart.org/sites/default/files/sci-fi_essentials_kit_textures.zip"
+      ],
+      "licence": "CC0-1.0",
+      "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "licence_evidence": "x/License_Standard.txt in the zip says CC0 1.0 Universal; OGA page licence field: CC0",
+      "author": "Quaternius",
+      "attribution_text": "Sci-Fi Essentials Kit (free/standard version) by Quaternius (CC0, no attribution required; credited as a courtesy).",
+      "original_file": "art/vendor/quaternius-scifi-essentials-kit/x/glTF/Enemy_EyeDrone.bin",
+      "sha256": "3e2006cbb5836c0bdb9e4c0d74115c5301f34150b25d5a36cc2eb98daa4ce991",
+      "used_by": [
+        "orbiter_lens"
+      ],
+      "modifications": "orbiter_lens: EyeDrone sphere, decimated, remap; new lens plate + glow lens + glass cap, one tilted ring, white thruster + thin glow ring"
+    },
+    {
+      "name": "Enemy_EyeDrone",
+      "pack": "Sci-Fi Essentials Kit (free/standard version)",
+      "vendor_dir": "art/vendor/quaternius-scifi-essentials-kit",
+      "source_url": "https://opengameart.org/content/sci-fi-essentials-kit",
+      "author_page": "https://quaternius.com/packs/scifiessentialskit.html",
+      "download_url": [
+        "https://opengameart.org/sites/default/files/sci-fi_essentials_kit_models.zip",
+        "https://opengameart.org/sites/default/files/sci-fi_essentials_kit_textures.zip"
+      ],
+      "licence": "CC0-1.0",
+      "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "licence_evidence": "x/License_Standard.txt in the zip says CC0 1.0 Universal; OGA page licence field: CC0",
+      "author": "Quaternius",
+      "attribution_text": "Sci-Fi Essentials Kit (free/standard version) by Quaternius (CC0, no attribution required; credited as a courtesy).",
+      "original_file": "art/vendor/quaternius-scifi-essentials-kit/x/glTF/Enemy_EyeDrone.gltf",
+      "sha256": "ae39f7a2cc7698aaa774c9c84df3263d833023d69e7638e417d88e79cb3c7005",
+      "used_by": [
+        "orbiter_lens"
+      ],
+      "modifications": "orbiter_lens: EyeDrone sphere, decimated, remap; new lens plate + glow lens + glass cap, one tilted ring, white thruster + thin glow ring"
+    },
+    {
+      "name": "Enemy_QuadShell",
+      "pack": "Sci-Fi Essentials Kit (free/standard version)",
+      "vendor_dir": "art/vendor/quaternius-scifi-essentials-kit",
+      "source_url": "https://opengameart.org/content/sci-fi-essentials-kit",
+      "author_page": "https://quaternius.com/packs/scifiessentialskit.html",
+      "download_url": [
+        "https://opengameart.org/sites/default/files/sci-fi_essentials_kit_models.zip",
+        "https://opengameart.org/sites/default/files/sci-fi_essentials_kit_textures.zip"
+      ],
+      "licence": "CC0-1.0",
+      "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "licence_evidence": "x/License_Standard.txt in the zip says CC0 1.0 Universal; OGA page licence field: CC0",
+      "author": "Quaternius",
+      "attribution_text": "Sci-Fi Essentials Kit (free/standard version) by Quaternius (CC0, no attribution required; credited as a courtesy).",
+      "original_file": "art/vendor/quaternius-scifi-essentials-kit/x/glTF/Enemy_QuadShell.bin",
+      "sha256": "8f2759ba937e4f4e4b98cdba2d782ec9289541fe2405b7cffd7d5364eda10162",
+      "used_by": [
+        "scuttler_rustback"
+      ],
+      "modifications": "scuttler_rustback: QuadShell body only (thin legs dropped), decimated, palette remap to 5 slots; new chunky splayed legs x4 (teal upper legs, dark knees), round eyes on dark plates, antenna"
+    },
+    {
+      "name": "Enemy_QuadShell",
+      "pack": "Sci-Fi Essentials Kit (free/standard version)",
+      "vendor_dir": "art/vendor/quaternius-scifi-essentials-kit",
+      "source_url": "https://opengameart.org/content/sci-fi-essentials-kit",
+      "author_page": "https://quaternius.com/packs/scifiessentialskit.html",
+      "download_url": [
+        "https://opengameart.org/sites/default/files/sci-fi_essentials_kit_models.zip",
+        "https://opengameart.org/sites/default/files/sci-fi_essentials_kit_textures.zip"
+      ],
+      "licence": "CC0-1.0",
+      "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "licence_evidence": "x/License_Standard.txt in the zip says CC0 1.0 Universal; OGA page licence field: CC0",
+      "author": "Quaternius",
+      "attribution_text": "Sci-Fi Essentials Kit (free/standard version) by Quaternius (CC0, no attribution required; credited as a courtesy).",
+      "original_file": "art/vendor/quaternius-scifi-essentials-kit/x/glTF/Enemy_QuadShell.gltf",
+      "sha256": "fb441f91a21d05faab2b8570f379cd7a4169fa53cb680c158cd9e09408868670",
+      "used_by": [
+        "scuttler_rustback"
+      ],
+      "modifications": "scuttler_rustback: QuadShell body only (thin legs dropped), decimated, palette remap to 5 slots; new chunky splayed legs x4 (teal upper legs, dark knees), round eyes on dark plates, antenna"
+    },
+    {
+      "name": "Enemy_Trilobite",
+      "pack": "Sci-Fi Essentials Kit (free/standard version)",
+      "vendor_dir": "art/vendor/quaternius-scifi-essentials-kit",
+      "source_url": "https://opengameart.org/content/sci-fi-essentials-kit",
+      "author_page": "https://quaternius.com/packs/scifiessentialskit.html",
+      "download_url": [
+        "https://opengameart.org/sites/default/files/sci-fi_essentials_kit_models.zip",
+        "https://opengameart.org/sites/default/files/sci-fi_essentials_kit_textures.zip"
+      ],
+      "licence": "CC0-1.0",
+      "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "licence_evidence": "x/License_Standard.txt in the zip says CC0 1.0 Universal; OGA page licence field: CC0",
+      "author": "Quaternius",
+      "attribution_text": "Sci-Fi Essentials Kit (free/standard version) by Quaternius (CC0, no attribution required; credited as a courtesy).",
+      "original_file": "art/vendor/quaternius-scifi-essentials-kit/x/glTF/Enemy_Trilobite.bin",
+      "sha256": "928f2daf9eadac332c3daf6c1889ac5b4a617566a6cf6129b2da50db4a0cc735",
+      "used_by": [
+        "scuttler_platebug"
+      ],
+      "modifications": "scuttler_platebug: Trilobite body only, decimated, remap; new legs x6 (crab spread), large round eyes, dorsal crest"
+    },
+    {
+      "name": "Enemy_Trilobite",
+      "pack": "Sci-Fi Essentials Kit (free/standard version)",
+      "vendor_dir": "art/vendor/quaternius-scifi-essentials-kit",
+      "source_url": "https://opengameart.org/content/sci-fi-essentials-kit",
+      "author_page": "https://quaternius.com/packs/scifiessentialskit.html",
+      "download_url": [
+        "https://opengameart.org/sites/default/files/sci-fi_essentials_kit_models.zip",
+        "https://opengameart.org/sites/default/files/sci-fi_essentials_kit_textures.zip"
+      ],
+      "licence": "CC0-1.0",
+      "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "licence_evidence": "x/License_Standard.txt in the zip says CC0 1.0 Universal; OGA page licence field: CC0",
+      "author": "Quaternius",
+      "attribution_text": "Sci-Fi Essentials Kit (free/standard version) by Quaternius (CC0, no attribution required; credited as a courtesy).",
+      "original_file": "art/vendor/quaternius-scifi-essentials-kit/x/glTF/Enemy_Trilobite.gltf",
+      "sha256": "7b1d95f5b9dd9ff22f0152a239b3373957875ae015a7e19babd1777e171ff98f",
+      "used_by": [
+        "scuttler_platebug"
+      ],
+      "modifications": "scuttler_platebug: Trilobite body only, decimated, remap; new legs x6 (crab spread), large round eyes, dorsal crest"
+    },
+    {
+      "name": "T_Enemies_BaseColor_png",
+      "pack": "Sci-Fi Essentials Kit (free/standard version)",
+      "vendor_dir": "art/vendor/quaternius-scifi-essentials-kit",
+      "source_url": "https://opengameart.org/content/sci-fi-essentials-kit",
+      "author_page": "https://quaternius.com/packs/scifiessentialskit.html",
+      "download_url": [
+        "https://opengameart.org/sites/default/files/sci-fi_essentials_kit_models.zip",
+        "https://opengameart.org/sites/default/files/sci-fi_essentials_kit_textures.zip"
+      ],
+      "licence": "CC0-1.0",
+      "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "licence_evidence": "x/License_Standard.txt in the zip says CC0 1.0 Universal; OGA page licence field: CC0",
+      "author": "Quaternius",
+      "attribution_text": "Sci-Fi Essentials Kit (free/standard version) by Quaternius (CC0, no attribution required; credited as a courtesy).",
+      "original_file": "art/vendor/quaternius-scifi-essentials-kit/x/glTF/T_Enemies_BaseColor_png.png",
+      "sha256": "65ab96c4ed89e64d84ed453fd67dfd37027860d81b93fb2a5d5bb2e9e0e35df8",
+      "used_by": [
+        "orbiter_lens",
+        "scuttler_rustback"
+      ],
+      "modifications": "orbiter_lens: EyeDrone sphere, decimated, remap; new lens plate + glow lens + glass cap, one tilted ring, white thruster + thin glow ring; scuttler_rustback: QuadShell body only (thin legs dropped), decimated, palette remap to 5 slots; new chunky splayed legs x4 (teal upper legs, dark knees), round eyes on dark plates, antenna"
+    },
+    {
+      "name": "T_Enemies_Large_BaseColor",
+      "pack": "Sci-Fi Essentials Kit (free/standard version)",
+      "vendor_dir": "art/vendor/quaternius-scifi-essentials-kit",
+      "source_url": "https://opengameart.org/content/sci-fi-essentials-kit",
+      "author_page": "https://quaternius.com/packs/scifiessentialskit.html",
+      "download_url": [
+        "https://opengameart.org/sites/default/files/sci-fi_essentials_kit_models.zip",
+        "https://opengameart.org/sites/default/files/sci-fi_essentials_kit_textures.zip"
+      ],
+      "licence": "CC0-1.0",
+      "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "licence_evidence": "x/License_Standard.txt in the zip says CC0 1.0 Universal; OGA page licence field: CC0",
+      "author": "Quaternius",
+      "attribution_text": "Sci-Fi Essentials Kit (free/standard version) by Quaternius (CC0, no attribution required; credited as a courtesy).",
+      "original_file": "art/vendor/quaternius-scifi-essentials-kit/x/glTF/T_Enemies_Large_BaseColor.png",
+      "sha256": "ae0067d40a62d5fcd236bee0db3a2fdf6bb7ae9d0e6515517b60d4c6c7cb0aa4",
+      "used_by": [
+        "scuttler_platebug"
+      ],
+      "modifications": "scuttler_platebug: Trilobite body only, decimated, remap; new legs x6 (crab spread), large round eyes, dorsal crest"
+    },
+    {
+      "name": "Round Rover",
+      "pack": "Ultimate Space Kit",
+      "vendor_dir": "art/vendor/quaternius-ultimate-space-kit",
+      "source_url": "https://poly.pizza/bundle/Ultimate-Space-Kit-YWh743lqGX",
+      "author_page": "https://quaternius.com/packs/ultimatespacekit.html",
+      "download_url": [
+        "https://poly.pizza/m/WRd1piJOfh (Rover)",
+        "https://poly.pizza/m/ejdkcNgMpr (Round Rover)",
+        "https://opengameart.org/sites/default/files/ultimate_space_kit-glb.zip (the zip in vendor/, a re-upload by wip.gio)"
+      ],
+      "licence": "CC0-1.0",
+      "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "licence_evidence": "Page snapshots saved in vendor/quaternius-ultimate-space-kit/_licence_evidence/ on 2026-12-05: quaternius.com pack page (CC0), the Poly Pizza bundle page and the two model pages ('Public Domain (CC0)'). The two files used were downloaded again from Poly Pizza's Quaternius account and are byte-identical (sha256) to the copies in the zip; see EVIDENCE.txt there. The zip itself has no licence file.",
+      "author": "Quaternius",
+      "attribution_text": "Ultimate Space Kit by Quaternius (CC0, no attribution required; credited as a courtesy).",
+      "original_file": "art/vendor/quaternius-ultimate-space-kit/x/Round Rover.glb",
+      "sha256": "ea2c4a9973c34a11960aaae6773d5a132f6a8f03995e65ade25573b1edc24e76",
+      "used_by": [
+        "hauler_grabber"
+      ],
+      "modifications": "hauler_grabber: Round Rover body (wheels dropped, squashed to 74% height so the bot is 3 tall by 5 long), atlas colours remapped; new low treads under deep fenders, claw arm with a glow tip (pivot object), round cab light"
+    },
+    {
+      "name": "Rover-WRd1piJOfh",
+      "pack": "Ultimate Space Kit",
+      "vendor_dir": "art/vendor/quaternius-ultimate-space-kit",
+      "source_url": "https://poly.pizza/bundle/Ultimate-Space-Kit-YWh743lqGX",
+      "author_page": "https://quaternius.com/packs/ultimatespacekit.html",
+      "download_url": [
+        "https://poly.pizza/m/WRd1piJOfh (Rover)",
+        "https://poly.pizza/m/ejdkcNgMpr (Round Rover)",
+        "https://opengameart.org/sites/default/files/ultimate_space_kit-glb.zip (the zip in vendor/, a re-upload by wip.gio)"
+      ],
+      "licence": "CC0-1.0",
+      "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "licence_evidence": "Page snapshots saved in vendor/quaternius-ultimate-space-kit/_licence_evidence/ on 2026-12-05: quaternius.com pack page (CC0), the Poly Pizza bundle page and the two model pages ('Public Domain (CC0)'). The two files used were downloaded again from Poly Pizza's Quaternius account and are byte-identical (sha256) to the copies in the zip; see EVIDENCE.txt there. The zip itself has no licence file.",
+      "author": "Quaternius",
+      "attribution_text": "Ultimate Space Kit by Quaternius (CC0, no attribution required; credited as a courtesy).",
+      "original_file": "art/vendor/quaternius-ultimate-space-kit/x/Rover-WRd1piJOfh.glb",
+      "sha256": "df1fd99793c1c2a6da7e50ee942531022021c21adbf77e844b6ff79c14ac5e6e",
+      "used_by": [
+        "hauler_dozer"
+      ],
+      "modifications": "hauler_dozer: Rover_2 body from Ultimate Space Kit (wheels dropped), colours sampled from its atlas, texture dropped; new low treads under deep fenders + hubs, amber cab roof, amber front dozer blade with a glow strip, cab light"
+    }
+  ],
+  "assets": [
+    {
+      "file": "out/robots/scuttler_rustback.glb",
+      "name": "scuttler_rustback",
+      "family": "scuttlers",
+      "model": "rustback",
+      "rarity": "common",
+      "height_studs": 2.5,
+      "tris": 1948,
+      "kb": 111.3,
+      "objects": [
+        "glow_eyes",
+        "primary_body",
+        "secondary_panels",
+        "trim_frame"
+      ],
+      "colours": {
+        "primary": "#C8612E",
+        "secondary": "#2FB8A6",
+        "glow": "#B8C0CC"
+      },
+      "sources": [
+        "art/vendor/quaternius-scifi-essentials-kit/x/glTF/Enemy_QuadShell.gltf"
+      ],
+      "licences": [
+        "CC0-1.0"
+      ],
+      "needs_attribution": false,
+      "modifications": "QuadShell body only (thin legs dropped), decimated, palette remap to 5 slots; new chunky splayed legs x4 (teal upper legs, dark knees), round eyes on dark plates, antenna",
+      "sha256": "0f781f8c98e6bcf47e9f5a735eed949e93686d5e7b42618533bf74f41e06f777"
+    },
+    {
+      "file": "out/robots/scuttler_platebug.glb",
+      "name": "scuttler_platebug",
+      "family": "scuttlers",
+      "model": "platebug",
+      "rarity": "uncommon",
+      "height_studs": 2.5,
+      "tris": 1982,
+      "kb": 107.6,
+      "objects": [
+        "glow_eyes",
+        "primary_body",
+        "secondary_panels",
+        "trim_frame"
+      ],
+      "colours": {
+        "primary": "#EC9346",
+        "secondary": "#008C70",
+        "glow": "#4ADE80"
+      },
+      "sources": [
+        "art/vendor/quaternius-scifi-essentials-kit/x/glTF/Enemy_Trilobite.gltf"
+      ],
+      "licences": [
+        "CC0-1.0"
+      ],
+      "needs_attribution": false,
+      "modifications": "Trilobite body only, decimated, remap; new legs x6 (crab spread), large round eyes, dorsal crest",
+      "sha256": "739b20fe82b27863edef34b7ddf2a7f708ead584957dd76a7c24f3f1da761a99"
+    },
+    {
+      "file": "out/robots/orbiter_lens.glb",
+      "name": "orbiter_lens",
+      "family": "orbiters",
+      "model": "lens",
+      "rarity": "uncommon",
+      "height_studs": 3.0,
+      "tris": 1604,
+      "kb": 108.6,
+      "objects": [
+        "glass_dome",
+        "glow_eyes",
+        "primary_body",
+        "secondary_panels",
+        "secondary_ring",
+        "trim_frame"
+      ],
+      "colours": {
+        "primary": "#58C7F2",
+        "secondary": "#F1F5FA",
+        "glow": "#4ADE80"
+      },
+      "sources": [
+        "art/vendor/quaternius-scifi-essentials-kit/x/glTF/Enemy_EyeDrone.gltf"
+      ],
+      "licences": [
+        "CC0-1.0"
+      ],
+      "needs_attribution": false,
+      "modifications": "EyeDrone sphere, decimated, remap; new lens plate + glow lens + glass cap, one tilted ring, white thruster + thin glow ring",
+      "sha256": "fa6adc23f1706ef5d76e0c28a84b8b5b072e914eb86ce15802ef2b1af2197130"
+    },
+    {
+      "file": "out/robots/orbiter_halo.glb",
+      "name": "orbiter_halo",
+      "family": "orbiters",
+      "model": "halo",
+      "rarity": "rare",
+      "height_studs": 3.0,
+      "tris": 1756,
+      "kb": 95.9,
+      "objects": [
+        "glow_eyes",
+        "primary_body",
+        "primary_ring_b",
+        "secondary_panels",
+        "secondary_ring_a",
+        "trim_frame"
+      ],
+      "colours": {
+        "primary": "#3493C6",
+        "secondary": "#BEC2C7",
+        "glow": "#B46BFF"
+      },
+      "sources": [
+        "art/vendor/polypizza-quaternius-robot-enemy-large/quaternius-robot-enemy-large.glb"
+      ],
+      "licences": [
+        "CC0-1.0"
+      ],
+      "needs_attribution": false,
+      "modifications": "Robot Enemy Large: sphere only (legs dropped), remap (its own eye becomes the dark backing); new glow lens, two crossed rings, crooked antenna, thruster",
+      "sha256": "301ff8b60f8fac8667179c0819378bc968e7d5e251f83cc98ee37960589793ed"
+    },
+    {
+      "file": "out/robots/walker_strider.glb",
+      "name": "walker_strider",
+      "family": "walkers",
+      "model": "strider",
+      "rarity": "legendary",
+      "height_studs": 4.5,
+      "tris": 2532,
+      "kb": 145.2,
+      "objects": [
+        "glow_eyes",
+        "primary_body",
+        "secondary_panels",
+        "trim_frame"
+      ],
+      "colours": {
+        "primary": "#F2C230",
+        "secondary": "#2A2D38",
+        "glow": "#FFC23D"
+      },
+      "sources": [
+        "art/vendor/quaternius-animated-mech-pack/x/Animated Mech Pack - March 2021/OBJ/Leela.obj"
+      ],
+      "licences": [
+        "CC0-1.0"
+      ],
+      "needs_attribution": false,
+      "modifications": "Leela mech in rest pose (armature removed), colours sampled from its texture and remapped (browns and every grey above the hips -> yellow, greys on the legs -> charcoal), texture dropped; new horizontal visor bar, antenna",
+      "sha256": "15115cde95d17384d058c07e0d0056a7f8209ca77677f050cc32f6bbf3be19b3"
+    },
+    {
+      "file": "out/robots/walker_stomper.glb",
+      "name": "walker_stomper",
+      "family": "walkers",
+      "model": "stomper",
+      "rarity": "common",
+      "height_studs": 4.5,
+      "tris": 1612,
+      "kb": 79.4,
+      "objects": [
+        "glow_eyes",
+        "primary_body",
+        "secondary_panels",
+        "trim_frame"
+      ],
+      "colours": {
+        "primary": "#DD9203",
+        "secondary": "#494C58",
+        "glow": "#B8C0CC"
+      },
+      "sources": [
+        "art/vendor/polypizza-quaternius-robot-enemy/quaternius-robot-enemy.glb"
+      ],
+      "licences": [
+        "CC0-1.0"
+      ],
+      "needs_attribution": false,
+      "modifications": "Robot Enemy: legs cut off, torso kept and remapped (all three body paints -> primary, dark -> secondary); new box legs, hips and feet, visor bar, back pack",
+      "sha256": "5a666c923ea23b87e7b37f047dd08dc30e0c9600a2cda58df1e4c59f5171520d"
+    },
+    {
+      "file": "out/robots/driftling_jelly.glb",
+      "name": "driftling_jelly",
+      "family": "driftlings",
+      "model": "jelly",
+      "rarity": "rare",
+      "height_studs": 3.5,
+      "tris": 1940,
+      "kb": 93.5,
+      "objects": [
+        "glass_dome",
+        "glow_eyes",
+        "primary_body",
+        "secondary_panels",
+        "trim_frame"
+      ],
+      "colours": {
+        "primary": "#E845B8",
+        "secondary": "#8BE86A",
+        "glow": "#B46BFF"
+      },
+      "sources": [
+        "art/vendor/polypizza-amw-drone-with-orb/amw-drone-with-orb.glb"
+      ],
+      "licences": [
+        "CC-BY-3.0"
+      ],
+      "needs_attribution": true,
+      "modifications": "Drone with Orb saucer (centre cut under the new bell), remap; new primary bell dome with a dark collar, glass crown + glow core, tall oval eyes, 5 hanging tentacles with dark tips",
+      "sha256": "7c5c2d553373c82ec7291085b123f5e1f350df2404949264a9a53ac0011bdacc"
+    },
+    {
+      "file": "out/robots/driftling_wisp.glb",
+      "name": "driftling_wisp",
+      "family": "driftlings",
+      "model": "wisp",
+      "rarity": "epic",
+      "height_studs": 3.5,
+      "tris": 1870,
+      "kb": 87.0,
+      "objects": [
+        "glass_dome",
+        "glow_eyes",
+        "primary_body",
+        "secondary_panels",
+        "trim_frame"
+      ],
+      "colours": {
+        "primary": "#F179F9",
+        "secondary": "#25BE58",
+        "glow": "#FF4FD8"
+      },
+      "sources": [
+        "art/vendor/polypizza-amw-anti-gravity-drone/amw-anti-gravity-drone.glb"
+      ],
+      "licences": [
+        "CC-BY-3.0"
+      ],
+      "needs_attribution": true,
+      "modifications": "Anti-Gravity Drone saucer, remap (cyan pods -> dark metal); new tall glass dome with a heart and tall oval eyes, 3 curling tentacles with glow tips",
+      "sha256": "3e2a1bbd8e4126936e9324d5295ec8cc6227f14cdfd8a471436d7b35cb5ce442"
+    },
+    {
+      "file": "out/robots/hauler_dozer.glb",
+      "name": "hauler_dozer",
+      "family": "haulers",
+      "model": "dozer",
+      "rarity": "uncommon",
+      "height_studs": 3.0,
+      "tris": 1680,
+      "kb": 99.3,
+      "objects": [
+        "glow_eyes",
+        "primary_body",
+        "secondary_panels",
+        "trim_frame"
+      ],
+      "colours": {
+        "primary": "#7C8A3A",
+        "secondary": "#FFAA2B",
+        "glow": "#4ADE80"
+      },
+      "sources": [
+        "art/vendor/quaternius-ultimate-space-kit/x/Rover-WRd1piJOfh.glb"
+      ],
+      "licences": [
+        "CC0-1.0"
+      ],
+      "needs_attribution": false,
+      "modifications": "Rover_2 body from Ultimate Space Kit (wheels dropped), colours sampled from its atlas, texture dropped; new low treads under deep fenders + hubs, amber cab roof, amber front dozer blade with a glow strip, cab light",
+      "sha256": "52910e3e6b7406ac820860a00ac06ee9b273dfb231831b548c163a92b850e10d"
+    },
+    {
+      "file": "out/robots/hauler_grabber.glb",
+      "name": "hauler_grabber",
+      "family": "haulers",
+      "model": "grabber",
+      "rarity": "rare",
+      "height_studs": 3.0,
+      "tris": 1856,
+      "kb": 111.3,
+      "objects": [
+        "glow_arm",
+        "glow_eyes",
+        "primary_arm",
+        "primary_body",
+        "secondary_arm",
+        "secondary_panels",
+        "trim_arm",
+        "trim_frame"
+      ],
+      "colours": {
+        "primary": "#8C9A49",
+        "secondary": "#EA761D",
+        "glow": "#B46BFF"
+      },
+      "sources": [
+        "art/vendor/quaternius-ultimate-space-kit/x/Round Rover.glb"
+      ],
+      "licences": [
+        "CC0-1.0"
+      ],
+      "needs_attribution": false,
+      "modifications": "Round Rover body (wheels dropped, squashed to 74% height so the bot is 3 tall by 5 long), atlas colours remapped; new low treads under deep fenders, claw arm with a glow tip (pivot object), round cab light",
+      "sha256": "bff1b78ae75f63ef757a8ef41ad42e19727d2e9d64b7492fd475a284d6d48490"
+    },
+    {
+      "file": "out/robots/sentinel_warden.glb",
+      "name": "sentinel_warden",
+      "family": "sentinels",
+      "model": "warden",
+      "rarity": "epic",
+      "height_studs": 5.0,
+      "tris": 1408,
+      "kb": 71.8,
+      "objects": [
+        "glow_eyes",
+        "primary_body",
+        "secondary_panels",
+        "trim_frame"
+      ],
+      "colours": {
+        "primary": "#ECEFF4",
+        "secondary": "#BC2821",
+        "glow": "#FF4FD8"
+      },
+      "sources": [
+        "art/vendor/kenney-space-station-kit/extracted/Models/GLB format/container-tall.glb",
+        "art/vendor/kenney-space-station-kit/extracted/Models/GLB format/container.glb"
+      ],
+      "licences": [
+        "CC0-1.0"
+      ],
+      "needs_attribution": false,
+      "modifications": "Kenney Space Station Kit canisters (container-tall + container) stacked as totem segments, colours sampled from the atlas and remapped (body -> white, bands -> red), one-segment bevel; new plinth, dark collars, head with slit eye and side shields, crest, glow seams. (The first pass used Quaternius barrels; they crumpled when decimated and were dropped.)",
+      "sha256": "698cabf0caba79c9f6e7cc5bfbaf801ad4db5b82a5cbba570185a4274ec9ded2"
+    },
+    {
+      "file": "out/robots/sentinel_beacon.glb",
+      "name": "sentinel_beacon",
+      "family": "sentinels",
+      "model": "beacon",
+      "rarity": "rare",
+      "height_studs": 5.0,
+      "tris": 1632,
+      "kb": 77.2,
+      "objects": [
+        "glass_dome",
+        "glow_eyes",
+        "primary_body",
+        "secondary_panels",
+        "trim_frame"
+      ],
+      "colours": {
+        "primary": "#BABDC1",
+        "secondary": "#AC003C",
+        "glow": "#B46BFF"
+      },
+      "sources": [
+        "art/vendor/kenney-space-station-kit/extracted/Models/GLB format/container.glb"
+      ],
+      "licences": [
+        "CC0-1.0"
+      ],
+      "needs_attribution": false,
+      "modifications": "Kenney Space Station Kit canister (container) x3, squashed and tapered, remapped, one-segment bevel; new skirt with 3 fins, dark collars, head with slit eye, glass lamp dome + glow lamp, glow seams",
+      "sha256": "714313277828d34b934f9307922287b0600565dff57f78cb6b9f7ad884522f53"
+    },
+    {
+      "file": "out/robots/bolt9.glb",
+      "name": "bolt9",
+      "family": "characters",
+      "model": "bolt9",
+      "rarity": null,
+      "height_studs": 5.0,
+      "tris": 2500,
+      "kb": 197.6,
+      "objects": [
+        "glow_eyes",
+        "primary_body",
+        "secondary_panels",
+        "trim_frame"
+      ],
+      "colours": {
+        "primary": "#FF6B2C",
+        "secondary": "#1F2A5C",
+        "glow": "#FFD23D"
+      },
+      "sources": [
+        "art/vendor/quaternius-animated-robot/x/Animated Robot - Oct 2018/OBJ/Robot.obj"
+      ],
+      "licences": [
+        "CC0-1.0"
+      ],
+      "needs_attribution": false,
+      "modifications": "Animated Robot in rest pose (armature removed), materials mapped Main->primary, Grey->secondary, Black->trim; new half-lidded eyes with lids, raised brow plate, crooked antenna, two dents",
+      "sha256": "138e7dbf7a0cc2665012581513f5947803580070e92731e1da33526565d51904"
+    },
+    {
+      "file": "out/robots/kz4.glb",
+      "name": "kz4",
+      "family": "characters",
+      "model": "kz4",
+      "rarity": null,
+      "height_studs": 4.0,
+      "tris": 1408,
+      "kb": 78.0,
+      "objects": [
+        "glow_eyes",
+        "primary_body",
+        "secondary_panels",
+        "trim_frame"
+      ],
+      "colours": {
+        "primary": "#12241D",
+        "secondary": "#46E6A1",
+        "glow": "#B8FFD9"
+      },
+      "sources": [
+        "art/vendor/polypizza-divevr-drobo/divevr-drobo.glb"
+      ],
+      "licences": [
+        "CC-BY-3.0"
+      ],
+      "needs_attribution": true,
+      "modifications": "Drobo used as the flat head (rotated, red screen -> trim), remapped; new kiosk body, mint stripe, counter, till glow, ticker-strip visor, four small arms",
+      "sha256": "fc660aed7dfa791a86aee0e62d2ec9fb800cb77fc4b42de546dd8dc270784208"
+    }
+  ],
+  "rejected": [
+    {
+      "name": "Quaternius Sci-Fi Essentials Kit: Prop_Barrel1, Prop_Barrel2_Closed (as Sentinel segments)",
+      "url": "https://quaternius.com/packs/scifiessentialskit.html",
+      "licence": "CC0",
+      "reason": "Licence fine, and used in the first pass. They are 2,348 and 4,180 triangles; collapse-decimating them to fit the 2,000 budget crumpled the surface, and planar dissolve alone could not get under about 900 and 1,500. Replaced by Kenney canisters (88 and 116 triangles)."
+    },
+    {
+      "name": "Kenney Robot pack 3D (OGA, pixelmannen)",
+      "url": "https://opengameart.org/content/robot-pack-3d",
+      "licence": "CC0",
+      "reason": "Two humanoid models that rely on textures for form; humanoid robots are off-bible. Not downloaded."
+    },
+    {
+      "name": "Quaternius Animated Mech Pack: George, Mike, Stan",
+      "url": "https://opengameart.org/node/126992",
+      "licence": "CC0",
+      "reason": "Licence fine. Thin spindly legs and arms that fail the 'thinnest part >= 8% of height' rule; only Leela (chunky) was used."
+    },
+    {
+      "name": "Quaternius Ultimate Space Kit: Mech (4 animal-pilot mechs)",
+      "url": "https://quaternius.com/packs/ultimatespacekit.html",
+      "licence": "CC0",
+      "reason": "Licence fine. Each mech carries an animal pilot (frog, panda, bee, flamingo) merged into the same mesh; reads as that pack's characters."
+    },
+    {
+      "name": "Quaternius Ultimate Space Kit: Enemy Flying / Large / Small",
+      "url": "https://quaternius.com/packs/ultimatespacekit.html",
+      "licence": "CC0",
+      "reason": "Organic aliens, not robots."
+    },
+    {
+      "name": "Quaternius Robot Enemy Legs Gun / Flying Gun (Poly Pizza)",
+      "url": "https://poly.pizza/m/lFZfDh2hzP",
+      "licence": "CC0",
+      "reason": "Carry guns; the game avoids weapons (bible 4.3). Downloaded for review, then deleted."
+    },
+    {
+      "name": "Quaternius Robot Enemy Flying (Poly Pizza)",
+      "url": "https://poly.pizza/m/lF3jeRJwiH",
+      "licence": "CC0",
+      "reason": "Fine, but too close to the Orbiter cores already chosen. Downloaded for review, then deleted."
+    },
+    {
+      "name": "Bot Drone (Dave404, Poly Pizza)",
+      "url": "https://poly.pizza/m/2iyQx2YscRq",
+      "licence": "CC-BY 3.0",
+      "reason": "13.6k tris in 50 parts, spiky; would need a rebuild to hit 2k. Downloaded for review, then deleted."
+    },
+    {
+      "name": "Little Drone (Nick Olson, Poly Pizza)",
+      "url": "https://poly.pizza/m/dJ9mjQQqDQJ",
+      "licence": "CC-BY 3.0",
+      "reason": "Realistic quadcopter with thin rotor arms; off-style. Downloaded for review, then deleted."
+    },
+    {
+      "name": "Grabbot 1.0 (Tim Rizzo, Poly Pizza)",
+      "url": "https://poly.pizza/m/a9PLvIN6LCk",
+      "licence": "CC-BY 3.0",
+      "reason": "39.7k tris in 132 parts. Downloaded for review, then deleted."
+    },
+    {
+      "name": "MechQuadruped (3Donimus, Poly Pizza)",
+      "url": "https://poly.pizza/m/5x1hRpbmdfo",
+      "licence": "CC-BY 3.0",
+      "reason": "59.6k tris, fine greebles, realistic. Downloaded for review, then deleted."
+    },
+    {
+      "name": "Robocat (Jordan Hill, Poly Pizza)",
+      "url": "https://poly.pizza/m/d78wyEWCmTC",
+      "licence": "CC-BY 3.0",
+      "reason": "Includes a character figure and a display base; off-brief. Downloaded for review, then deleted."
+    },
+    {
+      "name": "deep space robot (Tom De Wispelaere, Poly Pizza)",
+      "url": "https://poly.pizza/m/5jewvww0dlc",
+      "licence": "CC-BY 3.0",
+      "reason": "20k tris humanoid mech. Downloaded for review, then deleted."
+    },
+    {
+      "name": "toy robot (Tiff Eidmann, Poly Pizza)",
+      "url": "https://poly.pizza/m/5tzTpu3fNHs",
+      "licence": "CC-BY 3.0",
+      "reason": "Humanoid toy with thin limbs; humanoids are off-bible. Downloaded for review, then deleted."
+    },
+    {
+      "name": "Carl (Matt Connors, Poly Pizza)",
+      "url": "https://poly.pizza/m/1BQyXYZ9LPz",
+      "licence": "CC-BY 3.0",
+      "reason": "Humanoid, thin limbs, named character. Downloaded for review, then deleted."
+    },
+    {
+      "name": "Robot (Polygonal Mind, Poly Pizza)",
+      "url": "https://poly.pizza/m/ejDr8lRglP",
+      "licence": "CC0",
+      "reason": "Humanoid avatar that depends on a texture atlas; off-bible. Downloaded for review, then deleted."
+    },
+    {
+      "name": "Robot Kit v.1 (Jarlan Perez, Poly Pizza)",
+      "url": "https://poly.pizza/m/9L2Lt-sxzdp",
+      "licence": "CC-BY 3.0",
+      "reason": "76k tris parts sheet. Downloaded for review, then deleted."
+    },
+    {
+      "name": "CGTrader / Fab / Unity Asset Store robot packs seen in search",
+      "url": "",
+      "licence": "store licences / unclear",
+      "reason": "Not CC0 or CC-BY; not downloaded."
+    }
+  ]
+}

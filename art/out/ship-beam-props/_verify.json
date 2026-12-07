@@ -1,0 +1,724 @@
+[
+ {
+  "name": "avatar_hauler",
+  "ok": true,
+  "errors": [],
+  "warnings": [
+   "6 objects > 4 (bible prop budget)"
+  ],
+  "tris": 1756,
+  "kb": 117.7,
+  "objects": [
+   "glass_visor",
+   "glow_lights",
+   "primary_suit",
+   "secondary_panels",
+   "trim_grip",
+   "trim_joints"
+  ],
+  "materials": [
+   "HB_Glass",
+   "HB_Glow",
+   "HB_Primary",
+   "HB_Secondary",
+   "HB_Trim"
+  ],
+  "size_xyz": [
+   3.723,
+   5.057,
+   3.61
+  ],
+  "colour_values_seen": [
+   0.72,
+   0.73,
+   0.74,
+   "...",
+   0.98,
+   0.99,
+   1.0
+  ],
+  "glow_mean_z": 1.232,
+  "extras": {
+   "trim_grip": {
+    "roblox_attachment": "GripAttachment",
+    "roblox_attachment_facing": "-Z"
+   }
+  }
+ },
+ {
+  "name": "battery_tow",
+  "ok": true,
+  "errors": [],
+  "warnings": [],
+  "tris": 824,
+  "kb": 34.6,
+  "objects": [
+   "glow_charge_band",
+   "primary_shell",
+   "trim_caps"
+  ],
+  "materials": [
+   "HB_Glow",
+   "HB_Primary",
+   "HB_Trim"
+  ],
+  "size_xyz": [
+   2.853,
+   3.041,
+   2.853
+  ],
+  "colour_values_seen": [
+   0.72,
+   0.73,
+   0.76,
+   "...",
+   0.98,
+   0.99,
+   1.0
+  ],
+  "glow_mean_z": 0.026,
+  "extras": {}
+ },
+ {
+  "name": "capacitor_rig",
+  "ok": true,
+  "errors": [],
+  "warnings": [
+   "6 objects > 4 (bible prop budget)"
+  ],
+  "tris": 2654,
+  "kb": 138.4,
+  "objects": [
+   "glass_field",
+   "glow_charge_ring",
+   "glow_coil_glow",
+   "primary_frame",
+   "secondary_coils",
+   "trim_base"
+  ],
+  "materials": [
+   "HB_Glass",
+   "HB_Glow",
+   "HB_Primary",
+   "HB_Secondary",
+   "HB_Trim"
+  ],
+  "size_xyz": [
+   12.403,
+   6.6,
+   4.387
+  ],
+  "colour_values_seen": [
+   0.72,
+   0.73,
+   0.74,
+   "...",
+   0.98,
+   0.99,
+   1.0
+  ],
+  "glow_mean_z": 0.085,
+  "extras": {}
+ },
+ {
+  "name": "collectible_core_shard",
+  "ok": true,
+  "errors": [],
+  "warnings": [],
+  "tris": 700,
+  "kb": 36.0,
+  "objects": [
+   "glow_crystal",
+   "trim_cage"
+  ],
+  "materials": [
+   "HB_Glow",
+   "HB_Trim"
+  ],
+  "size_xyz": [
+   1.32,
+   1.66,
+   1.32
+  ],
+  "colour_values_seen": [
+   0.72,
+   0.77,
+   0.78,
+   "...",
+   0.98,
+   0.99,
+   1.0
+  ],
+  "glow_mean_z": -0.004,
+  "extras": {}
+ },
+ {
+  "name": "collectible_data_chip",
+  "ok": true,
+  "errors": [],
+  "warnings": [],
+  "tris": 280,
+  "kb": 23.9,
+  "objects": [
+   "glow_traces",
+   "primary_board",
+   "secondary_frame",
+   "trim_pins"
+  ],
+  "materials": [
+   "HB_Glow",
+   "HB_Primary",
+   "HB_Secondary",
+   "HB_Trim"
+  ],
+  "size_xyz": [
+   1.48,
+   0.342,
+   1.2
+  ],
+  "colour_values_seen": [
+   0.72,
+   0.87,
+   0.9,
+   1.0
+  ],
+  "glow_mean_z": 0.0,
+  "extras": {}
+ },
+ {
+  "name": "crate_tow",
+  "ok": true,
+  "errors": [],
+  "warnings": [],
+  "tris": 548,
+  "kb": 26.7,
+  "objects": [
+   "primary_body",
+   "secondary_stripe",
+   "trim_guards"
+  ],
+  "materials": [
+   "HB_Primary",
+   "HB_Secondary",
+   "HB_Trim"
+  ],
+  "size_xyz": [
+   3.534,
+   3.645,
+   3.534
+  ],
+  "colour_values_seen": [
+   0.72,
+   0.74,
+   0.76,
+   "...",
+   0.98,
+   0.99,
+   1.0
+  ],
+  "glow_mean_z": null,
+  "extras": {}
+ },
+ {
+  "name": "debris_dish_broken",
+  "ok": true,
+  "errors": [],
+  "warnings": [],
+  "tris": 788,
+  "kb": 41.6,
+  "objects": [
+   "primary_dish",
+   "trim_mount"
+  ],
+  "materials": [
+   "HB_Primary",
+   "HB_Trim"
+  ],
+  "size_xyz": [
+   3.345,
+   3.709,
+   3.42
+  ],
+  "colour_values_seen": [
+   0.72,
+   0.73,
+   0.74,
+   "...",
+   0.98,
+   0.99,
+   1.0
+  ],
+  "glow_mean_z": null,
+  "extras": {}
+ },
+ {
+  "name": "debris_pipe_elbow",
+  "ok": true,
+  "errors": [],
+  "warnings": [],
+  "tris": 512,
+  "kb": 27.2,
+  "objects": [
+   "primary_pipe",
+   "secondary_flange",
+   "trim_torn"
+  ],
+  "materials": [
+   "HB_Primary",
+   "HB_Secondary",
+   "HB_Trim"
+  ],
+  "size_xyz": [
+   2.289,
+   3.0,
+   1.724
+  ],
+  "colour_values_seen": [
+   0.72,
+   0.73,
+   0.76,
+   "...",
+   0.97,
+   0.99,
+   1.0
+  ],
+  "glow_mean_z": null,
+  "extras": {}
+ },
+ {
+  "name": "debris_tank_cracked",
+  "ok": true,
+  "errors": [],
+  "warnings": [],
+  "tris": 344,
+  "kb": 20.5,
+  "objects": [
+   "primary_shell",
+   "secondary_bands",
+   "trim_torn"
+  ],
+  "materials": [
+   "HB_Primary",
+   "HB_Secondary",
+   "HB_Trim"
+  ],
+  "size_xyz": [
+   2.8,
+   3.364,
+   2.82
+  ],
+  "colour_values_seen": [
+   0.72,
+   0.77,
+   0.81,
+   "...",
+   0.98,
+   0.99,
+   1.0
+  ],
+  "glow_mean_z": null,
+  "extras": {}
+ },
+ {
+  "name": "dock_platform",
+  "ok": true,
+  "errors": [],
+  "warnings": [],
+  "tris": 1376,
+  "kb": 54.1,
+  "objects": [
+   "glow_deck_lines",
+   "primary_rim",
+   "secondary_deck",
+   "trim_under"
+  ],
+  "materials": [
+   "HB_Glow",
+   "HB_Primary",
+   "HB_Secondary",
+   "HB_Trim"
+  ],
+  "size_xyz": [
+   12.851,
+   1.525,
+   12.8
+  ],
+  "colour_values_seen": [
+   0.72,
+   0.76,
+   0.82,
+   "...",
+   0.98,
+   0.99,
+   1.0
+  ],
+  "glow_mean_z": 0.06,
+  "extras": {}
+ },
+ {
+  "name": "dock_registry_console",
+  "ok": true,
+  "errors": [],
+  "warnings": [],
+  "tris": 780,
+  "kb": 46.6,
+  "objects": [
+   "glass_screen_glass",
+   "glow_screen",
+   "primary_body",
+   "trim_frame"
+  ],
+  "materials": [
+   "HB_Glass",
+   "HB_Glow",
+   "HB_Primary",
+   "HB_Trim"
+  ],
+  "size_xyz": [
+   7.5,
+   5.0,
+   5.788
+  ],
+  "colour_values_seen": [
+   0.72,
+   0.74,
+   0.75,
+   "...",
+   0.98,
+   0.99,
+   1.0
+  ],
+  "glow_mean_z": -0.987,
+  "extras": {}
+ },
+ {
+  "name": "hull_fragment_rib",
+  "ok": true,
+  "errors": [],
+  "warnings": [],
+  "tris": 1253,
+  "kb": 78.0,
+  "objects": [
+   "primary_beams",
+   "secondary_braces",
+   "trim_torn"
+  ],
+  "materials": [
+   "HB_Primary",
+   "HB_Secondary",
+   "HB_Trim"
+  ],
+  "size_xyz": [
+   6.258,
+   6.0,
+   6.234
+  ],
+  "colour_values_seen": [
+   0.72,
+   0.74,
+   0.75,
+   "...",
+   0.98,
+   0.99,
+   1.0
+  ],
+  "glow_mean_z": null,
+  "extras": {}
+ },
+ {
+  "name": "hull_fragment_window",
+  "ok": true,
+  "errors": [],
+  "warnings": [],
+  "tris": 438,
+  "kb": 25.1,
+  "objects": [
+   "glass_porthole",
+   "primary_plate",
+   "secondary_frame_light",
+   "trim_torn"
+  ],
+  "materials": [
+   "HB_Glass",
+   "HB_Primary",
+   "HB_Secondary",
+   "HB_Trim"
+  ],
+  "size_xyz": [
+   7.19,
+   6.467,
+   2.1
+  ],
+  "colour_values_seen": [
+   0.72,
+   0.73,
+   0.75,
+   "...",
+   0.98,
+   0.99,
+   1.0
+  ],
+  "glow_mean_z": null,
+  "extras": {}
+ },
+ {
+  "name": "kz4_exchange_stall",
+  "ok": true,
+  "errors": [],
+  "warnings": [
+   "5 objects > 4 (bible prop budget)"
+  ],
+  "tris": 2301,
+  "kb": 115.8,
+  "objects": [
+   "glass_screens",
+   "glow_ticker",
+   "primary_counter",
+   "secondary_canopy",
+   "trim_frame"
+  ],
+  "materials": [
+   "HB_Glass",
+   "HB_Glow",
+   "HB_Primary",
+   "HB_Secondary",
+   "HB_Trim"
+  ],
+  "size_xyz": [
+   7.0,
+   6.992,
+   6.441
+  ],
+  "colour_values_seen": [
+   0.72,
+   0.73,
+   0.74,
+   "...",
+   0.98,
+   0.99,
+   1.0
+  ],
+  "glow_mean_z": 0.552,
+  "extras": {}
+ },
+ {
+  "name": "pad_dock",
+  "ok": true,
+  "errors": [],
+  "warnings": [],
+  "tris": 1030,
+  "kb": 50.8,
+  "objects": [
+   "glow_ring",
+   "primary_bumpers",
+   "secondary_deck",
+   "trim_under"
+  ],
+  "materials": [
+   "HB_Glow",
+   "HB_Primary",
+   "HB_Secondary",
+   "HB_Trim"
+  ],
+  "size_xyz": [
+   6.0,
+   1.606,
+   6.0
+  ],
+  "colour_values_seen": [
+   0.72,
+   0.76,
+   0.77,
+   "...",
+   0.98,
+   0.99,
+   1.0
+  ],
+  "glow_mean_z": -0.0,
+  "extras": {}
+ },
+ {
+  "name": "pad_relay",
+  "ok": true,
+  "errors": [],
+  "warnings": [],
+  "tris": 1978,
+  "kb": 94.4,
+  "objects": [
+   "glow_rings",
+   "primary_deck",
+   "secondary_bumpers",
+   "trim_pylons"
+  ],
+  "materials": [
+   "HB_Glow",
+   "HB_Primary",
+   "HB_Secondary",
+   "HB_Trim"
+  ],
+  "size_xyz": [
+   8.0,
+   2.9,
+   8.467
+  ],
+  "colour_values_seen": [
+   0.72,
+   0.75,
+   0.77,
+   "...",
+   0.98,
+   0.99,
+   1.0
+  ],
+  "glow_mean_z": -0.268,
+  "extras": {}
+ },
+ {
+  "name": "pickup_power_cell",
+  "ok": true,
+  "errors": [],
+  "warnings": [],
+  "tris": 284,
+  "kb": 15.9,
+  "objects": [
+   "glow_charge",
+   "primary_shell",
+   "trim_caps"
+  ],
+  "materials": [
+   "HB_Glow",
+   "HB_Primary",
+   "HB_Trim"
+  ],
+  "size_xyz": [
+   1.22,
+   1.5,
+   1.22
+  ],
+  "colour_values_seen": [
+   0.72,
+   0.9,
+   0.91,
+   "...",
+   0.94,
+   0.95,
+   0.97
+  ],
+  "glow_mean_z": 0.0,
+  "extras": {}
+ },
+ {
+  "name": "pickup_scrap_cluster",
+  "ok": true,
+  "errors": [],
+  "warnings": [],
+  "tris": 300,
+  "kb": 20.6,
+  "objects": [
+   "glow_glints",
+   "primary_chunks",
+   "secondary_chunk_sides"
+  ],
+  "materials": [
+   "HB_Glow",
+   "HB_Primary",
+   "HB_Secondary"
+  ],
+  "size_xyz": [
+   1.647,
+   1.096,
+   1.8
+  ],
+  "colour_values_seen": [
+   0.72,
+   0.78,
+   0.81,
+   "...",
+   0.9,
+   0.98,
+   1.0
+  ],
+  "glow_mean_z": 0.184,
+  "extras": {}
+ },
+ {
+  "name": "ship_beam_emitter",
+  "ok": true,
+  "errors": [],
+  "warnings": [],
+  "tris": 1240,
+  "kb": 61.6,
+  "objects": [
+   "glow_beam_attach",
+   "glow_core",
+   "primary_barrel",
+   "trim_prongs"
+  ],
+  "materials": [
+   "HB_Glow",
+   "HB_Primary",
+   "HB_Trim"
+  ],
+  "size_xyz": [
+   1.423,
+   1.751,
+   2.363
+  ],
+  "colour_values_seen": [
+   0.72,
+   0.73,
+   0.75,
+   "...",
+   0.98,
+   0.99,
+   1.0
+  ],
+  "glow_mean_z": -0.572,
+  "extras": {
+   "glow_beam_attach": {
+    "roblox_attachment": "BeamAttachment",
+    "roblox_attachment_facing": "-Z"
+   }
+  }
+ },
+ {
+  "name": "ship_salvage_tug",
+  "ok": true,
+  "errors": [],
+  "warnings": [
+   "5 objects > 4 (bible prop budget)"
+  ],
+  "tris": 1476,
+  "kb": 78.6,
+  "objects": [
+   "glass_canopy",
+   "glow_lights",
+   "primary_hull",
+   "secondary_stripe",
+   "trim_frame"
+  ],
+  "materials": [
+   "HB_Glass",
+   "HB_Glow",
+   "HB_Primary",
+   "HB_Secondary",
+   "HB_Trim"
+  ],
+  "size_xyz": [
+   7.719,
+   6.743,
+   8.0
+  ],
+  "colour_values_seen": [
+   0.72,
+   0.73,
+   0.74,
+   "...",
+   0.98,
+   0.99,
+   1.0
+  ],
+  "glow_mean_z": 0.22,
+  "extras": {}
+ }
+]

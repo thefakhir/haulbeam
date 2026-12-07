@@ -1,0 +1,643 @@
+{
+ "avatar_hauler": {
+  "attach": {
+   "facing": "-Z",
+   "name": "GripAttachment",
+   "object": "trim_grip",
+   "point_glb": [
+    1.4672,
+    3.7327,
+    -1.6222
+   ]
+  },
+  "bevel_segments": 1,
+  "budget_tris": 4000,
+  "colours": {
+   "glass": "#1B1E2B",
+   "glow": "#3FF0FF",
+   "primary": "#5C6680",
+   "secondary": "#E6E2D6",
+   "trim": "#343A4E"
+  },
+  "dims": [
+   3.723,
+   5.057,
+   3.61
+  ],
+  "kb": 117.7,
+  "name": "avatar_hauler",
+  "objects": [
+   "glass_visor",
+   "primary_suit",
+   "secondary_panels",
+   "trim_joints",
+   "glow_lights",
+   "trim_grip"
+  ],
+  "pivots": [],
+  "slot_share": {
+   "glass": 0.016,
+   "glow": 0.006,
+   "primary": 0.306,
+   "secondary": 0.342,
+   "trim": 0.331
+  },
+  "tris": 1756
+ },
+ "battery_tow": {
+  "attach": null,
+  "bevel_segments": 1,
+  "budget_tris": 1000,
+  "colours": {
+   "glow": "#7DFF6A",
+   "primary": "#5C6680",
+   "trim": "#343A4E"
+  },
+  "dims": [
+   2.853,
+   3.041,
+   2.853
+  ],
+  "kb": 34.6,
+  "name": "battery_tow",
+  "objects": [
+   "primary_shell",
+   "glow_charge_band",
+   "trim_caps"
+  ],
+  "pivots": [],
+  "slot_share": {
+   "glow": 0.142,
+   "primary": 0.569,
+   "trim": 0.289
+  },
+  "tris": 824
+ },
+ "capacitor_rig": {
+  "attach": null,
+  "bevel_segments": 1,
+  "budget_tris": 3000,
+  "colours": {
+   "glass": "#0E0824",
+   "glow": "#3FF0FF",
+   "primary": "#E6E2D6",
+   "secondary": "#5C6680",
+   "trim": "#343A4E"
+  },
+  "dims": [
+   12.403,
+   6.6,
+   4.387
+  ],
+  "kb": 138.4,
+  "name": "capacitor_rig",
+  "objects": [
+   "glass_field",
+   "primary_frame",
+   "trim_base",
+   "glow_coil_glow",
+   "secondary_coils",
+   "glow_charge_ring"
+  ],
+  "pivots": [
+   "glow_charge_ring"
+  ],
+  "slot_share": {
+   "glass": 0.032,
+   "glow": 0.158,
+   "primary": 0.209,
+   "secondary": 0.428,
+   "trim": 0.172
+  },
+  "tris": 2654
+ },
+ "collectible_core_shard": {
+  "attach": null,
+  "bevel_segments": 0,
+  "budget_tris": 900,
+  "colours": {
+   "glow": "#FF4FD8",
+   "trim": "#343A4E"
+  },
+  "dims": [
+   1.32,
+   1.66,
+   1.32
+  ],
+  "kb": 36.0,
+  "name": "collectible_core_shard",
+  "objects": [
+   "trim_cage",
+   "glow_crystal"
+  ],
+  "pivots": [
+   "glow_crystal"
+  ],
+  "slot_share": {
+   "glow": 0.351,
+   "trim": 0.649
+  },
+  "tris": 700
+ },
+ "collectible_data_chip": {
+  "attach": null,
+  "bevel_segments": 0,
+  "budget_tris": 900,
+  "colours": {
+   "glow": "#FFC23D",
+   "primary": "#343A4E",
+   "secondary": "#5C6680",
+   "trim": "#1B1E2B"
+  },
+  "dims": [
+   1.48,
+   0.342,
+   1.2
+  ],
+  "kb": 23.9,
+  "name": "collectible_data_chip",
+  "objects": [
+   "glow_traces",
+   "trim_pins",
+   "secondary_frame",
+   "primary_board"
+  ],
+  "pivots": [],
+  "slot_share": {
+   "glow": 0.139,
+   "primary": 0.187,
+   "secondary": 0.325,
+   "trim": 0.35
+  },
+  "tris": 280
+ },
+ "crate_tow": {
+  "attach": null,
+  "bevel_segments": 1,
+  "budget_tris": 1000,
+  "colours": {
+   "primary": "#E6E2D6",
+   "secondary": "#FFB02E",
+   "trim": "#343A4E"
+  },
+  "dims": [
+   3.534,
+   3.645,
+   3.534
+  ],
+  "kb": 26.7,
+  "name": "crate_tow",
+  "objects": [
+   "secondary_stripe",
+   "trim_guards",
+   "primary_body"
+  ],
+  "pivots": [],
+  "slot_share": {
+   "primary": 0.587,
+   "secondary": 0.051,
+   "trim": 0.362
+  },
+  "tris": 548
+ },
+ "debris_dish_broken": {
+  "attach": null,
+  "bevel_segments": 1,
+  "budget_tris": 1000,
+  "colours": {
+   "primary": "#E6E2D6",
+   "trim": "#343A4E"
+  },
+  "dims": [
+   3.345,
+   3.709,
+   3.42
+  ],
+  "kb": 41.6,
+  "name": "debris_dish_broken",
+  "objects": [
+   "trim_mount",
+   "primary_dish"
+  ],
+  "pivots": [],
+  "slot_share": {
+   "primary": 0.938,
+   "trim": 0.062
+  },
+  "tris": 788
+ },
+ "debris_pipe_elbow": {
+  "attach": null,
+  "bevel_segments": 1,
+  "budget_tris": 900,
+  "colours": {
+   "primary": "#8C97AF",
+   "secondary": "#343A4E",
+   "trim": "#343A4E"
+  },
+  "dims": [
+   2.289,
+   3.0,
+   1.724
+  ],
+  "kb": 27.2,
+  "name": "debris_pipe_elbow",
+  "objects": [
+   "secondary_flange",
+   "primary_pipe",
+   "trim_torn"
+  ],
+  "pivots": [],
+  "slot_share": {
+   "primary": 0.362,
+   "secondary": 0.476,
+   "trim": 0.162
+  },
+  "tris": 512
+ },
+ "debris_tank_cracked": {
+  "attach": null,
+  "bevel_segments": 0,
+  "budget_tris": 800,
+  "colours": {
+   "primary": "#8C97AF",
+   "secondary": "#E6E2D6",
+   "trim": "#343A4E"
+  },
+  "dims": [
+   2.8,
+   3.364,
+   2.82
+  ],
+  "kb": 20.5,
+  "name": "debris_tank_cracked",
+  "objects": [
+   "primary_shell",
+   "trim_torn",
+   "secondary_bands"
+  ],
+  "pivots": [],
+  "slot_share": {
+   "primary": 0.356,
+   "secondary": 0.281,
+   "trim": 0.363
+  },
+  "tris": 344
+ },
+ "dock_platform": {
+  "attach": null,
+  "bevel_segments": 2,
+  "budget_tris": 1500,
+  "colours": {
+   "glow": "#3FF0FF",
+   "primary": "#E6E2D6",
+   "secondary": "#343A4E",
+   "trim": "#1B1E2B"
+  },
+  "dims": [
+   12.851,
+   1.525,
+   12.8
+  ],
+  "kb": 54.1,
+  "name": "dock_platform",
+  "objects": [
+   "glow_deck_lines",
+   "secondary_deck",
+   "trim_under",
+   "primary_rim"
+  ],
+  "pivots": [],
+  "slot_share": {
+   "glow": 0.027,
+   "primary": 0.256,
+   "secondary": 0.419,
+   "trim": 0.298
+  },
+  "tris": 1376
+ },
+ "dock_registry_console": {
+  "attach": null,
+  "bevel_segments": 1,
+  "budget_tris": 1500,
+  "colours": {
+   "glass": "#0E0824",
+   "glow": "#3FF0FF",
+   "primary": "#E6E2D6",
+   "trim": "#343A4E"
+  },
+  "dims": [
+   7.5,
+   5.0,
+   5.788
+  ],
+  "kb": 46.6,
+  "name": "dock_registry_console",
+  "objects": [
+   "glow_screen",
+   "primary_body",
+   "glass_screen_glass",
+   "trim_frame"
+  ],
+  "pivots": [],
+  "slot_share": {
+   "glass": 0.029,
+   "glow": 0.008,
+   "primary": 0.639,
+   "trim": 0.323
+  },
+  "tris": 780
+ },
+ "hull_fragment_rib": {
+  "attach": null,
+  "bevel_segments": 0,
+  "budget_tris": 1500,
+  "colours": {
+   "primary": "#8C97AF",
+   "secondary": "#5C6680",
+   "trim": "#343A4E"
+  },
+  "dims": [
+   6.258,
+   6.0,
+   6.234
+  ],
+  "kb": 78.0,
+  "name": "hull_fragment_rib",
+  "objects": [
+   "secondary_braces",
+   "trim_torn",
+   "primary_beams"
+  ],
+  "pivots": [],
+  "slot_share": {
+   "primary": 0.437,
+   "secondary": 0.385,
+   "trim": 0.178
+  },
+  "tris": 1254
+ },
+ "hull_fragment_window": {
+  "attach": null,
+  "bevel_segments": 0,
+  "budget_tris": 1200,
+  "colours": {
+   "glass": "#0E0824",
+   "primary": "#8C97AF",
+   "secondary": "#E6E2D6",
+   "trim": "#343A4E"
+  },
+  "dims": [
+   7.19,
+   6.467,
+   2.1
+  ],
+  "kb": 25.1,
+  "name": "hull_fragment_window",
+  "objects": [
+   "secondary_frame_light",
+   "trim_torn",
+   "primary_plate",
+   "glass_porthole"
+  ],
+  "pivots": [],
+  "slot_share": {
+   "glass": 0.331,
+   "primary": 0.376,
+   "secondary": 0.016,
+   "trim": 0.278
+  },
+  "tris": 438
+ },
+ "kz4_exchange_stall": {
+  "attach": null,
+  "bevel_segments": 1,
+  "budget_tris": 2500,
+  "colours": {
+   "glass": "#0E0824",
+   "glow": "#B8FFD9",
+   "primary": "#E6E2D6",
+   "secondary": "#46E6A1",
+   "trim": "#343A4E"
+  },
+  "dims": [
+   7.0,
+   6.992,
+   6.441
+  ],
+  "kb": 115.8,
+  "name": "kz4_exchange_stall",
+  "objects": [
+   "glow_ticker",
+   "glass_screens",
+   "primary_counter",
+   "secondary_canopy",
+   "trim_frame"
+  ],
+  "pivots": [],
+  "slot_share": {
+   "glass": 0.041,
+   "glow": 0.022,
+   "primary": 0.423,
+   "secondary": 0.114,
+   "trim": 0.399
+  },
+  "tris": 2301
+ },
+ "pad_dock": {
+  "attach": null,
+  "bevel_segments": 0,
+  "budget_tris": 1500,
+  "colours": {
+   "glow": "#3FF0FF",
+   "primary": "#E6E2D6",
+   "secondary": "#343A4E",
+   "trim": "#1B1E2B"
+  },
+  "dims": [
+   6.0,
+   1.606,
+   6.0
+  ],
+  "kb": 50.8,
+  "name": "pad_dock",
+  "objects": [
+   "glow_ring",
+   "secondary_deck",
+   "trim_under",
+   "primary_bumpers"
+  ],
+  "pivots": [],
+  "slot_share": {
+   "glow": 0.041,
+   "primary": 0.466,
+   "secondary": 0.482,
+   "trim": 0.011
+  },
+  "tris": 1030
+ },
+ "pad_relay": {
+  "attach": null,
+  "bevel_segments": 0,
+  "budget_tris": 3000,
+  "colours": {
+   "glow": "#3FF0FF",
+   "primary": "#5C6680",
+   "secondary": "#E6E2D6",
+   "trim": "#343A4E"
+  },
+  "dims": [
+   8.0,
+   2.9,
+   8.467
+  ],
+  "kb": 94.4,
+  "name": "pad_relay",
+  "objects": [
+   "glow_rings",
+   "primary_deck",
+   "trim_pylons",
+   "secondary_bumpers"
+  ],
+  "pivots": [],
+  "slot_share": {
+   "glow": 0.086,
+   "primary": 0.38,
+   "secondary": 0.451,
+   "trim": 0.084
+  },
+  "tris": 1978
+ },
+ "pickup_power_cell": {
+  "attach": null,
+  "bevel_segments": 2,
+  "budget_tris": 600,
+  "colours": {
+   "glow": "#3FF0FF",
+   "primary": "#E6E2D6",
+   "trim": "#343A4E"
+  },
+  "dims": [
+   1.22,
+   1.5,
+   1.22
+  ],
+  "kb": 15.9,
+  "name": "pickup_power_cell",
+  "objects": [
+   "glow_charge",
+   "primary_shell",
+   "trim_caps"
+  ],
+  "pivots": [],
+  "slot_share": {
+   "glow": 0.101,
+   "primary": 0.674,
+   "trim": 0.225
+  },
+  "tris": 284
+ },
+ "pickup_scrap_cluster": {
+  "attach": null,
+  "bevel_segments": 0,
+  "budget_tris": 900,
+  "colours": {
+   "glow": "#7DFF6A",
+   "primary": "#8C97AF",
+   "secondary": "#5C6680"
+  },
+  "dims": [
+   1.647,
+   1.096,
+   1.8
+  ],
+  "kb": 20.6,
+  "name": "pickup_scrap_cluster",
+  "objects": [
+   "glow_glints",
+   "secondary_chunk_sides",
+   "primary_chunks"
+  ],
+  "pivots": [],
+  "slot_share": {
+   "glow": 0.097,
+   "primary": 0.453,
+   "secondary": 0.45
+  },
+  "tris": 300
+ },
+ "ship_beam_emitter": {
+  "attach": {
+   "facing": "-Z",
+   "name": "BeamAttachment",
+   "object": "glow_beam_attach",
+   "point_glb": [
+    0.0,
+    1.0075,
+    -0.6665
+   ]
+  },
+  "bevel_segments": 1,
+  "budget_tris": 1500,
+  "colours": {
+   "glow": "#3FF0FF",
+   "primary": "#E6E2D6",
+   "trim": "#343A4E"
+  },
+  "dims": [
+   1.423,
+   1.751,
+   2.363
+  ],
+  "kb": 61.6,
+  "name": "ship_beam_emitter",
+  "objects": [
+   "glow_core",
+   "primary_barrel",
+   "trim_prongs",
+   "glow_beam_attach"
+  ],
+  "pivots": [],
+  "slot_share": {
+   "glow": 0.091,
+   "primary": 0.37,
+   "trim": 0.539
+  },
+  "tris": 1240
+ },
+ "ship_salvage_tug": {
+  "attach": null,
+  "bevel_segments": 0,
+  "budget_tris": 3000,
+  "colours": {
+   "glass": "#0E0824",
+   "glow": "#3FF0FF",
+   "primary": "#E6E2D6",
+   "secondary": "#FFB02E",
+   "trim": "#343A4E"
+  },
+  "dims": [
+   7.719,
+   6.743,
+   8.0
+  ],
+  "kb": 78.6,
+  "name": "ship_salvage_tug",
+  "objects": [
+   "glow_lights",
+   "primary_hull",
+   "trim_frame",
+   "glass_canopy",
+   "secondary_stripe"
+  ],
+  "pivots": [],
+  "slot_share": {
+   "glass": 0.056,
+   "glow": 0.066,
+   "primary": 0.518,
+   "secondary": 0.026,
+   "trim": 0.334
+  },
+  "tris": 1476
+ }
+}

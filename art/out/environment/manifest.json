@@ -1,0 +1,1463 @@
+{
+ "family": "environment",
+ "generated_by": "art/src/environment/manifest.py",
+ "date": "2026-12-05",
+ "schema_note": "'entries' is the flat list the brief asked for: one row per (output, source file). 'assets' groups the same data per output with stats.",
+ "entries": [
+  {
+   "name": "env_asteroid_dock",
+   "file": "art/out/environment/env_asteroid_dock.glb",
+   "source_url": "https://kenney.nl/assets/space-kit",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "vendor_dir": "art/vendor/kenney-space-kit",
+   "licence": "CC0-1.0",
+   "author": "Kenney (www.kenney.nl)",
+   "attribution_text": "CC0 asset by Kenney (www.kenney.nl) (attribution not required).",
+   "original_file": "art/vendor/kenney-space-kit/extracted/Models/meteorFull.mtl",
+   "sha256": "c9b140ca6d2cbdaed001a2f1110a5c972d9a136f02a0e85dcb8c35b18a3ea20a",
+   "modifications": "Kenney meteorFull; facets split into two tones. Restyled by art/src/environment/restyle.py: remapped to the five HB_* slots with palette.json colours, images and UVs dropped, scaled to studs, origin at base centre (lowest Y=0), split one object per slot, flat shading on rocks/planets/ice and smooth-by-angle 30 deg elsewhere (only the procedural boxes get a real bevel; source meshes are not bevelled), grey vertex-colour bake 'Col', exported +Y up."
+  },
+  {
+   "name": "env_asteroid_dock",
+   "file": "art/out/environment/env_asteroid_dock.glb",
+   "source_url": "https://kenney.nl/assets/space-kit",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "vendor_dir": "art/vendor/kenney-space-kit",
+   "licence": "CC0-1.0",
+   "author": "Kenney (www.kenney.nl)",
+   "attribution_text": "CC0 asset by Kenney (www.kenney.nl) (attribution not required).",
+   "original_file": "art/vendor/kenney-space-kit/extracted/Models/meteorFull.obj",
+   "sha256": "f6a482e3f4501ce253efae156c0b2a90a93a90415ea5b779dfdc4ab8fbfd259d",
+   "modifications": "Kenney meteorFull; facets split into two tones. Restyled by art/src/environment/restyle.py: remapped to the five HB_* slots with palette.json colours, images and UVs dropped, scaled to studs, origin at base centre (lowest Y=0), split one object per slot, flat shading on rocks/planets/ice and smooth-by-angle 30 deg elsewhere (only the procedural boxes get a real bevel; source meshes are not bevelled), grey vertex-colour bake 'Col', exported +Y up."
+  },
+  {
+   "name": "env_asteroid_ice",
+   "file": "art/out/environment/env_asteroid_ice.glb",
+   "source_url": "https://kenney.nl/assets/space-kit",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "vendor_dir": "art/vendor/kenney-space-kit",
+   "licence": "CC0-1.0",
+   "author": "Kenney (www.kenney.nl)",
+   "attribution_text": "CC0 asset by Kenney (www.kenney.nl) (attribution not required).",
+   "original_file": "art/vendor/kenney-space-kit/extracted/Models/meteorFullRound.mtl",
+   "sha256": "c9b140ca6d2cbdaed001a2f1110a5c972d9a136f02a0e85dcb8c35b18a3ea20a",
+   "modifications": "Kenney meteorFullRound stretched, plus procedural ice crystals. Restyled by art/src/environment/restyle.py: remapped to the five HB_* slots with palette.json colours, images and UVs dropped, scaled to studs, origin at base centre (lowest Y=0), split one object per slot, flat shading on rocks/planets/ice and smooth-by-angle 30 deg elsewhere (only the procedural boxes get a real bevel; source meshes are not bevelled), grey vertex-colour bake 'Col', exported +Y up."
+  },
+  {
+   "name": "env_asteroid_ice",
+   "file": "art/out/environment/env_asteroid_ice.glb",
+   "source_url": "https://kenney.nl/assets/space-kit",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "vendor_dir": "art/vendor/kenney-space-kit",
+   "licence": "CC0-1.0",
+   "author": "Kenney (www.kenney.nl)",
+   "attribution_text": "CC0 asset by Kenney (www.kenney.nl) (attribution not required).",
+   "original_file": "art/vendor/kenney-space-kit/extracted/Models/meteorFullRound.obj",
+   "sha256": "e6be8e79d844768e3186c00d64ac1ef6ee1c19ea583b9b1acd481876534195d7",
+   "modifications": "Kenney meteorFullRound stretched, plus procedural ice crystals. Restyled by art/src/environment/restyle.py: remapped to the five HB_* slots with palette.json colours, images and UVs dropped, scaled to studs, origin at base centre (lowest Y=0), split one object per slot, flat shading on rocks/planets/ice and smooth-by-angle 30 deg elsewhere (only the procedural boxes get a real bevel; source meshes are not bevelled), grey vertex-colour bake 'Col', exported +Y up."
+  },
+  {
+   "name": "env_asteroid_ore",
+   "file": "art/out/environment/env_asteroid_ore.glb",
+   "source_url": "https://kenney.nl/assets/space-kit",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "vendor_dir": "art/vendor/kenney-space-kit",
+   "licence": "CC0-1.0",
+   "author": "Kenney (www.kenney.nl)",
+   "attribution_text": "CC0 asset by Kenney (www.kenney.nl) (attribution not required).",
+   "original_file": "art/vendor/kenney-space-kit/extracted/Models/rocksTallOre.mtl",
+   "sha256": "78c8e84129b52d430cc71cf4ad4886be834a04aef47e40d3ede17abc4d54a1ba",
+   "modifications": "Kenney rocksTallOre; ore becomes Scrap-green glow crystals. Restyled by art/src/environment/restyle.py: remapped to the five HB_* slots with palette.json colours, images and UVs dropped, scaled to studs, origin at base centre (lowest Y=0), split one object per slot, flat shading on rocks/planets/ice and smooth-by-angle 30 deg elsewhere (only the procedural boxes get a real bevel; source meshes are not bevelled), grey vertex-colour bake 'Col', exported +Y up."
+  },
+  {
+   "name": "env_asteroid_ore",
+   "file": "art/out/environment/env_asteroid_ore.glb",
+   "source_url": "https://kenney.nl/assets/space-kit",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "vendor_dir": "art/vendor/kenney-space-kit",
+   "licence": "CC0-1.0",
+   "author": "Kenney (www.kenney.nl)",
+   "attribution_text": "CC0 asset by Kenney (www.kenney.nl) (attribution not required).",
+   "original_file": "art/vendor/kenney-space-kit/extracted/Models/rocksTallOre.obj",
+   "sha256": "ac333243a0de68d9f9466a9aa7cefb6fc0e8c75ef5161f89b9eb4d54a8d32722",
+   "modifications": "Kenney rocksTallOre; ore becomes Scrap-green glow crystals. Restyled by art/src/environment/restyle.py: remapped to the five HB_* slots with palette.json colours, images and UVs dropped, scaled to studs, origin at base centre (lowest Y=0), split one object per slot, flat shading on rocks/planets/ice and smooth-by-angle 30 deg elsewhere (only the procedural boxes get a real bevel; source meshes are not bevelled), grey vertex-colour bake 'Col', exported +Y up."
+  },
+  {
+   "name": "env_asteroid_rust",
+   "file": "art/out/environment/env_asteroid_rust.glb",
+   "source_url": "https://poly.pizza/bundle/Ultimate-Space-Kit-YWh743lqGX",
+   "licence_url": "https://quaternius.com/packs/ultimatespacekit.html",
+   "vendor_dir": "art/vendor/quaternius-ultimate-space-kit",
+   "licence": "CC0-1.0",
+   "author": "Quaternius (quaternius.com)",
+   "attribution_text": "CC0 asset by Quaternius (quaternius.com) (attribution not required).",
+   "original_file": "art/vendor/quaternius-ultimate-space-kit/x/Rock Large.glb",
+   "sha256": "c4e9f04c04419e67e919c4533dfd6044abc5f0640afa9d0e174cf474285d380c",
+   "modifications": "Quaternius Rock Large (atlas colours bucketed by luminance). Restyled by art/src/environment/restyle.py: remapped to the five HB_* slots with palette.json colours, images and UVs dropped, scaled to studs, origin at base centre (lowest Y=0), split one object per slot, flat shading on rocks/planets/ice and smooth-by-angle 30 deg elsewhere (only the procedural boxes get a real bevel; source meshes are not bevelled), grey vertex-colour bake 'Col', exported +Y up."
+  },
+  {
+   "name": "env_crater_rust",
+   "file": "art/out/environment/env_crater_rust.glb",
+   "source_url": "https://kenney.nl/assets/space-kit",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "vendor_dir": "art/vendor/kenney-space-kit",
+   "licence": "CC0-1.0",
+   "author": "Kenney (www.kenney.nl)",
+   "attribution_text": "CC0 asset by Kenney (www.kenney.nl) (attribution not required).",
+   "original_file": "art/vendor/kenney-space-kit/extracted/Models/crater.mtl",
+   "sha256": "c9b140ca6d2cbdaed001a2f1110a5c972d9a136f02a0e85dcb8c35b18a3ea20a",
+   "modifications": "Kenney craterLarge + crater + rocksSmall kitbash. Restyled by art/src/environment/restyle.py: remapped to the five HB_* slots with palette.json colours, images and UVs dropped, scaled to studs, origin at base centre (lowest Y=0), split one object per slot, flat shading on rocks/planets/ice and smooth-by-angle 30 deg elsewhere (only the procedural boxes get a real bevel; source meshes are not bevelled), grey vertex-colour bake 'Col', exported +Y up."
+  },
+  {
+   "name": "env_crater_rust",
+   "file": "art/out/environment/env_crater_rust.glb",
+   "source_url": "https://kenney.nl/assets/space-kit",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "vendor_dir": "art/vendor/kenney-space-kit",
+   "licence": "CC0-1.0",
+   "author": "Kenney (www.kenney.nl)",
+   "attribution_text": "CC0 asset by Kenney (www.kenney.nl) (attribution not required).",
+   "original_file": "art/vendor/kenney-space-kit/extracted/Models/crater.obj",
+   "sha256": "007614d44016463934e62a61779fabb5c1c81bd502184fca506bd2c5da5b225f",
+   "modifications": "Kenney craterLarge + crater + rocksSmall kitbash. Restyled by art/src/environment/restyle.py: remapped to the five HB_* slots with palette.json colours, images and UVs dropped, scaled to studs, origin at base centre (lowest Y=0), split one object per slot, flat shading on rocks/planets/ice and smooth-by-angle 30 deg elsewhere (only the procedural boxes get a real bevel; source meshes are not bevelled), grey vertex-colour bake 'Col', exported +Y up."
+  },
+  {
+   "name": "env_crater_rust",
+   "file": "art/out/environment/env_crater_rust.glb",
+   "source_url": "https://kenney.nl/assets/space-kit",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "vendor_dir": "art/vendor/kenney-space-kit",
+   "licence": "CC0-1.0",
+   "author": "Kenney (www.kenney.nl)",
+   "attribution_text": "CC0 asset by Kenney (www.kenney.nl) (attribution not required).",
+   "original_file": "art/vendor/kenney-space-kit/extracted/Models/craterLarge.mtl",
+   "sha256": "c9b140ca6d2cbdaed001a2f1110a5c972d9a136f02a0e85dcb8c35b18a3ea20a",
+   "modifications": "Kenney craterLarge + crater + rocksSmall kitbash. Restyled by art/src/environment/restyle.py: remapped to the five HB_* slots with palette.json colours, images and UVs dropped, scaled to studs, origin at base centre (lowest Y=0), split one object per slot, flat shading on rocks/planets/ice and smooth-by-angle 30 deg elsewhere (only the procedural boxes get a real bevel; source meshes are not bevelled), grey vertex-colour bake 'Col', exported +Y up."
+  },
+  {
+   "name": "env_crater_rust",
+   "file": "art/out/environment/env_crater_rust.glb",
+   "source_url": "https://kenney.nl/assets/space-kit",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "vendor_dir": "art/vendor/kenney-space-kit",
+   "licence": "CC0-1.0",
+   "author": "Kenney (www.kenney.nl)",
+   "attribution_text": "CC0 asset by Kenney (www.kenney.nl) (attribution not required).",
+   "original_file": "art/vendor/kenney-space-kit/extracted/Models/craterLarge.obj",
+   "sha256": "b4fbc285eb8869ad971462a2f7243461c00f267f3b82cf9752f7704dbb97b810",
+   "modifications": "Kenney craterLarge + crater + rocksSmall kitbash. Restyled by art/src/environment/restyle.py: remapped to the five HB_* slots with palette.json colours, images and UVs dropped, scaled to studs, origin at base centre (lowest Y=0), split one object per slot, flat shading on rocks/planets/ice and smooth-by-angle 30 deg elsewhere (only the procedural boxes get a real bevel; source meshes are not bevelled), grey vertex-colour bake 'Col', exported +Y up."
+  },
+  {
+   "name": "env_crater_rust",
+   "file": "art/out/environment/env_crater_rust.glb",
+   "source_url": "https://kenney.nl/assets/space-kit",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "vendor_dir": "art/vendor/kenney-space-kit",
+   "licence": "CC0-1.0",
+   "author": "Kenney (www.kenney.nl)",
+   "attribution_text": "CC0 asset by Kenney (www.kenney.nl) (attribution not required).",
+   "original_file": "art/vendor/kenney-space-kit/extracted/Models/rocksSmall.mtl",
+   "sha256": "3b5fef69048045087f95ec99d75cd932109aa1fa7bf7885e82ac1bb8152e4ac8",
+   "modifications": "Kenney craterLarge + crater + rocksSmall kitbash. Restyled by art/src/environment/restyle.py: remapped to the five HB_* slots with palette.json colours, images and UVs dropped, scaled to studs, origin at base centre (lowest Y=0), split one object per slot, flat shading on rocks/planets/ice and smooth-by-angle 30 deg elsewhere (only the procedural boxes get a real bevel; source meshes are not bevelled), grey vertex-colour bake 'Col', exported +Y up."
+  },
+  {
+   "name": "env_crater_rust",
+   "file": "art/out/environment/env_crater_rust.glb",
+   "source_url": "https://kenney.nl/assets/space-kit",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "vendor_dir": "art/vendor/kenney-space-kit",
+   "licence": "CC0-1.0",
+   "author": "Kenney (www.kenney.nl)",
+   "attribution_text": "CC0 asset by Kenney (www.kenney.nl) (attribution not required).",
+   "original_file": "art/vendor/kenney-space-kit/extracted/Models/rocksSmall.obj",
+   "sha256": "147f857655eafcd6922b683f4219d889245898304db7b7b5c65baf1360bc22ca",
+   "modifications": "Kenney craterLarge + crater + rocksSmall kitbash. Restyled by art/src/environment/restyle.py: remapped to the five HB_* slots with palette.json colours, images and UVs dropped, scaled to studs, origin at base centre (lowest Y=0), split one object per slot, flat shading on rocks/planets/ice and smooth-by-angle 30 deg elsewhere (only the procedural boxes get a real bevel; source meshes are not bevelled), grey vertex-colour bake 'Col', exported +Y up."
+  },
+  {
+   "name": "env_hull_wreck",
+   "file": "art/out/environment/env_hull_wreck.glb",
+   "source_url": "https://kenney.nl/assets/space-kit",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "vendor_dir": "art/vendor/kenney-space-kit",
+   "licence": "CC0-1.0",
+   "author": "Kenney (www.kenney.nl)",
+   "attribution_text": "CC0 asset by Kenney (www.kenney.nl) (attribution not required).",
+   "original_file": "art/vendor/kenney-space-kit/extracted/Models/spaceCraft6.mtl",
+   "sha256": "c3e2926bcaeb8c04fb6b6972c89a6329b3cc9154c52f4740e9dfb18b21de9687",
+   "modifications": "Kenney spaceCraft6 scaled up, stretched 2x nose-to-tail and broken in half (torn Trim edges). Restyled by art/src/environment/restyle.py: remapped to the five HB_* slots with palette.json colours, images and UVs dropped, scaled to studs, origin at base centre (lowest Y=0), split one object per slot, flat shading on rocks/planets/ice and smooth-by-angle 30 deg elsewhere (only the procedural boxes get a real bevel; source meshes are not bevelled), grey vertex-colour bake 'Col', exported +Y up."
+  },
+  {
+   "name": "env_hull_wreck",
+   "file": "art/out/environment/env_hull_wreck.glb",
+   "source_url": "https://kenney.nl/assets/space-kit",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "vendor_dir": "art/vendor/kenney-space-kit",
+   "licence": "CC0-1.0",
+   "author": "Kenney (www.kenney.nl)",
+   "attribution_text": "CC0 asset by Kenney (www.kenney.nl) (attribution not required).",
+   "original_file": "art/vendor/kenney-space-kit/extracted/Models/spaceCraft6.obj",
+   "sha256": "d91ce2e419b4626d072ca4a79d510796efe7d6177fbf2660d425a3b558db3612",
+   "modifications": "Kenney spaceCraft6 scaled up, stretched 2x nose-to-tail and broken in half (torn Trim edges). Restyled by art/src/environment/restyle.py: remapped to the five HB_* slots with palette.json colours, images and UVs dropped, scaled to studs, origin at base centre (lowest Y=0), split one object per slot, flat shading on rocks/planets/ice and smooth-by-angle 30 deg elsewhere (only the procedural boxes get a real bevel; source meshes are not bevelled), grey vertex-colour bake 'Col', exported +Y up."
+  },
+  {
+   "name": "env_ice_shard",
+   "file": "art/out/environment/env_ice_shard.glb",
+   "source_url": "https://kenney.nl/assets/space-kit",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "vendor_dir": "art/vendor/kenney-space-kit",
+   "licence": "CC0-1.0",
+   "author": "Kenney (www.kenney.nl)",
+   "attribution_text": "CC0 asset by Kenney (www.kenney.nl) (attribution not required).",
+   "original_file": "art/vendor/kenney-space-kit/extracted/Models/spaceCraft3.mtl",
+   "sha256": "5688b5828cab8956cc3cc829ace2884c6cae7f6fa0613f0090b6840f0f3805f0",
+   "modifications": "Procedural split ice shard + Kenney spaceCraft3 frozen inside. Restyled by art/src/environment/restyle.py: remapped to the five HB_* slots with palette.json colours, images and UVs dropped, scaled to studs, origin at base centre (lowest Y=0), split one object per slot, flat shading on rocks/planets/ice and smooth-by-angle 30 deg elsewhere (only the procedural boxes get a real bevel; source meshes are not bevelled), grey vertex-colour bake 'Col', exported +Y up."
+  },
+  {
+   "name": "env_ice_shard",
+   "file": "art/out/environment/env_ice_shard.glb",
+   "source_url": "https://kenney.nl/assets/space-kit",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "vendor_dir": "art/vendor/kenney-space-kit",
+   "licence": "CC0-1.0",
+   "author": "Kenney (www.kenney.nl)",
+   "attribution_text": "CC0 asset by Kenney (www.kenney.nl) (attribution not required).",
+   "original_file": "art/vendor/kenney-space-kit/extracted/Models/spaceCraft3.obj",
+   "sha256": "b18fa952c02c58db5a049c51c00cb52d60ea331d6c3712deee16d40aeab5b8e3",
+   "modifications": "Procedural split ice shard + Kenney spaceCraft3 frozen inside. Restyled by art/src/environment/restyle.py: remapped to the five HB_* slots with palette.json colours, images and UVs dropped, scaled to studs, origin at base centre (lowest Y=0), split one object per slot, flat shading on rocks/planets/ice and smooth-by-angle 30 deg elsewhere (only the procedural boxes get a real bevel; source meshes are not bevelled), grey vertex-colour bake 'Col', exported +Y up."
+  },
+  {
+   "name": "env_planet_ice",
+   "file": "art/out/environment/env_planet_ice.glb",
+   "source_url": "https://poly.pizza/bundle/Ultimate-Space-Kit-YWh743lqGX",
+   "licence_url": "https://quaternius.com/packs/ultimatespacekit.html",
+   "vendor_dir": "art/vendor/quaternius-ultimate-space-kit",
+   "licence": "CC0-1.0",
+   "author": "Quaternius (quaternius.com)",
+   "attribution_text": "CC0 asset by Quaternius (quaternius.com) (attribution not required).",
+   "original_file": "art/vendor/quaternius-ultimate-space-kit/x/Planet-5zzi8WUMXj.glb",
+   "sha256": "38c6c8cc0856c9fa088bee93a92d750ac4b7fdcf20596ef9498a46c004277611",
+   "modifications": "Quaternius Planet, ice palette, thin ring. Restyled by art/src/environment/restyle.py: remapped to the five HB_* slots with palette.json colours, images and UVs dropped, scaled to studs, origin at base centre (lowest Y=0), split one object per slot, flat shading on rocks/planets/ice and smooth-by-angle 30 deg elsewhere (only the procedural boxes get a real bevel; source meshes are not bevelled), grey vertex-colour bake 'Col', exported +Y up."
+  },
+  {
+   "name": "env_planet_ringed",
+   "file": "art/out/environment/env_planet_ringed.glb",
+   "source_url": "https://poly.pizza/bundle/Ultimate-Space-Kit-YWh743lqGX",
+   "licence_url": "https://quaternius.com/packs/ultimatespacekit.html",
+   "vendor_dir": "art/vendor/quaternius-ultimate-space-kit",
+   "licence": "CC0-1.0",
+   "author": "Quaternius (quaternius.com)",
+   "attribution_text": "CC0 asset by Quaternius (quaternius.com) (attribution not required).",
+   "original_file": "art/vendor/quaternius-ultimate-space-kit/x/Planet-IVnmauIgWX.glb",
+   "sha256": "62c75de310774a4ebc70e3046c2d18d349341dc69fcefa6fb1f4bb4df4e0fc6d",
+   "modifications": "Quaternius Planet mesh, one paint colour with three soft baked-grey bands + procedural two-band ring. Restyled by art/src/environment/restyle.py: remapped to the five HB_* slots with palette.json colours, images and UVs dropped, scaled to studs, origin at base centre (lowest Y=0), split one object per slot, flat shading on rocks/planets/ice and smooth-by-angle 30 deg elsewhere (only the procedural boxes get a real bevel; source meshes are not bevelled), grey vertex-colour bake 'Col', exported +Y up."
+  },
+  {
+   "name": "env_planet_rustmoon",
+   "file": "art/out/environment/env_planet_rustmoon.glb",
+   "source_url": "https://poly.pizza/bundle/Ultimate-Space-Kit-YWh743lqGX",
+   "licence_url": "https://quaternius.com/packs/ultimatespacekit.html",
+   "vendor_dir": "art/vendor/quaternius-ultimate-space-kit",
+   "licence": "CC0-1.0",
+   "author": "Quaternius (quaternius.com)",
+   "attribution_text": "CC0 asset by Quaternius (quaternius.com) (attribution not required).",
+   "original_file": "art/vendor/quaternius-ultimate-space-kit/x/Planet-pHZz4EMvVM.glb",
+   "sha256": "cd82db8ade5349da5184d25530e5698bb44764ab8a712dfe5d679056ff4645c3",
+   "modifications": "Quaternius Planet (cratered), rust palette. Restyled by art/src/environment/restyle.py: remapped to the five HB_* slots with palette.json colours, images and UVs dropped, scaled to studs, origin at base centre (lowest Y=0), split one object per slot, flat shading on rocks/planets/ice and smooth-by-angle 30 deg elsewhere (only the procedural boxes get a real bevel; source meshes are not bevelled), grey vertex-colour bake 'Col', exported +Y up."
+  },
+  {
+   "name": "env_ribcage_module",
+   "file": "art/out/environment/env_ribcage_module.glb",
+   "source_url": null,
+   "licence_url": null,
+   "vendor_dir": null,
+   "licence": "original work (procedural, this repo)",
+   "author": "Haulbeam (procedural)",
+   "attribution_text": null,
+   "original_file": null,
+   "sha256": null,
+   "modifications": "Procedural Colossus ribcage module (rib arch + spine), repeatable every 16 studs. Restyled by art/src/environment/restyle.py: remapped to the five HB_* slots with palette.json colours, images and UVs dropped, scaled to studs, origin at base centre (lowest Y=0), split one object per slot, flat shading on rocks/planets/ice and smooth-by-angle 30 deg elsewhere (only the procedural boxes get a real bevel; source meshes are not bevelled), grey vertex-colour bake 'Col', exported +Y up."
+  },
+  {
+   "name": "env_ring_gate",
+   "file": "art/out/environment/env_ring_gate.glb",
+   "source_url": null,
+   "licence_url": null,
+   "vendor_dir": null,
+   "licence": "original work (procedural, this repo)",
+   "author": "Haulbeam (procedural)",
+   "attribution_text": null,
+   "original_file": null,
+   "sha256": null,
+   "modifications": "Procedural cracked ring gate: 18 chunky segments, two missing, two adrift. Restyled by art/src/environment/restyle.py: remapped to the five HB_* slots with palette.json colours, images and UVs dropped, scaled to studs, origin at base centre (lowest Y=0), split one object per slot, flat shading on rocks/planets/ice and smooth-by-angle 30 deg elsewhere (only the procedural boxes get a real bevel; source meshes are not bevelled), grey vertex-colour bake 'Col', exported +Y up."
+  },
+  {
+   "name": "env_ring_station",
+   "file": "art/out/environment/env_ring_station.glb",
+   "source_url": "https://kenney.nl/assets/space-kit",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "vendor_dir": "art/vendor/kenney-space-kit",
+   "licence": "CC0-1.0",
+   "author": "Kenney (www.kenney.nl)",
+   "attribution_text": "CC0 asset by Kenney (www.kenney.nl) (attribution not required).",
+   "original_file": "art/vendor/kenney-space-kit/extracted/Models/stationLarge.mtl",
+   "sha256": "395bd31647a3ca9c04273a70cf6a7bb99e2d9683c100c153d4d0d43b5aedb401",
+   "modifications": "Procedural ring hull + Kenney stationLarge habitat pods and pipe struts. Restyled by art/src/environment/restyle.py: remapped to the five HB_* slots with palette.json colours, images and UVs dropped, scaled to studs, origin at base centre (lowest Y=0), split one object per slot, flat shading on rocks/planets/ice and smooth-by-angle 30 deg elsewhere (only the procedural boxes get a real bevel; source meshes are not bevelled), grey vertex-colour bake 'Col', exported +Y up."
+  },
+  {
+   "name": "env_ring_station",
+   "file": "art/out/environment/env_ring_station.glb",
+   "source_url": "https://kenney.nl/assets/space-kit",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "vendor_dir": "art/vendor/kenney-space-kit",
+   "licence": "CC0-1.0",
+   "author": "Kenney (www.kenney.nl)",
+   "attribution_text": "CC0 asset by Kenney (www.kenney.nl) (attribution not required).",
+   "original_file": "art/vendor/kenney-space-kit/extracted/Models/stationLarge.obj",
+   "sha256": "c1a69960701fd4178653fa897aa5c6ff681d236d383a7d232df60463d9031fcf",
+   "modifications": "Procedural ring hull + Kenney stationLarge habitat pods and pipe struts. Restyled by art/src/environment/restyle.py: remapped to the five HB_* slots with palette.json colours, images and UVs dropped, scaled to studs, origin at base centre (lowest Y=0), split one object per slot, flat shading on rocks/planets/ice and smooth-by-angle 30 deg elsewhere (only the procedural boxes get a real bevel; source meshes are not bevelled), grey vertex-colour bake 'Col', exported +Y up."
+  },
+  {
+   "name": "env_rust_crawler",
+   "file": "art/out/environment/env_rust_crawler.glb",
+   "source_url": "https://poly.pizza/bundle/Space-Bits-k0H16lrI3q",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "vendor_dir": "art/vendor/kaykit-space-base-bits",
+   "licence": "CC0-1.0",
+   "author": "Kay Lousberg (www.kaylousberg.com)",
+   "attribution_text": "CC0 asset by Kay Lousberg (www.kaylousberg.com) (attribution not required).",
+   "original_file": "art/vendor/kaykit-space-base-bits/extracted/KayKit-Space-Base-Bits-1.0-main/addons/kaykit_space_base_bits/Assets/gltf/drill_structure.bin",
+   "sha256": "140dc0e66630ee54f78fd7f923054eba3393fca004abfc15b3c41d12b21946c9",
+   "modifications": "KayKit spacetruck_large + drill_structure, half-buried, with Kenney rocks rubble. Restyled by art/src/environment/restyle.py: remapped to the five HB_* slots with palette.json colours, images and UVs dropped, scaled to studs, origin at base centre (lowest Y=0), split one object per slot, flat shading on rocks/planets/ice and smooth-by-angle 30 deg elsewhere (only the procedural boxes get a real bevel; source meshes are not bevelled), grey vertex-colour bake 'Col', exported +Y up."
+  },
+  {
+   "name": "env_rust_crawler",
+   "file": "art/out/environment/env_rust_crawler.glb",
+   "source_url": "https://poly.pizza/bundle/Space-Bits-k0H16lrI3q",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "vendor_dir": "art/vendor/kaykit-space-base-bits",
+   "licence": "CC0-1.0",
+   "author": "Kay Lousberg (www.kaylousberg.com)",
+   "attribution_text": "CC0 asset by Kay Lousberg (www.kaylousberg.com) (attribution not required).",
+   "original_file": "art/vendor/kaykit-space-base-bits/extracted/KayKit-Space-Base-Bits-1.0-main/addons/kaykit_space_base_bits/Assets/gltf/drill_structure.gltf",
+   "sha256": "23ab7f68d8bf61dc5b56ab080860f9551fd40edca95442bfb9d3319d183803e6",
+   "modifications": "KayKit spacetruck_large + drill_structure, half-buried, with Kenney rocks rubble. Restyled by art/src/environment/restyle.py: remapped to the five HB_* slots with palette.json colours, images and UVs dropped, scaled to studs, origin at base centre (lowest Y=0), split one object per slot, flat shading on rocks/planets/ice and smooth-by-angle 30 deg elsewhere (only the procedural boxes get a real bevel; source meshes are not bevelled), grey vertex-colour bake 'Col', exported +Y up."
+  },
+  {
+   "name": "env_rust_crawler",
+   "file": "art/out/environment/env_rust_crawler.glb",
+   "source_url": "https://poly.pizza/bundle/Space-Bits-k0H16lrI3q",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "vendor_dir": "art/vendor/kaykit-space-base-bits",
+   "licence": "CC0-1.0",
+   "author": "Kay Lousberg (www.kaylousberg.com)",
+   "attribution_text": "CC0 asset by Kay Lousberg (www.kaylousberg.com) (attribution not required).",
+   "original_file": "art/vendor/kaykit-space-base-bits/extracted/KayKit-Space-Base-Bits-1.0-main/addons/kaykit_space_base_bits/Assets/gltf/spacebits_texture.png",
+   "sha256": "f19fe5ced42f72104a3c2e9f15d591622723695dd461a380691a8a21ebb01ae9",
+   "modifications": "KayKit spacetruck_large + drill_structure, half-buried, with Kenney rocks rubble. Restyled by art/src/environment/restyle.py: remapped to the five HB_* slots with palette.json colours, images and UVs dropped, scaled to studs, origin at base centre (lowest Y=0), split one object per slot, flat shading on rocks/planets/ice and smooth-by-angle 30 deg elsewhere (only the procedural boxes get a real bevel; source meshes are not bevelled), grey vertex-colour bake 'Col', exported +Y up."
+  },
+  {
+   "name": "env_rust_crawler",
+   "file": "art/out/environment/env_rust_crawler.glb",
+   "source_url": "https://poly.pizza/bundle/Space-Bits-k0H16lrI3q",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "vendor_dir": "art/vendor/kaykit-space-base-bits",
+   "licence": "CC0-1.0",
+   "author": "Kay Lousberg (www.kaylousberg.com)",
+   "attribution_text": "CC0 asset by Kay Lousberg (www.kaylousberg.com) (attribution not required).",
+   "original_file": "art/vendor/kaykit-space-base-bits/extracted/KayKit-Space-Base-Bits-1.0-main/addons/kaykit_space_base_bits/Assets/gltf/spacebits_texture.png",
+   "sha256": "f19fe5ced42f72104a3c2e9f15d591622723695dd461a380691a8a21ebb01ae9",
+   "modifications": "KayKit spacetruck_large + drill_structure, half-buried, with Kenney rocks rubble. Restyled by art/src/environment/restyle.py: remapped to the five HB_* slots with palette.json colours, images and UVs dropped, scaled to studs, origin at base centre (lowest Y=0), split one object per slot, flat shading on rocks/planets/ice and smooth-by-angle 30 deg elsewhere (only the procedural boxes get a real bevel; source meshes are not bevelled), grey vertex-colour bake 'Col', exported +Y up."
+  },
+  {
+   "name": "env_rust_crawler",
+   "file": "art/out/environment/env_rust_crawler.glb",
+   "source_url": "https://poly.pizza/bundle/Space-Bits-k0H16lrI3q",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "vendor_dir": "art/vendor/kaykit-space-base-bits",
+   "licence": "CC0-1.0",
+   "author": "Kay Lousberg (www.kaylousberg.com)",
+   "attribution_text": "CC0 asset by Kay Lousberg (www.kaylousberg.com) (attribution not required).",
+   "original_file": "art/vendor/kaykit-space-base-bits/extracted/KayKit-Space-Base-Bits-1.0-main/addons/kaykit_space_base_bits/Assets/gltf/spacetruck_large.bin",
+   "sha256": "4cacc7909e3c752a3cd9902bb86798449c36cde51ecc108bedacc8bd6887d1ed",
+   "modifications": "KayKit spacetruck_large + drill_structure, half-buried, with Kenney rocks rubble. Restyled by art/src/environment/restyle.py: remapped to the five HB_* slots with palette.json colours, images and UVs dropped, scaled to studs, origin at base centre (lowest Y=0), split one object per slot, flat shading on rocks/planets/ice and smooth-by-angle 30 deg elsewhere (only the procedural boxes get a real bevel; source meshes are not bevelled), grey vertex-colour bake 'Col', exported +Y up."
+  },
+  {
+   "name": "env_rust_crawler",
+   "file": "art/out/environment/env_rust_crawler.glb",
+   "source_url": "https://poly.pizza/bundle/Space-Bits-k0H16lrI3q",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "vendor_dir": "art/vendor/kaykit-space-base-bits",
+   "licence": "CC0-1.0",
+   "author": "Kay Lousberg (www.kaylousberg.com)",
+   "attribution_text": "CC0 asset by Kay Lousberg (www.kaylousberg.com) (attribution not required).",
+   "original_file": "art/vendor/kaykit-space-base-bits/extracted/KayKit-Space-Base-Bits-1.0-main/addons/kaykit_space_base_bits/Assets/gltf/spacetruck_large.gltf",
+   "sha256": "b7dffb0fd40d92efd2def7e6b8093a5b5331c8fea7a276f40aa0282d29729642",
+   "modifications": "KayKit spacetruck_large + drill_structure, half-buried, with Kenney rocks rubble. Restyled by art/src/environment/restyle.py: remapped to the five HB_* slots with palette.json colours, images and UVs dropped, scaled to studs, origin at base centre (lowest Y=0), split one object per slot, flat shading on rocks/planets/ice and smooth-by-angle 30 deg elsewhere (only the procedural boxes get a real bevel; source meshes are not bevelled), grey vertex-colour bake 'Col', exported +Y up."
+  },
+  {
+   "name": "env_rust_crawler",
+   "file": "art/out/environment/env_rust_crawler.glb",
+   "source_url": "https://kenney.nl/assets/space-kit",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "vendor_dir": "art/vendor/kenney-space-kit",
+   "licence": "CC0-1.0",
+   "author": "Kenney (www.kenney.nl)",
+   "attribution_text": "CC0 asset by Kenney (www.kenney.nl) (attribution not required).",
+   "original_file": "art/vendor/kenney-space-kit/extracted/Models/rocks.mtl",
+   "sha256": "c9b140ca6d2cbdaed001a2f1110a5c972d9a136f02a0e85dcb8c35b18a3ea20a",
+   "modifications": "KayKit spacetruck_large + drill_structure, half-buried, with Kenney rocks rubble. Restyled by art/src/environment/restyle.py: remapped to the five HB_* slots with palette.json colours, images and UVs dropped, scaled to studs, origin at base centre (lowest Y=0), split one object per slot, flat shading on rocks/planets/ice and smooth-by-angle 30 deg elsewhere (only the procedural boxes get a real bevel; source meshes are not bevelled), grey vertex-colour bake 'Col', exported +Y up."
+  },
+  {
+   "name": "env_rust_crawler",
+   "file": "art/out/environment/env_rust_crawler.glb",
+   "source_url": "https://kenney.nl/assets/space-kit",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "vendor_dir": "art/vendor/kenney-space-kit",
+   "licence": "CC0-1.0",
+   "author": "Kenney (www.kenney.nl)",
+   "attribution_text": "CC0 asset by Kenney (www.kenney.nl) (attribution not required).",
+   "original_file": "art/vendor/kenney-space-kit/extracted/Models/rocks.obj",
+   "sha256": "a6e98a964ec306918a6f6650846cd4143cfeb00df02acc2cf1e6210f4459da54",
+   "modifications": "KayKit spacetruck_large + drill_structure, half-buried, with Kenney rocks rubble. Restyled by art/src/environment/restyle.py: remapped to the five HB_* slots with palette.json colours, images and UVs dropped, scaled to studs, origin at base centre (lowest Y=0), split one object per slot, flat shading on rocks/planets/ice and smooth-by-angle 30 deg elsewhere (only the procedural boxes get a real bevel; source meshes are not bevelled), grey vertex-colour bake 'Col', exported +Y up."
+  },
+  {
+   "name": "env_sign_tower",
+   "file": "art/out/environment/env_sign_tower.glb",
+   "source_url": "https://kenney.nl/assets/space-kit",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "vendor_dir": "art/vendor/kenney-space-kit",
+   "licence": "CC0-1.0",
+   "author": "Kenney (www.kenney.nl)",
+   "attribution_text": "CC0 asset by Kenney (www.kenney.nl) (attribution not required).",
+   "original_file": "art/vendor/kenney-space-kit/extracted/Models/metalStructure.mtl",
+   "sha256": "0e9e806b43c05ad1cf31bd2395422334e61f22f486249b2de964105e0dcde7fb",
+   "modifications": "Kenney metalStructure stack + procedural glow sign bars. Restyled by art/src/environment/restyle.py: remapped to the five HB_* slots with palette.json colours, images and UVs dropped, scaled to studs, origin at base centre (lowest Y=0), split one object per slot, flat shading on rocks/planets/ice and smooth-by-angle 30 deg elsewhere (only the procedural boxes get a real bevel; source meshes are not bevelled), grey vertex-colour bake 'Col', exported +Y up."
+  },
+  {
+   "name": "env_sign_tower",
+   "file": "art/out/environment/env_sign_tower.glb",
+   "source_url": "https://kenney.nl/assets/space-kit",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "vendor_dir": "art/vendor/kenney-space-kit",
+   "licence": "CC0-1.0",
+   "author": "Kenney (www.kenney.nl)",
+   "attribution_text": "CC0 asset by Kenney (www.kenney.nl) (attribution not required).",
+   "original_file": "art/vendor/kenney-space-kit/extracted/Models/metalStructure.obj",
+   "sha256": "0522776ab32b0a79bb1c5a5485ee1fcd4ffb6eb8ccc71f4d8ff3ac6dde531555",
+   "modifications": "Kenney metalStructure stack + procedural glow sign bars. Restyled by art/src/environment/restyle.py: remapped to the five HB_* slots with palette.json colours, images and UVs dropped, scaled to studs, origin at base centre (lowest Y=0), split one object per slot, flat shading on rocks/planets/ice and smooth-by-angle 30 deg elsewhere (only the procedural boxes get a real bevel; source meshes are not bevelled), grey vertex-colour bake 'Col', exported +Y up."
+  },
+  {
+   "name": "env_station_chunk_a",
+   "file": "art/out/environment/env_station_chunk_a.glb",
+   "source_url": "https://kenney.nl/assets/space-kit",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "vendor_dir": "art/vendor/kenney-space-kit",
+   "licence": "CC0-1.0",
+   "author": "Kenney (www.kenney.nl)",
+   "attribution_text": "CC0 asset by Kenney (www.kenney.nl) (attribution not required).",
+   "original_file": "art/vendor/kenney-space-kit/extracted/Models/stationLarge.mtl",
+   "sha256": "395bd31647a3ca9c04273a70cf6a7bb99e2d9683c100c153d4d0d43b5aedb401",
+   "modifications": "Kenney stationLarge, torn open (Trim jagged edge). Restyled by art/src/environment/restyle.py: remapped to the five HB_* slots with palette.json colours, images and UVs dropped, scaled to studs, origin at base centre (lowest Y=0), split one object per slot, flat shading on rocks/planets/ice and smooth-by-angle 30 deg elsewhere (only the procedural boxes get a real bevel; source meshes are not bevelled), grey vertex-colour bake 'Col', exported +Y up."
+  },
+  {
+   "name": "env_station_chunk_a",
+   "file": "art/out/environment/env_station_chunk_a.glb",
+   "source_url": "https://kenney.nl/assets/space-kit",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "vendor_dir": "art/vendor/kenney-space-kit",
+   "licence": "CC0-1.0",
+   "author": "Kenney (www.kenney.nl)",
+   "attribution_text": "CC0 asset by Kenney (www.kenney.nl) (attribution not required).",
+   "original_file": "art/vendor/kenney-space-kit/extracted/Models/stationLarge.obj",
+   "sha256": "c1a69960701fd4178653fa897aa5c6ff681d236d383a7d232df60463d9031fcf",
+   "modifications": "Kenney stationLarge, torn open (Trim jagged edge). Restyled by art/src/environment/restyle.py: remapped to the five HB_* slots with palette.json colours, images and UVs dropped, scaled to studs, origin at base centre (lowest Y=0), split one object per slot, flat shading on rocks/planets/ice and smooth-by-angle 30 deg elsewhere (only the procedural boxes get a real bevel; source meshes are not bevelled), grey vertex-colour bake 'Col', exported +Y up."
+  },
+  {
+   "name": "env_station_chunk_b",
+   "file": "art/out/environment/env_station_chunk_b.glb",
+   "source_url": "https://kenney.nl/assets/space-kit",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "vendor_dir": "art/vendor/kenney-space-kit",
+   "licence": "CC0-1.0",
+   "author": "Kenney (www.kenney.nl)",
+   "attribution_text": "CC0 asset by Kenney (www.kenney.nl) (attribution not required).",
+   "original_file": "art/vendor/kenney-space-kit/extracted/Models/buildingCorridor.mtl",
+   "sha256": "4beedc90e36091fd2e6913765c6fb3a8c84d757fe3ac1997e569dc7b3c590df2",
+   "modifications": "Kenney buildingCorridor + pipeStraight + satelliteDishLarge kitbash, torn. Restyled by art/src/environment/restyle.py: remapped to the five HB_* slots with palette.json colours, images and UVs dropped, scaled to studs, origin at base centre (lowest Y=0), split one object per slot, flat shading on rocks/planets/ice and smooth-by-angle 30 deg elsewhere (only the procedural boxes get a real bevel; source meshes are not bevelled), grey vertex-colour bake 'Col', exported +Y up."
+  },
+  {
+   "name": "env_station_chunk_b",
+   "file": "art/out/environment/env_station_chunk_b.glb",
+   "source_url": "https://kenney.nl/assets/space-kit",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "vendor_dir": "art/vendor/kenney-space-kit",
+   "licence": "CC0-1.0",
+   "author": "Kenney (www.kenney.nl)",
+   "attribution_text": "CC0 asset by Kenney (www.kenney.nl) (attribution not required).",
+   "original_file": "art/vendor/kenney-space-kit/extracted/Models/buildingCorridor.obj",
+   "sha256": "075339e9d6e9a50f283fb0983f97d26eed0e188ba5599eaec5a8fa1a726d0cb4",
+   "modifications": "Kenney buildingCorridor + pipeStraight + satelliteDishLarge kitbash, torn. Restyled by art/src/environment/restyle.py: remapped to the five HB_* slots with palette.json colours, images and UVs dropped, scaled to studs, origin at base centre (lowest Y=0), split one object per slot, flat shading on rocks/planets/ice and smooth-by-angle 30 deg elsewhere (only the procedural boxes get a real bevel; source meshes are not bevelled), grey vertex-colour bake 'Col', exported +Y up."
+  },
+  {
+   "name": "env_station_chunk_b",
+   "file": "art/out/environment/env_station_chunk_b.glb",
+   "source_url": "https://kenney.nl/assets/space-kit",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "vendor_dir": "art/vendor/kenney-space-kit",
+   "licence": "CC0-1.0",
+   "author": "Kenney (www.kenney.nl)",
+   "attribution_text": "CC0 asset by Kenney (www.kenney.nl) (attribution not required).",
+   "original_file": "art/vendor/kenney-space-kit/extracted/Models/pipeStraight.mtl",
+   "sha256": "3a5368f2c04deb319f3ebcdac5f5eae00ca92e4194692b753657153f52258272",
+   "modifications": "Kenney buildingCorridor + pipeStraight + satelliteDishLarge kitbash, torn. Restyled by art/src/environment/restyle.py: remapped to the five HB_* slots with palette.json colours, images and UVs dropped, scaled to studs, origin at base centre (lowest Y=0), split one object per slot, flat shading on rocks/planets/ice and smooth-by-angle 30 deg elsewhere (only the procedural boxes get a real bevel; source meshes are not bevelled), grey vertex-colour bake 'Col', exported +Y up."
+  },
+  {
+   "name": "env_station_chunk_b",
+   "file": "art/out/environment/env_station_chunk_b.glb",
+   "source_url": "https://kenney.nl/assets/space-kit",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "vendor_dir": "art/vendor/kenney-space-kit",
+   "licence": "CC0-1.0",
+   "author": "Kenney (www.kenney.nl)",
+   "attribution_text": "CC0 asset by Kenney (www.kenney.nl) (attribution not required).",
+   "original_file": "art/vendor/kenney-space-kit/extracted/Models/pipeStraight.obj",
+   "sha256": "9a9b491a9795c45bee0ef1eb3010809c5495e485160edc446e139eb5692e7549",
+   "modifications": "Kenney buildingCorridor + pipeStraight + satelliteDishLarge kitbash, torn. Restyled by art/src/environment/restyle.py: remapped to the five HB_* slots with palette.json colours, images and UVs dropped, scaled to studs, origin at base centre (lowest Y=0), split one object per slot, flat shading on rocks/planets/ice and smooth-by-angle 30 deg elsewhere (only the procedural boxes get a real bevel; source meshes are not bevelled), grey vertex-colour bake 'Col', exported +Y up."
+  },
+  {
+   "name": "env_station_chunk_b",
+   "file": "art/out/environment/env_station_chunk_b.glb",
+   "source_url": "https://kenney.nl/assets/space-kit",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "vendor_dir": "art/vendor/kenney-space-kit",
+   "licence": "CC0-1.0",
+   "author": "Kenney (www.kenney.nl)",
+   "attribution_text": "CC0 asset by Kenney (www.kenney.nl) (attribution not required).",
+   "original_file": "art/vendor/kenney-space-kit/extracted/Models/satelliteDishLarge.mtl",
+   "sha256": "4a5c3bd6ff9339fba3581913efd4d4124d1dc54b45af733aec0e89a4807e3999",
+   "modifications": "Kenney buildingCorridor + pipeStraight + satelliteDishLarge kitbash, torn. Restyled by art/src/environment/restyle.py: remapped to the five HB_* slots with palette.json colours, images and UVs dropped, scaled to studs, origin at base centre (lowest Y=0), split one object per slot, flat shading on rocks/planets/ice and smooth-by-angle 30 deg elsewhere (only the procedural boxes get a real bevel; source meshes are not bevelled), grey vertex-colour bake 'Col', exported +Y up."
+  },
+  {
+   "name": "env_station_chunk_b",
+   "file": "art/out/environment/env_station_chunk_b.glb",
+   "source_url": "https://kenney.nl/assets/space-kit",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "vendor_dir": "art/vendor/kenney-space-kit",
+   "licence": "CC0-1.0",
+   "author": "Kenney (www.kenney.nl)",
+   "attribution_text": "CC0 asset by Kenney (www.kenney.nl) (attribution not required).",
+   "original_file": "art/vendor/kenney-space-kit/extracted/Models/satelliteDishLarge.obj",
+   "sha256": "113db045735519d76c898b301d94aa6fedde6d2a1c5bc09e5363d72c0d46950b",
+   "modifications": "Kenney buildingCorridor + pipeStraight + satelliteDishLarge kitbash, torn. Restyled by art/src/environment/restyle.py: remapped to the five HB_* slots with palette.json colours, images and UVs dropped, scaled to studs, origin at base centre (lowest Y=0), split one object per slot, flat shading on rocks/planets/ice and smooth-by-angle 30 deg elsewhere (only the procedural boxes get a real bevel; source meshes are not bevelled), grey vertex-colour bake 'Col', exported +Y up."
+  },
+  {
+   "name": "material_hull_plating",
+   "file": [
+    "art/out/environment/materials/hull_plating/hull_plating_color.png",
+    "art/out/environment/materials/hull_plating/hull_plating_normal.png",
+    "art/out/environment/materials/hull_plating/hull_plating_rough.png",
+    "art/out/environment/materials/hull_plating/hull_plating_metal.png"
+   ],
+   "source_url": "https://ambientcg.com/view?id=MetalPlates005",
+   "licence_url": "https://docs.ambientcg.com/license/",
+   "licence": "CC0-1.0",
+   "author": "ambientCG (Lennart Demes)",
+   "attribution_text": "Contains CC0 materials from ambientCG.com (attribution not required).",
+   "original_file": "art/vendor/ambientcg-metalplates005/MetalPlates005_1K-PNG.zip",
+   "sha256": "43dafa70cdfac3a3786f443dc8839821fd361d49daaf639137f12ec76f5300fa",
+   "modifications": "Colour converted to a clean grey master (luminance, re-levelled, low contrast, AO multiplied in where present) for runtime zone tinting; roughness re-ranged into the bible band; metalness scaled; NormalGL copied; grating keeps opacity in alpha. 1024 px. art/src/environment/materials.py"
+  },
+  {
+   "name": "material_hull_hexpanel",
+   "file": [
+    "art/out/environment/materials/hull_hexpanel/hull_hexpanel_color.png",
+    "art/out/environment/materials/hull_hexpanel/hull_hexpanel_normal.png",
+    "art/out/environment/materials/hull_hexpanel/hull_hexpanel_rough.png",
+    "art/out/environment/materials/hull_hexpanel/hull_hexpanel_metal.png"
+   ],
+   "source_url": "https://ambientcg.com/view?id=MetalPlates015A",
+   "licence_url": "https://docs.ambientcg.com/license/",
+   "licence": "CC0-1.0",
+   "author": "ambientCG (Lennart Demes)",
+   "attribution_text": "Contains CC0 materials from ambientCG.com (attribution not required).",
+   "original_file": "art/vendor/ambientcg-metalplates015a/MetalPlates015A_1K-PNG.zip",
+   "sha256": "af5f46438478da9a8858f1b55f2409738a0b0f349f15a212f4d02695ded6e4c7",
+   "modifications": "Colour converted to a clean grey master (luminance, re-levelled, low contrast, AO multiplied in where present) for runtime zone tinting; roughness re-ranged into the bible band; metalness scaled; NormalGL copied; grating keeps opacity in alpha. 1024 px. art/src/environment/materials.py"
+  },
+  {
+   "name": "material_grating",
+   "file": [
+    "art/out/environment/materials/grating/grating_color.png",
+    "art/out/environment/materials/grating/grating_normal.png",
+    "art/out/environment/materials/grating/grating_rough.png",
+    "art/out/environment/materials/grating/grating_metal.png"
+   ],
+   "source_url": "https://ambientcg.com/view?id=MetalWalkway013",
+   "licence_url": "https://docs.ambientcg.com/license/",
+   "licence": "CC0-1.0",
+   "author": "ambientCG (Lennart Demes)",
+   "attribution_text": "Contains CC0 materials from ambientCG.com (attribution not required).",
+   "original_file": "art/vendor/ambientcg-metalwalkway013/MetalWalkway013_1K-PNG.zip",
+   "sha256": "512b917c213cb9d9c5b215bac7121baffd0634faf80c776217a42d7bfd3cebb8",
+   "modifications": "Colour converted to a clean grey master (luminance, re-levelled, low contrast, AO multiplied in where present) for runtime zone tinting; roughness re-ranged into the bible band; metalness scaled; NormalGL copied; grating keeps opacity in alpha. 1024 px. art/src/environment/materials.py"
+  },
+  {
+   "name": "material_deck_tread",
+   "file": [
+    "art/out/environment/materials/deck_tread/deck_tread_color.png",
+    "art/out/environment/materials/deck_tread/deck_tread_normal.png",
+    "art/out/environment/materials/deck_tread/deck_tread_rough.png",
+    "art/out/environment/materials/deck_tread/deck_tread_metal.png"
+   ],
+   "source_url": "https://ambientcg.com/view?id=DiamondPlate008A",
+   "licence_url": "https://docs.ambientcg.com/license/",
+   "licence": "CC0-1.0",
+   "author": "ambientCG (Lennart Demes)",
+   "attribution_text": "Contains CC0 materials from ambientCG.com (attribution not required).",
+   "original_file": "art/vendor/ambientcg-diamondplate008a/DiamondPlate008A_1K-PNG.zip",
+   "sha256": "d2685f7ffef1fd5ee0c968bf87fe2a3563c4a9677462c67ad01ac21b3b373a03",
+   "modifications": "Colour converted to a clean grey master (luminance, re-levelled, low contrast, AO multiplied in where present) for runtime zone tinting; roughness re-ranged into the bible band; metalness scaled; NormalGL copied; grating keeps opacity in alpha. 1024 px. art/src/environment/materials.py"
+  },
+  {
+   "name": "material_rock",
+   "file": [
+    "art/out/environment/materials/rock/rock_color.png",
+    "art/out/environment/materials/rock/rock_normal.png",
+    "art/out/environment/materials/rock/rock_rough.png",
+    "art/out/environment/materials/rock/rock_metal.png"
+   ],
+   "source_url": "https://ambientcg.com/view?id=Rock058",
+   "licence_url": "https://docs.ambientcg.com/license/",
+   "licence": "CC0-1.0",
+   "author": "ambientCG (Lennart Demes)",
+   "attribution_text": "Contains CC0 materials from ambientCG.com (attribution not required).",
+   "original_file": "art/vendor/ambientcg-rock058/Rock058_1K-PNG.zip",
+   "sha256": "bce534a32bdb93700f2374320ea7e948e7c290810d8afe07c4fec1c1f90df111",
+   "modifications": "Colour converted to a clean grey master (luminance, re-levelled, low contrast, AO multiplied in where present) for runtime zone tinting; roughness re-ranged into the bible band; metalness scaled; NormalGL copied; grating keeps opacity in alpha. 1024 px. art/src/environment/materials.py"
+  }
+ ],
+ "assets": [
+  {
+   "name": "env_asteroid_dock",
+   "file": "art/out/environment/env_asteroid_dock.glb",
+   "kind": "asteroid",
+   "zone": "dockRing",
+   "tris": 196,
+   "kb": 21.5,
+   "objects": [
+    "secondary_asteroid_dock",
+    "primary_asteroid_dock"
+   ],
+   "source_url": [
+    "https://kenney.nl/assets/space-kit"
+   ],
+   "licence": "CC0-1.0",
+   "licence_url": [
+    "https://creativecommons.org/publicdomain/zero/1.0/"
+   ],
+   "author": [
+    "Kenney (www.kenney.nl)"
+   ],
+   "attribution_text": "Contains CC0 assets by Kenney (www.kenney.nl) (attribution not required).",
+   "original_files": [
+    {
+     "original_file": "art/vendor/kenney-space-kit/extracted/Models/meteorFull.mtl",
+     "sha256": "c9b140ca6d2cbdaed001a2f1110a5c972d9a136f02a0e85dcb8c35b18a3ea20a"
+    },
+    {
+     "original_file": "art/vendor/kenney-space-kit/extracted/Models/meteorFull.obj",
+     "sha256": "f6a482e3f4501ce253efae156c0b2a90a93a90415ea5b779dfdc4ab8fbfd259d"
+    }
+   ],
+   "modifications": "Kenney meteorFull; facets split into two tones. Restyled by art/src/environment/restyle.py: remapped to the five HB_* slots with palette.json colours, images and UVs dropped, scaled to studs, origin at base centre (lowest Y=0), split one object per slot, flat shading on rocks/planets/ice and smooth-by-angle 30 deg elsewhere (only the procedural boxes get a real bevel; source meshes are not bevelled), grey vertex-colour bake 'Col', exported +Y up."
+  },
+  {
+   "name": "env_asteroid_ice",
+   "file": "art/out/environment/env_asteroid_ice.glb",
+   "kind": "asteroid",
+   "zone": "iceBelt",
+   "tris": 158,
+   "kb": 16.7,
+   "objects": [
+    "trim_asteroid_ice",
+    "secondary_asteroid_ice",
+    "primary_asteroid_ice"
+   ],
+   "source_url": [
+    "https://kenney.nl/assets/space-kit"
+   ],
+   "licence": "CC0-1.0",
+   "licence_url": [
+    "https://creativecommons.org/publicdomain/zero/1.0/"
+   ],
+   "author": [
+    "Kenney (www.kenney.nl)"
+   ],
+   "attribution_text": "Contains CC0 assets by Kenney (www.kenney.nl) (attribution not required).",
+   "original_files": [
+    {
+     "original_file": "art/vendor/kenney-space-kit/extracted/Models/meteorFullRound.mtl",
+     "sha256": "c9b140ca6d2cbdaed001a2f1110a5c972d9a136f02a0e85dcb8c35b18a3ea20a"
+    },
+    {
+     "original_file": "art/vendor/kenney-space-kit/extracted/Models/meteorFullRound.obj",
+     "sha256": "e6be8e79d844768e3186c00d64ac1ef6ee1c19ea583b9b1acd481876534195d7"
+    }
+   ],
+   "modifications": "Kenney meteorFullRound stretched, plus procedural ice crystals. Restyled by art/src/environment/restyle.py: remapped to the five HB_* slots with palette.json colours, images and UVs dropped, scaled to studs, origin at base centre (lowest Y=0), split one object per slot, flat shading on rocks/planets/ice and smooth-by-angle 30 deg elsewhere (only the procedural boxes get a real bevel; source meshes are not bevelled), grey vertex-colour bake 'Col', exported +Y up."
+  },
+  {
+   "name": "env_asteroid_ore",
+   "file": "art/out/environment/env_asteroid_ore.glb",
+   "kind": "asteroid",
+   "zone": "dockRing",
+   "tris": 332,
+   "kb": 35.8,
+   "objects": [
+    "glow_asteroid_ore",
+    "primary_asteroid_ore",
+    "secondary_asteroid_ore"
+   ],
+   "source_url": [
+    "https://kenney.nl/assets/space-kit"
+   ],
+   "licence": "CC0-1.0",
+   "licence_url": [
+    "https://creativecommons.org/publicdomain/zero/1.0/"
+   ],
+   "author": [
+    "Kenney (www.kenney.nl)"
+   ],
+   "attribution_text": "Contains CC0 assets by Kenney (www.kenney.nl) (attribution not required).",
+   "original_files": [
+    {
+     "original_file": "art/vendor/kenney-space-kit/extracted/Models/rocksTallOre.mtl",
+     "sha256": "78c8e84129b52d430cc71cf4ad4886be834a04aef47e40d3ede17abc4d54a1ba"
+    },
+    {
+     "original_file": "art/vendor/kenney-space-kit/extracted/Models/rocksTallOre.obj",
+     "sha256": "ac333243a0de68d9f9466a9aa7cefb6fc0e8c75ef5161f89b9eb4d54a8d32722"
+    }
+   ],
+   "modifications": "Kenney rocksTallOre; ore becomes Scrap-green glow crystals. Restyled by art/src/environment/restyle.py: remapped to the five HB_* slots with palette.json colours, images and UVs dropped, scaled to studs, origin at base centre (lowest Y=0), split one object per slot, flat shading on rocks/planets/ice and smooth-by-angle 30 deg elsewhere (only the procedural boxes get a real bevel; source meshes are not bevelled), grey vertex-colour bake 'Col', exported +Y up."
+  },
+  {
+   "name": "env_asteroid_rust",
+   "file": "art/out/environment/env_asteroid_rust.glb",
+   "kind": "asteroid",
+   "zone": "rustMoon",
+   "tris": 222,
+   "kb": 24.1,
+   "objects": [
+    "secondary_asteroid_rust",
+    "primary_asteroid_rust"
+   ],
+   "source_url": [
+    "https://poly.pizza/bundle/Ultimate-Space-Kit-YWh743lqGX"
+   ],
+   "licence": "CC0-1.0",
+   "licence_url": [
+    "https://quaternius.com/packs/ultimatespacekit.html"
+   ],
+   "author": [
+    "Quaternius (quaternius.com)"
+   ],
+   "attribution_text": "Contains CC0 assets by Quaternius (quaternius.com) (attribution not required).",
+   "original_files": [
+    {
+     "original_file": "art/vendor/quaternius-ultimate-space-kit/x/Rock Large.glb",
+     "sha256": "c4e9f04c04419e67e919c4533dfd6044abc5f0640afa9d0e174cf474285d380c"
+    }
+   ],
+   "modifications": "Quaternius Rock Large (atlas colours bucketed by luminance). Restyled by art/src/environment/restyle.py: remapped to the five HB_* slots with palette.json colours, images and UVs dropped, scaled to studs, origin at base centre (lowest Y=0), split one object per slot, flat shading on rocks/planets/ice and smooth-by-angle 30 deg elsewhere (only the procedural boxes get a real bevel; source meshes are not bevelled), grey vertex-colour bake 'Col', exported +Y up."
+  },
+  {
+   "name": "env_crater_rust",
+   "file": "art/out/environment/env_crater_rust.glb",
+   "kind": "ground",
+   "zone": "rustMoon",
+   "tris": 436,
+   "kb": 44.1,
+   "objects": [
+    "secondary_crater_rust",
+    "primary_crater_rust"
+   ],
+   "source_url": [
+    "https://kenney.nl/assets/space-kit"
+   ],
+   "licence": "CC0-1.0",
+   "licence_url": [
+    "https://creativecommons.org/publicdomain/zero/1.0/"
+   ],
+   "author": [
+    "Kenney (www.kenney.nl)"
+   ],
+   "attribution_text": "Contains CC0 assets by Kenney (www.kenney.nl) (attribution not required).",
+   "original_files": [
+    {
+     "original_file": "art/vendor/kenney-space-kit/extracted/Models/crater.mtl",
+     "sha256": "c9b140ca6d2cbdaed001a2f1110a5c972d9a136f02a0e85dcb8c35b18a3ea20a"
+    },
+    {
+     "original_file": "art/vendor/kenney-space-kit/extracted/Models/crater.obj",
+     "sha256": "007614d44016463934e62a61779fabb5c1c81bd502184fca506bd2c5da5b225f"
+    },
+    {
+     "original_file": "art/vendor/kenney-space-kit/extracted/Models/craterLarge.mtl",
+     "sha256": "c9b140ca6d2cbdaed001a2f1110a5c972d9a136f02a0e85dcb8c35b18a3ea20a"
+    },
+    {
+     "original_file": "art/vendor/kenney-space-kit/extracted/Models/craterLarge.obj",
+     "sha256": "b4fbc285eb8869ad971462a2f7243461c00f267f3b82cf9752f7704dbb97b810"
+    },
+    {
+     "original_file": "art/vendor/kenney-space-kit/extracted/Models/rocksSmall.mtl",
+     "sha256": "3b5fef69048045087f95ec99d75cd932109aa1fa7bf7885e82ac1bb8152e4ac8"
+    },
+    {
+     "original_file": "art/vendor/kenney-space-kit/extracted/Models/rocksSmall.obj",
+     "sha256": "147f857655eafcd6922b683f4219d889245898304db7b7b5c65baf1360bc22ca"
+    }
+   ],
+   "modifications": "Kenney craterLarge + crater + rocksSmall kitbash. Restyled by art/src/environment/restyle.py: remapped to the five HB_* slots with palette.json colours, images and UVs dropped, scaled to studs, origin at base centre (lowest Y=0), split one object per slot, flat shading on rocks/planets/ice and smooth-by-angle 30 deg elsewhere (only the procedural boxes get a real bevel; source meshes are not bevelled), grey vertex-colour bake 'Col', exported +Y up."
+  },
+  {
+   "name": "env_hull_wreck",
+   "file": "art/out/environment/env_hull_wreck.glb",
+   "kind": "landmark",
+   "zone": "derelictFleet",
+   "tris": 2102,
+   "kb": 110.3,
+   "objects": [
+    "glow_hull_wreck",
+    "secondary_hull_wreck",
+    "trim_hull_wreck",
+    "primary_hull_wreck"
+   ],
+   "source_url": [
+    "https://kenney.nl/assets/space-kit"
+   ],
+   "licence": "CC0-1.0",
+   "licence_url": [
+    "https://creativecommons.org/publicdomain/zero/1.0/"
+   ],
+   "author": [
+    "Kenney (www.kenney.nl)"
+   ],
+   "attribution_text": "Contains CC0 assets by Kenney (www.kenney.nl) (attribution not required).",
+   "original_files": [
+    {
+     "original_file": "art/vendor/kenney-space-kit/extracted/Models/spaceCraft6.mtl",
+     "sha256": "c3e2926bcaeb8c04fb6b6972c89a6329b3cc9154c52f4740e9dfb18b21de9687"
+    },
+    {
+     "original_file": "art/vendor/kenney-space-kit/extracted/Models/spaceCraft6.obj",
+     "sha256": "d91ce2e419b4626d072ca4a79d510796efe7d6177fbf2660d425a3b558db3612"
+    }
+   ],
+   "modifications": "Kenney spaceCraft6 scaled up, stretched 2x nose-to-tail and broken in half (torn Trim edges). Restyled by art/src/environment/restyle.py: remapped to the five HB_* slots with palette.json colours, images and UVs dropped, scaled to studs, origin at base centre (lowest Y=0), split one object per slot, flat shading on rocks/planets/ice and smooth-by-angle 30 deg elsewhere (only the procedural boxes get a real bevel; source meshes are not bevelled), grey vertex-colour bake 'Col', exported +Y up."
+  },
+  {
+   "name": "env_ice_shard",
+   "file": "art/out/environment/env_ice_shard.glb",
+   "kind": "landmark",
+   "zone": "iceBelt",
+   "tris": 462,
+   "kb": 44.5,
+   "objects": [
+    "glass_ice_shard",
+    "primary_ice_shard",
+    "secondary_ice_shard",
+    "trim_ice_shard"
+   ],
+   "source_url": [
+    "https://kenney.nl/assets/space-kit"
+   ],
+   "licence": "CC0-1.0",
+   "licence_url": [
+    "https://creativecommons.org/publicdomain/zero/1.0/"
+   ],
+   "author": [
+    "Kenney (www.kenney.nl)"
+   ],
+   "attribution_text": "Contains CC0 assets by Kenney (www.kenney.nl) (attribution not required).",
+   "original_files": [
+    {
+     "original_file": "art/vendor/kenney-space-kit/extracted/Models/spaceCraft3.mtl",
+     "sha256": "5688b5828cab8956cc3cc829ace2884c6cae7f6fa0613f0090b6840f0f3805f0"
+    },
+    {
+     "original_file": "art/vendor/kenney-space-kit/extracted/Models/spaceCraft3.obj",
+     "sha256": "b18fa952c02c58db5a049c51c00cb52d60ea331d6c3712deee16d40aeab5b8e3"
+    }
+   ],
+   "modifications": "Procedural split ice shard + Kenney spaceCraft3 frozen inside. Restyled by art/src/environment/restyle.py: remapped to the five HB_* slots with palette.json colours, images and UVs dropped, scaled to studs, origin at base centre (lowest Y=0), split one object per slot, flat shading on rocks/planets/ice and smooth-by-angle 30 deg elsewhere (only the procedural boxes get a real bevel; source meshes are not bevelled), grey vertex-colour bake 'Col', exported +Y up."
+  },
+  {
+   "name": "env_planet_ice",
+   "file": "art/out/environment/env_planet_ice.glb",
+   "kind": "planet",
+   "zone": "iceBelt",
+   "tris": 2606,
+   "kb": 91.4,
+   "objects": [
+    "trim_planet_ice",
+    "primary_planet_ice",
+    "secondary_planet_ice"
+   ],
+   "source_url": [
+    "https://poly.pizza/bundle/Ultimate-Space-Kit-YWh743lqGX"
+   ],
+   "licence": "CC0-1.0",
+   "licence_url": [
+    "https://quaternius.com/packs/ultimatespacekit.html"
+   ],
+   "author": [
+    "Quaternius (quaternius.com)"
+   ],
+   "attribution_text": "Contains CC0 assets by Quaternius (quaternius.com) (attribution not required).",
+   "original_files": [
+    {
+     "original_file": "art/vendor/quaternius-ultimate-space-kit/x/Planet-5zzi8WUMXj.glb",
+     "sha256": "38c6c8cc0856c9fa088bee93a92d750ac4b7fdcf20596ef9498a46c004277611"
+    }
+   ],
+   "modifications": "Quaternius Planet, ice palette, thin ring. Restyled by art/src/environment/restyle.py: remapped to the five HB_* slots with palette.json colours, images and UVs dropped, scaled to studs, origin at base centre (lowest Y=0), split one object per slot, flat shading on rocks/planets/ice and smooth-by-angle 30 deg elsewhere (only the procedural boxes get a real bevel; source meshes are not bevelled), grey vertex-colour bake 'Col', exported +Y up."
+  },
+  {
+   "name": "env_planet_ringed",
+   "file": "art/out/environment/env_planet_ringed.glb",
+   "kind": "planet",
+   "zone": "dockRing",
+   "tris": 3646,
+   "kb": 114.6,
+   "objects": [
+    "trim_planet_ringed",
+    "primary_planet_ringed"
+   ],
+   "source_url": [
+    "https://poly.pizza/bundle/Ultimate-Space-Kit-YWh743lqGX"
+   ],
+   "licence": "CC0-1.0",
+   "licence_url": [
+    "https://quaternius.com/packs/ultimatespacekit.html"
+   ],
+   "author": [
+    "Quaternius (quaternius.com)"
+   ],
+   "attribution_text": "Contains CC0 assets by Quaternius (quaternius.com) (attribution not required).",
+   "original_files": [
+    {
+     "original_file": "art/vendor/quaternius-ultimate-space-kit/x/Planet-IVnmauIgWX.glb",
+     "sha256": "62c75de310774a4ebc70e3046c2d18d349341dc69fcefa6fb1f4bb4df4e0fc6d"
+    }
+   ],
+   "modifications": "Quaternius Planet mesh, one paint colour with three soft baked-grey bands + procedural two-band ring. Restyled by art/src/environment/restyle.py: remapped to the five HB_* slots with palette.json colours, images and UVs dropped, scaled to studs, origin at base centre (lowest Y=0), split one object per slot, flat shading on rocks/planets/ice and smooth-by-angle 30 deg elsewhere (only the procedural boxes get a real bevel; source meshes are not bevelled), grey vertex-colour bake 'Col', exported +Y up."
+  },
+  {
+   "name": "env_planet_rustmoon",
+   "file": "art/out/environment/env_planet_rustmoon.glb",
+   "kind": "planet",
+   "zone": "rustMoon",
+   "tris": 1864,
+   "kb": 55.2,
+   "objects": [
+    "secondary_planet_rustmoon",
+    "primary_planet_rustmoon"
+   ],
+   "source_url": [
+    "https://poly.pizza/bundle/Ultimate-Space-Kit-YWh743lqGX"
+   ],
+   "licence": "CC0-1.0",
+   "licence_url": [
+    "https://quaternius.com/packs/ultimatespacekit.html"
+   ],
+   "author": [
+    "Quaternius (quaternius.com)"
+   ],
+   "attribution_text": "Contains CC0 assets by Quaternius (quaternius.com) (attribution not required).",
+   "original_files": [
+    {
+     "original_file": "art/vendor/quaternius-ultimate-space-kit/x/Planet-pHZz4EMvVM.glb",
+     "sha256": "cd82db8ade5349da5184d25530e5698bb44764ab8a712dfe5d679056ff4645c3"
+    }
+   ],
+   "modifications": "Quaternius Planet (cratered), rust palette. Restyled by art/src/environment/restyle.py: remapped to the five HB_* slots with palette.json colours, images and UVs dropped, scaled to studs, origin at base centre (lowest Y=0), split one object per slot, flat shading on rocks/planets/ice and smooth-by-angle 30 deg elsewhere (only the procedural boxes get a real bevel; source meshes are not bevelled), grey vertex-colour bake 'Col', exported +Y up."
+  },
+  {
+   "name": "env_ribcage_module",
+   "file": "art/out/environment/env_ribcage_module.glb",
+   "kind": "landmark",
+   "zone": "derelictHull",
+   "tris": 1048,
+   "kb": 45.1,
+   "objects": [
+    "glow_ribcage_module",
+    "primary_ribcage_module",
+    "secondary_ribcage_module",
+    "trim_ribcage_module"
+   ],
+   "source_url": null,
+   "licence": "original work (procedural, this repo)",
+   "licence_url": null,
+   "author": [
+    "Haulbeam (procedural)"
+   ],
+   "attribution_text": null,
+   "original_files": [],
+   "modifications": "Procedural Colossus ribcage module (rib arch + spine), repeatable every 16 studs. Restyled by art/src/environment/restyle.py: remapped to the five HB_* slots with palette.json colours, images and UVs dropped, scaled to studs, origin at base centre (lowest Y=0), split one object per slot, flat shading on rocks/planets/ice and smooth-by-angle 30 deg elsewhere (only the procedural boxes get a real bevel; source meshes are not bevelled), grey vertex-colour bake 'Col', exported +Y up."
+  },
+  {
+   "name": "env_ring_gate",
+   "file": "art/out/environment/env_ring_gate.glb",
+   "kind": "landmark",
+   "zone": "voidEdge",
+   "tris": 2172,
+   "kb": 103.7,
+   "objects": [
+    "glow_ring_gate",
+    "secondary_ring_gate",
+    "trim_ring_gate",
+    "primary_ring_gate"
+   ],
+   "source_url": null,
+   "licence": "original work (procedural, this repo)",
+   "licence_url": null,
+   "author": [
+    "Haulbeam (procedural)"
+   ],
+   "attribution_text": null,
+   "original_files": [],
+   "modifications": "Procedural cracked ring gate: 18 chunky segments, two missing, two adrift. Restyled by art/src/environment/restyle.py: remapped to the five HB_* slots with palette.json colours, images and UVs dropped, scaled to studs, origin at base centre (lowest Y=0), split one object per slot, flat shading on rocks/planets/ice and smooth-by-angle 30 deg elsewhere (only the procedural boxes get a real bevel; source meshes are not bevelled), grey vertex-colour bake 'Col', exported +Y up."
+  },
+  {
+   "name": "env_ring_station",
+   "file": "art/out/environment/env_ring_station.glb",
+   "kind": "landmark",
+   "zone": "dockRing",
+   "tris": 6640,
+   "kb": 297.7,
+   "objects": [
+    "glass_ring_station",
+    "primary_ring_station",
+    "trim_ring_station",
+    "secondary_ring_station",
+    "glow_ring_station"
+   ],
+   "source_url": [
+    "https://kenney.nl/assets/space-kit"
+   ],
+   "licence": "CC0-1.0",
+   "licence_url": [
+    "https://creativecommons.org/publicdomain/zero/1.0/"
+   ],
+   "author": [
+    "Kenney (www.kenney.nl)"
+   ],
+   "attribution_text": "Contains CC0 assets by Kenney (www.kenney.nl) (attribution not required).",
+   "original_files": [
+    {
+     "original_file": "art/vendor/kenney-space-kit/extracted/Models/stationLarge.mtl",
+     "sha256": "395bd31647a3ca9c04273a70cf6a7bb99e2d9683c100c153d4d0d43b5aedb401"
+    },
+    {
+     "original_file": "art/vendor/kenney-space-kit/extracted/Models/stationLarge.obj",
+     "sha256": "c1a69960701fd4178653fa897aa5c6ff681d236d383a7d232df60463d9031fcf"
+    }
+   ],
+   "modifications": "Procedural ring hull + Kenney stationLarge habitat pods and pipe struts. Restyled by art/src/environment/restyle.py: remapped to the five HB_* slots with palette.json colours, images and UVs dropped, scaled to studs, origin at base centre (lowest Y=0), split one object per slot, flat shading on rocks/planets/ice and smooth-by-angle 30 deg elsewhere (only the procedural boxes get a real bevel; source meshes are not bevelled), grey vertex-colour bake 'Col', exported +Y up."
+  },
+  {
+   "name": "env_rust_crawler",
+   "file": "art/out/environment/env_rust_crawler.glb",
+   "kind": "landmark",
+   "zone": "rustMoon",
+   "tris": 5000,
+   "kb": 203.0,
+   "objects": [
+    "glow_rust_crawler",
+    "primary_rust_crawler",
+    "trim_rust_crawler",
+    "secondary_rust_crawler"
+   ],
+   "source_url": [
+    "https://kenney.nl/assets/space-kit",
+    "https://poly.pizza/bundle/Space-Bits-k0H16lrI3q"
+   ],
+   "licence": "CC0-1.0",
+   "licence_url": [
+    "https://creativecommons.org/publicdomain/zero/1.0/"
+   ],
+   "author": [
+    "Kay Lousberg (www.kaylousberg.com)",
+    "Kenney (www.kenney.nl)"
+   ],
+   "attribution_text": "Contains CC0 assets by Kay Lousberg (www.kaylousberg.com) and Kenney (www.kenney.nl) (attribution not required).",
+   "original_files": [
+    {
+     "original_file": "art/vendor/kaykit-space-base-bits/extracted/KayKit-Space-Base-Bits-1.0-main/addons/kaykit_space_base_bits/Assets/gltf/drill_structure.bin",
+     "sha256": "140dc0e66630ee54f78fd7f923054eba3393fca004abfc15b3c41d12b21946c9"
+    },
+    {
+     "original_file": "art/vendor/kaykit-space-base-bits/extracted/KayKit-Space-Base-Bits-1.0-main/addons/kaykit_space_base_bits/Assets/gltf/drill_structure.gltf",
+     "sha256": "23ab7f68d8bf61dc5b56ab080860f9551fd40edca95442bfb9d3319d183803e6"
+    },
+    {
+     "original_file": "art/vendor/kaykit-space-base-bits/extracted/KayKit-Space-Base-Bits-1.0-main/addons/kaykit_space_base_bits/Assets/gltf/spacebits_texture.png",
+     "sha256": "f19fe5ced42f72104a3c2e9f15d591622723695dd461a380691a8a21ebb01ae9"
+    },
+    {
+     "original_file": "art/vendor/kaykit-space-base-bits/extracted/KayKit-Space-Base-Bits-1.0-main/addons/kaykit_space_base_bits/Assets/gltf/spacebits_texture.png",
+     "sha256": "f19fe5ced42f72104a3c2e9f15d591622723695dd461a380691a8a21ebb01ae9"
+    },
+    {
+     "original_file": "art/vendor/kaykit-space-base-bits/extracted/KayKit-Space-Base-Bits-1.0-main/addons/kaykit_space_base_bits/Assets/gltf/spacetruck_large.bin",
+     "sha256": "4cacc7909e3c752a3cd9902bb86798449c36cde51ecc108bedacc8bd6887d1ed"
+    },
+    {
+     "original_file": "art/vendor/kaykit-space-base-bits/extracted/KayKit-Space-Base-Bits-1.0-main/addons/kaykit_space_base_bits/Assets/gltf/spacetruck_large.gltf",
+     "sha256": "b7dffb0fd40d92efd2def7e6b8093a5b5331c8fea7a276f40aa0282d29729642"
+    },
+    {
+     "original_file": "art/vendor/kenney-space-kit/extracted/Models/rocks.mtl",
+     "sha256": "c9b140ca6d2cbdaed001a2f1110a5c972d9a136f02a0e85dcb8c35b18a3ea20a"
+    },
+    {
+     "original_file": "art/vendor/kenney-space-kit/extracted/Models/rocks.obj",
+     "sha256": "a6e98a964ec306918a6f6650846cd4143cfeb00df02acc2cf1e6210f4459da54"
+    }
+   ],
+   "modifications": "KayKit spacetruck_large + drill_structure, half-buried, with Kenney rocks rubble. Restyled by art/src/environment/restyle.py: remapped to the five HB_* slots with palette.json colours, images and UVs dropped, scaled to studs, origin at base centre (lowest Y=0), split one object per slot, flat shading on rocks/planets/ice and smooth-by-angle 30 deg elsewhere (only the procedural boxes get a real bevel; source meshes are not bevelled), grey vertex-colour bake 'Col', exported +Y up."
+  },
+  {
+   "name": "env_sign_tower",
+   "file": "art/out/environment/env_sign_tower.glb",
+   "kind": "landmark",
+   "zone": "neonNebula",
+   "tris": 2004,
+   "kb": 90.1,
+   "objects": [
+    "glow_sign_tower",
+    "primary_sign_tower",
+    "trim_sign_tower",
+    "secondary_sign_tower"
+   ],
+   "source_url": [
+    "https://kenney.nl/assets/space-kit"
+   ],
+   "licence": "CC0-1.0",
+   "licence_url": [
+    "https://creativecommons.org/publicdomain/zero/1.0/"
+   ],
+   "author": [
+    "Kenney (www.kenney.nl)"
+   ],
+   "attribution_text": "Contains CC0 assets by Kenney (www.kenney.nl) (attribution not required).",
+   "original_files": [
+    {
+     "original_file": "art/vendor/kenney-space-kit/extracted/Models/metalStructure.mtl",
+     "sha256": "0e9e806b43c05ad1cf31bd2395422334e61f22f486249b2de964105e0dcde7fb"
+    },
+    {
+     "original_file": "art/vendor/kenney-space-kit/extracted/Models/metalStructure.obj",
+     "sha256": "0522776ab32b0a79bb1c5a5485ee1fcd4ffb6eb8ccc71f4d8ff3ac6dde531555"
+    }
+   ],
+   "modifications": "Kenney metalStructure stack + procedural glow sign bars. Restyled by art/src/environment/restyle.py: remapped to the five HB_* slots with palette.json colours, images and UVs dropped, scaled to studs, origin at base centre (lowest Y=0), split one object per slot, flat shading on rocks/planets/ice and smooth-by-angle 30 deg elsewhere (only the procedural boxes get a real bevel; source meshes are not bevelled), grey vertex-colour bake 'Col', exported +Y up."
+  },
+  {
+   "name": "env_station_chunk_a",
+   "file": "art/out/environment/env_station_chunk_a.glb",
+   "kind": "station_chunk",
+   "zone": "dockRing",
+   "tris": 424,
+   "kb": 26.4,
+   "objects": [
+    "glass_station_chunk_a",
+    "primary_station_chunk_a",
+    "secondary_station_chunk_a",
+    "trim_station_chunk_a"
+   ],
+   "source_url": [
+    "https://kenney.nl/assets/space-kit"
+   ],
+   "licence": "CC0-1.0",
+   "licence_url": [
+    "https://creativecommons.org/publicdomain/zero/1.0/"
+   ],
+   "author": [
+    "Kenney (www.kenney.nl)"
+   ],
+   "attribution_text": "Contains CC0 assets by Kenney (www.kenney.nl) (attribution not required).",
+   "original_files": [
+    {
+     "original_file": "art/vendor/kenney-space-kit/extracted/Models/stationLarge.mtl",
+     "sha256": "395bd31647a3ca9c04273a70cf6a7bb99e2d9683c100c153d4d0d43b5aedb401"
+    },
+    {
+     "original_file": "art/vendor/kenney-space-kit/extracted/Models/stationLarge.obj",
+     "sha256": "c1a69960701fd4178653fa897aa5c6ff681d236d383a7d232df60463d9031fcf"
+    }
+   ],
+   "modifications": "Kenney stationLarge, torn open (Trim jagged edge). Restyled by art/src/environment/restyle.py: remapped to the five HB_* slots with palette.json colours, images and UVs dropped, scaled to studs, origin at base centre (lowest Y=0), split one object per slot, flat shading on rocks/planets/ice and smooth-by-angle 30 deg elsewhere (only the procedural boxes get a real bevel; source meshes are not bevelled), grey vertex-colour bake 'Col', exported +Y up."
+  },
+  {
+   "name": "env_station_chunk_b",
+   "file": "art/out/environment/env_station_chunk_b.glb",
+   "kind": "station_chunk",
+   "zone": "dockRing",
+   "tris": 900,
+   "kb": 51.4,
+   "objects": [
+    "glow_station_chunk_b",
+    "secondary_station_chunk_b",
+    "trim_station_chunk_b",
+    "primary_station_chunk_b",
+    "glass_station_chunk_b"
+   ],
+   "source_url": [
+    "https://kenney.nl/assets/space-kit"
+   ],
+   "licence": "CC0-1.0",
+   "licence_url": [
+    "https://creativecommons.org/publicdomain/zero/1.0/"
+   ],
+   "author": [
+    "Kenney (www.kenney.nl)"
+   ],
+   "attribution_text": "Contains CC0 assets by Kenney (www.kenney.nl) (attribution not required).",
+   "original_files": [
+    {
+     "original_file": "art/vendor/kenney-space-kit/extracted/Models/buildingCorridor.mtl",
+     "sha256": "4beedc90e36091fd2e6913765c6fb3a8c84d757fe3ac1997e569dc7b3c590df2"
+    },
+    {
+     "original_file": "art/vendor/kenney-space-kit/extracted/Models/buildingCorridor.obj",
+     "sha256": "075339e9d6e9a50f283fb0983f97d26eed0e188ba5599eaec5a8fa1a726d0cb4"
+    },
+    {
+     "original_file": "art/vendor/kenney-space-kit/extracted/Models/pipeStraight.mtl",
+     "sha256": "3a5368f2c04deb319f3ebcdac5f5eae00ca92e4194692b753657153f52258272"
+    },
+    {
+     "original_file": "art/vendor/kenney-space-kit/extracted/Models/pipeStraight.obj",
+     "sha256": "9a9b491a9795c45bee0ef1eb3010809c5495e485160edc446e139eb5692e7549"
+    },
+    {
+     "original_file": "art/vendor/kenney-space-kit/extracted/Models/satelliteDishLarge.mtl",
+     "sha256": "4a5c3bd6ff9339fba3581913efd4d4124d1dc54b45af733aec0e89a4807e3999"
+    },
+    {
+     "original_file": "art/vendor/kenney-space-kit/extracted/Models/satelliteDishLarge.obj",
+     "sha256": "113db045735519d76c898b301d94aa6fedde6d2a1c5bc09e5363d72c0d46950b"
+    }
+   ],
+   "modifications": "Kenney buildingCorridor + pipeStraight + satelliteDishLarge kitbash, torn. Restyled by art/src/environment/restyle.py: remapped to the five HB_* slots with palette.json colours, images and UVs dropped, scaled to studs, origin at base centre (lowest Y=0), split one object per slot, flat shading on rocks/planets/ice and smooth-by-angle 30 deg elsewhere (only the procedural boxes get a real bevel; source meshes are not bevelled), grey vertex-colour bake 'Col', exported +Y up."
+  }
+ ],
+ "materials": [
+  {
+   "name": "hull_plating",
+   "files": [
+    "art/out/environment/materials/hull_plating/hull_plating_color.png",
+    "art/out/environment/materials/hull_plating/hull_plating_normal.png",
+    "art/out/environment/materials/hull_plating/hull_plating_rough.png",
+    "art/out/environment/materials/hull_plating/hull_plating_metal.png"
+   ],
+   "source_url": "https://ambientcg.com/view?id=MetalPlates005",
+   "download_url": "https://ambientcg.com/get?file=MetalPlates005_1K-PNG.zip",
+   "licence": "CC0-1.0",
+   "licence_url": "https://docs.ambientcg.com/license/",
+   "author": "ambientCG (Lennart Demes)",
+   "licence_evidence": "Snapshots saved 2026-12-05 in art/vendor/ambientcg-metalplates005/: _page_snapshot.html (asset page, 'Public Domain license') and _licence_page_snapshot.html (docs.ambientcg.com/license, CC0 1.0 Universal).",
+   "attribution_text": "Contains CC0 materials from ambientCG.com (attribution not required).",
+   "original_file": "art/vendor/ambientcg-metalplates005/MetalPlates005_1K-PNG.zip",
+   "sha256": "43dafa70cdfac3a3786f443dc8839821fd361d49daaf639137f12ec76f5300fa",
+   "modifications": "Colour converted to a clean grey master (luminance, re-levelled, low contrast, AO multiplied in where present) for runtime zone tinting; roughness re-ranged into the bible band; metalness scaled; NormalGL copied; grating keeps opacity in alpha. 1024 px. art/src/environment/materials.py"
+  },
+  {
+   "name": "hull_hexpanel",
+   "files": [
+    "art/out/environment/materials/hull_hexpanel/hull_hexpanel_color.png",
+    "art/out/environment/materials/hull_hexpanel/hull_hexpanel_normal.png",
+    "art/out/environment/materials/hull_hexpanel/hull_hexpanel_rough.png",
+    "art/out/environment/materials/hull_hexpanel/hull_hexpanel_metal.png"
+   ],
+   "source_url": "https://ambientcg.com/view?id=MetalPlates015A",
+   "download_url": "https://ambientcg.com/get?file=MetalPlates015A_1K-PNG.zip",
+   "licence": "CC0-1.0",
+   "licence_url": "https://docs.ambientcg.com/license/",
+   "author": "ambientCG (Lennart Demes)",
+   "licence_evidence": "Snapshots saved 2026-12-05 in art/vendor/ambientcg-metalplates015a/: _page_snapshot.html (asset page, 'Public Domain license') and _licence_page_snapshot.html (docs.ambientcg.com/license, CC0 1.0 Universal).",
+   "attribution_text": "Contains CC0 materials from ambientCG.com (attribution not required).",
+   "original_file": "art/vendor/ambientcg-metalplates015a/MetalPlates015A_1K-PNG.zip",
+   "sha256": "af5f46438478da9a8858f1b55f2409738a0b0f349f15a212f4d02695ded6e4c7",
+   "modifications": "Colour converted to a clean grey master (luminance, re-levelled, low contrast, AO multiplied in where present) for runtime zone tinting; roughness re-ranged into the bible band; metalness scaled; NormalGL copied; grating keeps opacity in alpha. 1024 px. art/src/environment/materials.py"
+  },
+  {
+   "name": "grating",
+   "files": [
+    "art/out/environment/materials/grating/grating_color.png",
+    "art/out/environment/materials/grating/grating_normal.png",
+    "art/out/environment/materials/grating/grating_rough.png",
+    "art/out/environment/materials/grating/grating_metal.png"
+   ],
+   "source_url": "https://ambientcg.com/view?id=MetalWalkway013",
+   "download_url": "https://ambientcg.com/get?file=MetalWalkway013_1K-PNG.zip",
+   "licence": "CC0-1.0",
+   "licence_url": "https://docs.ambientcg.com/license/",
+   "author": "ambientCG (Lennart Demes)",
+   "licence_evidence": "Snapshots saved 2026-12-05 in art/vendor/ambientcg-metalwalkway013/: _page_snapshot.html (asset page, 'Public Domain license') and _licence_page_snapshot.html (docs.ambientcg.com/license, CC0 1.0 Universal).",
+   "attribution_text": "Contains CC0 materials from ambientCG.com (attribution not required).",
+   "original_file": "art/vendor/ambientcg-metalwalkway013/MetalWalkway013_1K-PNG.zip",
+   "sha256": "512b917c213cb9d9c5b215bac7121baffd0634faf80c776217a42d7bfd3cebb8",
+   "modifications": "Colour converted to a clean grey master (luminance, re-levelled, low contrast, AO multiplied in where present) for runtime zone tinting; roughness re-ranged into the bible band; metalness scaled; NormalGL copied; grating keeps opacity in alpha. 1024 px. art/src/environment/materials.py"
+  },
+  {
+   "name": "deck_tread",
+   "files": [
+    "art/out/environment/materials/deck_tread/deck_tread_color.png",
+    "art/out/environment/materials/deck_tread/deck_tread_normal.png",
+    "art/out/environment/materials/deck_tread/deck_tread_rough.png",
+    "art/out/environment/materials/deck_tread/deck_tread_metal.png"
+   ],
+   "source_url": "https://ambientcg.com/view?id=DiamondPlate008A",
+   "download_url": "https://ambientcg.com/get?file=DiamondPlate008A_1K-PNG.zip",
+   "licence": "CC0-1.0",
+   "licence_url": "https://docs.ambientcg.com/license/",
+   "author": "ambientCG (Lennart Demes)",
+   "licence_evidence": "Snapshots saved 2026-12-05 in art/vendor/ambientcg-diamondplate008a/: _page_snapshot.html (asset page, 'Public Domain license') and _licence_page_snapshot.html (docs.ambientcg.com/license, CC0 1.0 Universal).",
+   "attribution_text": "Contains CC0 materials from ambientCG.com (attribution not required).",
+   "original_file": "art/vendor/ambientcg-diamondplate008a/DiamondPlate008A_1K-PNG.zip",
+   "sha256": "d2685f7ffef1fd5ee0c968bf87fe2a3563c4a9677462c67ad01ac21b3b373a03",
+   "modifications": "Colour converted to a clean grey master (luminance, re-levelled, low contrast, AO multiplied in where present) for runtime zone tinting; roughness re-ranged into the bible band; metalness scaled; NormalGL copied; grating keeps opacity in alpha. 1024 px. art/src/environment/materials.py"
+  },
+  {
+   "name": "rock",
+   "files": [
+    "art/out/environment/materials/rock/rock_color.png",
+    "art/out/environment/materials/rock/rock_normal.png",
+    "art/out/environment/materials/rock/rock_rough.png",
+    "art/out/environment/materials/rock/rock_metal.png"
+   ],
+   "source_url": "https://ambientcg.com/view?id=Rock058",
+   "download_url": "https://ambientcg.com/get?file=Rock058_1K-PNG.zip",
+   "licence": "CC0-1.0",
+   "licence_url": "https://docs.ambientcg.com/license/",
+   "author": "ambientCG (Lennart Demes)",
+   "licence_evidence": "Snapshots saved 2026-12-05 in art/vendor/ambientcg-rock058/: _page_snapshot.html (asset page, 'Public Domain license') and _licence_page_snapshot.html (docs.ambientcg.com/license, CC0 1.0 Universal).",
+   "attribution_text": "Contains CC0 materials from ambientCG.com (attribution not required).",
+   "original_file": "art/vendor/ambientcg-rock058/Rock058_1K-PNG.zip",
+   "sha256": "bce534a32bdb93700f2374320ea7e948e7c290810d8afe07c4fec1c1f90df111",
+   "modifications": "Colour converted to a clean grey master (luminance, re-levelled, low contrast, AO multiplied in where present) for runtime zone tinting; roughness re-ranged into the bible band; metalness scaled; NormalGL copied; grating keeps opacity in alpha. 1024 px. art/src/environment/materials.py"
+  }
+ ],
+ "skies": {
+  "files": "art/out/environment/sky/<zone>/sky_<zone>_{Ft,Bk,Lf,Rt,Up,Dn}.png (1024) + _equirect.png (2048x1024); dockRing also _equirect_web.jpg",
+  "zones": [
+   "dockRing",
+   "iceBelt",
+   "rustMoon",
+   "neonNebula",
+   "derelictFleet",
+   "voidEdge"
+  ],
+  "licence": "original work (procedural, this repo)",
+  "generator": "art/src/environment/sky.py",
+  "note": "No sourced images. derelictHull is an interior and reuses the dockRing sky (bible 5.3)."
+ },
+ "packs": {
+  "kenney-space-kit": {
+   "author": "Kenney (www.kenney.nl)",
+   "source_url": "https://kenney.nl/assets/space-kit",
+   "licence": "CC0-1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "licence_evidence": "vendor/kenney-space-kit/extracted/License.txt read 2026-12-05 (CC0); kenney.nl page read via WebFetch 2026-12-05 (CC0)",
+   "note": "Zip downloaded by a sibling asset agent and reused read-only. ASSUMED: it came from kenney.nl (the exact download URL was not recorded by me; no sibling manifest existed on 2026-12-05). The License.txt inside is CC0.",
+   "zip": "art/vendor/kenney-space-kit/space-kit-1.0.zip",
+   "zip_sha256": "9b96df4925fffb1b460d6479766fb977b604d391a7d7f4f074beab1cc9104512"
+  },
+  "quaternius-ultimate-space-kit": {
+   "author": "Quaternius (quaternius.com)",
+   "source_url": "https://poly.pizza/bundle/Ultimate-Space-Kit-YWh743lqGX",
+   "licence": "CC0-1.0",
+   "licence_url": "https://quaternius.com/packs/ultimatespacekit.html",
+   "licence_evidence": "Page snapshots saved in vendor/quaternius-ultimate-space-kit/_licence_evidence/ on 2026-12-05: quaternius.com pack page (CC0), the Poly Pizza bundle page and the three planet model pages ('Public Domain (CC0)'). The zip has no licence file.",
+   "note": "The zip in vendor/ is ultimate_space_kit-glb.zip from an OpenGameArt re-upload. The three planet files used were downloaded again from Poly Pizza's Quaternius account on 2026-12-05 and are byte-identical (sha256) to the copies in the zip; see _licence_evidence/EVIDENCE.txt.",
+   "zip": "art/vendor/quaternius-ultimate-space-kit/ultimate_space_kit-glb.zip",
+   "zip_sha256": "61ee5a5199d1abe419bb15ca580ab047449c3c4500b73962d4be01faa11bf8a0"
+  },
+  "kaykit-space-base-bits": {
+   "author": "Kay Lousberg (www.kaylousberg.com)",
+   "source_url": "https://poly.pizza/bundle/Space-Bits-k0H16lrI3q",
+   "licence": "CC0-1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "licence_evidence": "License.txt inside the zip (CC0) and poly.pizza bundle page (CC0), read 2026-12-05",
+   "note": "Zip downloaded by a sibling asset agent and reused read-only. Its name (KayKit-Space-Base-Bits-1.0-main.zip) looks like a GitHub archive; ASSUMED from github.com/KayKit-Game-Assets/KayKit-Space-Base-Bits-1.0. source_url points to the poly.pizza page where I read the licence.",
+   "zip": "art/vendor/kaykit-space-base-bits/KayKit-Space-Base-Bits-1.0-main.zip",
+   "zip_sha256": "b6b384378f38f60fbfb0bb187b71387885261dd67beba4ccfcc4a681d820a6e8"
+  }
+ },
+ "rejected": [
+  {
+   "name": "ambientCG MetalPlates012, MetalPlates014, MetalPlates017A, MetalPlates003, MetalWalkway010, Rock030, Rock035, DiamondPlate others",
+   "source_url": "https://ambientcg.com",
+   "licence": "CC0",
+   "reason": "Viewed as thumbnails: 012 rust streaks, 014 grimy, 017A busy hex grid (015A kept instead), 003 riveted grime, Walkway010 near-duplicate of 013, Rock030/035 dark mossy; 058 kept."
+  },
+  {
+   "name": "Poly Haven rock models (moon_rock_01..07, boulders, cliffs)",
+   "source_url": "https://polyhaven.com/models/rocks",
+   "licence": "CC0",
+   "reason": "Licence fine, style not: photo-scanned, 6k to 2.8M triangles. Bible 7.1 rejects photo-scanned assets."
+  },
+  {
+   "name": "ambientCG MetalPlates010/011/013, PaintedMetal006-017",
+   "source_url": "https://ambientcg.com",
+   "licence": "CC0",
+   "reason": "Judged from ambientCG API tags (rust, rusted, painted, scratched) without viewing: rust, paint chips and grime. Bible 1 rejects gritty realism and dirt maps."
+  },
+  {
+   "name": "ambientCG MetalPlates006/008/009",
+   "source_url": "https://ambientcg.com",
+   "licence": "CC0",
+   "reason": "Mirror-chrome look; panels too busy once greyed."
+  },
+  {
+   "name": "ambientCG Rock064, Ground068/111",
+   "source_url": "https://ambientcg.com",
+   "licence": "CC0",
+   "reason": "Judged from API tags (moss, debris, dirt) without viewing; reads as Earth ground."
+  },
+  {
+   "name": "Quaternius planets B7xd3SZq0z, EC1Lk2IamI, rYguWNNPvA",
+   "source_url": "https://poly.pizza/bundle/Ultimate-Space-Kit-YWh743lqGX",
+   "licence": "CC0",
+   "reason": "10.5k-10.9k triangles each and spiky or lumpy silhouettes; lighter planets chosen."
+  },
+  {
+   "name": "Quaternius planet 4NxxeyYMPJ (first rust moon pick)",
+   "source_url": "https://poly.pizza/bundle/Ultimate-Space-Kit-YWh743lqGX",
+   "licence": "CC0",
+   "reason": "Two huge crater holes read as a skull at preview size; replaced by pHZz4EMvVM."
+  },
+  {
+   "name": "Kenney Space Station Kit",
+   "source_url": "https://kenney.nl/assets/space-station-kit",
+   "licence": "CC0",
+   "reason": "Licence fine (License.txt read). Interior furniture/walls; belongs to the props/ship families, not exterior set pieces."
+  },
+  {
+   "name": "OpenGameArt mirrors of Kenney packs",
+   "source_url": "https://opengameart.org/content/space-kit",
+   "licence": "unknown",
+   "reason": "Page returned HTTP 403; licence page not readable, so not used."
+  },
+  {
+   "name": "Photo or HDRI skyboxes (Poly Haven HDRIs)",
+   "source_url": "https://polyhaven.com/hdris",
+   "licence": "CC0",
+   "reason": "Bible 5.3 and 7.1: skies are generated by our own script; no photo skyboxes."
+  }
+ ]
+}

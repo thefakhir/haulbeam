@@ -1,0 +1,635 @@
+{
+ "env_asteroid_dock": {
+  "kb": 21.5,
+  "kind": "asteroid",
+  "note": "Kenney meteorFull; facets split into two tones",
+  "objects": [
+   {
+    "hex": "#343A4E",
+    "material": "HB_Secondary",
+    "name": "secondary_asteroid_dock",
+    "tris": 54
+   },
+   {
+    "hex": "#5C6680",
+    "material": "HB_Primary",
+    "name": "primary_asteroid_dock",
+    "tris": 142
+   }
+  ],
+  "size_studs_xyz_blender": [
+   15.7,
+   16.96,
+   14.62
+  ],
+  "sources": [
+   "kenney-space-kit/extracted/Models/meteorFull.obj"
+  ],
+  "tris": 196,
+  "zone": "dockRing"
+ },
+ "env_asteroid_ice": {
+  "kb": 16.7,
+  "kind": "asteroid",
+  "note": "Kenney meteorFullRound stretched, plus procedural ice crystals",
+  "objects": [
+   {
+    "hex": "#12304F",
+    "material": "HB_Trim",
+    "name": "trim_asteroid_ice",
+    "tris": 15
+   },
+   {
+    "hex": "#BFEFFF",
+    "material": "HB_Secondary",
+    "name": "secondary_asteroid_ice",
+    "tris": 82
+   },
+   {
+    "hex": "#16304F",
+    "material": "HB_Primary",
+    "name": "primary_asteroid_ice",
+    "tris": 61
+   }
+  ],
+  "size_studs_xyz_blender": [
+   14.0,
+   9.7,
+   16.48
+  ],
+  "sources": [
+   "kenney-space-kit/extracted/Models/meteorFullRound.obj"
+  ],
+  "tris": 158,
+  "zone": "iceBelt"
+ },
+ "env_asteroid_ore": {
+  "kb": 35.8,
+  "kind": "asteroid",
+  "note": "Kenney rocksTallOre; ore becomes Scrap-green glow crystals",
+  "objects": [
+   {
+    "hex": "#7DFF6A",
+    "material": "HB_Glow",
+    "name": "glow_asteroid_ore",
+    "tris": 140
+   },
+   {
+    "hex": "#343A4E",
+    "material": "HB_Primary",
+    "name": "primary_asteroid_ore",
+    "tris": 130
+   },
+   {
+    "hex": "#1B1E2B",
+    "material": "HB_Secondary",
+    "name": "secondary_asteroid_ore",
+    "tris": 62
+   }
+  ],
+  "size_studs_xyz_blender": [
+   10.03,
+   12.0,
+   8.89
+  ],
+  "sources": [
+   "kenney-space-kit/extracted/Models/rocksTallOre.obj"
+  ],
+  "tris": 332,
+  "zone": "dockRing"
+ },
+ "env_asteroid_rust": {
+  "kb": 24.1,
+  "kind": "asteroid",
+  "note": "Quaternius Rock Large (atlas colours bucketed by luminance)",
+  "objects": [
+   {
+    "hex": "#D9703A",
+    "material": "HB_Secondary",
+    "name": "secondary_asteroid_rust",
+    "tris": 40
+   },
+   {
+    "hex": "#6B2A1C",
+    "material": "HB_Primary",
+    "name": "primary_asteroid_rust",
+    "tris": 182
+   }
+  ],
+  "size_studs_xyz_blender": [
+   15.2,
+   12.99,
+   6.43
+  ],
+  "sources": [
+   "quaternius-ultimate-space-kit/x/Rock Large.glb"
+  ],
+  "tris": 222,
+  "zone": "rustMoon"
+ },
+ "env_crater_rust": {
+  "kb": 44.1,
+  "kind": "ground",
+  "note": "Kenney craterLarge + crater + rocksSmall kitbash",
+  "objects": [
+   {
+    "hex": "#D9703A",
+    "material": "HB_Secondary",
+    "name": "secondary_crater_rust",
+    "tris": 110
+   },
+   {
+    "hex": "#6B2A1C",
+    "material": "HB_Primary",
+    "name": "primary_crater_rust",
+    "tris": 326
+   }
+  ],
+  "size_studs_xyz_blender": [
+   53.1,
+   46.78,
+   5.42
+  ],
+  "sources": [
+   "kenney-space-kit/extracted/Models/crater.obj",
+   "kenney-space-kit/extracted/Models/craterLarge.obj",
+   "kenney-space-kit/extracted/Models/rocksSmall.obj"
+  ],
+  "tris": 436,
+  "zone": "rustMoon"
+ },
+ "env_hull_wreck": {
+  "kb": 110.3,
+  "kind": "landmark",
+  "note": "Kenney spaceCraft6 scaled up, stretched 2x nose-to-tail and broken in half (torn Trim edges)",
+  "objects": [
+   {
+    "hex": "#FF6B3D",
+    "material": "HB_Glow",
+    "name": "glow_hull_wreck",
+    "tris": 108
+   },
+   {
+    "hex": "#8C97AF",
+    "material": "HB_Secondary",
+    "name": "secondary_hull_wreck",
+    "tris": 423
+   },
+   {
+    "hex": "#343A4E",
+    "material": "HB_Trim",
+    "name": "trim_hull_wreck",
+    "tris": 497
+   },
+   {
+    "hex": "#5C6680",
+    "material": "HB_Primary",
+    "name": "primary_hull_wreck",
+    "tris": 1074
+   }
+  ],
+  "size_studs_xyz_blender": [
+   88.89,
+   199.2,
+   36.78
+  ],
+  "sources": [
+   "kenney-space-kit/extracted/Models/spaceCraft6.obj"
+  ],
+  "tris": 2102,
+  "zone": "derelictFleet"
+ },
+ "env_ice_shard": {
+  "kb": 44.5,
+  "kind": "landmark",
+  "note": "Procedural split ice shard + Kenney spaceCraft3 frozen inside",
+  "objects": [
+   {
+    "hex": "#0E0824",
+    "material": "HB_Glass",
+    "name": "glass_ice_shard",
+    "tris": 20
+   },
+   {
+    "hex": "#8FD8FF",
+    "material": "HB_Primary",
+    "name": "primary_ice_shard",
+    "tris": 74
+   },
+   {
+    "hex": "#BFEFFF",
+    "material": "HB_Secondary",
+    "name": "secondary_ice_shard",
+    "tris": 67
+   },
+   {
+    "hex": "#343A4E",
+    "material": "HB_Trim",
+    "name": "trim_ice_shard",
+    "tris": 301
+   }
+  ],
+  "size_studs_xyz_blender": [
+   52.86,
+   33.15,
+   65.43
+  ],
+  "sources": [
+   "kenney-space-kit/extracted/Models/spaceCraft3.obj"
+  ],
+  "tris": 462,
+  "zone": "iceBelt"
+ },
+ "env_planet_ice": {
+  "kb": 91.4,
+  "kind": "planet",
+  "note": "Quaternius Planet, ice palette, thin ring",
+  "objects": [
+   {
+    "hex": "#BFEFFF",
+    "material": "HB_Trim",
+    "name": "trim_planet_ice",
+    "tris": 1536
+   },
+   {
+    "hex": "#CFEBFF",
+    "material": "HB_Primary",
+    "name": "primary_planet_ice",
+    "tris": 792
+   },
+   {
+    "hex": "#1B4A73",
+    "material": "HB_Secondary",
+    "name": "secondary_planet_ice",
+    "tris": 278
+   }
+  ],
+  "size_studs_xyz_blender": [
+   232.78,
+   247.8,
+   140.0
+  ],
+  "sources": [
+   "quaternius-ultimate-space-kit/x/Planet-5zzi8WUMXj.glb"
+  ],
+  "tris": 2606,
+  "zone": "iceBelt"
+ },
+ "env_planet_ringed": {
+  "kb": 114.6,
+  "kind": "planet",
+  "note": "Quaternius Planet mesh, one paint colour with three soft baked-grey bands + procedural two-band ring",
+  "objects": [
+   {
+    "hex": "#C9B8FF",
+    "material": "HB_Trim",
+    "name": "trim_planet_ringed",
+    "tris": 2048
+   },
+   {
+    "hex": "#7A5BD6",
+    "material": "HB_Primary",
+    "name": "primary_planet_ringed",
+    "tris": 1598
+   }
+  ],
+  "size_studs_xyz_blender": [
+   391.78,
+   398.4,
+   199.35
+  ],
+  "sources": [
+   "quaternius-ultimate-space-kit/x/Planet-IVnmauIgWX.glb"
+  ],
+  "tris": 3646,
+  "zone": "dockRing"
+ },
+ "env_planet_rustmoon": {
+  "kb": 55.2,
+  "kind": "planet",
+  "note": "Quaternius Planet (cratered), rust palette",
+  "objects": [
+   {
+    "hex": "#D9703A",
+    "material": "HB_Secondary",
+    "name": "secondary_planet_rustmoon",
+    "tris": 499
+   },
+   {
+    "hex": "#FFC9A0",
+    "material": "HB_Primary",
+    "name": "primary_planet_rustmoon",
+    "tris": 1365
+   }
+  ],
+  "size_studs_xyz_blender": [
+   260.0,
+   259.05,
+   254.79
+  ],
+  "sources": [
+   "quaternius-ultimate-space-kit/x/Planet-pHZz4EMvVM.glb"
+  ],
+  "tris": 1864,
+  "zone": "rustMoon"
+ },
+ "env_ribcage_module": {
+  "kb": 45.1,
+  "kind": "landmark",
+  "note": "Procedural Colossus ribcage module (rib arch + spine), repeatable every 16 studs",
+  "objects": [
+   {
+    "hex": "#FF6B3D",
+    "material": "HB_Glow",
+    "name": "glow_ribcage_module",
+    "tris": 24
+   },
+   {
+    "hex": "#E6E2D6",
+    "material": "HB_Primary",
+    "name": "primary_ribcage_module",
+    "tris": 36
+   },
+   {
+    "hex": "#5C6680",
+    "material": "HB_Secondary",
+    "name": "secondary_ribcage_module",
+    "tris": 180
+   },
+   {
+    "hex": "#343A4E",
+    "material": "HB_Trim",
+    "name": "trim_ribcage_module",
+    "tris": 808
+   }
+  ],
+  "size_studs_xyz_blender": [
+   41.5,
+   16.0,
+   34.3
+  ],
+  "sources": [],
+  "tris": 1048,
+  "zone": "derelictHull"
+ },
+ "env_ring_gate": {
+  "kb": 103.7,
+  "kind": "landmark",
+  "note": "Procedural cracked ring gate: 18 chunky segments, two missing, two adrift",
+  "objects": [
+   {
+    "hex": "#B79CFF",
+    "material": "HB_Glow",
+    "name": "glow_ring_gate",
+    "tris": 720
+   },
+   {
+    "hex": "#8C97AF",
+    "material": "HB_Secondary",
+    "name": "secondary_ring_gate",
+    "tris": 384
+   },
+   {
+    "hex": "#1B1E2B",
+    "material": "HB_Trim",
+    "name": "trim_ring_gate",
+    "tris": 660
+   },
+   {
+    "hex": "#343A4E",
+    "material": "HB_Primary",
+    "name": "primary_ring_gate",
+    "tris": 408
+   }
+  ],
+  "size_studs_xyz_blender": [
+   91.19,
+   19.05,
+   103.22
+  ],
+  "sources": [],
+  "tris": 2172,
+  "zone": "voidEdge"
+ },
+ "env_ring_station": {
+  "kb": 297.7,
+  "kind": "landmark",
+  "note": "Procedural ring hull + Kenney stationLarge habitat pods and pipe struts",
+  "objects": [
+   {
+    "hex": "#0E0824",
+    "material": "HB_Glass",
+    "name": "glass_ring_station",
+    "tris": 256
+   },
+   {
+    "hex": "#8C97AF",
+    "material": "HB_Primary",
+    "name": "primary_ring_station",
+    "tris": 832
+   },
+   {
+    "hex": "#343A4E",
+    "material": "HB_Trim",
+    "name": "trim_ring_station",
+    "tris": 1536
+   },
+   {
+    "hex": "#E6E2D6",
+    "material": "HB_Secondary",
+    "name": "secondary_ring_station",
+    "tris": 2480
+   },
+   {
+    "hex": "#3FF0FF",
+    "material": "HB_Glow",
+    "name": "glow_ring_station",
+    "tris": 1536
+   }
+  ],
+  "size_studs_xyz_blender": [
+   415.92,
+   415.92,
+   20.25
+  ],
+  "sources": [
+   "kenney-space-kit/extracted/Models/stationLarge.obj"
+  ],
+  "tris": 6640,
+  "zone": "dockRing"
+ },
+ "env_rust_crawler": {
+  "kb": 203.0,
+  "kind": "landmark",
+  "note": "KayKit spacetruck_large + drill_structure, half-buried, with Kenney rocks rubble",
+  "objects": [
+   {
+    "hex": "#FF7A1A",
+    "material": "HB_Glow",
+    "name": "glow_rust_crawler",
+    "tris": 228
+   },
+   {
+    "hex": "#5C6680",
+    "material": "HB_Primary",
+    "name": "primary_rust_crawler",
+    "tris": 2646
+   },
+   {
+    "hex": "#343A4E",
+    "material": "HB_Trim",
+    "name": "trim_rust_crawler",
+    "tris": 506
+   },
+   {
+    "hex": "#D9703A",
+    "material": "HB_Secondary",
+    "name": "secondary_rust_crawler",
+    "tris": 1620
+   }
+  ],
+  "size_studs_xyz_blender": [
+   58.95,
+   54.89,
+   36.41
+  ],
+  "sources": [
+   "kaykit-space-base-bits/extracted/KayKit-Space-Base-Bits-1.0-main/addons/kaykit_space_base_bits/Assets/gltf/drill_structure.gltf",
+   "kaykit-space-base-bits/extracted/KayKit-Space-Base-Bits-1.0-main/addons/kaykit_space_base_bits/Assets/gltf/spacetruck_large.gltf",
+   "kenney-space-kit/extracted/Models/rocks.obj"
+  ],
+  "tris": 5000,
+  "zone": "rustMoon"
+ },
+ "env_sign_tower": {
+  "kb": 90.1,
+  "kind": "landmark",
+  "note": "Kenney metalStructure stack + procedural glow sign bars",
+  "objects": [
+   {
+    "hex": "#FF4FD8",
+    "material": "HB_Glow",
+    "name": "glow_sign_tower",
+    "tris": 24
+   },
+   {
+    "hex": "#5C6680",
+    "material": "HB_Primary",
+    "name": "primary_sign_tower",
+    "tris": 648
+   },
+   {
+    "hex": "#343A4E",
+    "material": "HB_Trim",
+    "name": "trim_sign_tower",
+    "tris": 936
+   },
+   {
+    "hex": "#8C97AF",
+    "material": "HB_Secondary",
+    "name": "secondary_sign_tower",
+    "tris": 396
+   }
+  ],
+  "size_studs_xyz_blender": [
+   24.0,
+   24.0,
+   44.2
+  ],
+  "sources": [
+   "kenney-space-kit/extracted/Models/metalStructure.obj"
+  ],
+  "tris": 2004,
+  "zone": "neonNebula"
+ },
+ "env_station_chunk_a": {
+  "kb": 26.4,
+  "kind": "station_chunk",
+  "note": "Kenney stationLarge, torn open (Trim jagged edge)",
+  "objects": [
+   {
+    "hex": "#0E0824",
+    "material": "HB_Glass",
+    "name": "glass_station_chunk_a",
+    "tris": 88
+   },
+   {
+    "hex": "#8C97AF",
+    "material": "HB_Primary",
+    "name": "primary_station_chunk_a",
+    "tris": 32
+   },
+   {
+    "hex": "#E6E2D6",
+    "material": "HB_Secondary",
+    "name": "secondary_station_chunk_a",
+    "tris": 228
+   },
+   {
+    "hex": "#343A4E",
+    "material": "HB_Trim",
+    "name": "trim_station_chunk_a",
+    "tris": 76
+   }
+  ],
+  "size_studs_xyz_blender": [
+   24.39,
+   26.07,
+   14.11
+  ],
+  "sources": [
+   "kenney-space-kit/extracted/Models/stationLarge.obj"
+  ],
+  "tris": 424,
+  "zone": "dockRing"
+ },
+ "env_station_chunk_b": {
+  "kb": 51.4,
+  "kind": "station_chunk",
+  "note": "Kenney buildingCorridor + pipeStraight + satelliteDishLarge kitbash, torn",
+  "objects": [
+   {
+    "hex": "#FFB02E",
+    "material": "HB_Glow",
+    "name": "glow_station_chunk_b",
+    "tris": 12
+   },
+   {
+    "hex": "#E6E2D6",
+    "material": "HB_Secondary",
+    "name": "secondary_station_chunk_b",
+    "tris": 86
+   },
+   {
+    "hex": "#343A4E",
+    "material": "HB_Trim",
+    "name": "trim_station_chunk_b",
+    "tris": 230
+   },
+   {
+    "hex": "#5C6680",
+    "material": "HB_Primary",
+    "name": "primary_station_chunk_b",
+    "tris": 496
+   },
+   {
+    "hex": "#0E0824",
+    "material": "HB_Glass",
+    "name": "glass_station_chunk_b",
+    "tris": 76
+   }
+  ],
+  "size_studs_xyz_blender": [
+   25.45,
+   31.23,
+   30.13
+  ],
+  "sources": [
+   "kenney-space-kit/extracted/Models/buildingCorridor.obj",
+   "kenney-space-kit/extracted/Models/pipeStraight.obj",
+   "kenney-space-kit/extracted/Models/satelliteDishLarge.obj"
+  ],
+  "tris": 900,
+  "zone": "dockRing"
+ }
+}
