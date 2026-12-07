@@ -58,9 +58,10 @@ describe("generated fleet content", (it) => {
 		expect(ECONOMY.offlineRateBp).toBe(5000);
 		expect(ECONOMY.offlineCapSeconds).toBe(28800);
 	});
-	it("has the debug flags", () => {
+	it("has the debug flags and the rare feed flag", () => {
 		expect(typeIs(FLAG_DEFAULTS["debug.grant"], "boolean")).toBe(true);
 		expect(typeIs(FLAG_DEFAULTS["debug.resetme"], "boolean")).toBe(true);
+		expect(typeIs(FLAG_DEFAULTS["rareFeed.enabled"], "boolean")).toBe(true);
 	});
 });
 

@@ -32,6 +32,7 @@ import { logFunnel, logPerfBucket } from "./Analytics";
 import * as Collection from "./Collection";
 import * as Docks from "./Docks";
 import * as Profile from "./Profile";
+import * as RareFeed from "./RareFeed";
 import * as Registry from "./Registry";
 import { onClientRemote, remoteEvent, setPreconditionCheck } from "./RemoteGuard";
 import { REVEAL_REMOTE_NAME } from "shared/collection/reveal";
@@ -158,6 +159,7 @@ export function onDocked(player: Player, wreckId: string, beamPowerGain: number)
 		// A bot sent to storage earns nothing: the card says so instead of showing a rate.
 		const stored = result.placed === "storage";
 		if (roll) reveal(player, result.uid, roll, stored ? 0 : botRateBp(bot, ECONOMY), stored, firstOfModel);
+		if (roll) RareFeed.onReboot(player, roll);
 	}
 	return result;
 }

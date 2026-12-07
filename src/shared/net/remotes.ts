@@ -20,6 +20,7 @@ import { CosmeticId, CosmeticSlot } from "shared/content/generatedRegistry";
 import { cosmeticOf, isCosmeticId, isCosmeticSlot } from "shared/registry/book";
 import { REGISTRY_REMOTES } from "shared/registry/contract";
 import { EXCHANGE_REMOTES, EXCHANGE_RESULT_EVENT, EXCHANGE_STATE_EVENT, SellRequest, parseSell } from "shared/exchange/contract";
+import { FEED_REMOTES, FEED_UPDATE_EVENT } from "shared/feed/contract";
 
 /** Longest string any remote accepts. */
 export const MAX_STRING_LENGTH = 32;
@@ -269,6 +270,28 @@ export const ExchangeView: ClientRemoteSpec<[]> = {
 	parse: (args) => (args.size() === 0 ? [] : undefined),
 };
 
+/** Client keeps its name out of the rare-catch feed, or puts it back: SetFeedOptOut(optOut). */
+export const SetFeedOptOut: ClientRemoteSpec<[boolean]> = {
+	name: FEED_REMOTES.setOptOut,
+	ratePerSecond: 1,
+	burst: 2,
+	preconditions: ["profileLoaded"],
+	parse: (args) => {
+		if (args.size() !== 1) return undefined;
+		const optOut = args[0];
+		return typeIs(optOut, "boolean") ? [optOut] : undefined;
+	},
+};
+
+/** Client tapped the rare-catch feed: FeedClick(). Only logs feed_click. */
+export const FeedClick: ClientRemoteSpec<[]> = {
+	name: FEED_REMOTES.click,
+	ratePerSecond: 0.5,
+	burst: 2,
+	preconditions: ["ready"],
+	parse: (args) => (args.size() === 0 ? [] : undefined),
+};
+
 export const CLIENT_REMOTES = [
 	TowLock,
 	TowDrop,
@@ -287,6 +310,8 @@ export const CLIENT_REMOTES = [
 	EvictBot,
 	Sell,
 	ExchangeView,
+	SetFeedOptOut,
+	FeedClick,
 ] as const;
 
 /**
@@ -301,6 +326,7 @@ export const CLIENT_REMOTES = [
  * REGISTRY_REMOTES.reward: (cosmeticId: CosmeticId), a Registry reward was just unlocked.
  * EVICT_RESULT_EVENT: (ok: boolean, uid: string, reason: string), the answer to EvictBot.
  * EXCHANGE_STATE_EVENT and EXCHANGE_RESULT_EVENT: see shared/exchange/contract.
+ * FEED_UPDATE_EVENT: (allowed: boolean, lines: Array<FeedLine>); see shared/feed/contract.
  */
 export const SERVER_EVENT_NAMES = [
 	TOW_REMOTES.towEvent,
@@ -312,4 +338,5 @@ export const SERVER_EVENT_NAMES = [
 	EVICT_RESULT_EVENT,
 	EXCHANGE_STATE_EVENT,
 	EXCHANGE_RESULT_EVENT,
+	FEED_UPDATE_EVENT,
 ] as const;

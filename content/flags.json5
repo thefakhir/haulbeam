@@ -9,6 +9,9 @@
     "debug.grant": true,
     // KZ-4 Exchange (slice 10): buy orders and Salvage. Off hides the board and refuses every sale.
     "exchange.enabled": true,
+    // The rare-catch feed (slice 13): Epic-or-better reboots shown in every server. A kill switch:
+    // off stops both sending and showing lines.
+    "rareFeed.enabled": true,
   },
   // Universe ids where debug commands may run: the TEST experience only, never PROD. This id is
   // the same public value as HB_TEST_UNIVERSE_ID in .envrc; it is not a secret.

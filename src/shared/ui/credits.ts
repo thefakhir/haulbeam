@@ -22,12 +22,13 @@ export function creditRows(sections: ReadonlyArray<CreditSection>): CreditRow[] 
 
 /**
  * Settings pages. Slice 1b ships Credits; slice 2 adds Display (the Lite setting); the space suit
- * adds Suit ("Wear space suit").
+ * adds Suit ("Wear space suit"); slice 13 adds Social (the rare-catch feed's name opt-out).
  */
-export type SettingsPage = "credits" | "display" | "suit";
-export const SETTINGS_PAGES: ReadonlyArray<SettingsPage> = ["credits", "display", "suit"];
+export type SettingsPage = "credits" | "display" | "suit" | "social";
+export const SETTINGS_PAGES: ReadonlyArray<SettingsPage> = ["credits", "display", "suit", "social"];
 export const SETTINGS_PAGE_TITLES: { readonly [K in SettingsPage]: string } = {
 	credits: "Credits",
 	display: "Display",
 	suit: "Suit",
+	social: "Social",
 };

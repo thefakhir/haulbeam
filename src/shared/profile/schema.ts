@@ -85,10 +85,11 @@ export interface ProfileV1 {
 	offlinePending: number;
 	/**
 	 * Client settings saved with the profile. suit: "Wear space suit", read through suitOn.
-	 * fadeBots: fade bots and wrecks that block the camera's view of the character. Both are
+	 * fadeBots: fade bots and wrecks that block the camera's view of the character. feedOptOut
+	 * (slice 13): true keeps the player's name out of the rare-catch feed. suit and fadeBots are
 	 * absent in older saves (Reconcile fills them; absent means on).
 	 */
-	settings: { lite: LiteSetting; suit?: boolean; fadeBots?: boolean };
+	settings: { lite: LiteSetting; suit?: boolean; fadeBots?: boolean; feedOptOut: boolean };
 	/** Unix seconds of the last save or load. Offline time counts from here. */
 	lastSeen: number;
 	/**
@@ -151,7 +152,7 @@ export function newProfile(): ProfileV1 {
 		registry: {},
 		cosmetics: { owned: [], equipped: {} },
 		offlinePending: 0,
-		settings: { lite: "auto", suit: true, fadeBots: true },
+		settings: { lite: "auto", suit: true, fadeBots: true, feedOptOut: false },
 		lastSeen: 0,
 		tutorialStep: FIRST_STEP,
 		playSeconds: 0,

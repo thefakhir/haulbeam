@@ -1,0 +1,22 @@
+// The rare-catch feed (slice 13): when a player reboots a bot of minRarity or better, every
+// server shows one line about it. Lines are only ever built from these preset templates: no
+// free text crosses servers. The sending server picks the template and sends content ids; each
+// receiving server fills in the names from its own content.
+// Placeholders: {name} the player's display name (the named template only), {a} "a" or "an" for
+// the word after it, {size} and {variant} (left out when "Standard"), {model}, {rarity}.
+{
+  // The lowest rarity tier that goes in the feed (rarities.json5 id).
+  minRarity: "E",
+  // One feed line per this many seconds per server; extra reboots in that time are not sent.
+  publishIntervalSeconds: 10,
+  // Lines each server keeps and shows: the latest ones only, never an endless list.
+  shownLines: 5,
+  // Longest display name a line carries, in characters (Roblox display names are at most 20).
+  maxNameLength: 20,
+  templates: {
+    // The player's name is shown.
+    named: "{name} rebooted {a} {size} {variant} {model}!",
+    // The player turned their name off in Settings: no name is sent to any server.
+    anonymous: "A pilot rebooted {a} {size} {variant} {model}!",
+  },
+}

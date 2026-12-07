@@ -5,6 +5,7 @@
 #   src/shared/content/generatedRegistry.ts  (tools/codegen-registry.ts, from content/registry.json5)
 #   src/shared/content/generatedExchange.ts  (tools/codegen-exchange.ts, from content/exchange.json5)
 #   src/shared/content/generatedDrive.ts  (tools/codegen-drive.ts, from content/drive.json5)
+#   src/shared/content/generatedFeed.ts  (tools/codegen-feed.ts, from content/feedTemplates.json5)
 #   asphalt.toml, src/shared/generated/art.ts  (tools/artgen.ts, from content/art.json5, the .glb
 #     files, art/ids/ and content/generated/credits.json)
 # Usage: content.sh           validate, then write the generated files (commit them)
@@ -32,6 +33,8 @@ info "codegen-exchange ${args[*]:-}"
 tsx tools/codegen-exchange.ts "${args[@]}"
 info "codegen-drive ${args[*]:-}"
 tsx tools/codegen-drive.ts "${args[@]}"
+info "codegen-feed ${args[*]:-}"
+tsx tools/codegen-feed.ts "${args[@]}"
 info "artgen ${args[*]:-}"
 mkdir -p src/shared/generated
 tsx tools/artgen.ts "${args[@]}"

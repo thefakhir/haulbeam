@@ -22,6 +22,8 @@ import * as Income from "./Income";
 import * as Profile from "./Profile";
 import * as Registry from "./Registry";
 import { buildRegistryTerminal } from "./RegistryTerminal";
+import * as PolicyGate from "./PolicyGate";
+import * as RareFeed from "./RareFeed";
 import { createRemotes } from "./RemoteGuard";
 import * as Spawn from "./Spawn";
 import * as Suit from "./Suit";
@@ -164,6 +166,8 @@ export function boot(): void {
 	Suit.start();
 	Exchange.start();
 	Drive.start();
+	PolicyGate.start();
+	RareFeed.start();
 
 	Players.PlayerAdded.Connect(onPlayer);
 	Players.PlayerRemoving.Connect((player) => {
