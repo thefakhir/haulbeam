@@ -50,12 +50,16 @@ export function stormRollTable(rows: ReadonlyArray<OddsRow>): Array<OddsRow> {
 	return stormTable(rows, mutationOddsBp());
 }
 
-/** Pays each contributor still in the server, through the ledger. Frozen profiles get nothing. */
-function reward(fill: DriveFill): void {
+/**
+ * Pays each contributor still in the server, through the ledger. Frozen profiles get nothing, and
+ * neither does a player who is leaving (a leaver can trigger the fill by lowering the target).
+ */
+function reward(fill: DriveFill, leaving?: Player): void {
 	for (const c of fill.contributors) {
 		const player = Players.GetPlayerByUserId(c.userId);
-		const session = player ? Profile.sessionOf(player) : undefined;
-		if (!player || !session || session.frozen()) continue;
+		if (!player || player === leaving || player.Parent !== Players) continue;
+		const session = Profile.sessionOf(player);
+		if (!session || session.frozen()) continue;
 		const data = session.data();
 		const amount = driveReward(dockRateBp(data, ECONOMY), DRIVE.rewardDockSeconds, DRIVE.rewardMinScrap);
 		if (mintScrap(data, SOURCE_DRIVE, amount)) {
@@ -65,10 +69,10 @@ function reward(fill: DriveFill): void {
 	}
 }
 
-function onFill(fill: DriveFill | undefined): void {
+function onFill(fill: DriveFill | undefined, leaving?: Player): void {
 	if (fill) {
 		print(`[Haulbeam] Salvage Drive filled by ${fill.contributors.size()} players; Bonus Storm until ${fill.stormEndsAt}`);
-		const [ok, err] = pcall(() => reward(fill));
+		const [ok, err] = pcall(() => reward(fill, leaving));
 		if (!ok) warn(`[Haulbeam] Salvage Drive reward failed: ${tostring(err)}`);
 	}
 	publish();
@@ -92,7 +96,7 @@ export function onTowDocked(player: Player): void {
 function countPlayers(leaving?: Player): void {
 	let n = 0;
 	for (const p of Players.GetPlayers()) if (p !== leaving) n += 1;
-	onFill(meter.setPlayers(n, serverClock.now()));
+	onFill(meter.setPlayers(n, serverClock.now()), leaving);
 }
 
 /** The beacon mast: the uploaded beacon_mast mesh once the art has loaded, else its fallback. */

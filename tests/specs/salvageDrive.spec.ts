@@ -111,6 +111,23 @@ describe("storm window", (it) => {
 		expect(meter.addTow(1, "Ada", 401).counted).toBe(true);
 		expect(meter.points()).toBe(1);
 	});
+	it("fills again after a storm, with the server tick running between tows", () => {
+		const meter = nearlyFull();
+		meter.addTow(1, "Ada", 100);
+		const firstEnd = meter.stormEndsAt();
+		let t = firstEnd + 1;
+		let fill = undefined as ReturnType<DriveMeter["addTow"]>["fill"];
+		for (let i = 0; i < meter.target() && fill === undefined; i++) {
+			meter.update(t);
+			fill = meter.addTow(2, "Bo", t).fill;
+			meter.update(t + 0.5);
+			if (i === 2) expect(meter.points()).toBe(3);
+			t += 20;
+		}
+		check(fill !== undefined, "no second fill");
+		check(fill!.stormEndsAt > firstEnd, "the second storm is not later");
+		expect(meter.beaconNames().join(",")).toBe("Bo");
+	});
 	it("does not refill when the player count changes after a storm ends", () => {
 		const meter = nearlyFull();
 		meter.addTow(1, "Ada", 100);

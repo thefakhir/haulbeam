@@ -52,6 +52,8 @@ export class DriveMeter {
 	private progress = 0;
 	private players = 1;
 	private stormEnds = 0;
+	/** Set when a storm starts; the meter goes back to zero once, when that storm ends. */
+	private resetPending = false;
 	private entries = new Map<number, Entry>();
 	private nextOrder = 0;
 	private beacon: ReadonlyArray<string> = [];
@@ -103,7 +105,8 @@ export class DriveMeter {
 	 * so the caller republishes. Safe to call every tick.
 	 */
 	update(now: number): boolean {
-		if (this.stormEnds === 0 || this.stormActive(now) || this.progress === 0) return false;
+		if (!this.resetPending || this.stormActive(now)) return false;
+		this.resetPending = false;
 		this.progress = 0;
 		return true;
 	}
@@ -143,6 +146,7 @@ export class DriveMeter {
 		this.nextOrder = 0;
 		this.progress = this.target();
 		this.stormEnds = now + this.rules.storm.durationSeconds;
+		this.resetPending = true;
 		return { contributors, stormEndsAt: this.stormEnds };
 	}
 }
