@@ -2,7 +2,9 @@
 	"name": "haulbeam",
 	"globIgnorePaths": [
 		"**/package.json",
-		"**/tsconfig.json"
+		"**/tsconfig.json",
+		"**/golden",
+		"**/golden/**"
 	],
 	"tree": {
 		"$className": "DataModel",

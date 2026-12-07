@@ -3,5 +3,5 @@
   "version": "0.0.0",
   "private": true,
   "license": "MIT",
-  "description": "Pure, Roblox-free seeded random helpers. Compiled by the root roblox-ts project."
+  "description": "Pure, deterministic random helpers: hash32 (FNV-1a), xorshift32 and basis-point weighted pick. Compiled by the root roblox-ts project."
 }
