@@ -202,16 +202,16 @@ section("fail-safe", function()
 	local clock = fakeClock(T0)
 	local state = stateMod.LiveConfigState.new(clock)
 	state:apply({ kind = "value", raw = { flags = { ["debug.grant"] = false }, minContentVersion = 1 } })
+	local damaged = state:apply({ kind = "value", raw = { flags = "broken", minContentVersion = "1" } })
+	check(damaged.kind == "applied", "a value with damaged fields applies")
+	check(config.flagValue(state:config(), "debug.grant") == false, "a damaged flags field keeps the override")
+	check(state:config().minContentVersion == 1, "a damaged minContentVersion keeps the previous value")
 	clock.t += stateMod.REFRESH_SECONDS
 	local kept = state:poll(function()
 		return { kind = "error", message = "smoke: store down" }
 	end)
 	check(kept ~= nil and kept.kind == "kept", "a read error keeps the last good config")
 	check(config.flagValue(state:config(), "debug.grant") == false, "the override survives the error")
-	local damaged = state:apply({ kind = "value", raw = { flags = "broken", minContentVersion = "1" } })
-	check(damaged.kind == "applied", "a value with damaged fields applies")
-	check(config.flagValue(state:config(), "debug.grant") == false, "a damaged flags field keeps the override")
-	check(state:config().minContentVersion == 1, "a damaged minContentVersion keeps the previous value")
 	clock.t += stateMod.RETRY_SECONDS
 	local absent = state:poll(function()
 		return { kind = "absent" }
