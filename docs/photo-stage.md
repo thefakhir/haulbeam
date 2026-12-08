@@ -16,7 +16,9 @@ launch data `{"photo": 1}`.
    from your emitter to the Strider's chest, raises your arm and hides the HUD and the Roblox menus.
    The output log prints `photo stage: camera fixed, HUD hidden`.
 4. Set the Roblox window to a 16:9 size (1920x1080 if the screen allows), and take the screenshot
-   (the Roblox screenshot key or the Windows Snipping Tool).
+   (the Roblox screenshot key or the Windows Snipping Tool). The
+   camera's field of view is vertical, so a narrower window cuts the sides off: the avatar, at the
+   left edge, is the first thing lost.
 5. Compose it with the same text layer as the Blender thumbnails:
    `python3 -I tools/py/thumbnail_compose.py --ingame <capture.png>` writes
    `art/renders/thumbnails/thumbnail_c.png` and checks the wordmark contrast. It does not need the

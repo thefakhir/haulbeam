@@ -38,7 +38,8 @@ function hideHud(player: Player): void {
 	gui.ChildAdded.Connect(off);
 }
 
-/** Motor6D transforms for the pose, set after the animator each frame. R15 first, then R6. */
+/** Joint offsets for the pose, R15 first, then R6. They are applied to each joint's C0, not to
+ *  Transform: the Animator rewrites Transform every frame, so a raise set there never shows. */
 function poseJoints(character: Model): Array<[Motor6D, CFrame]> {
 	const out = new Array<[Motor6D, CFrame]>();
 	const find = (part: string, joint: string) => {
@@ -94,10 +95,16 @@ function run(player: Player): void {
 		const root = player.Character?.FindFirstChild("HumanoidRootPart");
 		return root !== undefined && root.IsA("BasePart") ? root : undefined;
 	});
+	const posed = new Set<Motor6D>();
 	RunService.Stepped.Connect(() => {
 		const character = player.Character;
 		if (character === undefined) return;
-		for (const [joint, cf] of poseJoints(character)) joint.Transform = cf;
+		for (const [joint, cf] of poseJoints(character)) {
+			// Once per joint: its own C0 times the raise (or lean).
+			if (posed.has(joint)) continue;
+			posed.add(joint);
+			joint.C0 = joint.C0.mul(cf);
+		}
 		const grip = stage.FindFirstChild(PHOTO_GRIP, true);
 		if (grip !== undefined && grip.IsA("Attachment")) {
 			beam.show(grip);
