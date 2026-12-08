@@ -5,11 +5,14 @@
 // Placement, in the main HUD's coordinates (IgnoreGuiInset off): the Scrap counter keeps the top
 // centre to y 72, so the run panel sits under it (the towing band is empty in a run; the Drive
 // meter and the first-session guide step aside while DailyRunning is set). The menu rail keeps the
-// left edge, so the debug overlay goes bottom right, above Reset and Leave.
+// left edge, so the debug overlay goes bottom right, above Reset and Leave. A menu panel opened
+// during the run covers the top centre, so the run panel and the debug overlay step aside while a
+// menu is open (as the Drive meter does); the finish card is narrow enough to clear the rail.
 import { Players, RunService, Workspace } from "@rbxts/services";
 import { CourseSpec } from "@haulbeam/seeded-chunk-grid";
 import { DAILY_ATTR, REFUSAL_TEXT, RunResult, RunSnapshot } from "shared/daily/contract";
 import { formatRunTime } from "shared/daily/format";
+import { onMenuChange } from "./MenuRail";
 import { COLORS, uiFont } from "./theme";
 
 /** Top of the run panel: under the Scrap counter (y 8, 64 tall) with a gap. */
@@ -64,12 +67,25 @@ export function createDailyHud(onReset: () => void, onLeave: () => void): DailyH
 	let snap: RunSnapshot | undefined;
 	let finishedMs: number | undefined;
 	let conn: RBXScriptConnection | undefined;
+	let top: Frame | undefined;
+	let menuOpen = false;
+
+	function stepAside() {
+		if (top) top.Visible = !menuOpen;
+		if (debugText) debugText.Visible = !menuOpen;
+	}
+	onMenuChange((id) => {
+		menuOpen = id !== undefined;
+		stepAside();
+	});
 
 	function teardown() {
 		conn?.Disconnect();
 		conn = undefined;
 		gui?.Destroy();
 		gui = undefined;
+		top = undefined;
+		debugText = undefined;
 		snap = undefined;
 		finishedMs = undefined;
 	}
@@ -82,7 +98,7 @@ export function createDailyHud(onReset: () => void, onLeave: () => void): DailyH
 			gui.Name = "DailyHud";
 			gui.ResetOnSpawn = false;
 			gui.IgnoreGuiInset = false;
-			const top = new Instance("Frame");
+			top = new Instance("Frame");
 			top.Name = "Top";
 			top.AnchorPoint = new Vector2(0.5, 0);
 			top.Position = new UDim2(0.5, 0, 0, TOP_Y);
@@ -111,6 +127,7 @@ export function createDailyHud(onReset: () => void, onLeave: () => void): DailyH
 				debugText.TextYAlignment = Enum.TextYAlignment.Bottom;
 				debugText.FontFace = Font.fromEnum(Enum.Font.Code);
 			}
+			stepAside();
 			gui.Parent = Players.LocalPlayer.WaitForChild("PlayerGui");
 			conn = RunService.RenderStepped.Connect(() => {
 				if (!timer || !snap) return;
@@ -135,7 +152,7 @@ export function createDailyHud(onReset: () => void, onLeave: () => void): DailyH
 		finish(result) {
 			finishedMs = result.timeMs;
 			if (!gui) return;
-			const card = label("Finish", gui, UDim2.fromOffset(520, 90), new UDim2(0.5, -260, 0.35, 0), 32);
+			const card = label("Finish", gui, UDim2.fromOffset(400, 90), new UDim2(0.5, -200, 0.35, 0), 28);
 			card.BackgroundTransparency = 0.15;
 			card.BackgroundColor3 = COLORS.surface2;
 			card.Text = `Derelict cleared in ${formatRunTime(result.timeMs)}\nPar ${formatRunTime(result.parMs)}${result.practice ? "  (Practice Day)" : ""}`;
