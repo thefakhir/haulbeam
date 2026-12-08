@@ -8,7 +8,8 @@ import { PLAYER_ATTR } from "shared/fleet/contract";
 import { TRAINING_ATTR, upgradeAttr } from "shared/training/contract";
 import { beamLengthOf, levelOf, padCountOf, toleranceOf } from "shared/training/upgrades";
 import { ProfileSession, openProfile } from "shared/profile/session";
-import { ProfileV1, newProfile } from "shared/profile/schema";
+import { ProfileV1, botCount, newProfile } from "shared/profile/schema";
+import { TUTORIAL_ATTR, normalizeTutorialStep } from "shared/tutorial/steps";
 import { ZONE_ATTR, encodeZoneList } from "shared/zones/contract";
 import { normalizeRelayList, normalizeZoneList } from "shared/zones/state";
 import { guidIds } from "../ids";
@@ -46,6 +47,13 @@ export function onFreeze(handler: (player: Player) => void): void {
 	freezeHandlers.push(handler);
 }
 
+const loadHandlers = new Array<(player: Player) => void>();
+
+/** Calls `handler` after a player's profile has loaded and opened, before their character loads. */
+export function onLoad(handler: (player: Player) => void): void {
+	loadHandlers.push(handler);
+}
+
 export function sessionOf(player: Player): ProfileSession | undefined {
 	return sessions.get(player.UserId);
 }
@@ -66,6 +74,7 @@ export function publishAttributes(player: Player): void {
 	for (const id of UPGRADE_IDS) player.SetAttribute(upgradeAttr(id), levelOf(data, id));
 	player.SetAttribute(ZONE_ATTR.zones, encodeZoneList(normalizeZoneList(data.zones ?? [])));
 	player.SetAttribute(ZONE_ATTR.relays, encodeZoneList(normalizeRelayList(data.relays ?? [])));
+	player.SetAttribute(TUTORIAL_ATTR, normalizeTutorialStep(data.tutorialStep, botCount(data)));
 }
 
 /**
@@ -132,6 +141,10 @@ function loadOnce(player: Player): { session: ProfileSession; lastSeenBefore: nu
 	sessions.set(player.UserId, opened.session);
 	player.SetAttribute(PLAYER_ATTR.profileLoaded, true);
 	publishAttributes(player);
+	for (const handler of loadHandlers) {
+		const [handled, handlerErr] = pcall(handler, player);
+		if (!handled) warn(`[Haulbeam] profile load handler failed for ${player.UserId}: ${tostring(handlerErr)}`);
+	}
 	return { session: opened.session, lastSeenBefore: opened.lastSeenBefore };
 }
 

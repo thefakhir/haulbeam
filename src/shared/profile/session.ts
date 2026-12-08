@@ -5,7 +5,8 @@
 //
 // Open (in this order, PLAN 2.2):
 //   1. Refuse a save whose schema is newer than this build, before anything touches it.
-//   2. Run migrations, then Reconcile (fills defaults for fields added since the save).
+//   2. Run migrations, then Reconcile (fills defaults for fields added since the save), then
+//      settle the first-time guide's step (shared/tutorial/steps normalizeTutorialStep).
 //   3. AddUserId, new session nonce, then the first ledger audit; the result is the first
 //      "last good" copy. A save that fails it badly is frozen with its gap booked once into the
 //      ledger (checkAtOpen), so it is not rolled back on every later save.
@@ -13,9 +14,11 @@
 //   - ok: the data becomes the new last good copy;
 //   - small (first time this session): the gap goes into ledger.drift and is reported;
 //   - freeze: the last good copy is put back into Data, frozenReason is set, and the economy
-//     remotes refuse this player until the owner unfreezes the profile (slice 9a).
+//     remotes refuse this player until the owner unfreezes the profile through the live config
+//     unfreeze list (unfreeze below).
 import { Audit, Response, audit, recordDrift, respond } from "@haulbeam/ledger";
 import { IdSource } from "shared/ids";
+import { normalizeTutorialStep } from "shared/tutorial/steps";
 import { MIGRATIONS, Migration, migrateProfile } from "./migrate";
 import { LATEST_SCHEMA, ProfileV1, botCount, deepCopy } from "./schema";
 
@@ -130,6 +133,23 @@ export class ProfileSession {
 	}
 
 	/**
+	 * Lifts a freeze (the operator's live-config unfreeze list). Clears frozenReason and records the
+	 * ticket in the live data and in the last good copy, so a later restore does not bring the
+	 * freeze back and the same ticket never unfreezes this profile twice. Nothing else changes:
+	 * the data a freeze restored stays as it is, and the next save is audited as usual.
+	 * Returns false (and does nothing) when the profile is not frozen.
+	 */
+	unfreeze(ticket: number): boolean {
+		const data = this.profile.Data;
+		if (data.frozenReason === undefined) return false;
+		data.frozenReason = undefined;
+		data.unfreezeTicket = ticket;
+		this.lastGood.frozenReason = undefined;
+		this.lastGood.unfreezeTicket = ticket;
+		return true;
+	}
+
+	/**
 	 * Replaces the data with a fresh profile (the debug /resetme command), keeping the session.
 	 * The new data is consistent, so it is also the new last good copy.
 	 */
@@ -154,6 +174,9 @@ export function openProfile(profile: ProfileLike<ProfileV1>, userId: number, dep
 	}
 	if (migrated.steps > 0) profile.Data = migrated.data as unknown as ProfileV1;
 	profile.Reconcile();
+	// The first-time guide's step (no schema bump: Reconcile filled the default for older saves,
+	// and a returning player with bots skips the guide).
+	profile.Data.tutorialStep = normalizeTutorialStep(profile.Data.tutorialStep, botCount(profile.Data));
 	profile.AddUserId(userId);
 	profile.Data.sessionNonce = deps.ids.next();
 	const lastSeenBefore = profile.Data.lastSeen;

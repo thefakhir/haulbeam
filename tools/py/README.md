@@ -23,3 +23,17 @@ python3 -I tools/py/ref_rng.py --check   # exit 1 if any generated file is out o
 Before writing, it checks itself against the published FNV-1a test vectors and the slice-0
 values in `smoke/bit32-golden.luau`. The Lune spec `tests/specs/rng.spec.ts` checks the compiled
 package against every vector.
+
+## econ_weekly.py
+
+Turns the nightly audit reports of one ISO week (`build/audit/`, written by `scripts/audit.sh`)
+into `docs/economy/weekly/<target>-<YYYY-Www>.json`: a row per audit, the latest balance
+distribution and Gini, invariant counts, and signals compared with last week's file (Gini rising,
+median balance up more than 3x, large ledger violations). Aggregates only; no profile keys or
+user ids. `--analytics FILE` stores Analytics Query API aggregates for the week as given; fetching
+them is not wired yet.
+
+```sh
+python3 -I tools/py/econ_weekly.py                 # TEST, the newest report's week
+python3 -I tools/py/econ_weekly.py --target PROD --week 2026-W51 --stdout
+```

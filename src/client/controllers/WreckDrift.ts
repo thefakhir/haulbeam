@@ -51,6 +51,8 @@ export interface WreckDriftController {
 	getPhysicalPosition(wreckId: string): Vector3 | undefined;
 	/** The physical (towed) wreck's part, if it exists (slice 3 reads its tow attributes). */
 	getPhysicalPart(wreckId: string): BasePart | undefined;
+	/** The local drifting copy of a wreck, if any (the first-time guide highlights it). */
+	getLocalPart(wreckId: string): BasePart | undefined;
 }
 
 function physicalWrecks(): Instance | undefined {
@@ -214,13 +216,20 @@ export function startWreckDrift(): WreckDriftController {
 
 	return {
 		getTargets() {
+			// Positions come from the drift path now, not from the parts: a part that has just
+			// become visible has not been moved yet (it would sit at the origin for a frame).
+			const now = Workspace.GetServerTimeNow();
+			const physical = physicalIds();
 			const out = new Array<TargetCandidate>();
 			for (const [id, w] of wrecks) {
-				if (visible.get(id) !== true) continue;
-				const p = w.part.Position;
-				out.push({ id, position: { x: p.X, y: p.Y, z: p.Z } });
+				const spec = w.spec;
+				if (spec === undefined || w.wobble === undefined || isTowed(w, physical)) continue;
+				out.push({ id, position: sampleDrift(spec, now, w.wobble) });
 			}
 			return out;
+		},
+		getLocalPart(wreckId) {
+			return wrecks.get(wreckId)?.part;
 		},
 		getBeamAttachment(wreckId) {
 			const physical = findPhysical(wreckId);

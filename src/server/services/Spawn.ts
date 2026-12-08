@@ -6,7 +6,7 @@
 import { ReplicatedStorage } from "@rbxts/services";
 import { WRECK_TYPES, WRECK_TYPE_IDS, WreckType, WreckTypeId } from "shared/content/generated";
 import { ZoneId } from "shared/content/generatedZones";
-import { WRECK_ATTR, WRECK_FEED_FOLDER, writeWreckSpec } from "shared/tow/contract";
+import { WRECK_ATTR, WRECK_FEED_FOLDER, writeDriftSpec, writeWreckSpec } from "shared/tow/contract";
 import { Vec3 } from "shared/tow/vec";
 import { WreckEntry, WreckSpawnType, WreckTable } from "shared/towserver/wreckTable";
 import { ZoneSpawnerConfig, spawnerConfigs } from "shared/zones/spawn";
@@ -108,6 +108,17 @@ export function setTowedBy(id: string, userId: number | undefined): void {
 	const entry = source.get(id);
 	if (entry) entry.towedBy = userId;
 	feedEntry(id)?.SetAttribute(WRECK_ATTR.towedBy, userId ?? 0);
+}
+
+/**
+ * A towed wreck was dropped at `at`: it hovers there from now on, for its owner and everyone
+ * else, instead of going back to its old drift path (WreckTable.rehome, which also sets the
+ * expiry). Call while it is still marked as towed, so clients never draw the old path.
+ */
+export function rehomeWreck(id: string, at: Vec3): void {
+	const entry = owner.get(id)?.table.rehome(id, at);
+	const node = feedEntry(id);
+	if (entry && node) writeDriftSpec(node, entry.spec);
 }
 
 /** Removes a wreck for good (docked). */

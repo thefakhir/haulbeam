@@ -9,6 +9,9 @@
 # Everything else goes to stderr. It also writes a local build record,
 # build/releases/<commit>.json (git-ignored): commit, place sha256, TEST place
 # and version; smoke-test.sh --version N adds its result to the same record.
+# The commit and "dirty" come from build.sh's stamp (<file>.stamp); a file built
+# from another commit than HEAD is refused, and a file with no matching stamp is
+# recorded as dirty (fine for TEST; the PROD gate refuses it).
 #
 # --dry-run checks the file and settings, then prints the request it would
 # send (method, URL, form fields, the key shown as <redacted>) without any
@@ -35,6 +38,7 @@
 #   [ASSUMED] polling every 2 s for up to 5 minutes is enough for a small place.
 source "$(dirname "$0")/lib.sh"
 source "$(dirname "$0")/lib-cloud.sh"
+source "$(dirname "$0")/lib-release.sh"
 
 usage() { echo "usage: $(basename "$0") [--dry-run] <place.rbxl|place.rbxlx>" >&2; exit 2; }
 
@@ -60,6 +64,16 @@ case "$FILE" in
 esac
 command -v jq >/dev/null 2>&1 || die "jq is not installed."
 
+# Which commit the bytes came from: build.sh's stamp next to the file. A file built from another
+# commit than HEAD is refused, since its build record would be filed under the wrong commit.
+read -r stamp_state stamp_detail <<<"$(build_stamp_status "$FILE")" || true
+case "$stamp_state" in
+  ok) STAMP_DIRTY="$stamp_detail"; STAMPED=true ;;
+  other-commit) die "$(basename "$FILE") was built from commit ${stamp_detail:0:12}, but the checkout is at $(git -C "$HB_ROOT" rev-parse --short=12 HEAD). Run build.sh again (or check out that commit) first; nothing was sent." ;;
+  *) STAMP_DIRTY=true; STAMPED=false; info "note: ${stamp_detail:-no build stamp}; the build record will not allow a PROD release." ;;
+esac
+[[ "$STAMPED" == "false" || "$STAMP_DIRTY" == "false" ]] || info "note: the file was built from a checkout with changes; the build record will not allow a PROD release."
+
 POLL_EVERY="${HB_PUBLISH_POLL_EVERY:-2}"
 POLL_LIMIT="${HB_PUBLISH_POLL_LIMIT:-300}"   # seconds
 
@@ -84,7 +98,7 @@ if ((DRY)); then
   echo "  form    fileContent=@$(basename "$FILE");type=$CTYPE ($size bytes)"
   echo "then GET $CLOUD_BASE/assets/v1/operations/{operationId} every ${POLL_EVERY}s, up to ${POLL_LIMIT}s, until done=true"
   echo "then print response.revisionId"
-  echo "then write build/releases/<commit>.json (commit, place sha256 $(file_sha256 "$FILE"), TEST version)"
+  echo "then write build/releases/<commit>.json (commit, place sha256 $(file_sha256 "$FILE"), TEST version, dirty $STAMP_DIRTY, stamped $STAMPED)"
   if ((${#missing[@]})); then
     echo "pending: ${missing[*]} not set (needed for a real run)."
   else
@@ -141,6 +155,6 @@ published="$(jq -r '.response | if has("isPublished") then .isPublished else (.p
 [[ "$published" == "true" ]] || die "version $version was saved but is not published (check the key has universe:publish)."
 
 info "published TEST place $HB_TEST_PLACE_ID version $version"
-record="$(build_record_write "$FILE" "$HB_TEST_PLACE_ID" "$version")"
+record="$(build_record_write "$FILE" "$HB_TEST_PLACE_ID" "$version" "$STAMP_DIRTY" "$STAMPED")"
 info "build record: ${record#"$HB_ROOT"/}"
 printf '%s\n' "$version"
