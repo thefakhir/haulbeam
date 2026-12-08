@@ -240,7 +240,12 @@ export function createDockPanel(gui: ScreenGui, net: FleetNet): void {
 
 	const setOpen = (value: boolean) => {
 		panel.Visible = value;
-		if (!value) return;
+		if (!value) {
+			// A confirm left open would outlive its panel: closing the panel cancels it.
+			onConfirm = undefined;
+			dialog.Visible = false;
+			return;
+		}
 		status.Text = "";
 		watchFolder();
 		render();
