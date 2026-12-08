@@ -21,6 +21,7 @@ weight and training, and upgrades; later zones, weather and the rest.
 | `variants.json5` | Slice 4: variants (base roll table in bp), income multipliers in bp and paint. Append only. |
 | `families.json5` | Slice 4: bot families shipped so far, with their base palette pair and counted feature. |
 | `spawns.json5` | Slice 4: per zone and rarity tier, a bp table over the models that spawn there. |
+| `registry.json5` | Slice 7: the Registry. One rewarded page per family (models only; the denominator, 25, is asserted against `bots.json5`), the reward thresholds in bp (a family's beam colour at 7500, the dock banner at 7500 overall), the stretch pages (sizes, variants: progress only, no reward field) and the cosmetics. `registry.ts` validates it (pages are families, the denominator, one beam colour per page and one banner, beam colours clear of the default cyan, strain amber and overload red); `tools/codegen-registry.ts` writes `src/shared/content/generatedRegistry.ts`. |
 | `collection.ts` | Slice 4's cross-file rules: every bp table sums to 10,000, ids are unique, spawn tables list only models of their tier, every non-zero tier has a model table, siblings differ in their counted feature. A Node spec (`tests/node/collection.test.ts`) also checks the model pairs and rarity colours against `art/design/palette.json` and the look numbers against `art/design/rarity-looks.json`. |
 
 `scripts/content.sh` validates everything and writes `src/shared/content/generated.ts`

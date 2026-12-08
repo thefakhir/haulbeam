@@ -32,6 +32,7 @@ import { logFunnel, logPerfBucket } from "./Analytics";
 import * as Collection from "./Collection";
 import * as Docks from "./Docks";
 import * as Profile from "./Profile";
+import * as Registry from "./Registry";
 import { onClientRemote, remoteEvent, setPreconditionCheck } from "./RemoteGuard";
 import { REVEAL_REMOTE_NAME } from "shared/collection/reveal";
 
@@ -122,8 +123,8 @@ export function canAccept(player: Player): boolean {
 }
 
 /** Sends the reveal to the player and logs funnel steps 4 (reveal_seen) and 6 (rare_docked). */
-function reveal(player: Player, uid: string, roll: BotRoll, rateBp: number, stored: boolean): void {
-	remoteEvent(REVEAL_REMOTE_NAME)?.FireClient(player, buildRevealPayload({ id: uid, roll, rateBp, stored }));
+function reveal(player: Player, uid: string, roll: BotRoll, rateBp: number, stored: boolean, firstOfModel: boolean): void {
+	remoteEvent(REVEAL_REMOTE_NAME)?.FireClient(player, buildRevealPayload({ id: uid, roll, rateBp, stored, firstOfModel }));
 	reportReveal(
 		{
 			revealSeen() {
@@ -151,10 +152,12 @@ export function onDocked(player: Player, wreckId: string, beamPowerGain: number)
 	const bot = roll ? rolledBot(toBotFields(roll)) : placeholderBot(PLACEHOLDER_ROLLS);
 	const result = rebootBot(data, bot, guidIds, capsOf(data), beamPowerGain);
 	if (result.ok) {
+		// The Registry records the bot (slice 7); the reveal card shows NEW for a first sighting.
+		const firstOfModel = Registry.onBotDocked(player, data, bot)?.firstOfModel === true;
 		refresh(player, result.uid);
 		// A bot sent to storage earns nothing: the card says so instead of showing a rate.
 		const stored = result.placed === "storage";
-		if (roll) reveal(player, result.uid, roll, stored ? 0 : botRateBp(bot, ECONOMY), stored);
+		if (roll) reveal(player, result.uid, roll, stored ? 0 : botRateBp(bot, ECONOMY), stored, firstOfModel);
 	}
 	return result;
 }

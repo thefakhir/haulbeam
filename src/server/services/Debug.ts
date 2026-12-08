@@ -13,6 +13,7 @@ import * as Fleet from "./Fleet";
 import { flag } from "./Flags";
 import * as Income from "./Income";
 import * as Profile from "./Profile";
+import * as Registry from "./Registry";
 
 function allowed(player: Player, name: FlagName): boolean {
 	return debugAllowed({
@@ -33,6 +34,7 @@ function resetMe(player: Player): void {
 	session.replaceData(newProfile());
 	Income.reset(player);
 	Fleet.refresh(player);
+	Registry.attach(player, Fleet.plotOf(player));
 	print(`[Haulbeam] debug: profile reset for ${player.UserId}`);
 }
 

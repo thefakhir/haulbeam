@@ -9,6 +9,9 @@ import { REVEAL_REMOTE_NAME, parseRevealPayload, revealCardView } from "shared/c
 import { baseRollTableSource } from "shared/collection/tables";
 import { ART_IMAGES, ArtImageKey } from "shared/generated/art";
 import { ATTR_READY, REMOTES_FOLDER } from "shared/tow/contract";
+import type { ModelId } from "shared/content/generatedCollection";
+import { buildPortrait, canPortrait } from "./registry/viewports";
+import { isLite } from "./settings/lite";
 import { ZONE_ATTR } from "shared/zones/contract";
 import { isZoneId } from "shared/zones/state";
 import { registerMenu } from "./ui/MenuRail";
@@ -17,6 +20,20 @@ import { RevealCard, createRevealCard } from "./ui/RevealCard";
 
 /** The card slides up with the bot's name, 1.6 s into the reboot (bible 6.6). */
 const CARD_AT = 1.6;
+
+/**
+ * The card's portrait: the bot's mesh in a ViewportFrame (slice 7, client/registry/viewports) when
+ * it has loaded and Lite mode is off, else the family emblem.
+ */
+function portrait(model: ModelId): ((slot: Frame) => void) | undefined {
+	const fallback = emblem(modelOf(model).family);
+	if (isLite() || !canPortrait(model)) return fallback;
+	return (slot) => {
+		const vf = buildPortrait(model, false);
+		if (vf) vf.Parent = slot;
+		else fallback?.(slot);
+	};
+}
 
 /** The family emblem in the card's portrait slot, when the family has one. */
 function emblem(family: string): ((slot: Frame) => void) | undefined {
@@ -67,7 +84,7 @@ export function startCollectionClient(): void {
 			const view = revealCardView(payload);
 			task.delay(CARD_AT, () => {
 				card?.destroy();
-				card = createRevealCard(gui, { view, portrait: emblem(modelOf(payload.model).family) });
+				card = createRevealCard(gui, { view, portrait: portrait(payload.model) });
 			});
 		});
 	});

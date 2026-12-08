@@ -16,6 +16,9 @@ import { UpgradeId } from "shared/content/generated";
 import { ZoneId } from "shared/content/generatedZones";
 import { ZONE_REMOTES, ZONE_RESULT_EVENT } from "shared/zones/contract";
 import { isZoneId } from "shared/zones/state";
+import { CosmeticId, CosmeticSlot } from "shared/content/generatedRegistry";
+import { cosmeticOf, isCosmeticId, isCosmeticSlot } from "shared/registry/book";
+import { REGISTRY_REMOTES } from "shared/registry/contract";
 
 /** Longest string any remote accepts. */
 export const MAX_STRING_LENGTH = 32;
@@ -204,6 +207,33 @@ export const BuyRelayPad: ClientRemoteSpec<[ZoneId]> = {
 	parse: parseZoneIdOnly,
 };
 
+/**
+ * Client wears a cosmetic it owns, or takes a slot off: EquipCosmetic(slot, cosmeticId | "").
+ * The id must be a known cosmetic of that slot; ownership is the handler's check. Moves no value.
+ */
+export const EquipCosmetic: ClientRemoteSpec<[CosmeticSlot, CosmeticId | ""]> = {
+	name: REGISTRY_REMOTES.equip,
+	ratePerSecond: 2,
+	burst: 3,
+	preconditions: ["ready", "profileLoaded"],
+	parse: (args) => {
+		if (args.size() !== 2) return undefined;
+		const [slot, id] = [args[0], args[1]];
+		if (!isCosmeticSlot(slot) || !typeIs(id, "string") || id.size() > MAX_STRING_LENGTH) return undefined;
+		if (id === "") return [slot, ""];
+		return isCosmeticId(id) && cosmeticOf(id).slot === slot ? [slot, id] : undefined;
+	},
+};
+
+/** Client opened the Registry screen: RegistryOpened(). Logs funnel step 8 once per session. */
+export const RegistryOpened: ClientRemoteSpec<[]> = {
+	name: REGISTRY_REMOTES.opened,
+	ratePerSecond: 1,
+	burst: 2,
+	preconditions: ["ready", "profileLoaded"],
+	parse: (args) => (args.size() === 0 ? [] : undefined),
+};
+
 /** Client saves its "Wear space suit" setting: SetSuit(on). The server dresses the character. */
 export const SetSuit: ClientRemoteSpec<[boolean]> = {
 	name: SUIT_REMOTE,
@@ -224,6 +254,8 @@ export const CLIENT_REMOTES = [
 	BuyUpgrade,
 	UnlockZone,
 	BuyRelayPad,
+	EquipCosmetic,
+	RegistryOpened,
 	SetSuit,
 	SetFadeBots,
 	EvictBot,
@@ -238,6 +270,7 @@ export const CLIENT_REMOTES = [
  * - "docked": DockClaim accepted; the client shows "+1".
  * TRAINING_REMOTES.capacitorResult and upgradeResult: see shared/training/contract.
  * ZONE_RESULT_EVENT: (kind: "unlock" | "relay", zone: ZoneId, ok: boolean, reason: string).
+ * REGISTRY_REMOTES.reward: (cosmeticId: CosmeticId), a Registry reward was just unlocked.
  * EVICT_RESULT_EVENT: (ok: boolean, uid: string, reason: string), the answer to EvictBot.
  */
 export const SERVER_EVENT_NAMES = [
@@ -246,5 +279,6 @@ export const SERVER_EVENT_NAMES = [
 	TRAINING_REMOTES.capacitorResult,
 	TRAINING_REMOTES.upgradeResult,
 	ZONE_RESULT_EVENT,
+	REGISTRY_REMOTES.reward,
 	EVICT_RESULT_EVENT,
 ] as const;

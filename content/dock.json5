@@ -15,7 +15,7 @@
   // while bots fall back to the 12-part primitive: 8 x (12 x 12 bot parts + 12 x 4 pad parts +
   // deck) = 1544. With the bot mesh (4 parts) it is 776. Slice 2 had 800 for 6 pads. The home
   // dock look adds 5 parts a plot (the dock_home mesh's 4 slot parts or its 4-part stand-in, plus
-  // the name sign): 1584 at worst.
+  // the name sign) and slice 7's Registry banner one panel part a plot: 1592 at worst.
   serverPartBudget: 1600,
   // Most parts one bot may use (PLAN 1.10).
   maxPartsPerBot: 12,

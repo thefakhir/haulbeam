@@ -9,6 +9,7 @@ import { placeholderBot, rebootBot } from "shared/fleet/fleet";
 import { Migration, isFutureSchema, migrateProfile } from "shared/profile/migrate";
 import { LATEST_SCHEMA, ProfileV1, deepCopy, newProfile } from "shared/profile/schema";
 import { FREEZE_REASON, SessionDeps, openProfile } from "shared/profile/session";
+import { backfill } from "shared/registry/book";
 import { DataStoreFake } from "./fakes/dataStoreFake";
 import { ProfileStoreFake } from "./fakes/profileStoreFake";
 import { describe, expect } from "./harness";
@@ -30,6 +31,12 @@ function store(): ProfileStoreFake<ProfileV1> {
 }
 
 describe("profile load", (it) => {
+	it("starts a new profile with an empty Registry and no cosmetics (slice 7)", () => {
+		const p = newProfile();
+		expect(next(p.registry)[0] === undefined).toBe(true);
+		expect(p.cosmetics.owned.size()).toBe(0);
+		expect(p.cosmetics.equipped.beam === undefined && p.cosmetics.equipped.banner === undefined).toBe(true);
+	});
 	it("starts a new profile with no zones and no Relay Pads (slice 5)", () => {
 		const p = newProfile();
 		expect(p.zones.size()).toBe(0);
@@ -62,6 +69,12 @@ describe("profile load", (it) => {
 		expect(p.Data.zones !== undefined && p.Data.zones.size() === 0).toBe(true);
 		expect(p.Data.relays !== undefined && p.Data.relays.size() === 0).toBe(true);
 		expect(p.Data.beamPower).toBe(PROFILE_V1_FIXTURE.beamPower);
+		// Slice 7: no Registry or cosmetics yet; Reconcile fills them in empty, and the server
+		// backfills the Registry from the two saved bots (one model).
+		expect(p.Data.registry !== undefined && next(p.Data.registry)[0] === undefined).toBe(true);
+		expect(p.Data.cosmetics !== undefined && p.Data.cosmetics.owned.size() === 0).toBe(true);
+		expect(backfill(p.Data.registry, p.Data.bots)).toBe(1);
+		expect(p.Data.registry.scuttler_rustback !== undefined).toBe(true);
 		// The first-time guide: the older save has bots, so the returning player skips it.
 		expect(p.Data.tutorialStep).toBe("done");
 	});

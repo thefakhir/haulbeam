@@ -74,6 +74,13 @@ export interface ProfileV1 {
 	relays: Array<string>;
 	/** Uids of the bots on dock pads, in pad order. The rest are in storage. */
 	docked: Array<string>;
+	/**
+	 * The Registry (slice 7): model id -> the sizes and variants seen as bitmasks (bit i = the
+	 * i-th size or variant in content). A key present means the model has been seen.
+	 */
+	registry: Record<string, RegistryEntry>;
+	/** Account-bound cosmetics (slice 7): ids owned, and the one worn in each slot. */
+	cosmetics: CosmeticsState;
 	/** Offline income waiting on the "While you were away" claim, in Scrap. */
 	offlinePending: number;
 	/**
@@ -91,6 +98,18 @@ export interface ProfileV1 {
 	tutorialStep: string;
 }
 
+/** One seen model in the Registry. */
+export interface RegistryEntry {
+	sizes: number;
+	variants: number;
+}
+
+/** Cosmetic ids are strings: a save may hold a cosmetic this build lacks. */
+export interface CosmeticsState {
+	owned: Array<string>;
+	equipped: { beam?: string; banner?: string };
+}
+
 /** A fresh profile: the ProfileStore template. */
 export function newProfile(): ProfileV1 {
 	return {
@@ -106,6 +125,8 @@ export function newProfile(): ProfileV1 {
 		relays: [],
 		bots: {},
 		docked: [],
+		registry: {},
+		cosmetics: { owned: [], equipped: {} },
 		offlinePending: 0,
 		settings: { lite: "auto", suit: true, fadeBots: true },
 		lastSeen: 0,

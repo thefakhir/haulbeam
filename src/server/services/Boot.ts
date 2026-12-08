@@ -19,6 +19,8 @@ import * as Fleet from "./Fleet";
 import * as Flags from "./Flags";
 import * as Income from "./Income";
 import * as Profile from "./Profile";
+import * as Registry from "./Registry";
+import { buildRegistryTerminal } from "./RegistryTerminal";
 import { createRemotes } from "./RemoteGuard";
 import * as Spawn from "./Spawn";
 import * as Suit from "./Suit";
@@ -91,6 +93,7 @@ export function onPlayer(player: Player): void {
 			// A loaded profile with no plot (left mid-load, or the plot was lost): fail the join
 			// so the session is ended and the player sees why, instead of waiting with no character.
 			if (!Fleet.attach(player, loaded.lastSeenBefore)) error("the profile loaded but the plot could not be attached");
+			Registry.attach(player, Fleet.plotOf(player));
 			loadCharacter(player);
 		});
 		if (ok) return;
@@ -121,6 +124,7 @@ export function startArt(): void {
 		loadAll();
 		dressDockRing();
 		dressZones();
+		buildRegistryTerminal();
 		// Plots and bots built while the art was loading switch to the meshes now.
 		Docks.refreshPads();
 		refreshHomes();
@@ -133,6 +137,7 @@ export function startArt(): void {
 export function boot(): void {
 	buildWorld();
 	buildZoneWorld();
+	buildRegistryTerminal();
 	startArt();
 	createRemotes();
 	Profile.start();
@@ -141,6 +146,7 @@ export function boot(): void {
 	// A player sent back out of a zone they have not opened lets go of their wreck.
 	Zone.setOnSentBack((player) => Tow.dropTow(player, "zone_locked"));
 	Fleet.start();
+	Registry.start();
 	Income.start();
 	Debug.start();
 	Collection.start();
