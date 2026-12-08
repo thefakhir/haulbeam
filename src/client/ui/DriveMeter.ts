@@ -7,10 +7,12 @@
 // toasts. The space left of the Scrap counter goes to the weather bar and the space right of it
 // to the +Scrap and Beam Power pops, so the meter sits under the band instead.
 // The first-time guide panel (ui/TutorialGuide) is also top centre from y 120 and shows only during
-// a new player's first tows, so this meter hides while that panel is visible. Keep BAND_BOTTOM in
-// step with the tension bar.
+// a new player's first tows, so this meter hides while that panel is visible. The menu panels
+// (ui/MenuRail) also cover the top centre, so it hides while a menu is open too. Keep BAND_BOTTOM
+// in step with the tension bar.
 import { Players, RunService, Workspace } from "@rbxts/services";
 import { DRIVE_ATTR, meterText } from "shared/drive/contract";
+import { onMenuChange } from "./MenuRail";
 import { COLORS, GLASS_TRANSPARENCY, uiFont } from "./theme";
 
 /** Lowest edge of the towing band: the tension bar (y 80, 30 tall) and the zone result (y 80, 36 tall). */
@@ -75,9 +77,10 @@ export function createDriveMeter(gui: ScreenGui, folder: Instance): void {
 		return guide !== undefined && guide.Visible;
 	};
 
+	let menuOpen = false;
 	let lastText = "";
 	const draw = () => {
-		panel.Visible = !guideShowing();
+		panel.Visible = !menuOpen && !guideShowing();
 		const points = num(folder, DRIVE_ATTR.points);
 		const target = math.max(1, num(folder, DRIVE_ATTR.target));
 		const left = num(folder, DRIVE_ATTR.stormEndsAt) - Workspace.GetServerTimeNow();
@@ -94,6 +97,10 @@ export function createDriveMeter(gui: ScreenGui, folder: Instance): void {
 	for (const name of [DRIVE_ATTR.points, DRIVE_ATTR.target, DRIVE_ATTR.stormEndsAt]) {
 		folder.GetAttributeChangedSignal(name).Connect(draw);
 	}
+	onMenuChange((id) => {
+		menuOpen = id !== undefined;
+		draw();
+	});
 	// The countdown ticks once a second on its own; the draw skips when nothing changed.
 	let acc = 0;
 	RunService.Heartbeat.Connect((dt) => {
