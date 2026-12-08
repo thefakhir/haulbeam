@@ -79,6 +79,11 @@
     { key: "kz4_exchange_stall", path: "ship-beam-props/kz4_exchange_stall.glb" },
     // Slice 12: the Salvage Drive beacon mast on the Dock Ring deck.
     { key: "beacon_mast", path: "ship-beam-props/beacon_mast.glb" },
+    // Slice 14: the Daily Derelict. The Colossus ribcage landmark along the set-piece rooms and
+    // the two towables (each fills one 4-stud cell; the client clones them per runner).
+    { key: "env_ribcage_module", path: "environment/env_ribcage_module.glb" },
+    { key: "crate_tow", path: "ship-beam-props/crate_tow.glb" },
+    { key: "battery_tow", path: "ship-beam-props/battery_tow.glb" },
   ],
   images: [
     // Dock Ring sky faces (art/src/environment/sky.py).

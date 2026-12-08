@@ -151,6 +151,7 @@ export const FLAG_NAMES = [
 	"photoStage",
 	"daily.enabled",
 	"decommission.enabled",
+	"debug.daily",
 ] as const;
 
 export const flagsSchema = z.strictObject({
@@ -162,6 +163,7 @@ export const flagsSchema = z.strictObject({
 		photoStage: z.boolean(),
 		"daily.enabled": z.boolean(),
 		"decommission.enabled": z.boolean(),
+		"debug.daily": z.boolean(),
 	}),
 	debugUniverseIds: z.array(wholePositive),
 	debugGrantMax: wholePositive,

@@ -25,6 +25,10 @@ const RAIL_FILE = "src/client/ui/MenuRail.ts";
 
 /** Visible writes that are not menu panels: file -> receiver -> why. */
 const ALLOWED: Record<string, Record<string, string>> = {
+	"src/client/ui/DailyHud.ts": {
+		top: "the Daily Derelict run panel, HUD that steps aside while a menu is open",
+		debugText: "the Daily Derelict TEST debug overlay, HUD that steps aside while a menu is open",
+	},
 	"src/client/ui/DriveMeter.ts": { panel: "the Salvage Drive meter, HUD that steps aside while a menu or the guide shows" },
 	"src/client/ui/RareFeed.ts": { panel: "the rare-catch feed, HUD that steps aside while a menu or the guide shows" },
 	"src/client/ui/WeatherBar.ts": {

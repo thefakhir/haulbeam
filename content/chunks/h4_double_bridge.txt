@@ -1,0 +1,21 @@
+# Hard: two gaps in the shaft and two crates to fill them.
+id: h4_double_bridge
+pool: hard
+difficulty: 4
+tags: bridge
+breather: no
+# Walked backwards the room makes no sense, so only the mirror is tried.
+transforms: id, mx
+---
+######X#
+#...C#.#
+#.####.#
+#....#.#
+####.#_#
+#C...#.#
+#.####.#
+#....#.#
+####.#_#
+#....#.#
+#......#
+#E######

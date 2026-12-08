@@ -7,6 +7,9 @@
 #   rng-ref        tools/py/ref_rng.py --check (the golden vectors match the Python reference)
 #   build          build.sh (rbxtsc, then rojo build -> build/haulbeam.rbxl)
 #   lint           lint.sh on the files changed on this branch against main
+#   daily-proof    daily-proof.sh: the Daily Derelict generator over the next 60 dates and 1,000
+#                  seeds under the public test salt; fails on any fallback (after build: it runs
+#                  the compiled generator)
 #   art-palette    art/tools/check_palette.py (bible hexes, contrast, delta E, fog, slot names)
 #   art-bible      the bible section 9 checks on the committed .glb files, one script per family
 #   art-silhouette art/tools/check_silhouettes.py (cross-family IoU at 64 px, on the committed
@@ -81,6 +84,7 @@ step content "$HB_ROOT/scripts/content.sh" --check
 step rng-ref python3 -I tools/py/ref_rng.py --check
 step build "$HB_ROOT/scripts/build.sh"
 step lint "$HB_ROOT/scripts/lint.sh"
+step daily-proof "$HB_ROOT/scripts/daily-proof.sh"
 if art_changed; then
   step art-palette python3 -I art/tools/check_palette.py
   step art-bible bash -c 'python3 -I art/src/robots/check_robots.py --no-write >/dev/null && python3 -I art/src/ship-beam-props/verify.py >/dev/null && python3 -I art/src/environment/check.py >/dev/null'

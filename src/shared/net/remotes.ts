@@ -20,6 +20,7 @@ import { WearSlot, WearableId, isWearSlot, isWearableId, wearableOf } from "shar
 import { REGISTRY_REMOTES } from "shared/registry/contract";
 import { EXCHANGE_REMOTES, EXCHANGE_RESULT_EVENT, EXCHANGE_STATE_EVENT, SellRequest, parseSell } from "shared/exchange/contract";
 import { FEED_REMOTES, FEED_UPDATE_EVENT } from "shared/feed/contract";
+import { DAILY_CELL_REMOTE, DAILY_EVENT_REMOTE, DailyIntent, MAX_COURSE_COORD, isDailyIntent } from "shared/daily/contract";
 
 /** Longest string any remote accepts. */
 export const MAX_STRING_LENGTH = 32;
@@ -293,6 +294,25 @@ export const FeedClick: ClientRemoteSpec<[]> = {
 	parse: (args) => (args.size() === 0 ? [] : undefined),
 };
 
+/**
+ * Daily Derelict cell intent: DailyCell(kind, x, y) with whole course-cell coordinates. The
+ * handler checks the runner has an active run and that the cell agrees with the character's
+ * position; the shared rules decide the rest. Nothing here moves value (no mutex).
+ */
+export const DailyCell: ClientRemoteSpec<[DailyIntent, number, number]> = {
+	name: DAILY_CELL_REMOTE,
+	ratePerSecond: 12,
+	burst: 12,
+	preconditions: ["ready", "characterAlive"],
+	parse: (args) => {
+		if (args.size() !== 3) return undefined;
+		const [kind, x, y] = [args[0], args[1], args[2]];
+		if (!isDailyIntent(kind)) return undefined;
+		const coord = (v: unknown): v is number => typeIs(v, "number") && v % 1 === 0 && v >= 0 && v <= MAX_COURSE_COORD;
+		return coord(x) && coord(y) ? [kind, x, y] : undefined;
+	},
+};
+
 export const CLIENT_REMOTES = [
 	TowLock,
 	TowDrop,
@@ -313,6 +333,7 @@ export const CLIENT_REMOTES = [
 	ExchangeView,
 	SetFeedOptOut,
 	FeedClick,
+	DailyCell,
 ] as const;
 
 /**
@@ -328,6 +349,7 @@ export const CLIENT_REMOTES = [
  * EVICT_RESULT_EVENT: (ok: boolean, uid: string, reason: string), the answer to EvictBot.
  * EXCHANGE_STATE_EVENT and EXCHANGE_RESULT_EVENT: see shared/exchange/contract.
  * FEED_UPDATE_EVENT: (allowed: boolean, lines: Array<FeedLine>); see shared/feed/contract.
+ * DAILY_EVENT_REMOTE: (kind: DailyEventKind, payload) - see shared/daily/contract.
  */
 export const SERVER_EVENT_NAMES = [
 	TOW_REMOTES.towEvent,
@@ -340,4 +362,5 @@ export const SERVER_EVENT_NAMES = [
 	EXCHANGE_STATE_EVENT,
 	EXCHANGE_RESULT_EVENT,
 	FEED_UPDATE_EVENT,
+	DAILY_EVENT_REMOTE,
 ] as const;

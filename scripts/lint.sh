@@ -69,4 +69,11 @@ if grep -rnE '\.(LevelOfDetail)[[:space:]]*=[^=]' src/; then
   echo "error: game scripts cannot write these properties; set them in a project file or drop them" >&2
   status=1
 fi
+# The daily solver and generator must give the same result everywhere: no Map or Set iteration
+# (key-value destructuring loops, pairs, forEach) in packages/seeded-chunk-grid.
+info "no Map or Set iteration in packages/seeded-chunk-grid"
+if grep -rnE 'for \(const \[|pairs\(|\.forEach\(' packages/seeded-chunk-grid/src; then
+  echo "error: iterate arrays by index in the daily generator (Map and Set order is not fixed)" >&2
+  status=1
+fi
 exit "$status"

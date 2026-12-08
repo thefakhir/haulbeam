@@ -15,6 +15,7 @@ const FUNNEL_STEPS = {
 	first_upgrade: 7,
 	registry_open: 8,
 	daily_unsealed: 9,
+	first_daily_finish: 10,
 } as const;
 export type FunnelStep = keyof typeof FUNNEL_STEPS;
 
@@ -154,4 +155,27 @@ export function logEconomySource(player: Player, source: string, amount: number,
 /** The player tapped the rare-catch feed (slice 13). No fields. */
 export function logFeedClick(player: Player): void {
 	safely("feed_click", () => AnalyticsService.LogCustomEvent(player, "feed_click", 1));
+}
+
+/** A Daily Derelict room reset: a laser hit, a fall or a manual reset (slice 14). */
+export function logChunkFail(player: Player, chunkId: string): void {
+	safely("chunk_fail", () => AnalyticsService.LogCustomEvent(player, "chunk_fail", 1, { [FIELD_1]: chunkId }));
+}
+
+/** A runner left the Daily Derelict mid-room (slice 14). */
+export function logChunkQuit(player: Player, chunkId: string): void {
+	safely("chunk_quit", () => AnalyticsService.LogCustomEvent(player, "chunk_quit", 1, { [FIELD_1]: chunkId }));
+}
+
+/**
+ * Progression path daily_stage: stage k (1-4) started, completed or failed (left mid-stage). The
+ * level name is "stage_k": the engine warns "levelName is invalid" on an event without one.
+ */
+export function logDailyStage(player: Player, what: "start" | "complete" | "fail", stage: number): void {
+	const levelName = `stage_${stage}`;
+	safely("daily_stage", () => {
+		if (what === "start") AnalyticsService.LogProgressionStartEvent(player, "daily_stage", stage, levelName);
+		else if (what === "complete") AnalyticsService.LogProgressionCompleteEvent(player, "daily_stage", stage, levelName);
+		else AnalyticsService.LogProgressionFailEvent(player, "daily_stage", stage, levelName);
+	});
 }

@@ -16,6 +16,7 @@ import { Players } from "@rbxts/services";
 import { UPGRADES, UpgradeId } from "shared/content/generated";
 import { ONBOARDING } from "shared/content/generatedOnboarding";
 import { BotRoll } from "shared/collection/roll";
+import { DAILY_ATTR } from "shared/daily/contract";
 import { ProfileV1, botCount } from "shared/profile/schema";
 import { levelOf } from "shared/training/upgrades";
 import { FIRST_SESSION_ATTR, airlockState, decommissionBanner } from "shared/tutorial/airlock";
@@ -269,6 +270,9 @@ export function placeCharacter(player: Player, character: Model): void {
 	if (player.Character === character && character.Parent !== undefined) {
 		character.WaitForChild("HumanoidRootPart", PLACE_WAIT_SECONDS);
 		for (let attempt = 0; attempt < 2; attempt++) {
+			// A Daily Derelict entrant (slice 14) is teleported onto its course by Daily; a late pivot
+			// here would pull it back to the dock.
+			if (player.GetAttribute(DAILY_ATTR.running) === true) break;
 			const [ok, err] = pcall(() => character.PivotTo(target));
 			if (!ok) warn(`[Haulbeam] could not place ${player.UserId} at their dock: ${tostring(err)}`);
 			task.wait();

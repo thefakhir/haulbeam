@@ -11,6 +11,7 @@
 // (ui/MenuRail) also cover the top centre, so it hides while a menu is open too. Keep BAND_BOTTOM
 // in step with the tension bar.
 import { Players, RunService, Workspace } from "@rbxts/services";
+import { DAILY_ATTR } from "shared/daily/contract";
 import { DRIVE_ATTR, meterText } from "shared/drive/contract";
 import { onMenuChange } from "./MenuRail";
 import { COLORS, GLASS_TRANSPARENCY, uiFont } from "./theme";
@@ -80,7 +81,9 @@ export function createDriveMeter(gui: ScreenGui, folder: Instance): void {
 	let menuOpen = false;
 	let lastText = "";
 	const draw = () => {
-		panel.Visible = !menuOpen && !guideShowing();
+		// The Daily Derelict HUD takes the top centre during a run.
+		const inDaily = Players.LocalPlayer.GetAttribute(DAILY_ATTR.running) === true;
+		panel.Visible = !menuOpen && !inDaily && !guideShowing();
 		const points = num(folder, DRIVE_ATTR.points);
 		const target = math.max(1, num(folder, DRIVE_ATTR.target));
 		const left = num(folder, DRIVE_ATTR.stormEndsAt) - Workspace.GetServerTimeNow();

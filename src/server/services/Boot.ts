@@ -39,6 +39,7 @@ import * as Zone from "./Zone";
 import { buildZoneWorld, dressZoneSurfaces, dressZones } from "./ZoneArt";
 import * as Drive from "./Drive";
 import { BEACON_ASSET } from "shared/drive/contract";
+import * as Daily from "./Daily";
 
 const RESPAWN_DELAY = 3;
 const JOIN_FAILED_MESSAGE = "Something went wrong while joining. Please rejoin.";
@@ -180,6 +181,7 @@ export function boot(): void {
 	PhotoStage.start();
 	buildAirlock();
 	Tutorial.start();
+	Daily.start();
 
 	Players.PlayerAdded.Connect(onPlayer);
 	Players.PlayerRemoving.Connect((player) => {

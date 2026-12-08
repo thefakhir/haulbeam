@@ -1,0 +1,7 @@
+{
+  "name": "@haulbeam/seeded-chunk-grid",
+  "version": "0.0.0",
+  "private": true,
+  "license": "MIT",
+  "description": "Pure: Daily Derelict chunk templates, puzzle rules, solver, generator and course spec. Compiled by the root roblox-ts project."
+}

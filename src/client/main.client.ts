@@ -22,6 +22,7 @@ import { startWeatherClient } from "./weatherClient";
 import { startZoneClient } from "./zoneClient";
 import { startRetireBanner } from "./ui/RetireBanner";
 import { startDriveClient } from "./driveClient";
+import { startDailyClient } from "./dailyClient";
 
 print(`[Haulbeam] client started, content version ${CONTENT_VERSION}`);
 
@@ -42,3 +43,4 @@ startFeedClient();
 startPhotoStage();
 startShopClient();
 startFirstSessionClient(lite);
+startDailyClient();

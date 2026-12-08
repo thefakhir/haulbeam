@@ -1,0 +1,21 @@
+# Easy: three laser doors on the switchbacks; wait beside each for it to switch off.
+id: e4_laser
+pool: easy
+difficulty: 2
+tags: laser
+breather: no
+laser L: 16 6 0
+laser M: 16 6 8
+---
+######X#
+######L#
+#......#
+#.######
+#M.....#
+######.#
+#......#
+#.######
+#......#
+######L#
+#......#
+#E######
