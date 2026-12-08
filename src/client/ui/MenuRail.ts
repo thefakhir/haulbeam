@@ -32,6 +32,7 @@ import {
 	pressMenu,
 	RAIL,
 	railSizes,
+	railViewHeight,
 	showHint,
 } from "shared/ui/menuRail";
 import { isLite } from "../settings/lite";
@@ -59,10 +60,10 @@ export interface MenuEntry {
 export interface MenuHandle {
 	readonly id: string;
 	readonly button: TextButton | undefined;
-	open(): void;
-	close(): void;
-	toggle(): void;
-	isOpen(): boolean;
+	readonly open: () => void;
+	readonly close: () => void;
+	readonly toggle: () => void;
+	readonly isOpen: () => boolean;
 }
 
 interface Menu {
@@ -81,7 +82,7 @@ interface Menu {
 const CLOSE_ACTION = "HaulbeamMenuClose";
 const menus = new Map<string, Menu>();
 let current: string | undefined;
-let rail: Frame | undefined;
+let rail: ScrollingFrame | undefined;
 let railGui: ScreenGui | undefined;
 let inputKind: MenuInputKind = "keyboard";
 
@@ -98,7 +99,7 @@ function viewport(): { w: number; h: number } {
 	return { w: size.X, h: size.Y };
 }
 
-function ensureRail(): Frame {
+function ensureRail(): ScrollingFrame {
 	if (rail) return rail;
 	const gui = new Instance("ScreenGui");
 	gui.Name = "HaulbeamMenuRail";
@@ -108,20 +109,37 @@ function ensureRail(): Frame {
 	gui.Parent = Players.LocalPlayer.WaitForChild("PlayerGui");
 	railGui = gui;
 
-	const frame = new Instance("Frame");
+	// A scrolling column, so a long rail on a short phone screen scrolls instead of running off it.
+	// The padding leaves room for the open button's stroke and its tab, which sit outside the button.
+	const frame = new Instance("ScrollingFrame");
 	frame.Name = "Rail";
 	frame.BackgroundTransparency = 1;
+	frame.BorderSizePixel = 0;
 	frame.AnchorPoint = new Vector2(0, 0.5);
-	frame.Position = new UDim2(0, RAIL.leftPx, 0.5, 0);
-	frame.Size = UDim2.fromOffset(RAIL.widthPx, 0);
-	frame.AutomaticSize = Enum.AutomaticSize.Y;
+	frame.Position = new UDim2(0, RAIL.leftPx - RAIL.padPx, 0.5, 0);
+	frame.Size = UDim2.fromOffset(RAIL.widthPx + RAIL.padPx + RAIL.tabRoomPx, 0);
+	frame.AutomaticCanvasSize = Enum.AutomaticSize.Y;
+	frame.CanvasSize = new UDim2(0, 0, 0, 0);
+	frame.ScrollingDirection = Enum.ScrollingDirection.Y;
+	frame.ScrollBarThickness = 4;
+	frame.ScrollBarImageColor3 = COLORS.strokeHi;
 	frame.Parent = gui;
+	const pad = new Instance("UIPadding");
+	pad.PaddingLeft = new UDim(0, RAIL.padPx);
+	pad.PaddingTop = new UDim(0, RAIL.padPx);
+	pad.PaddingBottom = new UDim(0, RAIL.padPx);
+	pad.Parent = frame;
 	const layout = new Instance("UIListLayout");
 	layout.Name = "Layout";
 	layout.SortOrder = Enum.SortOrder.LayoutOrder;
 	layout.Parent = frame;
 	rail = frame;
 
+	const fitHeight = () => {
+		const h = railViewHeight(viewport().h, layout.AbsoluteContentSize.Y + 2 * RAIL.padPx);
+		frame.Size = UDim2.fromOffset(frame.Size.X.Offset, h);
+	};
+	layout.GetPropertyChangedSignal("AbsoluteContentSize").Connect(fitHeight);
 	const resize = () => {
 		const s = railSizes(viewport().h);
 		layout.Padding = new UDim(0, s.gapPx);
@@ -129,6 +147,7 @@ function ensureRail(): Frame {
 			drawButton(m);
 			if (current === m.entry.id) place(m);
 		}
+		fitHeight();
 	};
 	gui.GetPropertyChangedSignal("AbsoluteSize").Connect(resize);
 	resize();
@@ -149,7 +168,7 @@ function ensureRail(): Frame {
 	return frame;
 }
 
-function railButton(entry: MenuEntry, parent: Frame): TextButton {
+function railButton(entry: MenuEntry, parent: GuiObject): TextButton {
 	const b = new Instance("TextButton");
 	// UpgradesButton, OddsButton, ...: the names the play test and older code look for.
 	b.Name = `${entry.id.sub(1, 1).upper()}${entry.id.sub(2)}Button`;
@@ -167,13 +186,14 @@ function railButton(entry: MenuEntry, parent: Frame): TextButton {
 }
 
 /** Turns a button into a menu button: a title line, a hint line, an accent stroke and the open tab. */
-function decorate(b: TextButton): { title: TextLabel; hint: TextLabel; tab: Frame; stroke: UIStroke } {
+function decorate(b: TextButton, adopted: boolean): { title: TextLabel; hint: TextLabel; tab: Frame; stroke: UIStroke } {
 	const title = new Instance("TextLabel");
 	title.Name = "Title";
 	title.BackgroundTransparency = 1;
 	title.Text = b.Text;
-	title.FontFace = uiFont(Enum.FontWeight.Bold);
-	title.TextSize = 17;
+	// A rail button gets the rail's type; an adopted button keeps its own.
+	title.FontFace = adopted ? b.FontFace : uiFont(Enum.FontWeight.Bold);
+	title.TextSize = adopted ? b.TextSize : 17;
 	title.Size = new UDim2(1, 0, 0, b.Size.Y.Offset);
 	title.Parent = b;
 	b.Text = "";
@@ -182,14 +202,21 @@ function decorate(b: TextButton): { title: TextLabel; hint: TextLabel; tab: Fram
 	hint.Name = "Hint";
 	hint.BackgroundTransparency = 1;
 	hint.FontFace = uiFont(Enum.FontWeight.SemiBold);
-	hint.TextSize = TYPE_SIZE.label;
+	// Shrinks to fit a narrow adopted button (Settings is 120 px wide).
+	hint.TextScaled = true;
+	const fit = new Instance("UITextSizeConstraint");
+	fit.MaxTextSize = TYPE_SIZE.label;
+	fit.MinTextSize = 9;
+	fit.Parent = hint;
 	hint.AnchorPoint = new Vector2(0, 1);
 	hint.Position = new UDim2(0, 0, 1, -4);
 	hint.Size = new UDim2(1, 0, 0, RAIL.hintPx);
 	hint.Visible = false;
 	hint.Parent = b;
 
-	const s = new Instance("UIStroke");
+	// A GuiObject draws one UIStroke: reuse the button's own if it has one.
+	const own = b.FindFirstChildOfClass("UIStroke");
+	const s = own ?? new Instance("UIStroke");
 	s.Name = "MenuStroke";
 	s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border;
 	s.Parent = b;
@@ -350,7 +377,7 @@ export function registerMenu(entry: MenuEntry): MenuHandle {
 	if (menus.has(entry.id)) error(`[Haulbeam] menu ${entry.id} is registered twice`);
 	const parent = ensureRail();
 	const button = entry.button ?? (entry.label !== undefined ? railButton(entry, parent) : undefined);
-	const deco = button ? decorate(button) : undefined;
+	const deco = button ? decorate(button, entry.button !== undefined) : undefined;
 	const scale = new Instance("UIScale");
 	scale.Name = "MenuFit";
 	scale.Parent = entry.panel;

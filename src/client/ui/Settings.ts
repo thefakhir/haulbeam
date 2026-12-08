@@ -1,12 +1,13 @@
 // The Settings screen shell (slice 1b) with its first page, Credits. A "Settings" button in the
-// top-right corner opens a glass panel with a tab row and the page; Close or the button again
-// hides it. Pages are registered by name with addPage; code that starts before the screen exists
+// top-right corner opens a glass panel with a tab row and the page. The menu rail (MenuRail.ts)
+// owns opening and closing: the button again, the panel's X, Escape or the gamepad B button hide
+// it, and opening another menu closes it. Pages are registered by name with addPage; code that starts before the screen exists
 // (slice 2's Lite setting) uses whenSettings.
 // Credits shows every source (CC-BY lines first, in full) from the generated credits.
-import { TweenService } from "@rbxts/services";
 import { CREDITS } from "shared/generated/art";
 import { creditRows, SETTINGS_PAGE_TITLES } from "shared/ui/credits";
-import { button, COLORS, glassPanel, MOTION, SPACE, titleFont, TYPE_SIZE, uiFont } from "./theme";
+import { registerMenu } from "./MenuRail";
+import { button, COLORS, glassPanel, SPACE, titleFont, TYPE_SIZE, uiFont } from "./theme";
 
 export interface SettingsScreen {
 	open(): void;
@@ -64,13 +65,10 @@ export function createSettings(gui: ScreenGui): SettingsScreen {
 	panel.AnchorPoint = new Vector2(0.5, 0.5);
 	panel.Position = UDim2.fromScale(0.5, 0.5);
 	panel.Size = new UDim2(0.6, 0, 0.7, 0);
-	panel.Visible = false;
 	const constraint = new Instance("UISizeConstraint");
 	constraint.MaxSize = new Vector2(760, 640);
 	constraint.MinSize = new Vector2(300, 260);
 	constraint.Parent = panel;
-	const scale = new Instance("UIScale");
-	scale.Parent = panel;
 
 	const title = new Instance("TextLabel");
 	title.Name = "Title";
@@ -80,14 +78,9 @@ export function createSettings(gui: ScreenGui): SettingsScreen {
 	title.TextSize = TYPE_SIZE.screenTitle;
 	title.TextColor3 = COLORS.textPrimary;
 	title.TextXAlignment = Enum.TextXAlignment.Left;
-	title.Size = new UDim2(1, -140, 0, 40);
+	// Leaves the top-right corner to the menu rail's X.
+	title.Size = new UDim2(1, -56, 0, 40);
 	title.Parent = panel;
-
-	const close = button("Close", "Close", "primary", panel);
-	close.AnchorPoint = new Vector2(1, 0);
-	close.Position = new UDim2(1, 0, 0, 0);
-	close.Size = UDim2.fromOffset(110, 40);
-	close.TextSize = TYPE_SIZE.body;
 
 	const tabs = new Instance("Frame");
 	tabs.Name = "Tabs";
@@ -146,33 +139,18 @@ export function createSettings(gui: ScreenGui): SettingsScreen {
 		if (pages.size() === 1) show(id);
 	}
 
-	let opened = false;
-	function setOpen(value: boolean): void {
-		opened = value;
-		if (value) {
-			panel.Visible = true;
-			scale.Scale = 0.94;
-			TweenService.Create(scale, new TweenInfo(MOTION.standard, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {
-				Scale: 1,
-			}).Play();
-		} else {
-			panel.Visible = false;
-		}
-	}
-
-	toggle.Activated.Connect(() => setOpen(!opened));
-	close.Activated.Connect(() => setOpen(false));
+	const menu = registerMenu({ id: "settings", button: toggle, panel, place: "center" });
 	addPage("credits", SETTINGS_PAGE_TITLES.credits, buildCredits);
 
 	const created: SettingsScreen = {
 		open() {
-			setOpen(true);
+			menu.open();
 		},
 		close() {
-			setOpen(false);
+			menu.close();
 		},
 		isOpen() {
-			return opened;
+			return menu.isOpen();
 		},
 		addPage(id, pageTitle, build) {
 			addPage(id, pageTitle, build);

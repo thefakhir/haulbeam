@@ -83,7 +83,16 @@ export const RAIL = {
 	closePx: 44,
 	/** Room kept between panels and the rail or the screen edge. */
 	marginPx: 12,
+	/** Padding inside the rail's scrolling frame (room for the open button's stroke). */
+	padPx: 3,
+	/** Room right of the buttons for the open tab and the scroll bar. */
+	tabRoomPx: 14,
 };
+
+/** The rail's drawn height: its content, but never taller than the screen less a margin at each end (it scrolls then). */
+export function railViewHeight(viewportHeight: number, contentHeight: number): number {
+	return math.max(0, math.min(contentHeight, viewportHeight - 2 * RAIL.marginPx));
+}
 
 /**
  * The top of the HUD that panels keep clear: the Scrap counter (y 8 to 72) and the tension bar
@@ -128,7 +137,7 @@ export type PanelPlace = "center" | "left" | "right";
 
 /** The free area for panels: right of the rail, under the top reserve, inside the margins. */
 export function panelArea(viewport: { w: number; h: number }): Rect {
-	const x = RAIL.leftPx + RAIL.widthPx + RAIL.marginPx;
+	const x = RAIL.leftPx + RAIL.widthPx + RAIL.tabRoomPx + RAIL.marginPx;
 	const y = TOP_RESERVE_PX;
 	return { x, y, w: math.max(0, viewport.w - RAIL.marginPx - x), h: math.max(0, viewport.h - RAIL.marginPx - y) };
 }

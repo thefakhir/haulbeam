@@ -12,6 +12,8 @@ import {
 	pressMenu,
 	RAIL,
 	railRects,
+	railSizes,
+	railViewHeight,
 	Rect,
 	showHint,
 } from "shared/ui/menuRail";
@@ -155,7 +157,21 @@ describe("layout", (it) => {
 	});
 	it("puts a left panel right next to the rail", () => {
 		const fit = fitPanel({ w: 1920, h: 1020 }, { w: 360, h: 302 }, "left");
-		expect(fit.rect.x).toBe(RAIL.leftPx + RAIL.widthPx + RAIL.marginPx);
+		expect(fit.rect.x).toBe(RAIL.leftPx + RAIL.widthPx + RAIL.tabRoomPx + RAIL.marginPx);
 		expect(fit.rect.x).toBe(panelArea({ w: 1920, h: 1020 }).x);
+	});
+	it("scrolls a long rail instead of running off a short screen", () => {
+		// Nine menus with the hint on a small landscape phone: taller than the screen.
+		const v = { w: 640, h: 324 };
+		const s = railSizes(v.h);
+		const content = 9 * s.buttonPx + 8 * s.gapPx + RAIL.hintPx + 2 * RAIL.padPx;
+		const h = railViewHeight(v.h, content);
+		expect(h < content).toBe(true);
+		expect(h).toBe(v.h - 2 * RAIL.marginPx);
+		// The rail is centred, so it keeps a margin at both ends.
+		expect(v.h / 2 - h / 2 >= RAIL.marginPx).toBe(true);
+	});
+	it("draws a short rail at its own height", () => {
+		expect(railViewHeight(1020, 200)).toBe(200);
 	});
 });
