@@ -13,6 +13,7 @@ import {
 	isAirlockState,
 } from "shared/tutorial/airlock";
 import { LiteMode } from "./controllers/LiteMode";
+import { onMenuChange } from "./ui/MenuRail";
 import { COLORS, MIN_TEXT_PX, TYPE_SIZE, glassPanel, uiFont } from "./ui/theme";
 
 /** Seconds between looks for the airlock parts (they can stream in and out). */
@@ -47,6 +48,9 @@ function startAirlockView(gui: ScreenGui, lite: LiteMode): void {
 	surface.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud;
 	surface.PixelsPerStud = 40;
 	surface.LightInfluence = 0;
+	// Kept over a respawn: a GUI made here (not cloned from StarterGui) is never put back once a
+	// respawn clears it, and the sign would stay blank for the rest of the session.
+	surface.ResetOnSpawn = false;
 	surface.Parent = gui.Parent;
 	const title = text(surface, "Title", 64, COLORS.textPrimary);
 	title.Size = UDim2.fromScale(1, 0.5);
@@ -94,10 +98,16 @@ function startDecommissionBanner(gui: ScreenGui): void {
 	const l = text(banner, "Text", TYPE_SIZE.body + 2, COLORS.warn);
 	l.Size = UDim2.fromScale(1, 1);
 	l.Text = DECOMMISSION_BANNER;
+	// It steps aside while a menu is open: the menu panels sit over the same part of the screen.
+	let menuOpen = false;
 	const render = () => {
-		banner.Visible = player.GetAttribute(FIRST_SESSION_ATTR.decommissionBanner) === true;
+		banner.Visible = player.GetAttribute(FIRST_SESSION_ATTR.decommissionBanner) === true && !menuOpen;
 	};
 	player.GetAttributeChangedSignal(FIRST_SESSION_ATTR.decommissionBanner).Connect(render);
+	onMenuChange((id) => {
+		menuOpen = id !== undefined;
+		render();
+	});
 	render();
 }
 
