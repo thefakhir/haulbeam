@@ -4,7 +4,8 @@
 // - quota: each request costs request units (one per call, and one per item a range or list
 //   returns, as MemoryStore counts them); past quotaPerMinute in one clock minute the call
 //   throws, like a throttled MemoryStore;
-// - failNext: the next call throws without doing anything (an outage).
+// - failNext: the next call throws without doing anything (an outage); failHashUpdates and
+//   failSortedSets: that many of the next hash map updates or sorted map writes throw.
 import type { BoardHashMap, BoardSortedMap, BoardStore, SortedMapItem } from "shared/daily/board";
 import { deepCopy } from "shared/profile/schema";
 import { FakeClock } from "./fakeClock";
@@ -19,6 +20,8 @@ export class MemoryStoreFake implements BoardStore {
 	private readonly sorted = new Map<string, Map<string, Item>>();
 	private readonly hashes = new Map<string, Map<string, Item>>();
 	failNext = false;
+	failHashUpdates = 0;
+	failSortedSets = 0;
 	/** Request units per clock minute; undefined: no limit. */
 	quotaPerMinute: number | undefined;
 	/** Request units spent in the current minute, and in total. */
@@ -46,6 +49,10 @@ export class MemoryStoreFake implements BoardStore {
 			},
 			set: (key, value, ttl, sortKey) => {
 				this.begin();
+				if (this.failSortedSets > 0) {
+					this.failSortedSets -= 1;
+					error("MemoryStoreFake: write failed");
+				}
 				this.spend(1);
 				store.set(key, { value: deepCopy(value), sortKey, expiresAt: this.clock.now() + ttl });
 			},
@@ -76,6 +83,10 @@ export class MemoryStoreFake implements BoardStore {
 		return {
 			update: (key, transform, ttl) => {
 				this.begin();
+				if (this.failHashUpdates > 0) {
+					this.failHashUpdates -= 1;
+					error("MemoryStoreFake: update failed");
+				}
 				this.spend(1);
 				const it = this.live(store, key);
 				const updated = transform(deepCopy(it?.value));

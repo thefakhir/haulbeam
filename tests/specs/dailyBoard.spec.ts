@@ -16,6 +16,7 @@ import {
 	boardMapName,
 	boardName,
 	bucketOf,
+	countedBucket,
 	decodeEntry,
 	decodeHistogram,
 	finishOnBoard,
@@ -34,7 +35,7 @@ const DATE = "20261209";
 const HASH = "a1b2c3d4e5f6";
 const BOARD = "daily:20261209:a1b2c3d4";
 const HIST = "dailyHist:20261209";
-const OK = { practice: false, frozen: false, speedFlagged: false };
+const OK = { practice: false, noProfile: false, frozen: false, speedFlagged: false, suspicious: false };
 
 function setup(): { clock: FakeClock; store: MemoryStoreFake; board: DailyBoard } {
 	const clock = new FakeClock(1_800_000_000);
@@ -142,9 +143,25 @@ describe("the top list", (it) => {
 		const v = board.view(DATE, HASH, 2, 140000, "p2");
 		expect(v.ok).toBe(true);
 		expect(v.top[0].u).toBe(2);
+		// The histogram (read now) has nobody in a faster bucket, so the merged place stands.
 		expect(v.band?.exact).toBe(true);
 		expect(v.band?.lo).toBe(1);
 		expect(isBoardPayload(v)).toBe(true);
+	});
+	it("does not call a place in a stale cached list exact when the histogram shows faster players", () => {
+		const { clock, store, board } = setup();
+		for (let i = 1; i <= 10; i++) board.post(DATE, HASH, i, `p${i}`, 100000 + i * 1000);
+		board.top(DATE, HASH); // cached with 10 entries
+		const other = new DailyBoard(store, clock);
+		for (let i = 11; i <= 40; i++) other.post(DATE, HASH, i, `p${i}`, 50000 + i * 100); // bucket 5, faster
+		board.post(DATE, HASH, 99, "Me", 120000);
+		const v = board.view(DATE, HASH, 99, 120000, "Me");
+		// The stale list shows the player 11th; 40 players are in faster buckets.
+		expect(v.top.findIndex((e) => e.u === 99)).toBe(10);
+		expect(v.band !== undefined && !v.band.exact).toBe(true);
+		expect(v.band!.lo).toBe(41);
+		expect(v.band!.hi).toBe(41);
+		expect(v.band!.total).toBe(41);
 	});
 });
 
@@ -194,6 +211,49 @@ describe("the rank band", (it) => {
 		board.post(DATE, HASH, 8, "Bo", 152000);
 		expect(histCount(store, 15)).toBe(2);
 	});
+	it("keeps the old count when counting the new bucket fails, and takes nobody else's", () => {
+		const { store, board } = setup();
+		board.post(DATE, HASH, 7, "Ana", 200000);
+		board.post(DATE, HASH, 8, "Bo", 150000);
+		store.failHashUpdates = 1;
+		const r = board.post(DATE, HASH, 7, "Ana", 152000); // the board takes it, the count stays in 20
+		expect(r.ok && r.improved).toBe(true);
+		expect(histCount(store, 20)).toBe(1);
+		expect(histCount(store, 15)).toBe(1);
+		// The next better time moves the count from where it really is (20), not from 15.
+		board.post(DATE, HASH, 7, "Ana", 151000);
+		expect(histCount(store, 20)).toBe(0);
+		expect(histCount(store, 15)).toBe(2);
+	});
+	it("a first time whose count failed is counted on the next better time", () => {
+		const { store, board } = setup();
+		board.post(DATE, HASH, 8, "Bo", 200000);
+		store.failHashUpdates = 1;
+		expect(board.post(DATE, HASH, 7, "Ana", 205000).ok).toBe(true);
+		expect(histCount(store, 20)).toBe(1);
+		board.post(DATE, HASH, 7, "Ana", 150000);
+		expect(histCount(store, 20)).toBe(1); // Bo keeps his count
+		expect(histCount(store, 15)).toBe(1);
+	});
+	it("takes the new count back when the entry write fails", () => {
+		const { store, board } = setup();
+		store.failSortedSets = 1;
+		expect(board.post(DATE, HASH, 7, "Ana", 200000).ok).toBe(false);
+		expect(store.sortedSize(BOARD)).toBe(0);
+		expect(histCount(store, 20)).toBe(0);
+	});
+	it("uncounts a damaged entry by its sort key when it is replaced", () => {
+		const { store, board } = setup();
+		board.post(DATE, HASH, 7, "Ana", 200000);
+		store.sortedMap(BOARD).set("7", "damaged", BOARD_TTL_SECONDS, 200000);
+		expect(countedBucket({ key: "7", value: "damaged", sortKey: 200000 })).toBe(20);
+		expect(countedBucket({ key: "7", value: { n: "a", t: 200000, h: -1 }, sortKey: 200000 }) === undefined).toBe(true);
+		expect(countedBucket({ key: "7", value: { n: "a", t: 150000, h: 20 }, sortKey: 150000 })).toBe(20);
+		const r = board.post(DATE, HASH, 7, "Ana", 230000); // the damaged entry is replaced
+		expect(r.ok && r.improved).toBe(true);
+		expect(histCount(store, 20)).toBe(0);
+		expect(histCount(store, 23)).toBe(1);
+	});
 	it("bands 120 players through the store", () => {
 		const { board } = setup();
 		for (let i = 1; i <= 120; i++) board.post(DATE, HASH, i, `p${i}`, 100000 + i * 1000);
@@ -226,10 +286,10 @@ describe("expiry, quota and outages", (it) => {
 	});
 	it("returns not-ok on a quota error instead of throwing, and works again next minute", () => {
 		const { clock, store, board } = setup();
-		store.quotaPerMinute = 2;
-		const r = board.post(DATE, HASH, 7, "Ana", 200000); // get + set, then the histogram is over quota
+		store.quotaPerMinute = 3;
+		const r = board.post(DATE, HASH, 7, "Ana", 200000); // get, count, set: the quota is spent
 		expect(r.ok).toBe(true);
-		expect(histCount(store, 20)).toBe(0);
+		expect(histCount(store, 20)).toBe(1);
 		const r2 = board.post(DATE, HASH, 8, "Bo", 190000);
 		expect(r2.ok).toBe(false);
 		const v = board.view(DATE, HASH, 8, undefined, "Bo");
@@ -280,6 +340,22 @@ describe("what a finish posts", (it) => {
 		expect(store.calls).toBe(0);
 		expect(store.hasMap(BOARD) || store.hasMap(HIST)).toBe(false);
 		expect(postRefusal({ ...OK, practice: true })).toBe("practice");
+	});
+	it("shows the board without posting for a suspicious run or a profile that is not loaded", () => {
+		const { store, board } = setup();
+		board.post(DATE, HASH, 1, "p1", 150000);
+		const run = { date: DATE, courseHash: HASH, userId: 7, name: "Ana", timeMs: 60000 };
+		const suspicious = finishOnBoard(board, { ...OK, suspicious: true }, run)!;
+		expect(suspicious.notPosted).toBe("suspicious");
+		expect(suspicious.top.size()).toBe(1);
+		expect(boardHeadLines(suspicious)[0]).toBe("This run is not on the board (time check).");
+		const noProfile = finishOnBoard(board, { ...OK, noProfile: true }, run)!;
+		expect(noProfile.notPosted).toBe("no_profile");
+		expect(store.sortedSize(BOARD)).toBe(1);
+		// The order of the reasons: practice first, then the profile, then the run.
+		expect(postRefusal({ ...OK, noProfile: true, frozen: true, speedFlagged: true, suspicious: true })).toBe("no_profile");
+		expect(postRefusal({ ...OK, frozen: true, suspicious: true })).toBe("frozen");
+		expect(postRefusal({ ...OK, speedFlagged: true, suspicious: true })).toBe("flagged");
 	});
 	it("shows the board without posting for a frozen profile or a speed-flagged run", () => {
 		const { store, board } = setup();

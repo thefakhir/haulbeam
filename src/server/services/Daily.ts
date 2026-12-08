@@ -28,8 +28,9 @@
 //   the Derelict Signal and the streak (shared/daily/rewards); the best time is kept per date.
 // - Board (slice 16a): after the finish result, the time goes on today's leaderboard (Leaderboard,
 //   shared/daily/board) and the top 50 with the runner's rank band follows as a "board" event.
-//   None on a Practice Day; a frozen profile or a speed-flagged run sees the board but is not
-//   posted. The results stay up for FINISH_HOLD_SECONDS (Leave goes home sooner).
+//   None on a Practice Day; a run sees the board but is not posted when the profile is frozen or
+//   not loaded (read at post time, so a payout that did not run cannot let it through), when its
+//   speed was flagged, or when a room was noted time_suspicious. The results stay up for FINISH_HOLD_SECONDS (Leave goes home sooner).
 import { BadgeService, DataStoreService, HttpService, Players, RunService, TextChatService, Workspace } from "@rbxts/services";
 import { CourseSpec, DecodeResult, decodeCourseSpec, COURSE_WIDTH, STEP_SECONDS } from "@haulbeam/seeded-chunk-grid";
 import { DEBUG_UNIVERSE_IDS } from "shared/content/generated";
@@ -642,8 +643,17 @@ function onFinished(player: Player, r: Runner): void {
 	fire(player, "finish", result);
 	// Today's board: MemoryStore calls yield, so after the result and off this thread.
 	task.spawn(() => {
+		// The profile is read here, not from the payout: a busy lock, an error or a player who left
+		// skips settleFinish, and its "frozen" would never be set.
+		const session = Profile.sessionOf(player);
 		const view = Leaderboard.onFinish(
-			{ practice: r.course.practice, frozen: p.unpaid === "frozen", speedFlagged: r.speedFlagged },
+			{
+				practice: r.course.practice,
+				noProfile: session === undefined,
+				frozen: session !== undefined && session.frozen(),
+				speedFlagged: r.speedFlagged,
+				suspicious: r.run.suspicious.size() > 0,
+			},
 			{ date: r.course.date, courseHash: r.course.spec.courseHash, userId: player.UserId, name: player.DisplayName, timeMs },
 		);
 		// Only to this run's results screen; it is gone once the runner is home.

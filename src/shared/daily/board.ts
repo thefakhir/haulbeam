@@ -3,14 +3,20 @@
 // Leaderboard) and a Clock; specs hand in MemoryStoreFake and FakeClock.
 //
 // - Board: a sorted map `daily:<yyyymmdd>:<courseHash8>` keyed by user id, sorted by time in ms
-//   (ascending), value { n: display name, t: time }. One entry per player: their best time on
-//   that course. Read as the top 50, cached per server for BOARD_CACHE_SECONDS.
+//   (ascending), value { n: display name, t: time, h: histogram bucket the entry is counted in,
+//   -1 when it is not counted }. One entry per player: their best time on that course. Read as
+//   the top 50, cached per server for BOARD_CACHE_SECONDS.
 // - Rank band: sorted maps have no rank call, so a hash map `dailyHist:<yyyymmdd>` keeps one
 //   counter per time bucket (BUCKET_MS wide, the last one open-ended). A player's band is the
 //   count of faster buckets plus one, to that plus their own bucket's count. In the top 50 the
-//   rank is exact. An improved time moves the player's count from the old bucket to the new one.
+//   rank is exact unless the histogram shows more faster players than the list (a stale cached
+//   list). An improved time counts the new bucket first, then writes the entry with that bucket in
+//   h, then uncounts the bucket the old entry recorded, so a failed count is never taken from
+//   someone else and is retried on the player's next better time.
 // - Expiry: every write sets BOARD_TTL_SECONDS (about 30 h), counted from that write.
-// - No board on a Practice Day (shouldPost): the fallback course is public.
+// - No board on a Practice Day (postRefusal): the fallback course is public. A run is shown the
+//   board but not posted when the profile is not loaded or is frozen, when its speed was flagged,
+//   or when a room was cleared suspiciously fast (the near-impossible times would top the board).
 // - Failures: every store call may throw (quota, outage). post and view return { ok: false }
 //   and never throw, so a board problem never touches the run's result or reward.
 import { Clock } from "shared/clock";
@@ -110,6 +116,21 @@ export function decodeEntry(item: SortedMapItem): BoardEntry | undefined {
 	return { userId, name: boardName(v.n), timeMs: v.t };
 }
 
+/**
+ * The histogram bucket a stored item is counted in, or undefined when it is not counted. Reads
+ * the item's h; an item without a readable h (damaged, or written before h existed) is taken as
+ * counted in the bucket of its sort key (the time it was written with), or of its t.
+ */
+export function countedBucket(item: SortedMapItem): number | undefined {
+	const v = typeIs(item.value, "table") ? (item.value as { h?: unknown; t?: unknown }) : undefined;
+	const h = v?.h;
+	if (h === -1) return undefined;
+	if (typeIs(h, "number") && h % 1 === 0 && h >= 0 && h <= OVERFLOW_BUCKET) return h;
+	if (isBoardTime(item.sortKey)) return bucketOf(item.sortKey);
+	if (v !== undefined && isBoardTime(v.t)) return bucketOf(v.t);
+	return undefined;
+}
+
 /** Board order: faster first, then the lower user id (the sorted map's own tie order is by key). */
 function faster(a: BoardEntry, b: BoardEntry): boolean {
 	if (a.timeMs !== b.timeMs) return a.timeMs < b.timeMs;
@@ -158,29 +179,34 @@ export interface RankBand {
 	readonly hi: number;
 	/** Players on today's board. */
 	readonly total: number;
-	/** True when the rank is exact (the player is in the top list, or the whole board is shown). */
+	/** True when the rank is exact (the player is in the top list and the histogram agrees). */
 	readonly exact: boolean;
 }
 
 /**
  * The rank band of `userId` with best time `timeMs`, from the top list and the histogram. Exact
- * when the player is in the top list. Otherwise the histogram's faster buckets plus one, to that
- * plus the player's own bucket, never inside the top list, and with the player counted at least
- * once (a cached histogram may predate their time).
+ * when the player is in the top list, unless the histogram counts more players in faster buckets
+ * than the list has above them (the list is a stale cache): then a band that starts no higher
+ * than the list place. Outside the list: the histogram's faster buckets plus one, to that plus
+ * the player's own bucket, never inside the top list, and with the player counted at least once
+ * (a cached histogram may predate their time).
  */
 export function rankBand(top: ReadonlyArray<BoardEntry>, counts: ReadonlyArray<number> | undefined, userId: number, timeMs: number): RankBand | undefined {
 	let total = 0;
 	if (counts) for (const c of counts) total += c;
+	const b = bucketOf(timeMs);
+	let before = 0;
+	if (counts) for (let i = 0; i < b; i++) before += counts[i] ?? 0;
+	const own = math.max(1, counts?.[b] ?? 0);
 	for (let i = 0; i < top.size(); i++) {
 		if (top[i].userId === userId) {
-			return { lo: i + 1, hi: i + 1, total: math.max(total, top.size()), exact: true };
+			if (before <= i) return { lo: i + 1, hi: i + 1, total: math.max(total, top.size()), exact: true };
+			const lo = before + 1;
+			const hi = math.max(lo, before + own);
+			return { lo, hi, total: math.max(total, hi, top.size()), exact: false };
 		}
 	}
 	if (!counts) return undefined;
-	const b = bucketOf(timeMs);
-	let before = 0;
-	for (let i = 0; i < b; i++) before += counts[i] ?? 0;
-	const own = math.max(1, counts[b] ?? 0);
 	const lo = math.max(before + 1, top.size() + 1);
 	const hi = math.max(lo, before + own);
 	return { lo, hi, total: math.max(total, hi), exact: false };
@@ -199,15 +225,23 @@ export interface PostCheck {
 	readonly practice: boolean;
 	/** The profile is frozen (under review): nothing of the run is saved. */
 	readonly frozen: boolean;
+	/** The player's profile is not loaded (left, or never loaded): its frozen state is unknown. */
+	readonly noProfile: boolean;
 	/** The run's speed between samples was flagged by the anti-cheat. */
 	readonly speedFlagged: boolean;
+	/** A room was cleared below the suspicious share of its floor (the run's time_suspicious). */
+	readonly suspicious: boolean;
 }
 
+export type PostRefusal = "practice" | "no_profile" | "frozen" | "flagged" | "suspicious";
+
 /** Why a finish is not posted to the board, or undefined when it is. */
-export function postRefusal(c: PostCheck): "practice" | "frozen" | "flagged" | undefined {
+export function postRefusal(c: PostCheck): PostRefusal | undefined {
 	if (c.practice) return "practice";
+	if (c.noProfile) return "no_profile";
 	if (c.frozen) return "frozen";
 	if (c.speedFlagged) return "flagged";
+	if (c.suspicious) return "suspicious";
 	return undefined;
 }
 
@@ -223,7 +257,7 @@ export interface BoardPayload {
 	readonly band?: RankBand;
 	/** The player's time on the board (their best on this course). */
 	readonly boardMs?: number;
-	/** Why this finish was not posted: practice, frozen, flagged, or error. */
+	/** Why this finish was not posted: a PostRefusal other than practice, or error. */
 	readonly notPosted?: string;
 }
 
@@ -270,47 +304,58 @@ export class DailyBoard {
 
 	/**
 	 * Posts a finish: writes the player's entry when the time beats the one on the board (or there
-	 * is none) and moves their histogram count to the new bucket. Never throws.
+	 * is none, or it is damaged) and moves their histogram count to the new bucket. Order: count
+	 * the new bucket, write the entry with the bucket it is counted in (h), then uncount the bucket
+	 * the old entry recorded. A failed count keeps the old one (h stays the old bucket, or -1), so
+	 * nobody else's count is taken; a failed entry write takes the new count back. Never throws.
 	 */
 	post(date: string, courseHash: string, userId: number, name: string, timeMs: number): PostResult {
 		if (!isUserId(userId) || !isBoardTime(timeMs)) return { ok: false, improved: false };
 		const key = tostring(userId);
 		const boardKey = boardMapName(date, courseHash);
-		const [okRead, old] = pcall(() => {
+		const [okRead, stored] = pcall(() => {
 			const item = this.store.sortedMap(boardKey).get(key);
-			return item === undefined ? undefined : decodeEntry({ key, value: item.value, sortKey: item.sortKey });
+			if (item === undefined) return undefined;
+			const full = { key, value: item.value, sortKey: item.sortKey };
+			return { entry: decodeEntry(full), counted: countedBucket(full) };
 		});
 		if (!okRead) {
-			this.failed("read entry", old);
+			this.failed("read entry", stored);
 			return { ok: false, improved: false };
 		}
+		const old = stored?.entry;
 		if (old !== undefined && old.timeMs <= timeMs) return { ok: true, boardMs: old.timeMs, improved: false };
+		const oldBucket = stored?.counted;
+		const newBucket = bucketOf(timeMs);
+		const hist = this.store.hashMap(histMapName(date));
+		const cachedHist = this.hists.get(date);
+		let counted = oldBucket;
+		if (oldBucket !== newBucket) {
+			const [okInc, errInc] = pcall(() => hist.update(tostring(newBucket), (v) => (typeIs(v, "number") && v >= 0 ? v : 0) + 1, this.ttl));
+			if (okInc) {
+				counted = newBucket;
+				if (cachedHist) cachedHist.value[newBucket] += 1;
+			} else this.failed("count bucket", errInc);
+		}
+		const uncount = (bucket: number, where: string) => {
+			const [okDec, errDec] = pcall(() =>
+				hist.update(tostring(bucket), (v) => math.max(0, (typeIs(v, "number") && v >= 0 ? v : 0) - 1), this.ttl),
+			);
+			if (!okDec) this.failed(where, errDec);
+			else if (cachedHist) cachedHist.value[bucket] = math.max(0, cachedHist.value[bucket] - 1);
+		};
 		const entry: BoardEntry = { userId, name: boardName(name), timeMs };
-		const [okWrite, errWrite] = pcall(() => this.store.sortedMap(boardKey).set(key, { n: entry.name, t: timeMs }, this.ttl, timeMs));
+		const [okWrite, errWrite] = pcall(() =>
+			this.store.sortedMap(boardKey).set(key, { n: entry.name, t: timeMs, h: counted ?? -1 }, this.ttl, timeMs),
+		);
 		if (!okWrite) {
 			this.failed("write entry", errWrite);
+			if (counted === newBucket && oldBucket !== newBucket) uncount(newBucket, "take back count");
 			return { ok: false, boardMs: old?.timeMs, improved: false };
 		}
 		const cachedTop = this.tops.get(boardKey);
 		if (cachedTop) cachedTop.value = mergeEntry(cachedTop.value, entry);
-		// The histogram: count the new bucket, then uncount the old one (a failure leaves the
-		// band a little off for this date, never the board).
-		const hist = this.store.hashMap(histMapName(date));
-		const newBucket = bucketOf(timeMs);
-		const oldBucket = old !== undefined ? bucketOf(old.timeMs) : undefined;
-		if (oldBucket !== newBucket) {
-			const cachedHist = this.hists.get(date);
-			const [okInc, errInc] = pcall(() => hist.update(tostring(newBucket), (v) => (typeIs(v, "number") && v >= 0 ? v : 0) + 1, this.ttl));
-			if (!okInc) this.failed("count bucket", errInc);
-			else if (cachedHist) cachedHist.value[newBucket] += 1;
-			if (oldBucket !== undefined) {
-				const [okDec, errDec] = pcall(() =>
-					hist.update(tostring(oldBucket), (v) => math.max(0, (typeIs(v, "number") && v >= 0 ? v : 0) - 1), this.ttl),
-				);
-				if (!okDec) this.failed("uncount bucket", errDec);
-				else if (cachedHist) cachedHist.value[oldBucket] = math.max(0, cachedHist.value[oldBucket] - 1);
-			}
-		}
+		if (oldBucket !== undefined && counted !== oldBucket) uncount(oldBucket, "uncount bucket");
 		return { ok: true, boardMs: timeMs, improved: true };
 	}
 
@@ -395,8 +440,10 @@ export function finishOnBoard(
 // ---- Results screen text ----------------------------------------------------------------------
 
 const NOT_POSTED_TEXT: Record<string, string> = {
+	no_profile: "The board could not take your time right now.",
 	frozen: "This run is not on the board (account under review).",
 	flagged: "This run is not on the board (speed check).",
+	suspicious: "This run is not on the board (time check).",
 	error: "The board could not take your time right now.",
 };
 

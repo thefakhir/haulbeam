@@ -126,7 +126,7 @@ section("board rules", function()
 	})
 	local practice = Board.finishOnBoard(
 		board,
-		{ practice = true, frozen = false, speedFlagged = false },
+		{ practice = true, noProfile = false, frozen = false, speedFlagged = false, suspicious = false },
 		{ date = SMOKE_DATE, courseHash = "practice", userId = 1, name = "x", timeMs = 200000 }
 	)
 	check(practice == nil and calls == 0, "a Practice Day finish reads and writes no board")
