@@ -2,18 +2,19 @@
 // than minContentVersion), the server sets a Workspace attribute with the kick time; this banner
 // shows a countdown until then. Plain text with no tweens or effects, so Lite mode needs no other
 // form. Shown only after Ready, like every other UI. It sits below the top HUD (the Scrap counter
-// ends at y 72, the Settings button at y 64, the tow tension bar at y 110) so it never covers
-// them, and its width is the
-// screen width less a margin, capped at BANNER_MAX_WIDTH, so it fits a portrait phone; the text
-// wraps and the banner grows in height to fit.
+// ends at y 72, the Settings button at y 64, the tow tension bar at y 110) and below the
+// first-time guide panel (y 120 to 220) so it never covers them, and its width is the screen
+// width less a margin, capped at BANNER_MAX_WIDTH, so it fits a portrait phone; the text wraps
+// and the banner grows in height to fit.
 import { Players, RunService, Workspace } from "@rbxts/services";
 import { ATTR_RETIRE_AT } from "shared/liveconfig/contract";
 import { formatCountdown } from "shared/liveconfig/retire";
 import { ATTR_READY } from "shared/tow/contract";
 import { COLORS, RADIUS, SPACE, TYPE_SIZE, corner, uiFont } from "./theme";
+import { GUIDE_PANEL_BOTTOM_PX } from "./TutorialGuide";
 
-/** Top of the banner, below the top HUD and the tension bar. */
-const BANNER_TOP = 120;
+/** Top of the banner: below the top HUD, the tension bar and the first-time guide panel. */
+const BANNER_TOP = GUIDE_PANEL_BOTTOM_PX + SPACE.cardGap;
 const BANNER_MAX_WIDTH = 520;
 const BANNER_MIN_HEIGHT = 44;
 
