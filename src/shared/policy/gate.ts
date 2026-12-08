@@ -2,11 +2,12 @@
 // and the deny-all default. A capability is true only after a fetch succeeded and its field
 // said yes; while the fetch is pending, after it failed, or when the field is missing or not a
 // boolean, every capability is false (fail closed).
-// Capabilities are added by the slice that first needs one: slice 13 adds endlessFeed.
+// Capabilities are added by the slice that first needs one: slice 13 adds endlessFeed, slice 16b
+// contentSharing (the Daily Derelict share links).
 // Pure: no Roblox services (the fetch and the wait are passed in), so Lune specs can use it.
 
 /** What a feature may ask PolicyGate for. */
-export type PolicyCapability = "endlessFeed";
+export type PolicyCapability = "endlessFeed" | "contentSharing";
 
 export interface PolicyField {
 	/** The field of GetPolicyInfoForPlayerAsync's result. */
@@ -18,9 +19,11 @@ export interface PolicyField {
 export const POLICY_FIELDS: { readonly [K in PolicyCapability]: PolicyField } = {
 	// The feed shows at most the last few lines, so it is not endless content; it is gated anyway.
 	endlessFeed: { field: "IsEndlessContentLoadAllowed", inverted: false },
+	// Share links and the friend's time they carry (slice 16b).
+	contentSharing: { field: "IsContentSharingAllowed", inverted: false },
 };
 
-export const POLICY_CAPABILITIES: ReadonlyArray<PolicyCapability> = ["endlessFeed"];
+export const POLICY_CAPABILITIES: ReadonlyArray<PolicyCapability> = ["endlessFeed", "contentSharing"];
 
 export type PolicyCaps = { readonly [K in PolicyCapability]: boolean };
 
@@ -37,7 +40,7 @@ export const POLICY_RETRY_DELAYS: ReadonlyArray<number> = [1, 2, 4];
 
 /** Every capability false. */
 export function denyAll(): PolicyCaps {
-	return { endlessFeed: false };
+	return { endlessFeed: false, contentSharing: false };
 }
 
 /** The capabilities a policy result grants. A field that is not a boolean grants nothing. */

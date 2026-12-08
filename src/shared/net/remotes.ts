@@ -20,7 +20,8 @@ import { WearSlot, WearableId, isWearSlot, isWearableId, wearableOf } from "shar
 import { REGISTRY_REMOTES } from "shared/registry/contract";
 import { EXCHANGE_REMOTES, EXCHANGE_RESULT_EVENT, EXCHANGE_STATE_EVENT, SellRequest, parseSell } from "shared/exchange/contract";
 import { FEED_REMOTES, FEED_UPDATE_EVENT } from "shared/feed/contract";
-import { DAILY_CELL_REMOTE, DAILY_EVENT_REMOTE, DailyIntent, MAX_COURSE_COORD, isDailyIntent } from "shared/daily/contract";
+import { DAILY_CELL_REMOTE, DAILY_EVENT_REMOTE, DAILY_SHARE_REMOTE, DailyIntent, MAX_COURSE_COORD, isDailyIntent } from "shared/daily/contract";
+import { ShareKind, isShareKind } from "shared/daily/share";
 
 /** Longest string any remote accepts. */
 export const MAX_STRING_LENGTH = 32;
@@ -313,6 +314,23 @@ export const DailyCell: ClientRemoteSpec<[DailyIntent, number, number]> = {
 	},
 };
 
+/**
+ * Daily Derelict share link: DailyShare(kind), "today" or "time". The server writes the link's
+ * launch data from its own records (today's date, the player's best time today) and checks
+ * PolicyGate contentSharing and daily.enabled; the client sends no date or time. Moves no value.
+ */
+export const DailyShare: ClientRemoteSpec<[ShareKind]> = {
+	name: DAILY_SHARE_REMOTE,
+	ratePerSecond: 0.2,
+	burst: 2,
+	preconditions: ["ready", "profileLoaded"],
+	parse: (args) => {
+		if (args.size() !== 1) return undefined;
+		const kind = args[0];
+		return isShareKind(kind) ? [kind] : undefined;
+	},
+};
+
 export const CLIENT_REMOTES = [
 	TowLock,
 	TowDrop,
@@ -334,6 +352,7 @@ export const CLIENT_REMOTES = [
 	SetFeedOptOut,
 	FeedClick,
 	DailyCell,
+	DailyShare,
 ] as const;
 
 /**

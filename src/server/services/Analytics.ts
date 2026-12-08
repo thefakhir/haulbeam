@@ -199,3 +199,8 @@ export function logBoltResult(player: Player, win: boolean, deltaBucket: string)
 		AnalyticsService.LogCustomEvent(player, "bolt_result", 1, { [FIELD_1]: win ? "win" : "loss", [FIELD_2]: deltaBucket }),
 	);
 }
+
+/** A player joined through a Daily Derelict share link (slice 16b): source "time", "today" or "stale". */
+export function logShareJoin(player: Player, source: "time" | "today" | "stale"): void {
+	safely("share_join", () => AnalyticsService.LogCustomEvent(player, "share_join", 1, { [FIELD_1]: source }));
+}

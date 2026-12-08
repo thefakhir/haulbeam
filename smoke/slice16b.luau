@@ -1,0 +1,253 @@
+-- Slice 16b smoke test for the TEST place: "Beat my time" links. Run with scripts/smoke-test.sh
+-- after publish-test.sh. A Luau Execution task has no players, so the checks require the modules
+-- directly and use plain tables where a Player would go (with Parent unset where the server
+-- would write player attributes):
+--   1. The place boots and the DailyShare and DailyEvent remotes exist.
+--   2. PolicyGate's contentSharing fails closed with PolicyService stubbed: a stub that throws
+--      ends in "failed" and denies; a stub that says yes allows; a player the gate has never
+--      seen is denied. Share.allowedFor needs the gate and daily.enabled (whatever the flag is
+--      on TEST now, the answer must match it).
+--   3. Share requests: a player the gate denies is refused; with the gate allowing and the flag
+--      on, "today" opens the share sheet (a recorder stands in for SocialService, so no sheet
+--      opens) with launch data {"d":"<today>"} and a link that ends by the rollover; "time"
+--      without a best time today is refused (no_time). With the flag off, both are refused.
+--   4. Share joins (the launch data reader is stubbed): today's link with a time lands the first
+--      character at the airlock (within the door prompt's 12 studs, over the deck) when
+--      daily.enabled is on, and only once; with the flag off, it lands at the dock as usual. An
+--      older link is a "stale" join; a future-dated link, a photo-stage link and junk are not
+--      share joins.
+-- Prints "SMOKE PASS" or one "SMOKE FAIL: ..." line per failed check, and returns true only when
+-- every check passed.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerScriptService = game:GetService("ServerScriptService")
+local Workspace = game:GetService("Workspace")
+
+local BOOT_WAIT_SECONDS = 5
+-- PolicyGate's retry delays are 1, 2 and 4 s: a throwing stub fails after about 7 s.
+local POLICY_FAIL_WAIT_SECONDS = 12
+local PROMPT_WAIT_SECONDS = 3
+
+local failures = {}
+
+local function fail(message: string)
+	table.insert(failures, message)
+	print("SMOKE FAIL: " .. message)
+end
+
+local function check(ok: boolean, message: string)
+	if ok then
+		print("ok: " .. message)
+	else
+		fail(message)
+	end
+end
+
+local function waitFor(seconds: number, predicate: () -> boolean): boolean
+	local deadline = os.clock() + seconds
+	while not predicate() do
+		if os.clock() >= deadline then
+			return false
+		end
+		task.wait(0.25)
+	end
+	return true
+end
+
+-- Requires a module by path below a root, or records a failure and returns nil.
+local function load(root: Instance, path: { string }): any
+	local node: Instance? = root
+	for _, name in path do
+		node = node and node:WaitForChild(name, 5)
+	end
+	if not node or not node:IsA("ModuleScript") then
+		fail("module " .. table.concat(path, ".") .. " is missing")
+		return nil
+	end
+	local ok, result = pcall(require, node)
+	if not ok then
+		fail("require " .. table.concat(path, ".") .. ": " .. tostring(result))
+		return nil
+	end
+	return result
+end
+
+-- Runs a check body in pcall so one broken check cannot hide the others.
+local function section(name: string, body: () -> ())
+	print("-- " .. name)
+	local ok, err = pcall(body)
+	if not ok then
+		fail(name .. " threw: " .. tostring(err))
+	end
+end
+
+local shared = ReplicatedStorage:WaitForChild("TS", 5)
+local serverTs = ServerScriptService:WaitForChild("TS", 5)
+assert(shared and serverTs, "compiled game folders are missing")
+
+-- 1. Boot and the remotes.
+section("boot", function()
+	local booted = function()
+		return ReplicatedStorage:FindFirstChild("WreckFeed") ~= nil
+	end
+	if waitFor(BOOT_WAIT_SECONDS, booted) then
+		print("info: the server script booted the place")
+	else
+		print("info: no server boot seen; requiring the Boot module directly")
+		local Boot = load(serverTs, { "services", "Boot" })
+		if Boot then
+			local ok, err = pcall(Boot.boot)
+			check(ok, "boot() runs without error" .. (if ok then "" else ": " .. tostring(err)))
+		end
+	end
+	local remotes = ReplicatedStorage:FindFirstChild("Remotes")
+	for _, name in { "DailyShare", "DailyEvent" } do
+		local r = remotes and remotes:FindFirstChild(name)
+		check(r ~= nil and r:IsA("RemoteEvent"), "remote " .. name .. " is a RemoteEvent")
+	end
+end)
+
+local gate = load(shared, { "policy", "gate" })
+local share = load(shared, { "daily", "share" })
+local date = load(shared, { "daily", "date" })
+local PolicyGate = load(serverTs, { "services", "PolicyGate" })
+local Flags = load(serverTs, { "services", "Flags" })
+local Share = load(serverTs, { "services", "Share" })
+local dailyOn = Flags ~= nil and Flags.flag("daily.enabled") == true
+print("info: daily.enabled is " .. tostring(dailyOn) .. " on this server")
+local today = date and date.utcDateKey(os.time()) or ""
+
+-- Players for the checks: one the gate allows, one it denies.
+local allowed = { Parent = Players, UserId = -1601, Name = "SmokeShareAllowed" }
+local denied = { Parent = Players, UserId = -1602, Name = "SmokeShareDenied" }
+
+-- 2. contentSharing fails closed.
+section("policy gate", function()
+	if not (gate and PolicyGate and Share) then
+		return
+	end
+	check(not gate.allows(gate.PENDING, "contentSharing"), "a pending fetch denies contentSharing")
+	local unseen = { Parent = Players, UserId = -1600, Name = "SmokeUnseen" }
+	check(not PolicyGate.can(unseen, "contentSharing"), "a player the gate never saw is denied")
+	check(not Share.allowedFor(unseen), "and may not share")
+
+	PolicyGate.setFetchForTests(function()
+		error("stubbed PolicyService failure")
+	end)
+	PolicyGate.watch(denied)
+	check(not PolicyGate.can(denied, "contentSharing"), "denied while the stubbed fetch is retrying")
+	local settled = waitFor(POLICY_FAIL_WAIT_SECONDS, function()
+		local s = PolicyGate.stateOf(denied)
+		return s ~= nil and s.kind == "failed"
+	end)
+	check(settled, "the throwing stub ends in failed after its retries")
+	check(not PolicyGate.can(denied, "contentSharing"), "denied after the stubbed fetch failed")
+	check(not Share.allowedFor(denied), "a failed gate may not share")
+
+	PolicyGate.setFetchForTests(function()
+		return { IsContentSharingAllowed = true, IsEndlessContentLoadAllowed = false }
+	end)
+	PolicyGate.watch(allowed)
+	waitFor(2, function()
+		return PolicyGate.can(allowed, "contentSharing")
+	end)
+	check(PolicyGate.can(allowed, "contentSharing"), "a stub that says yes allows contentSharing")
+	check(not PolicyGate.can(allowed, "endlessFeed"), "and only contentSharing")
+	check(Share.allowedFor(allowed) == dailyOn, "sharing follows daily.enabled once the gate allows it")
+end)
+
+-- 3. Share requests, with the share sheet recorded instead of opened.
+section("share requests", function()
+	if not (Share and share) then
+		return
+	end
+	local calls = {}
+	Share.setPromptForTests(function(player, options)
+		table.insert(calls, { player = player, options = options })
+		return Enum.PromptLinkSharingResult.Success
+	end)
+	check(Share.share(denied, "today") == "not_allowed", "a denied player is refused")
+	if not dailyOn then
+		check(Share.share(allowed, "today") == "not_allowed", "with daily.enabled off, sharing is refused")
+		task.wait(0.5)
+		check(#calls == 0, "no share sheet was asked for")
+		return
+	end
+	check(Share.share(allowed, "time") == "no_time", "Beat my time without a best time today is refused")
+	check(Share.share(allowed, "today") == nil, "an allowed player's request goes through")
+	waitFor(PROMPT_WAIT_SECONDS, function()
+		return #calls > 0
+	end)
+	check(#calls == 1, "the share sheet was asked for once")
+	local o = calls[1] and calls[1].options
+	if o then
+		check(o.LaunchData == '{"d":"' .. today .. '"}', "launch data is today's date only: " .. tostring(o.LaunchData))
+		check(
+			type(o.ExpirationSeconds) == "number" and o.ExpirationSeconds >= 3600 and o.ExpirationSeconds <= 86400,
+			"the link lives between an hour and a day"
+		)
+		check(o.PreviewTitle == "Today's Daily Derelict", "the preview names today's Derelict")
+	end
+end)
+
+-- 4. Share joins.
+section("share joins", function()
+	if not (Share and share and date) then
+		return
+	end
+	local function join(userId: number, data: any)
+		-- Parent unset: the server keeps the arrival but writes no attributes to a plain table.
+		local p = { Parent = nil, UserId = userId, Name = "SmokeJoin" .. tostring(-userId) }
+		Share.setJoinDataForTests(function()
+			return data
+		end)
+		return p, Share.readJoin(p)
+	end
+
+	local p1, a1 = join(-1611, { d = today, t = 185000 })
+	check(a1 ~= nil and a1.source == "time" and a1.timeMs == 185000, "today's link with a time is a 'time' join")
+	local pose = Share.takeArrivalPose(p1)
+	if dailyOn then
+		check(pose ~= nil, "the first character of a share join is placed at the airlock")
+		local airlock = Workspace:FindFirstChild("HaulbeamAirlock")
+		local door = airlock and airlock:FindFirstChild("Door")
+		check(door ~= nil and door:IsA("BasePart"), "the airlock door exists")
+		if pose and door and door:IsA("BasePart") then
+			local at = Vector3.new(pose.position.x, pose.position.y, pose.position.z)
+			local flat = Vector3.new(at.X - door.Position.X, 0, at.Z - door.Position.Z).Magnitude
+			check(flat < 12, string.format("the arrival is within the door prompt's reach (%.1f studs)", flat))
+			local params = RaycastParams.new()
+			params.FilterType = Enum.RaycastFilterType.Exclude
+			params.FilterDescendantsInstances = {}
+			local hit = Workspace:Raycast(at, Vector3.new(0, -20, 0), params)
+			check(hit ~= nil, "there is deck under the arrival")
+			local ahead = Vector3.new(pose.facing.x, 0, pose.facing.z)
+			local toDoor = Vector3.new(door.Position.X - at.X, 0, door.Position.Z - at.Z).Unit
+			check(ahead:Dot(toDoor) > 0.9, "the arrival faces the door")
+		end
+	else
+		check(pose == nil, "with daily.enabled off, a share join spawns at the dock as usual")
+	end
+	check(Share.takeArrivalPose(p1) == nil, "only the first character is placed at the airlock")
+
+	local yesterday = date.dateKeyOfDay(date.dayOfDateKey(today) - 1)
+	local tomorrow = date.dateKeyOfDay(date.dayOfDateKey(today) + 1)
+	local _, a2 = join(-1612, { d = yesterday, t = 185000 })
+	check(a2 ~= nil and a2.source == "stale" and a2.timeMs == nil, "yesterday's link is a stale join without the time")
+	local _, a3 = join(-1613, { d = tomorrow })
+	check(a3 == nil, "a future-dated link is not a share join")
+	local _, a4 = join(-1614, { photo = 1 })
+	check(a4 == nil, "the photo-stage launch data is not a share join")
+	local _, a5 = join(-1615, nil)
+	check(a5 == nil, "no launch data is not a share join")
+	local _, a6 = join(-1616, { d = today, t = "fast" })
+	check(a6 == nil, "a link with a junk time is not a share join")
+end)
+
+if #failures == 0 then
+	print("SMOKE PASS")
+	return true
+end
+print(string.format("SMOKE FAIL: %d check(s) failed", #failures))
+return false

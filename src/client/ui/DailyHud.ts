@@ -3,6 +3,9 @@
 // best, the daily reward or why none was paid), today's board on the results card (slice 16a: the
 // runner's rank band and the top 50 in a scrolling list), and the TEST-only debug overlay (chunk
 // ids and the runner's logical state), shown only when the server set the DailyDebug attribute.
+// Slice 16b: the share buttons ("Share today's Derelict", "Beat my time 3:05") in a row on the
+// results card, created only while the server's ShareAllowed attribute is true and destroyed
+// when it is not (no Visible toggling).
 // Not a menu: it is built when a run starts and destroyed when it ends.
 //
 // Placement, in the main HUD's coordinates (IgnoreGuiInset off): the Scrap counter keeps the top
@@ -18,6 +21,7 @@ import { DAILY_ATTR, REFUSAL_TEXT, RunResult, RunSnapshot } from "shared/daily/c
 import { formatRunTime } from "shared/daily/format";
 import { resultLines } from "shared/daily/results";
 import { BoardPayload, boardHeadLines, boardRowText } from "shared/daily/board";
+import { ShareButton, ShareKind } from "shared/daily/share";
 import { onMenuChange } from "./MenuRail";
 import { COLORS, uiFont } from "./theme";
 
@@ -27,9 +31,12 @@ const TOP_Y = 80;
 export interface DailyHud {
 	begin(spec: CourseSpec, practice: boolean): void;
 	apply(snapshot: RunSnapshot): void;
-	finish(result: RunResult): void;
+	/** The results card; shareButtons are the share row's buttons (none: no row). */
+	finish(result: RunResult, shareButtons: ReadonlyArray<ShareButton>): void;
 	/** Today's board, added under the results (after finish). */
 	board(payload: BoardPayload): void;
+	/** The share buttons on the results card (none: the row is emptied). */
+	shares(buttons: ReadonlyArray<ShareButton>): void;
 	/** BOLT-9 says a line (shown under the timer for a few seconds). */
 	say(line: string): void;
 	/** The race standing: -1 behind BOLT-9, 0 level, 1 ahead. */
@@ -59,6 +66,9 @@ const CARD_TOP_SHORT = 8;
 /** The results card's top edge (below BOLT-9's line), and the room kept for the buttons below it. */
 const CARD_TOP = TOP_Y + 160;
 const CARD_BOTTOM_ROOM = 64;
+/** The share row on the results card: its height, and how long a pressed button waits. */
+const SHARE_ROW_HEIGHT = 48;
+const SHARE_COOLDOWN_SECONDS = 5;
 
 /**
  * Fits the results card between its top edge and the Reset and Leave buttons. The card (its Size is
@@ -146,7 +156,7 @@ function button(name: string, text: string, parent: Instance, pos: UDim2, onClic
 	return b;
 }
 
-export function createDailyHud(onReset: () => void, onLeave: () => void): DailyHud {
+export function createDailyHud(onReset: () => void, onLeave: () => void, onShare: (kind: ShareKind) => void): DailyHud {
 	let gui: ScreenGui | undefined;
 	let timer: TextLabel | undefined;
 	let room: TextLabel | undefined;
@@ -162,6 +172,53 @@ export function createDailyHud(onReset: () => void, onLeave: () => void): DailyH
 	let race: TextLabel | undefined;
 	let lineSeq = 0;
 	let card: Frame | undefined;
+	let shareRow: Frame | undefined;
+
+	/** Fills the share row with these buttons (it is emptied first). */
+	function fillShares(buttons: ReadonlyArray<ShareButton>) {
+		if (!shareRow) return;
+		shareRow.ClearAllChildren();
+		const n = buttons.size();
+		if (n === 0) return;
+		const gap = 8;
+		buttons.forEach((spec, i) => {
+			const b = new Instance("TextButton");
+			b.Name = spec.kind === "time" ? "ShareTime" : "ShareToday";
+			b.AnchorPoint = new Vector2(0, 0.5);
+			b.Size = new UDim2(1 / n, -gap, 0, 38);
+			b.Position = new UDim2(i / n, gap / 2, 0.5, 0);
+			b.BackgroundColor3 = spec.kind === "time" ? COLORS.accent : COLORS.surface1;
+			b.TextColor3 = spec.kind === "time" ? COLORS.surface1 : COLORS.textPrimary;
+			b.FontFace = uiFont(Enum.FontWeight.Bold);
+			b.TextSize = 17;
+			// Two buttons share a narrow card: a long label shrinks to fit rather than spill.
+			b.TextScaled = true;
+			const fit = new Instance("UITextSizeConstraint");
+			fit.MaxTextSize = 17;
+			fit.MinTextSize = 10;
+			fit.Parent = b;
+			b.Text = spec.label;
+			const corner = new Instance("UICorner");
+			corner.CornerRadius = new UDim(0, 10);
+			corner.Parent = b;
+			let waiting = false;
+			b.Activated.Connect(() => {
+				if (waiting) return;
+				waiting = true;
+				b.AutoButtonColor = false;
+				b.Text = "Opening share...";
+				onShare(spec.kind);
+				task.delay(SHARE_COOLDOWN_SECONDS, () => {
+					waiting = false;
+					if (b.Parent !== undefined) {
+						b.AutoButtonColor = true;
+						b.Text = spec.label;
+					}
+				});
+			});
+			b.Parent = shareRow;
+		});
+	}
 
 	function stepAside() {
 		if (top) top.Visible = !menuOpen;
@@ -175,6 +232,7 @@ export function createDailyHud(onReset: () => void, onLeave: () => void): DailyH
 
 	function teardown() {
 		card = undefined;
+		shareRow = undefined;
 		conn?.Disconnect();
 		conn = undefined;
 		gui?.Destroy();
@@ -252,7 +310,7 @@ export function createDailyHud(onReset: () => void, onLeave: () => void): DailyH
 					`par ${c.par} floor ${c.floor} course ${spec.courseHash}`;
 			}
 		},
-		finish(result) {
+		finish(result, shareButtons) {
 			finishedMs = result.timeMs;
 			if (!gui) return;
 			const lines = resultLines(result);
@@ -281,6 +339,21 @@ export function createDailyHud(onReset: () => void, onLeave: () => void): DailyH
 				fitText(l, 18);
 				l.TextColor3 = i === 0 ? COLORS.textPrimary : COLORS.textSecondary;
 			});
+			// The share row sits under the lines, before the board (which goes under the card's
+			// current height). It is made only when there are buttons at the finish; the gate is
+			// settled long before a run ends, so it does not appear later on.
+			shareRow = undefined;
+			if (shareButtons.size() > 0) {
+				const row = new Instance("Frame");
+				row.Name = "Share";
+				row.BackgroundTransparency = 1;
+				row.Position = UDim2.fromOffset(12, c.Size.Y.Offset);
+				row.Size = new UDim2(1, -24, 0, SHARE_ROW_HEIGHT);
+				row.Parent = c;
+				shareRow = row;
+				c.Size = UDim2.fromOffset(c.Size.X.Offset, c.Size.Y.Offset + SHARE_ROW_HEIGHT);
+				fillShares(shareButtons);
+			}
 			fitCard(c);
 		},
 		board(p) {
@@ -325,6 +398,9 @@ export function createDailyHud(onReset: () => void, onLeave: () => void): DailyH
 			}
 			card.Size = UDim2.fromOffset(card.Size.X.Offset, top + section.Size.Y.Offset);
 			fitCard(card);
+		},
+		shares(buttons) {
+			fillShares(buttons);
 		},
 		say(line) {
 			if (!boltLine) return;

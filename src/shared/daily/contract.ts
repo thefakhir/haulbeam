@@ -5,6 +5,8 @@
 export const DAILY_CELL_REMOTE = "DailyCell";
 /** Server -> client: DailyEvent(kind, payload). See DailyEventKind. */
 export const DAILY_EVENT_REMOTE = "DailyEvent";
+/** Client -> server: DailyShare(kind: ShareKind). Asks for a share link (slice 16b, shared/daily/share). */
+export const DAILY_SHARE_REMOTE = "DailyShare";
 
 /**
  * - move: the character's cell changed to the orthogonally adjacent course cell (x, y).
@@ -31,8 +33,10 @@ export const MAX_COURSE_COORD = 1023;
  * - "board": (board: BoardPayload, shared/daily/board) today's top 50 and the runner's rank band,
  *   a moment after "finish"; never on a Practice Day.
  * - "ended": () the runner is back in the Dock Ring.
+ * - "share": (launchData: string) the server could not open the share-link sheet; the client
+ *   opens the friend-invite prompt with this launch data instead (slice 16b).
  */
-export type DailyEventKind = "start" | "state" | "finish" | "board" | "ended";
+export type DailyEventKind = "start" | "state" | "finish" | "board" | "ended" | "share";
 
 /** Player attributes. */
 export const DAILY_ATTR = {
