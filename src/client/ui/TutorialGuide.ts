@@ -8,7 +8,7 @@
 //   rare:        the guide's Rare glows in its rarity colour.
 //   capacitor:   a beacon over the Capacitor Rig and the Beam Power toward the Rare's wall.
 //   rare_tow:    the Rare glows; while towing it, the dock beacon again.
-//   upgrade:     an arrow at the UPGRADES button with the guide's price.
+//   upgrade:     an arrow beside the UPGRADES rail button with the guide's price.
 //   tows:        how many tows are left, and a beacon over the airlock.
 //   done:        right after the airlock unseals, a short "unsealed" message; then nothing, ever.
 // Glass panel and type from the UI theme; the text scales down on small screens but never
@@ -32,7 +32,7 @@ import {
 	tutorialPrompt,
 	wantsRare,
 } from "shared/tutorial/steps";
-import { onMenuChange } from "./MenuRail";
+import { menuButton, onMenuChange } from "./MenuRail";
 import { COLORS, MIN_TEXT_PX, TYPE_SIZE, glassPanel, uiFont } from "./theme";
 
 /** Seconds the "unsealed" message stays. */
@@ -46,8 +46,8 @@ const PANEL_HEIGHT_PX = 100;
 /** Bottom edge of the guide panel; the retire banner sits below it so the two never overlap. */
 export const GUIDE_PANEL_BOTTOM_PX = PANEL_TOP_PX + PANEL_HEIGHT_PX;
 const BEACON_HEIGHT = 60;
-/** The arrow sits right of the UPGRADES button (UpgradesShop: 8 px in, 120 px wide). */
-const ARROW_LEFT_PX = 136;
+/** Gap between the UPGRADES rail button's right edge and the arrow. */
+const ARROW_GAP_PX = 14;
 
 export interface TutorialGuideDeps {
 	/** The wreck a BEAM press would grab now, or undefined. */
@@ -153,7 +153,7 @@ export function startTutorialGuide(gui: ScreenGui, deps: TutorialGuideDeps): voi
 	// The arrow at the UPGRADES button in the upgrade step.
 	const arrow = label("UpgradeArrow", gui, TYPE_SIZE.cardTitle, Enum.FontWeight.Heavy, COLORS.warn);
 	arrow.AnchorPoint = new Vector2(0, 0.5);
-	arrow.Position = new UDim2(0, ARROW_LEFT_PX, 0.5, 0);
+	arrow.Position = new UDim2(0, 0, 0.5, 0);
 	arrow.Size = UDim2.fromOffset(260, 40);
 	arrow.TextXAlignment = Enum.TextXAlignment.Left;
 	arrow.Visible = false;
@@ -234,6 +234,14 @@ export function startTutorialGuide(gui: ScreenGui, deps: TutorialGuideDeps): voi
 		render();
 	});
 
+	/** Puts the arrow beside the UPGRADES rail button, wherever the rail put it. */
+	function placeArrow() {
+		const upgrades = menuButton("upgrades");
+		if (upgrades === undefined) return;
+		const at = upgrades.AbsolutePosition.sub(gui.AbsolutePosition);
+		arrow.Position = UDim2.fromOffset(at.X + upgrades.AbsoluteSize.X + ARROW_GAP_PX, at.Y + upgrades.AbsoluteSize.Y / 2);
+	}
+
 	function render() {
 		if (step === undefined) return;
 		const view = {
@@ -250,7 +258,8 @@ export function startTutorialGuide(gui: ScreenGui, deps: TutorialGuideDeps): voi
 			show(tutorialPrompt(step, inputKind(), view));
 		}
 		beaconFor(step);
-		arrow.Visible = step === "upgrade";
+		placeArrow();
+		arrow.Visible = step === "upgrade" && !menuOpen;
 		arrow.Text = view.upgradeCost !== undefined ? `◀ Tow Speed: ${view.upgradeCost} Scrap` : "◀ UPGRADES";
 		if (step !== "grab") tag.Enabled = false;
 		if (step !== "grab" && !wantsRare(step)) highlight.Enabled = false;
@@ -289,6 +298,7 @@ export function startTutorialGuide(gui: ScreenGui, deps: TutorialGuideDeps): voi
 		const now = os.clock();
 		if (now < nextRefresh) return;
 		nextRefresh = now + TARGET_REFRESH_SECONDS;
+		if (step === "upgrade") placeArrow();
 		const towing = deps.towing();
 		if (towing !== wasTowing) {
 			wasTowing = towing;

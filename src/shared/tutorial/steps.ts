@@ -250,7 +250,7 @@ export function tutorialPrompt(step: TutorialStep, input: InputKind, view: Tutor
 				title: "Buy your first upgrade",
 				hint:
 					view.upgradeCost !== undefined
-						? `Open UPGRADES: Tow Speed costs ${view.upgradeCost} Scrap, what you have now.`
+						? `Open UPGRADES: your first Tow Speed costs ${view.upgradeCost} Scrap.`
 						: "Open UPGRADES and buy Tow Speed.",
 			};
 		case "tows": {

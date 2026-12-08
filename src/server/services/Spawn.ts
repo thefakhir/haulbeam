@@ -154,17 +154,19 @@ export function exists(id: string): boolean {
 /**
  * Adds a scripted wreck held for one player: it glides along `path`, then hovers, and expires
  * after `lifetime` seconds untowed. Rolled like any wreck (the dock may replace the roll with the
- * guide's scripted catch). Returns its id.
+ * guide's scripted catch). `sway` replaces the wreck type's sway amplitude when given. Returns its id.
  */
 export function spawnScripted(
 	path: { readonly from: Vec3; readonly to: Vec3; readonly travelSeconds: number },
 	typeId: WreckTypeId,
 	lifetime: number,
 	userId: number,
+	sway?: number,
 ): string {
 	const s = scripted;
 	if (!s) error("Spawn.start has not run");
-	const entry = s.table.place(path, typeId, lookOf(WRECK_TYPES[typeId]), lifetime);
+	const look = lookOf(WRECK_TYPES[typeId]);
+	const entry = s.table.place(path, typeId, sway !== undefined ? { ...look, amplitude: sway } : look, lifetime);
 	owner.set(entry.id, s);
 	reservations.set(entry.id, userId);
 	Collection.rollAtSpawn(entry.id, s.config.zone, serverClock.now());

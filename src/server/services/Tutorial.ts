@@ -19,7 +19,7 @@ import { BotRoll } from "shared/collection/roll";
 import { ProfileV1, botCount } from "shared/profile/schema";
 import { levelOf } from "shared/training/upgrades";
 import { FIRST_SESSION_ATTR, airlockState, decommissionBanner } from "shared/tutorial/airlock";
-import { Pose, firstWreckPosition, rareDriftClear, spawnPose } from "shared/tutorial/layout";
+import { FIRST_WRECK_SWAY_STUDS, Pose, firstWreckPosition, rareDriftClear, spawnPose } from "shared/tutorial/layout";
 import { keptGuidePrice, tutorialPrice, upgradeCost } from "shared/tutorial/price";
 import { dockBeat } from "shared/tutorial/dock";
 import { scriptedRoll } from "shared/tutorial/scripted";
@@ -55,6 +55,10 @@ interface GuideState {
 const states = new Map<number, GuideState>();
 /** Seconds between the guide's upkeep passes (scripted wrecks, flag-driven attributes). */
 const UPKEEP_SECONDS = 1;
+/** Longest wait for a new character's parent and root before placing it at its dock. */
+const PLACE_WAIT_SECONDS = 10;
+/** A placed character this close to its spawn spot counts as placed. */
+const PLACE_TOLERANCE_STUDS = 4;
 
 function stateOf(player: Player): GuideState {
 	let s = states.get(player.UserId);
@@ -220,6 +224,7 @@ function spawnFirst(player: Player, pose: Pose): void {
 		ONBOARDING.firstWreck.wreckType,
 		ONBOARDING.firstWreck.lifetimeSeconds,
 		player.UserId,
+		FIRST_WRECK_SWAY_STUDS,
 	);
 }
 
@@ -242,10 +247,21 @@ export function placeCharacter(player: Player, character: Model): void {
 	if (plot === undefined) return;
 	const pose = spawnPose(plot);
 	const p = pose.position;
-	const [ok, err] = pcall(() =>
-		character.PivotTo(CFrame.lookAt(new Vector3(p.x, p.y, p.z), new Vector3(p.x + pose.facing.x, p.y, p.z + pose.facing.z))),
-	);
-	if (!ok) warn(`[Haulbeam] could not place ${player.UserId} at their dock: ${tostring(err)}`);
+	const target = CFrame.lookAt(new Vector3(p.x, p.y, p.z), new Vector3(p.x + pose.facing.x, p.y, p.z + pose.facing.z));
+	// CharacterAdded fires before the character is parented, and the engine then stands it on the
+	// world SpawnLocation, undoing an earlier pivot. Wait for the parent and the root first, and
+	// pivot again if the character still ends up away from the spot a moment later.
+	const deadline = os.clock() + PLACE_WAIT_SECONDS;
+	while (character.Parent === undefined && player.Character === character && os.clock() < deadline) task.wait(0.1);
+	if (player.Character === character && character.Parent !== undefined) {
+		character.WaitForChild("HumanoidRootPart", PLACE_WAIT_SECONDS);
+		for (let attempt = 0; attempt < 2; attempt++) {
+			const [ok, err] = pcall(() => character.PivotTo(target));
+			if (!ok) warn(`[Haulbeam] could not place ${player.UserId} at their dock: ${tostring(err)}`);
+			task.wait();
+			if (character.GetPivot().Position.sub(target.Position).Magnitude < PLACE_TOLERANCE_STUDS) break;
+		}
+	}
 	const data = dataOf(player);
 	const s = stateOf(player);
 	if (data && isBeforeFirstDock(currentStep(data)) && (s.firstWreck === undefined || !Spawn.exists(s.firstWreck))) {

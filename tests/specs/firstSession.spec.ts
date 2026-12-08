@@ -31,7 +31,7 @@ import {
 } from "shared/tutorial/airlock";
 import { rollBot } from "shared/collection/roll";
 import { dockBeat } from "shared/tutorial/dock";
-import { RARE_BAY_CLEARANCE, allBays, clearOfBays, driftClear, plotAreas, firstWreckPosition, rareDrift, rareDriftClear, spawnPose } from "shared/tutorial/layout";
+import { FIRST_WRECK_SWAY_STUDS, RARE_BAY_CLEARANCE, allBays, clearOfBays, driftClear, plotAreas, firstWreckPosition, rareDrift, rareDriftClear, spawnPose } from "shared/tutorial/layout";
 import { keptGuidePrice, tutorialPrice, upgradeCost } from "shared/tutorial/price";
 import { TUTORIAL_BONUS, scriptedCatchFor, scriptedRoll, scriptedTables, tutorialOdds } from "shared/tutorial/scripted";
 import { TutorialContext, TutorialEvent, TutorialStep, stepTutorial, wallHoldsClaim } from "shared/tutorial/steps";
@@ -67,6 +67,13 @@ describe("spawn point and the first wreck", (it) => {
 			for (let j = 0; j < PLOTS; j++) expect(insideBay(at, plotBay(j))).toBe(false);
 			expect(insideBay(at, CENTRAL_BAY)).toBe(false);
 			expect(validateTowLock({ wreckPosition: at, wreckClaimed: false, playerAlreadyTowing: false, characterPosition: pose.position }, TOW).ok).toBe(true);
+		}
+	});
+	it("keeps the first wreck's whole sway outside every bay", () => {
+		// A drift moves up to twice its amplitude from its rest point on each axis.
+		for (let i = 0; i < PLOTS; i++) {
+			const at = firstWreckPosition(spawnPose(i));
+			expect(clearOfBays(at, allBays(), 2 * FIRST_WRECK_SWAY_STUDS)).toBe(true);
 		}
 	});
 	it("keeps the spawn point off every dock plot", () => {

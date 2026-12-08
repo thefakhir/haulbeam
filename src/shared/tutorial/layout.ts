@@ -41,6 +41,14 @@ export function flatFacing(facing: Vec3): Vec3 {
 	return vec(facing.x / len, 0, facing.z / len);
 }
 
+/**
+ * The first wreck's sway amplitude, in studs. A drift moves up to twice its amplitude from its
+ * rest point on each axis, and the first wreck rests only about 2 studs outside the player's own
+ * bay, so its wreck type's own sway (3 for a hull fragment) would carry it into the bay, where
+ * the first press would dock it at once and skip the "bring it to your dock" beat.
+ */
+export const FIRST_WRECK_SWAY_STUDS = 0.4;
+
 /** Where the first wreck hovers for a pose: aheadStuds in front, heightStuds above the deck. */
 export function firstWreckPosition(pose: Pose): Vec3 {
 	const f = flatFacing(pose.facing);
