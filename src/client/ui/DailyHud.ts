@@ -1,11 +1,19 @@
 // The Daily Derelict HUD: run timer, room and stage, a Practice Day tag, the last refusal, Reset
 // and Leave buttons, the finish card, and the TEST-only debug overlay (chunk ids and the
 // runner's logical state), shown only when the server set the DailyDebug attribute.
+//
+// Placement, in the main HUD's coordinates (IgnoreGuiInset off): the Scrap counter keeps the top
+// centre to y 72, so the run panel sits under it (the towing band is empty in a run; the Drive
+// meter and the first-session guide step aside while DailyRunning is set). The menu rail keeps the
+// left edge, so the debug overlay goes bottom right, above Reset and Leave.
 import { Players, RunService, Workspace } from "@rbxts/services";
 import { CourseSpec } from "@haulbeam/seeded-chunk-grid";
 import { DAILY_ATTR, REFUSAL_TEXT, RunResult, RunSnapshot } from "shared/daily/contract";
 import { formatRunTime } from "shared/daily/format";
 import { COLORS, uiFont } from "./theme";
+
+/** Top of the run panel: under the Scrap counter (y 8, 64 tall) with a gap. */
+const TOP_Y = 80;
 
 export interface DailyHud {
 	begin(spec: CourseSpec, practice: boolean): void;
@@ -73,11 +81,11 @@ export function createDailyHud(onReset: () => void, onLeave: () => void): DailyH
 			gui = new Instance("ScreenGui");
 			gui.Name = "DailyHud";
 			gui.ResetOnSpawn = false;
-			gui.IgnoreGuiInset = true;
+			gui.IgnoreGuiInset = false;
 			const top = new Instance("Frame");
 			top.Name = "Top";
 			top.AnchorPoint = new Vector2(0.5, 0);
-			top.Position = new UDim2(0.5, 0, 0, 12);
+			top.Position = new UDim2(0.5, 0, 0, TOP_Y);
 			top.Size = UDim2.fromOffset(340, 96);
 			top.BackgroundColor3 = COLORS.surface1;
 			top.BackgroundTransparency = 0.2;
@@ -92,14 +100,15 @@ export function createDailyHud(onReset: () => void, onLeave: () => void): DailyH
 			const tag = label("Tag", top, new UDim2(1, 0, 0, 20), UDim2.fromOffset(0, 70), 14);
 			tag.Text = practice ? "PRACTICE DAY: no leaderboard today" : `DAILY DERELICT #${s.date}`;
 			tag.TextColor3 = practice ? COLORS.warn : COLORS.textSecondary;
-			message = label("Message", gui, UDim2.fromOffset(600, 28), new UDim2(0.5, -300, 0, 116), 18);
+			message = label("Message", gui, UDim2.fromOffset(600, 28), new UDim2(0.5, -300, 0, TOP_Y + 100), 18);
 			message.TextColor3 = COLORS.warn;
 			button("Reset", "Reset room", gui, new UDim2(1, -264, 1, -56), onReset);
 			button("Leave", "Leave", gui, new UDim2(1, -136, 1, -56), onLeave);
 			if (Players.LocalPlayer.GetAttribute(DAILY_ATTR.debug) === true) {
-				debugText = label("Debug", gui, UDim2.fromOffset(420, 160), UDim2.fromOffset(12, 140), 14);
+				debugText = label("Debug", gui, UDim2.fromOffset(420, 110), new UDim2(1, -12, 1, -68), 12);
+				debugText.AnchorPoint = new Vector2(1, 1);
 				debugText.TextXAlignment = Enum.TextXAlignment.Left;
-				debugText.TextYAlignment = Enum.TextYAlignment.Top;
+				debugText.TextYAlignment = Enum.TextYAlignment.Bottom;
 				debugText.FontFace = Font.fromEnum(Enum.Font.Code);
 			}
 			gui.Parent = Players.LocalPlayer.WaitForChild("PlayerGui");

@@ -18,6 +18,7 @@ import { Players, RunService, TweenService, UserInputService, Workspace } from "
 import { LOOK_NAME } from "shared/art/attach";
 import { modelOf, rarityOf } from "shared/collection/catalog";
 import { ONBOARDING } from "shared/content/generatedOnboarding";
+import { DAILY_ATTR } from "shared/daily/contract";
 import { PLAYER_ATTR } from "shared/fleet/contract";
 import { plotBay } from "shared/tow/bay";
 import { Vec3 } from "shared/tow/vec";
@@ -198,10 +199,12 @@ export function startTutorialGuide(gui: ScreenGui, deps: TutorialGuideDeps): voi
 	let unsealedUntil = 0;
 	let unsealedSeen = isUnsealed(numberAttr(FIRST_SESSION_ATTR.towsDocked));
 
-	// The guide steps aside while the player has a menu open, so it never covers the panel.
+	// The guide steps aside while the player has a menu open, so it never covers the panel, and
+	// during a Daily Derelict run, where its Dock Ring steps do not apply.
 	let menuOpen = false;
+	const inDaily = (): boolean => player.GetAttribute(DAILY_ATTR.running) === true;
 	function show(prompt: TutorialPrompt | undefined) {
-		panel.Visible = prompt !== undefined && !menuOpen;
+		panel.Visible = prompt !== undefined && !menuOpen && !inDaily();
 		if (prompt === undefined) return;
 		title.Text = prompt.title;
 		hint.Text = prompt.hint;
@@ -235,6 +238,7 @@ export function startTutorialGuide(gui: ScreenGui, deps: TutorialGuideDeps): voi
 		menuOpen = id !== undefined;
 		render();
 	});
+	player.GetAttributeChangedSignal(DAILY_ATTR.running).Connect(() => render());
 
 	/** Puts the arrow beside the UPGRADES rail button, wherever the rail put it. */
 	function placeArrow() {
@@ -261,7 +265,7 @@ export function startTutorialGuide(gui: ScreenGui, deps: TutorialGuideDeps): voi
 		}
 		beaconFor(step);
 		placeArrow();
-		arrow.Visible = step === "upgrade" && !menuOpen;
+		arrow.Visible = step === "upgrade" && !menuOpen && !inDaily();
 		if (step !== "grab") tag.Enabled = false;
 		if (step !== "grab" && !wantsRare(step)) highlight.Enabled = false;
 	}
