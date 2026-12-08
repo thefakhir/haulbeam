@@ -94,6 +94,8 @@ export function createOddsViewer(parent: Instance, props: OddsViewerProps): Odds
 	list.BackgroundTransparency = 1;
 	list.BorderSizePixel = 0;
 	list.ScrollBarThickness = 4;
+	// Keep the scroll bar beside the rows, not over the right-aligned percentages.
+	list.VerticalScrollBarInset = Enum.ScrollBarInset.ScrollBar;
 	list.AutomaticCanvasSize = Enum.AutomaticSize.Y;
 	list.CanvasSize = new UDim2();
 	list.Parent = frame;
