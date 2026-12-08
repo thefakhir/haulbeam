@@ -320,6 +320,42 @@
   "extras": {}
  },
  {
+  "name": "dock_home",
+  "ok": true,
+  "errors": [],
+  "warnings": [],
+  "tris": 3008,
+  "kb": 148.4,
+  "objects": [
+   "glow_deck_lines",
+   "primary_frame",
+   "secondary_hazard",
+   "trim_struts"
+  ],
+  "materials": [
+   "HB_Glow",
+   "HB_Primary",
+   "HB_Secondary",
+   "HB_Trim"
+  ],
+  "size_xyz": [
+   30.4,
+   21.92,
+   38.42
+  ],
+  "colour_values_seen": [
+   0.72,
+   0.74,
+   0.75,
+   "...",
+   0.98,
+   0.99,
+   1.0
+  ],
+  "glow_mean_z": -5.81,
+  "extras": {}
+ },
+ {
   "name": "dock_platform",
   "ok": true,
   "errors": [],

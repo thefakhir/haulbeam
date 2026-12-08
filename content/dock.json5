@@ -14,7 +14,8 @@
   // upgrade gives (12, upgrades.json5) plus their impostors. The worst case is the pad mesh loaded
   // (4 parts a pad) while bots fall back to the 12-part primitive: 8 x (12 x 12 bot parts +
   // 12 x 4 pad parts + deck + impostor) = 1552. With the bot mesh (4 parts) it is 784. Slice 2
-  // had 800 for 6 pads.
+  // had 800 for 6 pads. The home dock look adds 5 parts a plot (the dock_home mesh's 4 slot parts
+  // or its 4-part stand-in, plus the name sign): 1592 at worst.
   serverPartBudget: 1600,
   // Most parts one bot may use (PLAN 1.10).
   maxPartsPerBot: 12,
