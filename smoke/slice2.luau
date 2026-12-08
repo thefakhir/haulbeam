@@ -13,7 +13,8 @@
 --      the scrap cluster prop from their uploaded meshes, within 12 parts, at size 1.0 and 2.2,
 --      with a PrimaryPart and a reveal order on every part.
 --   5. Eight full docks (8 plots x 6 bots) plus their impostors stay within the server part
---      budget, every pad has its Glow ring, and every bot stands on its pad.
+--      budget, every pad has its Glow ring, every bot stands on its pad, and every dock has its
+--      home gate and name sign, none of which collides.
 --   6. Income and offline maths, and the ledger invariants with a freeze on a large gap.
 --   7. Debug commands are off unless this universe is listed in content/flags.json5.
 -- Prints "SMOKE PASS" or one "SMOKE FAIL: ..." line per failed check, and returns true only when
@@ -350,6 +351,29 @@ section("docks", function()
 	check(impostors == dock.plotCount, "every dock has a one-part impostor")
 	check(rings == dock.plotCount * dock.padCount, "every pad has a Glow ring")
 	check(standing, "every bot stands on its pad (not sunk into the deck or floating)")
+	-- The home dock look: every plot has its gate (the dock_home mesh, or its stand-in) and a name
+	-- sign with a SurfaceGui; none of it collides.
+	local homes, signs, solidHomeParts = 0, 0, 0
+	for i = 0, dock.plotCount - 1 do
+		local plot = root:FindFirstChild("Plot" .. (i + 1))
+		local home = plot and plot:FindFirstChild("Home")
+		if home and home:IsA("Model") then
+			homes += 1
+			for _, d in home:GetDescendants() do
+				if d:IsA("BasePart") and (d.CanCollide or d.CanQuery or d.CanTouch) then
+					solidHomeParts += 1
+				end
+			end
+			print(string.format("info: Plot%d home is %s", i + 1, tostring(home:GetAttribute("HomeSource"))))
+		end
+		local sign = plot and plot:FindFirstChild("HomeSign")
+		if sign and sign:IsA("BasePart") and sign:FindFirstChildWhichIsA("SurfaceGui") then
+			signs += 1
+		end
+	end
+	check(homes == dock.plotCount, "every dock has its home gate")
+	check(signs == dock.plotCount, "every dock has a name sign")
+	check(solidHomeParts == 0, "the home gate never collides, is queried or touched")
 	for i = 0, dock.plotCount - 1 do
 		docks.clearPlot(i)
 	end
