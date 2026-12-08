@@ -8,7 +8,7 @@
 //   rare:        the guide's Rare glows in its rarity colour.
 //   capacitor:   a beacon over the Capacitor Rig and the Beam Power toward the Rare's wall.
 //   rare_tow:    the Rare glows; while towing it, the dock beacon again.
-//   upgrade:     an arrow beside the UPGRADES rail button with the guide's price.
+//   upgrade:     the guide's price in the hint, and an arrow beside the UPGRADES rail button.
 //   tows:        how many tows are left, and a beacon over the airlock.
 //   done:        right after the airlock unseals, a short "unsealed" message; then nothing, ever.
 // Glass panel and type from the UI theme; the text scales down on small screens but never
@@ -150,12 +150,14 @@ export function startTutorialGuide(gui: ScreenGui, deps: TutorialGuideDeps): voi
 	hint.Size = new UDim2(1, 0, 0.45, 0);
 	hint.Position = UDim2.fromScale(0, 0.55);
 
-	// The arrow at the UPGRADES button in the upgrade step.
+	// The arrow at the UPGRADES button in the upgrade step: a glyph only (the price is in the
+	// hint), so it stays clear of the guide panel, which sits at the same height as the button.
 	const arrow = label("UpgradeArrow", gui, TYPE_SIZE.cardTitle, Enum.FontWeight.Heavy, COLORS.warn);
 	arrow.AnchorPoint = new Vector2(0, 0.5);
 	arrow.Position = new UDim2(0, 0, 0.5, 0);
-	arrow.Size = UDim2.fromOffset(260, 40);
+	arrow.Size = UDim2.fromOffset(40, 40);
 	arrow.TextXAlignment = Enum.TextXAlignment.Left;
+	arrow.Text = "◀";
 	arrow.Visible = false;
 
 	const highlight = new Instance("Highlight");
@@ -260,7 +262,6 @@ export function startTutorialGuide(gui: ScreenGui, deps: TutorialGuideDeps): voi
 		beaconFor(step);
 		placeArrow();
 		arrow.Visible = step === "upgrade" && !menuOpen;
-		arrow.Text = view.upgradeCost !== undefined ? `◀ Tow Speed: ${view.upgradeCost} Scrap` : "◀ UPGRADES";
 		if (step !== "grab") tag.Enabled = false;
 		if (step !== "grab" && !wantsRare(step)) highlight.Enabled = false;
 	}

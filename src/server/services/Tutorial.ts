@@ -50,6 +50,12 @@ interface GuideState {
 	rareWreck?: string;
 	/** Bumped on every reset, so a pending reveal timer from before it does nothing. */
 	epoch: number;
+	/**
+	 * The character placeCharacter has finished placing. Until the current character is placed,
+	 * the upkeep spawns held wrecks from the dock's spawn point, not from where the character
+	 * stands (the world SpawnLocation, for a moment).
+	 */
+	placed?: Model;
 }
 
 const states = new Map<number, GuideState>();
@@ -248,6 +254,13 @@ export function placeCharacter(player: Player, character: Model): void {
 	const pose = spawnPose(plot);
 	const p = pose.position;
 	const target = CFrame.lookAt(new Vector3(p.x, p.y, p.z), new Vector3(p.x + pose.facing.x, p.y, p.z + pose.facing.z));
+	// The first wreck goes in front of the spawn point before the wait below, so the upkeep never
+	// places it in front of the character while it still stands on the world SpawnLocation.
+	const data = dataOf(player);
+	const s = stateOf(player);
+	if (data && isBeforeFirstDock(currentStep(data)) && (s.firstWreck === undefined || !Spawn.exists(s.firstWreck))) {
+		spawnFirst(player, pose);
+	}
 	// CharacterAdded fires before the character is parented, and the engine then stands it on the
 	// world SpawnLocation, undoing an earlier pivot. Wait for the parent and the root first, and
 	// pivot again if the character still ends up away from the spot a moment later.
@@ -262,11 +275,7 @@ export function placeCharacter(player: Player, character: Model): void {
 			if (character.GetPivot().Position.sub(target.Position).Magnitude < PLACE_TOLERANCE_STUDS) break;
 		}
 	}
-	const data = dataOf(player);
-	const s = stateOf(player);
-	if (data && isBeforeFirstDock(currentStep(data)) && (s.firstWreck === undefined || !Spawn.exists(s.firstWreck))) {
-		spawnFirst(player, pose);
-	}
+	s.placed = character;
 	publish(player);
 }
 
@@ -288,14 +297,17 @@ function upkeep(player: Player): void {
 	const listPrice = UPGRADES[ONBOARDING.firstUpgrade.upgrade].levels[0].cost;
 	data.tutorialUpgradePrice = keptGuidePrice(step, data.tutorialUpgradePrice, data.scrap, listPrice);
 	const root = rootOf(player);
+	const plot = Fleet.plotOf(player);
+	// Before placeCharacter is done with this character, it may still stand on the world spawn.
+	const pose = root && (s.placed === player.Character || plot === undefined) ? poseOf(root) : plot !== undefined ? spawnPose(plot) : undefined;
 	if (isBeforeFirstDock(step)) {
-		if (root && (s.firstWreck === undefined || !Spawn.exists(s.firstWreck))) spawnFirst(player, poseOf(root));
+		if (pose && root && (s.firstWreck === undefined || !Spawn.exists(s.firstWreck))) spawnFirst(player, pose);
 	} else if (s.firstWreck !== undefined) {
 		clearWreck(s.firstWreck);
 		s.firstWreck = undefined;
 	}
 	if (wantsRare(step)) {
-		if (root && (s.rareWreck === undefined || !Spawn.exists(s.rareWreck))) spawnRare(player, poseOf(root));
+		if (pose && root && (s.rareWreck === undefined || !Spawn.exists(s.rareWreck))) spawnRare(player, pose);
 	} else if (s.rareWreck !== undefined) {
 		clearWreck(s.rareWreck);
 		s.rareWreck = undefined;
@@ -308,7 +320,7 @@ export function reset(player: Player): void {
 	const s = stateOf(player);
 	clearWreck(s.firstWreck);
 	clearWreck(s.rareWreck);
-	states.set(player.UserId, { epoch: s.epoch + 1 });
+	states.set(player.UserId, { epoch: s.epoch + 1, placed: s.placed });
 	publish(player);
 }
 
