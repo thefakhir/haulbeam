@@ -12,7 +12,10 @@ The shipped zones also get the backdrop extras from backdrop.py (planets, galaxi
 colour), painted over the zone sky and under the stars.
 Face convention used (Y up, Roblox forward = -Z): Ft looks -Z, Bk +Z, Rt +X, Lf -X, Up +Y, Dn -Y.
 Side faces have +Y at the top of the image. Up has -Z at its bottom edge, Dn has -Z at its top edge.
-Whether this matches Roblox's SkyboxFt/Bk/... orientation is UNVERIFIED until the first in-engine test.
+In engine (TEST play test, 2026-12-08) Roblox shows this cube mirrored in X: a planet painted toward
++X on the Rt face appeared toward -X, lit on the mirrored side. So the cube faces are painted from the
+X-mirrored direction (MIRROR below), which puts every feature where its direction says. The equirect
+preview is not mirrored.
 """
 import os, sys, json, zlib, struct
 import numpy as np
@@ -264,6 +267,10 @@ def dither(img, seed):
     return img + (rng.random(img.shape, dtype=np.float32) - 0.5) / 255.0
 
 
+# Roblox shows the sky cube mirrored in X (see the docstring), so the faces sample x flipped.
+MIRROR = np.array([-1.0, 1.0, 1.0], np.float32)
+
+
 def zone_sky(zone, d):
     """The zone sky with the backdrop extras, and the star mask (no stars in front of a body)."""
     if HERE not in sys.path:
@@ -279,10 +286,12 @@ def build(zone, n):
     stars = star_field(STAR_COUNTS[zone], hash(zone) % 1000 if False else sum(map(ord, zone)))
     star_col = hx(PAL["space"]["star"])
     faces = {}
+    mirrored_stars = (stars[0] * MIRROR, stars[1], stars[2])
     for f in FACES:
-        d = face_dirs(f, n)
+        d = face_dirs(f, n) * MIRROR
         col, mask = zone_sky(zone, d)
-        splat_stars(col, face_projector(f, n), stars, star_col, mask)
+        mask_m = None if mask is None else (lambda v, m=mask: m(v * MIRROR))
+        splat_stars(col, face_projector(f, n), mirrored_stars, star_col, mask_m)
         col = dither(col, sum(map(ord, zone + f)))
         faces[f] = col
         write_png(os.path.join(OUT, zone, f"sky_{zone}_{f}.png"), col)

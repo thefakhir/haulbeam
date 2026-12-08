@@ -88,9 +88,9 @@ export const STREAK_DISTANCE = 850;
 export const DEBRIS_MAX = 18;
 
 const BLACK_HOLE: Omit<BlackHoleLook, "tintHex"> = {
-	azDeg: 38,
-	elDeg: 26,
-	sizeDeg: 9,
+	azDeg: 32,
+	elDeg: 21,
+	sizeDeg: 13,
 	tiltDeg: 16,
 	rollDeg: -14,
 	spinDegPerSec: 4,

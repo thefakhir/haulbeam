@@ -44,7 +44,7 @@ describe("backdropLook", (it) => {
 	it("keeps the black hole high and small, never behind the deck", () => {
 		const bh = backdropLook("dockRing", false).blackHole!;
 		expect(bh.elDeg >= 15).toBe(true);
-		expect(bh.sizeDeg <= 12).toBe(true);
+		expect(bh.sizeDeg <= 15).toBe(true);
 	});
 	it("never uses the beam cyan or the Meteor Shower gold for streaks", () => {
 		for (const id of ZONE_IDS) {

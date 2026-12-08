@@ -1973,27 +1973,27 @@
    "files": [
     {
      "path": "art/out/environment/sky/dockRing/sky_dockRing_Bk.png",
-     "sha256": "fdd1ad024c9582268e92dc4ac7a175e0a48063e3b1dedb06116ad89fb6557c31"
+     "sha256": "fb7aad6a2f3a6acdb4615bc480d1a5231a2fdef893b051d7043e1d75957271f7"
     },
     {
      "path": "art/out/environment/sky/dockRing/sky_dockRing_Dn.png",
-     "sha256": "5f972654f5e83edbc1c51318fb4078a09f639e6c0ba91ccf5fe4848839d2f2e8"
+     "sha256": "4a7079202d999bd3b37ddcc5125f37762e87968c49578193e07111100b152472"
     },
     {
      "path": "art/out/environment/sky/dockRing/sky_dockRing_Ft.png",
-     "sha256": "091da6d6b04133977f5317dbfb22c5a421dfa65c708a72568e16a4956a92d71b"
+     "sha256": "f3ba15c29cc0c20aece62eddcf0175459573a90144fa6a7a2fdc30db63c9fbaf"
     },
     {
      "path": "art/out/environment/sky/dockRing/sky_dockRing_Lf.png",
-     "sha256": "cff5c037362143e9efd12ca92b2e728a0fd640d31b7c6d3471e6b481a63aa84a"
+     "sha256": "71674956be497acecbed4f2d40f5b125cf5ed187fb106fd0b26d2493d529c7ec"
     },
     {
      "path": "art/out/environment/sky/dockRing/sky_dockRing_Rt.png",
-     "sha256": "28f74332ce2274ead310ac875480f4ed21bc1103fc7dbd1068813a1a8d9d5015"
+     "sha256": "0306c5c6303a4810d2ee9d9a64136281c0320ee9fe9a3bd0b2b50447a56bc80b"
     },
     {
      "path": "art/out/environment/sky/dockRing/sky_dockRing_Up.png",
-     "sha256": "4517d2054785fe4e47e2fea63385f1d628796b2a2a4bb590538715488aef3cb9"
+     "sha256": "24b26af20f51cd5be3564643a71a662c31267b988198d7c4698fdb5efa14d57d"
     },
     {
      "path": "art/out/environment/sky/dockRing/sky_dockRing_equirect.png",
@@ -2016,27 +2016,27 @@
    "files": [
     {
      "path": "art/out/environment/sky/iceBelt/sky_iceBelt_Bk.png",
-     "sha256": "5c97dbd96ec23433f2206051935b6e05567c7d2af816b0f17c58aea26533228e"
+     "sha256": "c06acb72c277e83fbd5132422785b4924757ce93aafa0229710d71c492640bd2"
     },
     {
      "path": "art/out/environment/sky/iceBelt/sky_iceBelt_Dn.png",
-     "sha256": "bbd46192154d2fe62423e3c4d9f336a26cb9ba2f95ce0dd65dad4961906e4e30"
+     "sha256": "62a0789d0279ca2760c74f8ddf9cd8e0c6ea3121e3a0321fff042008723763b2"
     },
     {
      "path": "art/out/environment/sky/iceBelt/sky_iceBelt_Ft.png",
-     "sha256": "d50d81c8342fff2e3bbcc54769575297cc0d6ddcae26aed70074cc8f8d155b27"
+     "sha256": "113494a2ef5cdc73802f96b4bcb89bdf9cd2a283e5d54fd3f4e21360df66e564"
     },
     {
      "path": "art/out/environment/sky/iceBelt/sky_iceBelt_Lf.png",
-     "sha256": "8c8a35626b44d74c52f0caa1e7e6948e040e70cd880bf7e284971d89cc7911ed"
+     "sha256": "dcb39da94aa9edd2958d9c78fd9df6ba943c3b18110850b883d3c4672b68c44a"
     },
     {
      "path": "art/out/environment/sky/iceBelt/sky_iceBelt_Rt.png",
-     "sha256": "0bf82f61c9cfc2c191fac4fdb8b586df9de8b1dbc8482bde73f3306f3188d8a0"
+     "sha256": "d7088c2b2e91ebc9ae189e75ec40eeecfe90c22e85702f4c321c0b96a00422ce"
     },
     {
      "path": "art/out/environment/sky/iceBelt/sky_iceBelt_Up.png",
-     "sha256": "f24af0ef425b2b667c437b7aedc26fc5f1de047b6c229cb99f8ecd07a4c5830a"
+     "sha256": "a0a361d66a60797d3546f134578c466f5312a409b282022421a487ac03e5d040"
     },
     {
      "path": "art/out/environment/sky/iceBelt/sky_iceBelt_equirect.png",
@@ -2059,27 +2059,27 @@
    "files": [
     {
      "path": "art/out/environment/sky/rustMoon/sky_rustMoon_Bk.png",
-     "sha256": "3c8354815e4e0df4062bd2f8591152d060d1e822ed45eed03a2c75cbe3ac0c59"
+     "sha256": "3adc895300b614ed6b97abad5585fce64e9415818e28a043697fdc647aa2a157"
     },
     {
      "path": "art/out/environment/sky/rustMoon/sky_rustMoon_Dn.png",
-     "sha256": "b4cf9a7ec5914c58de9fe3a9dab62afbcf7929081c1cb9aa2cf08697c244acaa"
+     "sha256": "da963df59c0e3b18631468962cd1bab5ed9bf48b6e26f8442c93da0dffa5812e"
     },
     {
      "path": "art/out/environment/sky/rustMoon/sky_rustMoon_Ft.png",
-     "sha256": "95b11e6f5feda83142648bae7bc0793545110187efafad534f27800ef0bdf413"
+     "sha256": "79ceadda6170846ba6e7956a04614c8c57a363100296a1e59b1c58eb8034d5b3"
     },
     {
      "path": "art/out/environment/sky/rustMoon/sky_rustMoon_Lf.png",
-     "sha256": "3f055092bd05e91c809ad860e73aca0687f82a4b78570743e850704c91a3eff8"
+     "sha256": "5c025f6b4dfe1ec1ce82ff95445d5eed7c096f73444f6d9d6447c3e476fd0fd4"
     },
     {
      "path": "art/out/environment/sky/rustMoon/sky_rustMoon_Rt.png",
-     "sha256": "b3fb2b554b77792d10278ea6a6bfb4ad86ffcb6597e7807192a1f512113b062f"
+     "sha256": "2741de789abd066d5adf281edccc9f88707645ec24b65b2612257926d318621c"
     },
     {
      "path": "art/out/environment/sky/rustMoon/sky_rustMoon_Up.png",
-     "sha256": "20598d2b2280391ea33accfa82a3d39556749e837ab27390afa11171909c2a16"
+     "sha256": "ca9cfe0705025a5cbbbf148c4afc1bcd52029f84eb9b8e3c9efc1344782ae938"
     },
     {
      "path": "art/out/environment/sky/rustMoon/sky_rustMoon_equirect.png",
@@ -2102,27 +2102,27 @@
    "files": [
     {
      "path": "art/out/environment/sky/neonNebula/sky_neonNebula_Bk.png",
-     "sha256": "4cbd1766a84aa9b668500930af28f545c0e84d478b06d72db8ccacbc0a8f1bc2"
+     "sha256": "00863105a17e3e7fca8eaa01bd0bfef140bd932bb129b05936c50b0765ddbb1d"
     },
     {
      "path": "art/out/environment/sky/neonNebula/sky_neonNebula_Dn.png",
-     "sha256": "68ac74f1532a445d92f11870e3aa694c74faab60667bc4794a1c6198fdf1ce57"
+     "sha256": "910f8b3cc32e7e2d55db8f20ef20dc886a6271068e0a387c94e80d667cb541ed"
     },
     {
      "path": "art/out/environment/sky/neonNebula/sky_neonNebula_Ft.png",
-     "sha256": "bd1ea0c0d69ba3db6f15fe734b418c8e942ddfb869e484dcc3ad17609806eb04"
+     "sha256": "51f3a9a9a46deb724ee4b3cc9d9615d2cdc2658f82a4fec6ae6842198652ca3b"
     },
     {
      "path": "art/out/environment/sky/neonNebula/sky_neonNebula_Lf.png",
-     "sha256": "c882b9bb5e88aaa036c878db1b78cdb012d84281bdc554cd304ff3c639287db5"
+     "sha256": "864fa5dd3317ca4d3ff4baba0477edfbe04f5d1f19e35aeb3ccb97175f853b94"
     },
     {
      "path": "art/out/environment/sky/neonNebula/sky_neonNebula_Rt.png",
-     "sha256": "6297d2fcbc44cf3967f4482f7959a77f9988aeb02f92cee322fa353ef1023f2e"
+     "sha256": "5f17384d807c800d0d2fbd659d9e64da4abf9ba3080decb7bc8c350836163242"
     },
     {
      "path": "art/out/environment/sky/neonNebula/sky_neonNebula_Up.png",
-     "sha256": "c117c8f44cea2bbfefd28de53ff83ea9bba39c09f83b7a26dc0492b15932cc01"
+     "sha256": "964cfea3419cafbce3c95b139e0f88e8de76fec209029dc7c3c62ce5bce6ad4a"
     },
     {
      "path": "art/out/environment/sky/neonNebula/sky_neonNebula_equirect.png",
@@ -2145,31 +2145,31 @@
    "files": [
     {
      "path": "art/out/environment/sky/derelictFleet/sky_derelictFleet_Bk.png",
-     "sha256": "6500292318ac4e488feafdb232081c25844a0d36e8f0e344281d93980efe8c85"
+     "sha256": "0660540afe80352f95b4356d5994f39d909ddbd72cef398759cafca1f1d21461"
     },
     {
      "path": "art/out/environment/sky/derelictFleet/sky_derelictFleet_Dn.png",
-     "sha256": "3837db5a74f2f93dc0a8b1535c6094b949307e86a4ab38c0d285cfe4b0b633e2"
+     "sha256": "f1f7ded99e195b2b53db118ae33038a941dc84ee428aa60f8b7912d6dcbc1316"
     },
     {
      "path": "art/out/environment/sky/derelictFleet/sky_derelictFleet_Ft.png",
-     "sha256": "b8ddf616f361251e32d5c12f328380bb438357c905d6e9170f5a1ad461ffc2ba"
+     "sha256": "97933b7d82cda7402ee69534cd79e333deeac58e71ee578a2e6ee7970612ca08"
     },
     {
      "path": "art/out/environment/sky/derelictFleet/sky_derelictFleet_Lf.png",
-     "sha256": "7c2e8c4da3c5d6ac696d082e56d47e8eb1e02e0c888ee27176f41bc711ccda4b"
+     "sha256": "88b8a47da8697139a26e87636fc456e5dd7ac99456acc595a7a110ca199460d5"
     },
     {
      "path": "art/out/environment/sky/derelictFleet/sky_derelictFleet_Rt.png",
-     "sha256": "98c1a7db07c6b226cd3c6bbe3590abdb1c47d3a8602c0152ed2830c06aae96bf"
+     "sha256": "59584db0fb0d644831ad9f285c3ec4c5ae9e8dc62c695cc86fa23055ab5cbd56"
     },
     {
      "path": "art/out/environment/sky/derelictFleet/sky_derelictFleet_Up.png",
-     "sha256": "a6c72a0d3b36a38fa33fa2faea2fb6cb9b4b5997293840e22fa2bbe9afd9c01f"
+     "sha256": "cdadb76644d50a68222747b0637757fdb7bc59211013ea53224c44f3eb826e01"
     },
     {
      "path": "art/out/environment/sky/derelictFleet/sky_derelictFleet_equirect.png",
-     "sha256": "f00b5adf367cf9701739224a29ed6e6f283a1a0a78a7c5eb75bee8ac59f38d0f"
+     "sha256": "54c192ec7953e113d057aec3ae5ab1e43cb5a02018355e9a5a608510b1b9a614"
     }
    ]
   },
@@ -2188,7 +2188,7 @@
    "files": [
     {
      "path": "art/out/environment/sky/voidEdge/sky_voidEdge_Bk.png",
-     "sha256": "db2f8e982b538beab65316fd87ae5ff0203eff1b0db907af39387280a14c9c8b"
+     "sha256": "fdf0e1634e4645b8fb1e3f463bb27504516feffbe67bf174a877b795de828996"
     },
     {
      "path": "art/out/environment/sky/voidEdge/sky_voidEdge_Dn.png",
@@ -2196,23 +2196,23 @@
     },
     {
      "path": "art/out/environment/sky/voidEdge/sky_voidEdge_Ft.png",
-     "sha256": "2b8820485511c958d9eedce701926a71ccb1dd352a83764ff0110086ac5cac6f"
+     "sha256": "449415972ebfe463c26942817e48688d52e7984dbf275b107f3243456e44a6e7"
     },
     {
      "path": "art/out/environment/sky/voidEdge/sky_voidEdge_Lf.png",
-     "sha256": "a6cdc7fc98ed0a888eae1f455e2cc9706ce3b0e7f7b7fa174b057fda2413d6a8"
+     "sha256": "153eb603e9702e87576c93277ef4a15c5c312182ecb4131e883d3881390ba9e1"
     },
     {
      "path": "art/out/environment/sky/voidEdge/sky_voidEdge_Rt.png",
-     "sha256": "55ca46f2f983a1223509cc053f572c0c77a01d97406d6aedf3cf92cf54a8d2df"
+     "sha256": "2de028a9dc45a4dd0ee7dd222a1c6242ac11330c99197e19662c04cf137f16bb"
     },
     {
      "path": "art/out/environment/sky/voidEdge/sky_voidEdge_Up.png",
-     "sha256": "c9ffba4ae5b58d9ed0e5844f7c446b1b861f8fa4c20053b6c3ac6aec9db7e75e"
+     "sha256": "ac50352b0ed568dc2c666f32a08fbf938b69777ce39fff8133a4786622f6d377"
     },
     {
      "path": "art/out/environment/sky/voidEdge/sky_voidEdge_equirect.png",
-     "sha256": "eebc4f6372c5794d4569fd6c7413e4c665e422bc6302c6e5db8797fa59390b94"
+     "sha256": "7e543020cf677e961c97df3df96117cd485dabbbc24ac5fb63532ced52fca140"
     }
    ]
   },

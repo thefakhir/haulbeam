@@ -230,6 +230,7 @@ export function startSpaceBackdrop(initial: ZoneId = "dockRing"): void {
 		}
 		folder.SetAttribute("StreakCap", look.streaks?.maxActive ?? 0);
 		debrisFolder.Parent = lite ? undefined : folder;
+		folder.SetAttribute("Debris", lite ? 0 : debris.size());
 	};
 
 	// Debris: cloned from the art templates once they replicate; missing templates are skipped.
@@ -248,7 +249,7 @@ export function startSpaceBackdrop(initial: ZoneId = "dockRing"): void {
 			model.Parent = debrisFolder;
 			debris.push({ model, base, spin: spot.spinDegPerSec, bob: spot.bob, phase: spot.phase });
 		}
-		folder.SetAttribute("Debris", debris.size());
+		folder.SetAttribute("Debris", lite ? 0 : debris.size());
 	});
 
 	applyLook();
