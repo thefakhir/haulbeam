@@ -2,10 +2,12 @@
 // gates, bridges and lasers), DailyInput (cell intents, grab and place) and the HUD.
 // Slice 15: BOLT-9 runs beside the runner (Bolt9Ghost, on the run's clock), says his lines as the
 // race standing changes, and the results card shows the race and the daily reward.
+// Slice 16a: today's board (top 50 and the rank band) arrives as a "board" event after the finish.
 import { HttpService, Players, ReplicatedStorage, RunService, TweenService, Workspace } from "@rbxts/services";
 import { CourseSpec, decodeCourseSpec } from "@haulbeam/seeded-chunk-grid";
 import { RaceTracker, boltLine, standing, streakLine } from "shared/daily/bolt9";
 import { RunResult, RunSnapshot, StartPayload } from "shared/daily/contract";
+import { isBoardPayload } from "shared/daily/board";
 import { createBolt9Ghost } from "./controllers/Bolt9Ghost";
 import { isLite } from "client/settings/lite";
 
@@ -140,6 +142,9 @@ export function startDailyClient(): void {
 				if (r.reward?.signal === true) showDataChip();
 			}
 			input.end();
+		} else if (kind === "board") {
+			// Today's leaderboard under the results (slice 16a); a payload that does not check out is dropped.
+			if (isBoardPayload(payload)) hud.board(payload);
 		} else if (kind === "ended") {
 			input.end();
 			world.clear();

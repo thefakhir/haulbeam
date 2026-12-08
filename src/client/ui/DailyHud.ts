@@ -1,7 +1,8 @@
 // The Daily Derelict HUD: run timer, room and stage, a Practice Day tag, the last refusal, Reset
 // and Leave buttons, BOLT-9's line and the race standing, the results card (time, BOLT-9's time,
-// best, the daily reward or why none was paid), and the TEST-only debug overlay (chunk ids and
-// the runner's logical state), shown only when the server set the DailyDebug attribute.
+// best, the daily reward or why none was paid), today's board on the results card (slice 16a: the
+// runner's rank band and the top 50 in a scrolling list), and the TEST-only debug overlay (chunk
+// ids and the runner's logical state), shown only when the server set the DailyDebug attribute.
 // Not a menu: it is built when a run starts and destroyed when it ends.
 //
 // Placement, in the main HUD's coordinates (IgnoreGuiInset off): the Scrap counter keeps the top
@@ -11,11 +12,12 @@
 // during the run covers the top centre, so the run panel (with the race standing), BOLT-9's line
 // and the debug overlay step aside while a menu is open (as the Drive meter does); the results
 // card is narrow enough to clear the rail.
-import { Players, RunService, Workspace } from "@rbxts/services";
+import { GuiService, Players, RunService, Workspace } from "@rbxts/services";
 import { CourseSpec } from "@haulbeam/seeded-chunk-grid";
 import { DAILY_ATTR, REFUSAL_TEXT, RunResult, RunSnapshot } from "shared/daily/contract";
 import { formatRunTime } from "shared/daily/format";
 import { resultLines } from "shared/daily/results";
+import { BoardPayload, boardHeadLines, boardRowText } from "shared/daily/board";
 import { onMenuChange } from "./MenuRail";
 import { COLORS, uiFont } from "./theme";
 
@@ -26,6 +28,8 @@ export interface DailyHud {
 	begin(spec: CourseSpec, practice: boolean): void;
 	apply(snapshot: RunSnapshot): void;
 	finish(result: RunResult): void;
+	/** Today's board, added under the results (after finish). */
+	board(payload: BoardPayload): void;
 	/** BOLT-9 says a line (shown under the timer for a few seconds). */
 	say(line: string): void;
 	/** The race standing: -1 behind BOLT-9, 0 level, 1 ahead. */
@@ -43,6 +47,26 @@ function fitText(l: TextLabel, maxSize: number) {
 	c.MaxTextSize = maxSize;
 	c.MinTextSize = 10;
 	c.Parent = l;
+}
+
+/** Height of the board's scrolling list and of one row. */
+const BOARD_LIST_HEIGHT = 156;
+const BOARD_ROW_HEIGHT = 22;
+/** The results card's top edge (below BOLT-9's line), and the room kept for the buttons below it. */
+const CARD_TOP = TOP_Y + 160;
+const CARD_BOTTOM_ROOM = 64;
+
+/** Scales the results card down (never up) so it fits between its top edge and the buttons. */
+function fitCard(card: Frame): void {
+	// The HUD sits under the top bar inset (IgnoreGuiInset off), so the inset is not room for the card.
+	const viewport = (Workspace.CurrentCamera?.ViewportSize.Y ?? 720) - GuiService.GetGuiInset()[0].Y;
+	const scale = math.clamp((viewport - CARD_TOP - CARD_BOTTOM_ROOM) / math.max(1, card.Size.Y.Offset), 0.5, 1);
+	let ui = card.FindFirstChildOfClass("UIScale");
+	if (!ui) {
+		ui = new Instance("UIScale");
+		ui.Parent = card;
+	}
+	ui.Scale = scale;
 }
 
 function label(name: string, parent: Instance, size: UDim2, pos: UDim2, textSize: number): TextLabel {
@@ -92,6 +116,7 @@ export function createDailyHud(onReset: () => void, onLeave: () => void): DailyH
 	let boltLine: TextLabel | undefined;
 	let race: TextLabel | undefined;
 	let lineSeq = 0;
+	let card: Frame | undefined;
 
 	function stepAside() {
 		if (top) top.Visible = !menuOpen;
@@ -104,6 +129,7 @@ export function createDailyHud(onReset: () => void, onLeave: () => void): DailyH
 	});
 
 	function teardown() {
+		card = undefined;
 		conn?.Disconnect();
 		conn = undefined;
 		gui?.Destroy();
@@ -185,29 +211,75 @@ export function createDailyHud(onReset: () => void, onLeave: () => void): DailyH
 			finishedMs = result.timeMs;
 			if (!gui) return;
 			const lines = resultLines(result);
-			const card = new Instance("Frame");
-			card.Name = "Results";
-			card.AnchorPoint = new Vector2(0.5, 0);
-			card.Position = new UDim2(0.5, 0, 0.3, 0);
-			card.Size = UDim2.fromOffset(RESULTS_W, 70 + lines.size() * 26);
-			card.BackgroundColor3 = COLORS.surface2;
-			card.BackgroundTransparency = 0.1;
+			card?.Destroy();
+			const c = new Instance("Frame");
+			card = c;
+			c.Name = "Results";
+			c.AnchorPoint = new Vector2(0.5, 0);
+			c.Position = new UDim2(0.5, 0, 0, CARD_TOP);
+			c.Size = UDim2.fromOffset(RESULTS_W, 70 + lines.size() * 26);
+			c.BackgroundColor3 = COLORS.surface2;
+			c.BackgroundTransparency = 0.1;
 			const corner = new Instance("UICorner");
 			corner.CornerRadius = new UDim(0, 14);
-			corner.Parent = card;
-			card.Parent = gui;
-			const title = label("Title", card, new UDim2(1, -24, 0, 44), UDim2.fromOffset(12, 8), 26);
+			corner.Parent = c;
+			c.Parent = gui;
+			const title = label("Title", c, new UDim2(1, -24, 0, 44), UDim2.fromOffset(12, 8), 26);
 			title.TextScaled = true;
 			fitText(title, 26);
 			title.Text = result.beatBolt ? "YOU OUTCALCULATED BOLT-9" : "BOLT-9 WINS THIS ONE";
 			title.TextColor3 = result.beatBolt ? COLORS.success : Color3.fromHex("#FF6B2C");
 			lines.forEach((text, i) => {
-				const l = label(`Line${i}`, card, new UDim2(1, -24, 0, 24), UDim2.fromOffset(12, 56 + i * 26), 18);
+				const l = label(`Line${i}`, c, new UDim2(1, -24, 0, 24), UDim2.fromOffset(12, 56 + i * 26), 18);
 				l.Text = text;
 				l.TextScaled = true;
 				fitText(l, 18);
 				l.TextColor3 = i === 0 ? COLORS.textPrimary : COLORS.textSecondary;
 			});
+			fitCard(c);
+		},
+		board(p) {
+			if (!card || card.FindFirstChild("Board")) return;
+			const heads = boardHeadLines(p);
+			const top = card.Size.Y.Offset;
+			const section = new Instance("Frame");
+			section.Name = "Board";
+			section.BackgroundTransparency = 1;
+			section.Position = UDim2.fromOffset(12, top);
+			const listHeight = p.top.size() > 0 ? BOARD_LIST_HEIGHT : 0;
+			section.Size = new UDim2(1, -24, 0, heads.size() * 24 + listHeight + 8);
+			section.Parent = card;
+			heads.forEach((text, i) => {
+				const l = label(`Head${i}`, section, new UDim2(1, 0, 0, 22), UDim2.fromOffset(0, i * 24), 18);
+				l.Text = text;
+				l.TextScaled = true;
+				fitText(l, 18);
+				l.TextColor3 = i === heads.size() - 1 ? COLORS.accent : COLORS.textSecondary;
+			});
+			if (listHeight > 0) {
+				const list = new Instance("ScrollingFrame");
+				list.Name = "Top";
+				list.Position = UDim2.fromOffset(0, heads.size() * 24 + 4);
+				list.Size = new UDim2(1, 0, 0, listHeight);
+				list.BackgroundColor3 = COLORS.surface1;
+				list.BackgroundTransparency = 0.3;
+				list.BorderSizePixel = 0;
+				list.ScrollBarThickness = 6;
+				list.CanvasSize = UDim2.fromOffset(0, p.top.size() * BOARD_ROW_HEIGHT + 4);
+				list.Parent = section;
+				const me = Players.LocalPlayer.UserId;
+				p.top.forEach((row, i) => {
+					const l = label(`Row${i + 1}`, list, new UDim2(1, -16, 0, BOARD_ROW_HEIGHT), UDim2.fromOffset(8, 2 + i * BOARD_ROW_HEIGHT), 16);
+					l.TextXAlignment = Enum.TextXAlignment.Left;
+					l.FontFace = uiFont(row.u === me ? Enum.FontWeight.Bold : Enum.FontWeight.Regular);
+					l.TextColor3 = row.u === me ? COLORS.accent : COLORS.textPrimary;
+					l.Text = boardRowText(i + 1, row.n, row.t);
+					l.TextScaled = true;
+					fitText(l, 16);
+				});
+			}
+			card.Size = UDim2.fromOffset(card.Size.X.Offset, top + section.Size.Y.Offset);
+			fitCard(card);
 		},
 		say(line) {
 			if (!boltLine) return;

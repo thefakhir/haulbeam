@@ -26,6 +26,10 @@
 // - Finish: BOLT-9's time on the same course decides the race (bolt_result, the badge); the
 //   first finish of the course's date pays the daily reward through the ledger (source "daily"),
 //   the Derelict Signal and the streak (shared/daily/rewards); the best time is kept per date.
+// - Board (slice 16a): after the finish result, the time goes on today's leaderboard (Leaderboard,
+//   shared/daily/board) and the top 50 with the runner's rank band follows as a "board" event.
+//   None on a Practice Day; a frozen profile or a speed-flagged run sees the board but is not
+//   posted. The results stay up for FINISH_HOLD_SECONDS (Leave goes home sooner).
 import { BadgeService, DataStoreService, HttpService, Players, RunService, TextChatService, Workspace } from "@rbxts/services";
 import { CourseSpec, DecodeResult, decodeCourseSpec, COURSE_WIDTH, STEP_SECONDS } from "@haulbeam/seeded-chunk-grid";
 import { DEBUG_UNIVERSE_IDS } from "shared/content/generated";
@@ -74,6 +78,7 @@ import { flag, liveConfig } from "./Flags";
 import * as Profile from "./Profile";
 import { onClientRemote, remoteEvent, runEconomy } from "./RemoteGuard";
 import * as Tow from "./Tow";
+import * as Leaderboard from "./Leaderboard";
 import { dressCourse } from "./DailyArt";
 
 export const STORE_NAME = "DailyCourses_v1";
@@ -91,8 +96,8 @@ const RETIRED_SUFFIX = ":practice";
 /** How far (in cells) the character may stray from its logical cell before it is put back. */
 const DRIFT_CELLS = 2.5;
 const DRIFT_GRACE_SECONDS = 1;
-/** Seconds the results show before the runner goes home. */
-const FINISH_HOLD_SECONDS = 6;
+/** Seconds the results (and today's board) show before the runner goes home. */
+const FINISH_HOLD_SECONDS = 15;
 const SAMPLE_SECONDS = 0.1;
 
 interface Course {
@@ -635,6 +640,15 @@ function onFinished(player: Player, r: Runner): void {
 		unpaid: p.unpaid,
 	};
 	fire(player, "finish", result);
+	// Today's board: MemoryStore calls yield, so after the result and off this thread.
+	task.spawn(() => {
+		const view = Leaderboard.onFinish(
+			{ practice: r.course.practice, frozen: p.unpaid === "frozen", speedFlagged: r.speedFlagged },
+			{ date: r.course.date, courseHash: r.course.spec.courseHash, userId: player.UserId, name: player.DisplayName, timeMs },
+		);
+		// Only to this run's results screen; it is gone once the runner is home.
+		if (view !== undefined && runners.get(player) === r && player.Parent === Players) fire(player, "board", view);
+	});
 	// Only this run: the player may leave and start another one before the hold ends.
 	task.delay(FINISH_HOLD_SECONDS, () => {
 		if (runners.get(player) === r) endRun(player, false);

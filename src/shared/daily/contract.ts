@@ -28,9 +28,11 @@ export const MAX_COURSE_COORD = 1023;
  * - "start": (StartPayload) the course this runner plays and its slot; followed by a "state".
  * - "state": (snapshot: RunSnapshot) the runner's authoritative state after every intent.
  * - "finish": (result: RunResult) the run is over; the client shows the time.
+ * - "board": (board: BoardPayload, shared/daily/board) today's top 50 and the runner's rank band,
+ *   a moment after "finish"; never on a Practice Day.
  * - "ended": () the runner is back in the Dock Ring.
  */
-export type DailyEventKind = "start" | "state" | "finish" | "ended";
+export type DailyEventKind = "start" | "state" | "finish" | "board" | "ended";
 
 /** Player attributes. */
 export const DAILY_ATTR = {
