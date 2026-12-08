@@ -1,6 +1,7 @@
 // Wires the slice-4 client: the reveal card when the player's wreck reboots into a bot, and the
-// odds viewer behind an ODDS button. Both read shared content only: the reveal payload carries ids
-// and numbers, and the odds come from the same roll-table source the server rolls with.
+// odds viewer behind the ODDS button on the menu rail. Both read shared content only: the reveal
+// payload carries ids and numbers, and the odds come from the same roll-table source the server
+// rolls with.
 import { Players, ReplicatedStorage, Workspace } from "@rbxts/services";
 import { modelOf } from "shared/collection/catalog";
 import { oddsViewerData } from "shared/collection/odds";
@@ -13,9 +14,9 @@ import { buildPortrait, canPortrait } from "./registry/viewports";
 import { isLite } from "./settings/lite";
 import { ZONE_ATTR } from "shared/zones/contract";
 import { isZoneId } from "shared/zones/state";
+import { registerMenu } from "./ui/MenuRail";
 import { createOddsViewer } from "./ui/OddsViewer";
 import { RevealCard, createRevealCard } from "./ui/RevealCard";
-import { COLORS, GLASS_TRANSPARENCY, uiFont } from "./ui/theme";
 
 /** The card slides up with the bot's name, 1.6 s into the reboot (bible 6.6). */
 const CARD_AT = 1.6;
@@ -50,25 +51,6 @@ function emblem(family: string): ((slot: Frame) => void) | undefined {
 	};
 }
 
-function oddsButton(gui: ScreenGui, onClick: () => void): void {
-	const open = new Instance("TextButton");
-	open.Name = "OddsButton";
-	open.AnchorPoint = new Vector2(0, 0.5);
-	open.Position = new UDim2(0, 8, 0.5, 52);
-	open.Size = UDim2.fromOffset(120, 40);
-	open.BackgroundColor3 = COLORS.glassTint;
-	open.BackgroundTransparency = GLASS_TRANSPARENCY;
-	open.TextColor3 = COLORS.accent;
-	open.FontFace = uiFont(Enum.FontWeight.Bold);
-	open.TextSize = 17;
-	open.Text = "ODDS";
-	const corner = new Instance("UICorner");
-	corner.CornerRadius = new UDim(0, 10);
-	corner.Parent = open;
-	open.Parent = gui;
-	open.Activated.Connect(onClick);
-}
-
 export function startCollectionClient(): void {
 	const player = Players.LocalPlayer;
 	task.spawn(() => {
@@ -86,12 +68,8 @@ export function startCollectionClient(): void {
 			const zone = isZoneId(here) ? here : "dock_ring";
 			return oddsViewerData(baseRollTableSource.tablesFor({ zone, now: Workspace.GetServerTimeNow() }));
 		};
-		const viewer = createOddsViewer(gui, { data: currentOdds(), onClose: () => viewer.setVisible(false) });
-		viewer.setVisible(false);
-		oddsButton(gui, () => {
-			viewer.update(currentOdds());
-			viewer.setVisible(true);
-		});
+		const viewer = createOddsViewer(gui, { data: currentOdds() });
+		registerMenu({ id: "odds", order: 20, label: "ODDS", panel: viewer.frame, onOpen: () => viewer.update(currentOdds()) });
 
 		let card: RevealCard | undefined;
 		const folder = ReplicatedStorage.WaitForChild(REMOTES_FOLDER, 30);
