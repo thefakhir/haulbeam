@@ -78,7 +78,9 @@ function styleSuit(suit: Instance, lite: boolean): void {
 		if (d.IsA("SpotLight") && d.Name === SUIT_LAMP_NAME) d.Enabled = !lite;
 		if (!d.IsA("BasePart")) continue;
 		const policy = d.GetAttribute(SUIT_LITE_ATTR);
-		if (policy === "hide") d.LocalTransparencyModifier = lite ? 1 : 0;
+		// Transparency, not LocalTransparencyModifier: the camera scripts rewrite that one every
+		// frame on the local character. A change made here stays on this client.
+		if (policy === "hide") d.Transparency = lite ? 1 : 0;
 		else if (policy === "flat") {
 			const spec = findPart(SUIT_PARTS, d.Name);
 			if (spec === undefined) continue;
