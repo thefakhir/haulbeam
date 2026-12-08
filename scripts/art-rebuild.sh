@@ -35,6 +35,7 @@ python3 -I art/src/robots/palette_models.py
 python3 -I art/src/robots/manifest.py
 info "restyle: ship-beam-props"
 blend art/src/ship-beam-props/restyle.py
+blend art/src/ship-beam-props/suit.py
 python3 -I art/src/ship-beam-props/manifest.py
 info "restyle: environment"
 blend art/src/environment/restyle.py

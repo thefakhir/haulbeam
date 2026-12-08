@@ -639,5 +639,62 @@
    "trim": 0.334
   },
   "tris": 1476
+ },
+ "suit_kit": {
+  "attach": null,
+  "bevel_segments": 1,
+  "budget_tris": 3000,
+  "colours": {
+   "glass": "#0E0824",
+   "glow": "#3FF0FF",
+   "secondary": "#E6E2D6",
+   "trim": "#343A4E"
+  },
+  "dims": [
+   4.14,
+   6.2,
+   2.15
+  ],
+  "kb": 115.0,
+  "name": "suit_kit",
+  "objects": [
+   "glass_visor",
+   "glow_helmet",
+   "glow_pack",
+   "glow_wrist",
+   "secondary_helmet",
+   "secondary_pack",
+   "trim_belt",
+   "trim_boot_l",
+   "trim_boot_r",
+   "trim_cuff",
+   "trim_helmet",
+   "trim_pack",
+   "trim_wrist"
+  ],
+  "origin": "rig",
+  "per_object_tris": {
+   "glass_visor": 104,
+   "glow_helmet": 12,
+   "glow_pack": 48,
+   "glow_wrist": 24,
+   "secondary_helmet": 608,
+   "secondary_pack": 72,
+   "trim_belt": 72,
+   "trim_boot_l": 88,
+   "trim_boot_r": 88,
+   "trim_cuff": 44,
+   "trim_helmet": 584,
+   "trim_pack": 480,
+   "trim_wrist": 88
+  },
+  "pivots": [],
+  "slot_share": {
+   "glass": 0.016,
+   "glow": 0.014,
+   "secondary": 0.44,
+   "trim": 0.529
+  },
+  "tris": 2312
  }
 }
