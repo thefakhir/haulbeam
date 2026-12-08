@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Change the live config: Config_v1/flags, read by every game server at boot and every 5 minutes.
 # Flag overrides and kill switches, minContentVersion (servers built from older content warn for
-# 2 minutes, then send their players to a new server) and the unfreeze list. No code publish.
+# 2 minutes, then send their players to a new server), the unfreeze list and the Daily Derelict
+# anti-cheat thresholds. No code publish.
 #
 # Usage:
 #   ops-config.sh [--dry-run] [--prod] [--no-bump] [--from FILE] show
@@ -9,6 +10,10 @@
 #   ops-config.sh [--dry-run] [--prod] [--no-bump] [--from FILE] [--published] min-content-version <n>
 #   ops-config.sh [--dry-run] [--prod] [--no-bump] [--from FILE] unfreeze <userId>
 #   ops-config.sh [--dry-run] [--prod] [--no-bump] [--from FILE] unfreeze-remove <userId>
+#   ops-config.sh [--dry-run] [--prod] [--no-bump] [--from FILE] anticheat <key> <n>|default
+#
+#   anticheat   a Daily Derelict anti-cheat threshold (floorRejectBp, floorSuspiciousBp,
+#               speedFlagStuds, heightStuds, graceSamples); defaults live in content/bolt9.json5.
 #
 #   --prod      the PROD experience (default: TEST). A change asks you to type a confirmation.
 #               Type it only after the user has approved this change in the session.
@@ -63,7 +68,7 @@ ENTRY="flags"
 TOPIC="flags"
 
 usage() {
-  sed -n '7,11p' "$HB_ROOT/scripts/ops-config.sh" | sed 's/^# \{0,1\}//' >&2
+  sed -n '8,13p' "$HB_ROOT/scripts/ops-config.sh" | sed 's/^# \{0,1\}//' >&2
   exit 2
 }
 
@@ -94,7 +99,7 @@ done
 ((${#words[@]})) || usage
 CMD="${words[0]}"
 case "$CMD" in
-  show | flag | min-content-version | unfreeze | unfreeze-remove) ;;
+  show | flag | min-content-version | unfreeze | unfreeze-remove | anticheat) ;;
   *) echo "unknown command: $CMD" >&2; usage ;;
 esac
 [[ -z "$FROM" || -f "$FROM" ]] || die "--from file not found: $FROM"

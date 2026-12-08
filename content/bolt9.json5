@@ -1,0 +1,90 @@
+// BOLT-9, the ghost rival of the Daily Derelict, and the daily reward (slice 15).
+//
+// BOLT-9 walks the stored route of every room cell by cell (stop, turn, step). His time for a
+// room is its par (steps of 0.25 s) times parMultiplierBp, plus thinkSeconds for every puzzle
+// action (grab or place), by the room's pool. Beat his total time to earn the badge.
+//
+// Lines are fixed strings: no free text and no chat. One line of a list is picked by the date,
+// so everyone hears the same line on the same day.
+{
+  pace: {
+    // 11500 = par x 1.15.
+    parMultiplierBp: 11500,
+    // Seconds BOLT-9 "thinks" before each grab or place, by room pool. A starting value (ASSUMED);
+    // tuned after the feel check from the dev's first-attempt time, then weekly from bolt_result.
+    thinkSeconds: { easy: 3, mid: 3, hard: 3, setpiece: 0 },
+  },
+
+  lines: {
+    // As the run starts.
+    start: [
+      "BOLT-9 here. I have already solved this hull. Try to keep up.",
+      "Another day, another derelict. I will wait for you at the exit.",
+      "My route is optimal. Yours is... a route.",
+    ],
+    // BOLT-9 passes the player.
+    overtake: ["Excuse me. Coming through.", "Calculated. You were in my lane.", "Beep. That was me passing you."],
+    // The player passes BOLT-9.
+    overtaken: ["Hm. A statistical anomaly.", "Enjoy it. It will not last.", "I let you have that one."],
+    // BOLT-9 finishes first.
+    win: ["Outcalculated again. Same hull tomorrow?", "As predicted. Better luck at 00:00 UTC."],
+    // The player finishes first.
+    loss: ["Recalculating... You beat me. Today.", "Fine. You outcalculated BOLT-9. Do not tell anyone."],
+    // Said once when a streak stamp is earned, by the stamp's day count.
+    streak: {
+      "3": "Three days in a row. I am starting to notice you.",
+      "7": "A whole week. You have earned a trail. Do not let it go to your head.",
+      "14": "Fourteen days. I may have to update my model of you.",
+      "30": "Thirty days. You are officially my rival.",
+    },
+  },
+
+  reward: {
+    // Scrap for the first finish of a UTC day (ledger source "daily"), by Beam Power: the highest
+    // tier whose minBeamPower the player has reached. ASSUMED values; tuned with the economy.
+    // The tier gates follow the zone gates (Ice Belt 40, Rust Moon 150).
+    scrapTiers: [
+      { minBeamPower: 0, scrap: 300 },
+      { minBeamPower: 40, scrap: 1500 },
+      { minBeamPower: 150, scrap: 6000 },
+      { minBeamPower: 400, scrap: 15000 },
+    ],
+    // No daily reward pays more than this.
+    capScrap: 20000,
+  },
+
+  // Streak stamps: reaching `days` finishes in a row unlocks the account-bound beam trail. A
+  // missed day drops the streak one stamp tier (not to zero); a stamp once earned is kept.
+  streakTiers: [
+    { days: 3, trail: "trail_spark", displayName: "Spark Trail", mainHex: "#FFD23D" },
+    { days: 7, trail: "trail_ember", displayName: "Ember Trail", mainHex: "#FF6B2C" },
+    { days: 14, trail: "trail_arc", displayName: "Arc Trail", mainHex: "#8CFFF0" },
+    { days: 30, trail: "trail_nova", displayName: "Nova Trail", mainHex: "#C9B8FF" },
+  ],
+
+  // The "Outcalculated BOLT-9" badge, awarded on a finish faster than BOLT-9. 0 until the badge
+  // exists (its cost is checked at launch ops); while 0 nothing is awarded.
+  badgeId: 0,
+
+  // Anti-cheat defaults. Config_v1 ("antiCheat") may override the ones marked live.
+  antiCheat: {
+    // live: a room cleared faster than this share of its stored geodesic floor is refused (the
+    // runner goes back to the room's checkpoint and daily_reject is logged). 8500 = 0.85.
+    floorRejectBp: 8500,
+    // live: below this share of the floor (and not refused) logs time_suspicious. 10000 = 1.0.
+    floorSuspiciousBp: 10000,
+    // live: horizontal speed between two samples above this (studs per second) is flagged.
+    speedFlagStuds: 18,
+    // live: the root may be at most this many studs above the course floor.
+    heightStuds: 7,
+    // live: a sample outside the runner's walkable cells must repeat this many times in a row
+    // before the runner is put back, so lag at a gate or a bridge is not punished.
+    graceSamples: 3,
+    // Tenths of a stud a sample must be inside a cell before that cell counts against it.
+    edgeTenths: 8,
+  },
+
+  // Echo bots (the Derelict Signal) are outlined: a Highlight on the nearest few (Roblox caps
+  // Highlights), a SelectionBox on the rest.
+  echoHighlights: 4,
+}

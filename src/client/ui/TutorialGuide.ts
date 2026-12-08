@@ -23,6 +23,7 @@ import { PLAYER_ATTR } from "shared/fleet/contract";
 import { plotBay } from "shared/tow/bay";
 import { Vec3 } from "shared/tow/vec";
 import { CAPACITOR_RIG_POSITION } from "shared/towserver/rules";
+import { todaysBoltMs } from "client/net/boltTime";
 import { AIRLOCK_POSITION, FIRST_SESSION_ATTR, airlockSign, isAirlockState, isUnsealed } from "shared/tutorial/airlock";
 import {
 	InputKind,
@@ -258,7 +259,7 @@ export function startTutorialGuide(gui: ScreenGui, deps: TutorialGuideDeps): voi
 		};
 		if (step === "done") {
 			const state = player.GetAttribute(FIRST_SESSION_ATTR.airlock);
-			const sign = isAirlockState(state) ? airlockSign(state, view.towsDocked) : undefined;
+			const sign = isAirlockState(state) ? airlockSign(state, view.towsDocked, todaysBoltMs()) : undefined;
 			show(os.clock() < unsealedUntil && sign !== undefined ? { title: "The airlock is unsealed!", hint: sign.line } : undefined);
 		} else {
 			show(tutorialPrompt(step, inputKind(), view));

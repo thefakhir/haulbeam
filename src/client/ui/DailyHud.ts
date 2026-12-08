@@ -1,17 +1,21 @@
 // The Daily Derelict HUD: run timer, room and stage, a Practice Day tag, the last refusal, Reset
-// and Leave buttons, the finish card, and the TEST-only debug overlay (chunk ids and the
-// runner's logical state), shown only when the server set the DailyDebug attribute.
+// and Leave buttons, BOLT-9's line and the race standing, the results card (time, BOLT-9's time,
+// best, the daily reward or why none was paid), and the TEST-only debug overlay (chunk ids and
+// the runner's logical state), shown only when the server set the DailyDebug attribute.
+// Not a menu: it is built when a run starts and destroyed when it ends.
 //
 // Placement, in the main HUD's coordinates (IgnoreGuiInset off): the Scrap counter keeps the top
 // centre to y 72, so the run panel sits under it (the towing band is empty in a run; the Drive
 // meter and the first-session guide step aside while DailyRunning is set). The menu rail keeps the
 // left edge, so the debug overlay goes bottom right, above Reset and Leave. A menu panel opened
-// during the run covers the top centre, so the run panel and the debug overlay step aside while a
-// menu is open (as the Drive meter does); the finish card is narrow enough to clear the rail.
+// during the run covers the top centre, so the run panel (with the race standing), BOLT-9's line
+// and the debug overlay step aside while a menu is open (as the Drive meter does); the results
+// card is narrow enough to clear the rail.
 import { Players, RunService, Workspace } from "@rbxts/services";
 import { CourseSpec } from "@haulbeam/seeded-chunk-grid";
 import { DAILY_ATTR, REFUSAL_TEXT, RunResult, RunSnapshot } from "shared/daily/contract";
 import { formatRunTime } from "shared/daily/format";
+import { resultLines } from "shared/daily/results";
 import { onMenuChange } from "./MenuRail";
 import { COLORS, uiFont } from "./theme";
 
@@ -22,7 +26,23 @@ export interface DailyHud {
 	begin(spec: CourseSpec, practice: boolean): void;
 	apply(snapshot: RunSnapshot): void;
 	finish(result: RunResult): void;
+	/** BOLT-9 says a line (shown under the timer for a few seconds). */
+	say(line: string): void;
+	/** The race standing: -1 behind BOLT-9, 0 level, 1 ahead. */
+	standing(s: -1 | 0 | 1): void;
 	end(): void;
+}
+
+const LINE_SECONDS = 5;
+/** The results card's width: narrow enough to clear the menu rail on a small screen. */
+const RESULTS_W = 400;
+
+/** Long lines shrink to fit the card instead of spilling over its edge, never above their size. */
+function fitText(l: TextLabel, maxSize: number) {
+	const c = new Instance("UITextSizeConstraint");
+	c.MaxTextSize = maxSize;
+	c.MinTextSize = 10;
+	c.Parent = l;
 }
 
 function label(name: string, parent: Instance, size: UDim2, pos: UDim2, textSize: number): TextLabel {
@@ -69,10 +89,14 @@ export function createDailyHud(onReset: () => void, onLeave: () => void): DailyH
 	let conn: RBXScriptConnection | undefined;
 	let top: Frame | undefined;
 	let menuOpen = false;
+	let boltLine: TextLabel | undefined;
+	let race: TextLabel | undefined;
+	let lineSeq = 0;
 
 	function stepAside() {
 		if (top) top.Visible = !menuOpen;
 		if (debugText) debugText.Visible = !menuOpen;
+		if (boltLine) boltLine.Visible = !menuOpen;
 	}
 	onMenuChange((id) => {
 		menuOpen = id !== undefined;
@@ -88,6 +112,8 @@ export function createDailyHud(onReset: () => void, onLeave: () => void): DailyH
 		debugText = undefined;
 		snap = undefined;
 		finishedMs = undefined;
+		boltLine = undefined;
+		race = undefined;
 	}
 
 	return {
@@ -118,6 +144,12 @@ export function createDailyHud(onReset: () => void, onLeave: () => void): DailyH
 			tag.TextColor3 = practice ? COLORS.warn : COLORS.textSecondary;
 			message = label("Message", gui, UDim2.fromOffset(600, 28), new UDim2(0.5, -300, 0, TOP_Y + 100), 18);
 			message.TextColor3 = COLORS.warn;
+			race = label("Race", top, new UDim2(1, -16, 0, 18), UDim2.fromOffset(8, 4), 14);
+			race.TextXAlignment = Enum.TextXAlignment.Right;
+			race.TextColor3 = COLORS.textSecondary;
+			boltLine = label("BoltLine", gui, UDim2.fromOffset(600, 28), new UDim2(0.5, -300, 0, TOP_Y + 130), 18);
+			boltLine.TextColor3 = Color3.fromHex("#FF6B2C");
+			boltLine.TextWrapped = true;
 			button("Reset", "Reset room", gui, new UDim2(1, -264, 1, -56), onReset);
 			button("Leave", "Leave", gui, new UDim2(1, -136, 1, -56), onLeave);
 			if (Players.LocalPlayer.GetAttribute(DAILY_ATTR.debug) === true) {
@@ -152,10 +184,44 @@ export function createDailyHud(onReset: () => void, onLeave: () => void): DailyH
 		finish(result) {
 			finishedMs = result.timeMs;
 			if (!gui) return;
-			const card = label("Finish", gui, UDim2.fromOffset(400, 90), new UDim2(0.5, -200, 0.35, 0), 28);
-			card.BackgroundTransparency = 0.15;
+			const lines = resultLines(result);
+			const card = new Instance("Frame");
+			card.Name = "Results";
+			card.AnchorPoint = new Vector2(0.5, 0);
+			card.Position = new UDim2(0.5, 0, 0.3, 0);
+			card.Size = UDim2.fromOffset(RESULTS_W, 70 + lines.size() * 26);
 			card.BackgroundColor3 = COLORS.surface2;
-			card.Text = `Derelict cleared in ${formatRunTime(result.timeMs)}\nPar ${formatRunTime(result.parMs)}${result.practice ? "  (Practice Day)" : ""}`;
+			card.BackgroundTransparency = 0.1;
+			const corner = new Instance("UICorner");
+			corner.CornerRadius = new UDim(0, 14);
+			corner.Parent = card;
+			card.Parent = gui;
+			const title = label("Title", card, new UDim2(1, -24, 0, 44), UDim2.fromOffset(12, 8), 26);
+			title.TextScaled = true;
+			fitText(title, 26);
+			title.Text = result.beatBolt ? "YOU OUTCALCULATED BOLT-9" : "BOLT-9 WINS THIS ONE";
+			title.TextColor3 = result.beatBolt ? COLORS.success : Color3.fromHex("#FF6B2C");
+			lines.forEach((text, i) => {
+				const l = label(`Line${i}`, card, new UDim2(1, -24, 0, 24), UDim2.fromOffset(12, 56 + i * 26), 18);
+				l.Text = text;
+				l.TextScaled = true;
+				fitText(l, 18);
+				l.TextColor3 = i === 0 ? COLORS.textPrimary : COLORS.textSecondary;
+			});
+		},
+		say(line) {
+			if (!boltLine) return;
+			lineSeq++;
+			const mine = lineSeq;
+			boltLine.Text = `BOLT-9: ${line}`;
+			task.delay(LINE_SECONDS, () => {
+				if (lineSeq === mine && boltLine) boltLine.Text = "";
+			});
+		},
+		standing(s) {
+			if (!race) return;
+			race.Text = s > 0 ? "Ahead of BOLT-9" : s < 0 ? "Behind BOLT-9" : "Level with BOLT-9";
+			race.TextColor3 = s > 0 ? COLORS.success : s < 0 ? COLORS.warn : COLORS.textSecondary;
 		},
 		end() {
 			teardown();

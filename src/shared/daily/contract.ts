@@ -38,6 +38,14 @@ export const DAILY_ATTR = {
 	running: "DailyRunning",
 	/** True when the TEST debug overlay may show (owner, TEST universe, debug flag). */
 	debug: "DailyDebug",
+	/** The beam trail the player has earned with streak stamps (a trail id), or unset. */
+	trail: "DailyTrail",
+} as const;
+
+/** Workspace attributes: BOLT-9's time on today's course (ms) and that course's date. */
+export const DAILY_WORLD_ATTR = {
+	boltMs: "DailyBoltMs",
+	boltDate: "DailyBoltDate",
 } as const;
 
 /** World placement of the course: cell (x, y) centre = origin + (4x + 2, 0, -(4y + 2)). */
@@ -75,6 +83,26 @@ export interface RunResult {
 	readonly parMs: number;
 	readonly practice: boolean;
 	readonly date: string;
+	/** BOLT-9's time on this course (shared/daily/bolt9), and whether the runner beat it. */
+	readonly boltMs: number;
+	readonly beatBolt: boolean;
+	/** The runner's best time for this date after this run, and whether this run set it. */
+	readonly bestMs: number;
+	readonly newBest: boolean;
+	/** What the first finish of the day paid; undefined when nothing was paid (see unpaid). */
+	readonly reward?: RewardSummary;
+	/** Why nothing was paid: "rewarded" (already today), "frozen", "too_old", ... */
+	readonly unpaid?: string;
+}
+
+/** The daily reward a finish paid (shared/daily/rewards). */
+export interface RewardSummary {
+	readonly scrap: number;
+	/** The Derelict Signal: the next tow reboots with Echo, soulbound. */
+	readonly signal: boolean;
+	readonly streak: number;
+	/** Streak stamps earned by this reward (day counts). */
+	readonly newStamps: ReadonlyArray<number>;
 }
 
 /** The "start" payload: the course spec as JSON (decoded and checked on the client too) and the slot. */
@@ -107,4 +135,6 @@ export const REFUSAL_TEXT: Record<string, string> = {
 	bad_target: "That cannot go there.",
 	gate_would_close: "The gate would close on something.",
 	far: "Out of step: back on your cell.",
+	too_fast: "That was faster than the hull allows. Back to the checkpoint.",
+	off_course: "Off the course. Back to the checkpoint.",
 };

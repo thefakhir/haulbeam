@@ -4,6 +4,8 @@
 // shows before the server marks the player Ready. The guide itself is client/ui/TutorialGuide.
 import { Players, Workspace } from "@rbxts/services";
 import { ATTR_READY } from "shared/tow/contract";
+import { DAILY_WORLD_ATTR } from "shared/daily/contract";
+import { todaysBoltMs } from "./net/boltTime";
 import {
 	AIRLOCK_MODEL,
 	AirlockState,
@@ -65,7 +67,10 @@ function startAirlockView(gui: ScreenGui, lite: LiteMode): void {
 		const raw = player.GetAttribute(FIRST_SESSION_ATTR.airlock);
 		const state: AirlockState = isAirlockState(raw) ? raw : "sealed";
 		const tows = player.GetAttribute(FIRST_SESSION_ATTR.towsDocked);
-		const words = airlockSign(state, typeIs(tows, "number") ? tows : 0);
+		const words = airlockSign(state, typeIs(tows, "number") ? tows : 0, todaysBoltMs());
+		// The door's prompt (the server's) shows only while this player's airlock is open.
+		const prompt = model?.FindFirstChild("Door")?.FindFirstChild("EnterDerelict");
+		if (prompt !== undefined && prompt.IsA("ProximityPrompt")) prompt.Enabled = state === "open";
 		surface.Adornee = sign !== undefined && sign.IsA("BasePart") ? sign : undefined;
 		title.Text = words.title;
 		line.Text = words.line;
@@ -79,6 +84,7 @@ function startAirlockView(gui: ScreenGui, lite: LiteMode): void {
 	};
 	player.GetAttributeChangedSignal(FIRST_SESSION_ATTR.airlock).Connect(render);
 	player.GetAttributeChangedSignal(FIRST_SESSION_ATTR.towsDocked).Connect(render);
+	Workspace.GetAttributeChangedSignal(DAILY_WORLD_ATTR.boltMs).Connect(render);
 	task.spawn(() => {
 		for (;;) {
 			render();

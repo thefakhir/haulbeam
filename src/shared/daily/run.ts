@@ -10,6 +10,9 @@
 //   the way back closes.
 // - A laser hit or a fall resets the chunk to its start at the checkpoint (chunk_fail).
 // - Reaching the last chunk's exit with its events done finishes the run.
+// - With anti-cheat thresholds (the server passes them), leaving a room faster than its stored
+//   geodesic floor allows is refused ("too_fast": the room resets to its checkpoint), and a
+//   time just above that is noted in `suspicious` (shared/daily/anticheat segmentVerdict).
 import {
 	Board,
 	CourseSpec,
@@ -24,7 +27,9 @@ import {
 	makeBoard,
 	startState,
 	step,
+	walkable,
 } from "@haulbeam/seeded-chunk-grid";
+import { AntiCheatThresholds, segmentVerdict } from "./anticheat";
 import { DailyIntent, RunSnapshot } from "./contract";
 
 export type IntentOutcome =
@@ -41,14 +46,23 @@ export class DailyRun {
 	last = "";
 	/** Chunk resets so far (laser hits, falls, manual resets). */
 	fails = 0;
+	/** Server time the runner first entered the current chunk (resets do not move it). */
+	chunkEnteredAt: number;
+	/** Chunks cleared below the suspicious share of their floor (chunk indexes). */
+	suspicious = new Array<number>();
+	/** Rooms refused as too fast so far. */
+	tooFast = 0;
 
 	constructor(
 		readonly spec: CourseSpec,
 		readonly startedAt: number,
+		/** Anti-cheat thresholds; without them no room time is checked (specs, tools). */
+		public thresholds?: AntiCheatThresholds,
 	) {
 		this.boards = spec.chunks.map((c) => makeBoard(chunkGrid(c)));
 		this.state = startState(this.boards[0]);
 		this.chunkStartedAt = startedAt;
+		this.chunkEnteredAt = startedAt;
 	}
 
 	isFinished(): boolean {
@@ -90,6 +104,39 @@ export class DailyRun {
 		this.fails++;
 	}
 
+	/**
+	 * The room-time check as the runner leaves the current chunk at `now`. A refused time resets
+	 * the room (the runner walks it again); a suspicious one is noted.
+	 */
+	private floorCheck(now: number): "ok" | "reject" {
+		if (this.thresholds === undefined) return "ok";
+		const c = this.spec.chunks[this.chunk];
+		const verdict = segmentVerdict(now - this.chunkEnteredAt, c.floor * STEP_SECONDS, this.thresholds);
+		if (verdict === "reject") {
+			this.tooFast++;
+			this.resetChunk(now);
+			return "reject";
+		}
+		if (verdict === "suspicious" && !this.suspicious.includes(this.chunk)) this.suspicious.push(this.chunk);
+		return "ok";
+	}
+
+	/**
+	 * True when the runner may stand in course cell (x, y) now: a walkable cell of the current
+	 * chunk for this runner's own objects, gates and bridges; or, while on the exit, the next
+	 * chunk's entry (the step through is in flight); or, while on the entry, the cell they just
+	 * came from (the previous chunk's exit).
+	 */
+	standable(x: number, y: number): boolean {
+		const at = this.local(x, y);
+		if (at >= 0) return walkable(this.boards[this.chunk], this.state.objects, at, { laserMargin: false });
+		const here = this.cell();
+		const board = this.boards[this.chunk];
+		if (x === here.x && y === here.y + 1 && this.state.player === board.exit) return true;
+		if (x === here.x && y === here.y - 1 && this.state.player === board.entry && this.chunk > 0) return true;
+		return false;
+	}
+
 	private requiredDone(): boolean {
 		for (const m of this.spec.chunks[this.chunk].required) if (!this.events.includes(m)) return false;
 		return true;
@@ -117,10 +164,12 @@ export class DailyRun {
 			// Through the exit into the next chunk's entry.
 			if (!this.requiredDone()) return { ok: false, reason: "mechanic_missing" };
 			if (this.chunk + 1 >= this.spec.chunks.size()) return { ok: false, reason: "no_next_chunk" };
+			if (this.floorCheck(now) === "reject") return { ok: false, reason: "too_fast", reset: true };
 			this.chunk++;
 			this.state = startState(this.boards[this.chunk]);
 			this.events = [];
 			this.chunkStartedAt = now;
+			this.chunkEnteredAt = now;
 			return { ok: true, effect: "advanced" };
 		}
 		if (target < 0) return { ok: false, reason: "outside_chunk" };
@@ -140,6 +189,7 @@ export class DailyRun {
 		this.state = { player: r.state.player, objects: r.state.objects, tick: 0 };
 		if (r.event !== undefined && !this.events.includes(r.event)) this.events.push(r.event);
 		if (kind === "move" && this.state.player === board.exit && this.chunk === this.spec.chunks.size() - 1 && this.requiredDone()) {
+			if (this.floorCheck(now) === "reject") return { ok: false, reason: "too_fast", reset: true };
 			this.finishedAt = now;
 			return { ok: true, effect: "finished" };
 		}

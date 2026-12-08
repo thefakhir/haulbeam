@@ -1,6 +1,9 @@
 // The player's fleet on the server: their dock plot, rebooting docked wrecks into bots, the
 // offline claim and the Lite setting. Rules live in shared/fleet and shared/economy (pure);
 // this file wires them to players, plots and remotes.
+import { withSignal } from "shared/daily/signal";
+import { MutationId } from "shared/content/generatedWeather";
+import { countedMutations } from "shared/weather/mutations";
 import { Players } from "@rbxts/services";
 import { reportReveal } from "shared/collection/analytics";
 import { toBotFields } from "shared/collection/bot";
@@ -124,8 +127,16 @@ export function canAccept(player: Player): boolean {
 }
 
 /** Sends the reveal to the player and logs funnel steps 4 (reveal_seen) and 6 (rare_docked). */
-function reveal(player: Player, uid: string, roll: BotRoll, rateBp: number, stored: boolean, firstOfModel: boolean): void {
-	remoteEvent(REVEAL_REMOTE_NAME)?.FireClient(player, buildRevealPayload({ id: uid, roll, rateBp, stored, firstOfModel }));
+function reveal(
+	player: Player,
+	uid: string,
+	roll: BotRoll,
+	rateBp: number,
+	stored: boolean,
+	firstOfModel: boolean,
+	muts?: ReadonlyArray<MutationId>,
+): void {
+	remoteEvent(REVEAL_REMOTE_NAME)?.FireClient(player, buildRevealPayload({ id: uid, roll, rateBp, stored, firstOfModel, muts }));
 	reportReveal(
 		{
 			revealSeen() {
@@ -157,15 +168,21 @@ export function onDocked(
 	const roll = scripted ?? spawnRoll;
 	if (!session) return undefined;
 	const data = session.data();
-	const bot = roll ? rolledBot(toBotFields(roll)) : placeholderBot(PLACEHOLDER_ROLLS);
+	const rolled = roll ? rolledBot(toBotFields(roll)) : placeholderBot(PLACEHOLDER_ROLLS);
+	// The Derelict Signal (a daily reward) waits for the next real tow: the first-session guide's
+	// scripted catch keeps its scripted rolls. It is spent only when the bot really reboots (a full
+	// storage keeps it for the next tow).
+	const signal = scripted === undefined && data.daily.signalPending === true;
+	const bot = signal ? withSignal(rolled) : rolled;
 	const result = rebootBot(data, bot, guidIds, capsOf(data), beamPowerGain);
+	if (result.ok && signal) data.daily.signalPending = false;
 	if (result.ok) {
 		// The Registry records the bot (slice 7); the reveal card shows NEW for a first sighting.
 		const firstOfModel = Registry.onBotDocked(player, data, bot)?.firstOfModel === true;
 		refresh(player, result.uid);
 		// A bot sent to storage earns nothing: the card says so instead of showing a rate.
 		const stored = result.placed === "storage";
-		if (roll) reveal(player, result.uid, roll, stored ? 0 : botRateBp(bot, ECONOMY), stored, firstOfModel);
+		if (roll) reveal(player, result.uid, roll, stored ? 0 : botRateBp(bot, ECONOMY), stored, firstOfModel, signal ? countedMutations(bot.muts) : undefined);
 		if (roll) RareFeed.onReboot(player, roll);
 	}
 	return result;

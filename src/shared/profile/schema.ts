@@ -111,6 +111,29 @@ export interface ProfileV1 {
 	playSeconds: number;
 	/** KZ-4 Exchange caps (slice 10), kept in the save so a rejoin cannot reset them. */
 	exchange: ExchangeCaps;
+	/** The Daily Derelict (slice 15): rewarded dates, streak, stamps, personal bests, the Signal. */
+	daily: DailyState;
+}
+
+/**
+ * Daily Derelict state. Dates are UTC "yyyymmdd" strings. rewardedDates holds the dates of the
+ * last 3 days whose reward was paid, so a late run for one of them cannot pay twice; older
+ * dates are refused outright. stamps lists the streak stamps earned (their day counts); a stamp
+ * is kept when the streak drops. pb is the best time in ms per date, last 14 dates.
+ * signalPending: the Derelict Signal waits for the next tow (it reboots with Echo, soulbound).
+ */
+export interface DailyState {
+	rewardedDates: Array<string>;
+	streak: number;
+	lastStreakDate?: string;
+	stamps: Array<number>;
+	pb: Record<string, number>;
+	signalPending: boolean;
+}
+
+/** A fresh Daily Derelict state. */
+export function emptyDailyState(): DailyState {
+	return { rewardedDates: [], streak: 0, stamps: [], pb: {}, signalPending: false };
 }
 
 /**
@@ -169,6 +192,7 @@ export function newProfile(): ProfileV1 {
 		towsDocked: 0,
 		playSeconds: 0,
 		exchange: emptyExchangeCaps(),
+		daily: emptyDailyState(),
 	};
 }
 
