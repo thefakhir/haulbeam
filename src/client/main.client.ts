@@ -1,7 +1,7 @@
 // Client entry point. Slice 1 adds WreckDrift, TowInput and the Beam; slice 1b the zone look;
 // slice 2 the fleet; slice 3 tension, the Capacitor Rig and the upgrades shop; slice 4 the reveal
-// card and the odds viewer; slice 5 the zone gates, Relay Pads and per-zone looks; slice 7 the
-// Registry; slice 9a the update banner.
+// card and the odds viewer; slice 5 the zone gates, Relay Pads and per-zone looks; slice 6 the
+// weather bar, weather looks and mutation looks; slice 7 the Registry; slice 9a the update banner.
 import { CONTENT_VERSION } from "shared/version";
 import { startCollectionClient } from "./collectionClient";
 import { startSpaceBackdrop } from "./controllers/SpaceBackdrop";
@@ -12,6 +12,7 @@ import { startRegistryClient } from "./registryClient";
 import { startSuitClient } from "./suitClient";
 import { startTowClient } from "./towClient";
 import { startTrainingClient } from "./trainingClient";
+import { startWeatherClient } from "./weatherClient";
 import { startZoneClient } from "./zoneClient";
 import { startRetireBanner } from "./ui/RetireBanner";
 
@@ -25,5 +26,6 @@ startTowClient(startTrainingClient(lite));
 startSuitClient(lite);
 startCollectionClient();
 startZoneClient();
+startWeatherClient();
 startRegistryClient();
 startRetireBanner();

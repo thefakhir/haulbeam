@@ -138,7 +138,15 @@ export const zoneSpawnSchema = z.strictObject({
 });
 
 export const spawnsSchema = z.strictObject({
+	/** The tables in force from the start (effective from 0). */
 	zones: z.array(zoneSpawnSchema).min(1),
+	/**
+	 * Slice 6: later versions, each in force from its effectiveFrom (Unix seconds, UTC, on a whole
+	 * hour) until the next one. Every version lists the same zones as `zones`.
+	 */
+	scheduled: z
+		.array(z.strictObject({ effectiveFrom: z.number().int().positive(), zones: z.array(zoneSpawnSchema).min(1) }))
+		.optional(),
 });
 
 /** The collection files, one key per file; spread into contentSchema. */

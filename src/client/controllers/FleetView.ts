@@ -6,7 +6,10 @@
 // - beyond that radius the dock's bots stay as they are, standing still, with no rarity extras
 //   (a far bot keeps no light, pulse or pulse budget slot). Far bots are never hidden or swapped
 //   for a stand-in block: a far dock looks like the same dock, only still;
-// - the rarity extras (Epic shell, Legendary pulse and light), redone when Lite mode changes.
+// - the rarity extras (Epic shell, Legendary pulse and light), redone when Lite mode changes;
+// - slice 6: the mutation look (tints, shell, aura particles, light, arc) the same way, after the
+//   rarity look and within the same object, particle and pulse budgets (MutationLook.ts), and also
+//   taken off while a dock is far.
 // The name card shows over other players' bots; the owner sees the reveal card instead.
 // All of this is local to this client; the server's parts never move.
 import { Players, RunService, TweenService, Workspace } from "@rbxts/services";
@@ -25,6 +28,7 @@ import {
 import { DIM_EYE_HEX } from "@haulbeam/primitive-bot-grammar";
 import { COLORS, uiFont } from "../ui/theme";
 import { LiteMode } from "./LiteMode";
+import { applyMutationLook } from "./MutationLook";
 import { AppliedLook, applyRarityLook } from "./RarityLook";
 
 const SNAP_SECONDS = 1.2;
@@ -56,6 +60,17 @@ function botParts(model: Model): Array<BasePart> {
 	const out = new Array<BasePart>();
 	for (const d of model.GetDescendants()) if (d.IsA("BasePart")) out.push(d);
 	return out;
+}
+
+/** Longest wait for a bot's late parts before tracking it with what has arrived. */
+const PARTS_WAIT_SECONDS = 5;
+
+/** Waits until the bot has the BaseParts the server built it with (BOT_ATTR.partCount). */
+function waitForParts(model: Model): void {
+	const want = model.GetAttribute(BOT_ATTR.partCount);
+	if (!typeIs(want, "number")) return;
+	const deadline = os.clock() + PARTS_WAIT_SECONDS;
+	while (botParts(model).size() < want && os.clock() < deadline && model.Parent !== undefined) task.wait();
 }
 
 /** A stable 0..1 number from a string, so each bot bobs out of step with the others. */
@@ -122,7 +137,16 @@ function dropLook(bot: IdleBot): void {
 function redoLook(bot: IdleBot, lite: boolean, budget: PulseBudget): void {
 	dropLook(bot);
 	if (bot.far) return;
-	bot.look = applyRarityLook(bot.model, bot.parts, lite, budget);
+	const rarity = applyRarityLook(bot.model, bot.parts, lite, budget);
+	const mutation = applyMutationLook(bot.model, bot.parts, lite, budget, rarity.shells.size());
+	bot.look = {
+		shells: [...rarity.shells, ...mutation.shells],
+		remove: () => {
+			// The mutation look first: it puts back the paint it tinted.
+			mutation.remove();
+			rarity.remove();
+		},
+	};
 	for (const s of bot.look.shells) {
 		bot.parts.push(s.part);
 		bot.base.push(bot.base[s.sourceIndex]);
@@ -223,10 +247,12 @@ export function startFleetView(lite: LiteMode): void {
 		if (!folder) return;
 		const add = (child: Instance) => {
 			if (!child.IsA("Model")) return;
-			// Parts stream in with the model; wait for the first one before reading positions.
+			// Parts stream in with the model; wait for the first one, then for all of them (the
+			// server's PartCount), before reading the part list the looks, reveal and bob use.
 			task.spawn(() => {
 				if (child.PrimaryPart === undefined) child.GetPropertyChangedSignal("PrimaryPart").Wait();
-				track(child);
+				waitForParts(child);
+				if (child.Parent === folder) track(child);
 			});
 		};
 		folder.GetChildren().forEach(add);

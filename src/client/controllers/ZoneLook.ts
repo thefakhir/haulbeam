@@ -6,6 +6,8 @@
 // swaps the light rig, Atmosphere, Bloom, grade and the six sky faces to that zone's look.
 // Between zones the attribute is empty and the last look stays. Both mappings (position to
 // attribute, attribute to look) are in shared/zones/contract.ts, covered by zoneLook.spec.ts.
+// Slice 6: the weather in force tints the rim and fog of whatever zone look is applied
+// (shared/weather/weatherLook.ts); setWeather re-applies it when the weather changes.
 // Client-side only: Lighting changes made here are not seen by other players.
 import { Lighting, Players, ReplicatedStorage, Workspace } from "@rbxts/services";
 import { imageUri } from "shared/art/loadPlan";
@@ -13,6 +15,8 @@ import { ART_IMAGES } from "shared/generated/art";
 import { SKY_FACES, ZoneId, skyFaceKeys, zoneLook } from "shared/look/zoneLook";
 import { ZONE_ATTR, lookForZoneAttribute } from "shared/zones/contract";
 import { isLite, onLiteChanged } from "client/settings/lite";
+import type { WeatherId } from "shared/content/generatedWeather";
+import { withWeather } from "shared/weather/weatherLook";
 
 const ART_FOLDER = "HaulbeamArt";
 const ATTR_GLASS_TRANSPARENCY = "GlassTransparency";
@@ -26,8 +30,10 @@ function child<T extends keyof CreatableInstances>(className: T, name: string): 
 	return made;
 }
 
+let weather: WeatherId = "clear";
+
 function apply(zone: ZoneId, lite: boolean): void {
-	const v = zoneLook(zone, lite);
+	const v = withWeather(zoneLook(zone, lite), weather);
 	const l = v.lighting;
 	Lighting.Ambient = Color3.fromHex(l.ambientHex);
 	Lighting.OutdoorAmbient = Color3.fromHex(l.outdoorAmbientHex);
@@ -130,6 +136,13 @@ function applyGlass(lite: boolean, liteHex: string): void {
 }
 
 let current: ZoneId = "dockRing";
+
+/** Sets the weather in force and re-applies the look when it changed (WeatherClient calls it). */
+export function setWeather(id: WeatherId): void {
+	if (id === weather) return;
+	weather = id;
+	apply(current, isLite());
+}
 
 export function startZoneLook(zone: ZoneId = "dockRing"): void {
 	current = zone;

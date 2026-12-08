@@ -155,6 +155,12 @@ export function renderCollection(content: Content): string {
 		`export const PLACEHOLDER_ROLLS: PlaceholderRolls = ${literal(bots.placeholder)};`,
 		"",
 		...rows("SPAWNS", "ZoneSpawn", spawns.zones),
+		"/** Spawn tables by the time they take effect (Unix seconds, UTC), oldest first; SPAWNS is the first. */",
+		"export const SPAWN_VERSIONS: ReadonlyArray<{ readonly effectiveFrom: number; readonly zones: ReadonlyArray<ZoneSpawn> }> = [",
+		"\t{ effectiveFrom: 0, zones: SPAWNS },",
+		...(spawns.scheduled ?? []).map((v) => `\t{ effectiveFrom: ${literal(v.effectiveFrom)}, zones: ${literal(v.zones)} },`),
+		"];",
+		"",
 	];
 	return out.join("\n");
 }

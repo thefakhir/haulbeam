@@ -20,6 +20,7 @@ import {
 	PLOT_DECK,
 	plotName,
 } from "shared/fleet/contract";
+import { BOT_MUTATIONS_ATTR } from "shared/weather/contract";
 import { DockedBot } from "shared/fleet/fleet";
 import { padOffset, plotOrigin, plotSize } from "shared/fleet/layout";
 import { ART_MODELS } from "shared/generated/art";
@@ -239,10 +240,15 @@ export function renderBots(index: number, bots: ReadonlyArray<DockedBot>, reboot
 		m.SetAttribute(BOT_ATTR.model, d.bot.model);
 		m.SetAttribute(BOT_ATTR.rarity, d.bot.rarity);
 		m.SetAttribute(BOT_ATTR.variant, d.bot.variant);
+		m.SetAttribute(BOT_MUTATIONS_ATTR, typeIs(d.bot.muts, "table") ? d.bot.muts.join(",") : "");
 		m.SetAttribute(BOT_ATTR.pad, d.pad);
 		m.SetAttribute(BOT_ATTR.source, built.source);
 		m.SetAttribute(BOT_ATTR.rateBp, botRateBp(d.bot, ECONOMY));
 		m.SetAttribute(BOT_ATTR.rebootAt, d.uid === rebootUid && rebootAt !== undefined ? rebootAt : 0);
+		// Stream the bot as one piece, and say how many parts it has, so the client never builds
+		// its looks (mutation tints, rarity shell, reveal, idle bob) from half a bot.
+		m.ModelStreamingMode = Enum.ModelStreamingMode.Atomic;
+		m.SetAttribute(BOT_ATTR.partCount, partCount(m));
 		m.PivotTo(padPivot(index, d.pad));
 		m.Parent = parent;
 	}

@@ -1,7 +1,7 @@
 # content
 
 Hand-authored game data (json5 and txt): tow constants, wreck types, bots, economy, docks, flags,
-weight and training, and upgrades; later zones, weather and the rest.
+weight and training, upgrades, the collection, zones, weather and mutations.
 
 | File | What it holds |
 |---|---|
@@ -22,10 +22,13 @@ weight and training, and upgrades; later zones, weather and the rest.
 | `families.json5` | Slice 4: bot families shipped so far, with their base palette pair and counted feature. |
 | `spawns.json5` | Slice 4: per zone and rarity tier, a bp table over the models that spawn there. |
 | `registry.json5` | Slice 7: the Registry. One rewarded page per family (models only; the denominator, 25, is asserted against `bots.json5`), the reward thresholds in bp (a family's beam colour at 7500, the dock banner at 7500 overall), the stretch pages (sizes, variants: progress only, no reward field) and the cosmetics. `registry.ts` validates it (pages are families, the denominator, one beam colour per page and one banner, beam colours clear of the default cyan, strain amber and overload red); `tools/codegen-registry.ts` writes `src/shared/content/generatedRegistry.ts`. |
+| `weathers.json5` | Slice 6: the weathers (id, name, colour, the mutation each boosts and by how much), named weather tables (slot length, window, basis-point weights, rules for the 14:00 and 01:00 UTC slots: never Clear, and the Void Eclipse on Saturday and Sunday) and the dated versions saying which table is in force from when. Launch week (10-minute slots, 4-minute window) is the only version until a launch date exists; the 20-minute table is added as a dated version then. |
+| `mutations.json5` | Slice 6: the mutations (bonus in bp, aura and shell colours, a chip glyph, spawnable or daily-only, soulbound), the +300% cap and the 3-per-bot limit, the base roll table and one boosted table per boosting weather. Append only: saves store mutation ids. |
+| `weather.ts` | Slice 6's cross-file rules: every weather, rule and mutation table sums to 10,000; each boosted table is the base table with its mutation times the weather's multiplier and "none" giving up the difference; Echo stays out of the roll; the cap fits the economy simulation; slots divide an hour; versions start at 0, fall on whole hours and rise. A Node spec (`tests/node/weather.test.ts`) checks the colours and bonuses against `art/design/palette.json`. |
 | `collection.ts` | Slice 4's cross-file rules: every bp table sums to 10,000, ids are unique, spawn tables list only models of their tier, every non-zero tier has a model table, siblings differ in their counted feature. A Node spec (`tests/node/collection.test.ts`) also checks the model pairs and rarity colours against `art/design/palette.json` and the look numbers against `art/design/rarity-looks.json`. |
 
 `scripts/content.sh` validates everything and writes `src/shared/content/generated.ts`
-(`tools/codegen.ts`) and `src/shared/content/generatedCollection.ts` (`tools/codegenCollection.ts`), which the game imports as `shared/content/generated` and `shared/content/generatedCollection`. Commit the generated
+(`tools/codegen.ts`), `src/shared/content/generatedCollection.ts` (`tools/codegenCollection.ts`) and `src/shared/content/generatedWeather.ts` (`tools/codegenWeather.ts`), which the game imports as `shared/content/generated`, `shared/content/generatedCollection` and `shared/content/generatedWeather`. Commit the generated
 file with the content change. `scripts/content.sh --check` fails if it is stale, and
 `scripts/build.sh` runs that check first. Zod and the codegen run only in Node at build time;
 nothing zod-related ships to Roblox.

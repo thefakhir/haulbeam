@@ -1,0 +1,7 @@
+{
+  "name": "@haulbeam/utc-schedule",
+  "version": "0.0.0",
+  "private": true,
+  "license": "MIT",
+  "description": "Pure: effective-dated UTC slot schedules (weather now, exchange slots later) with a hash-keyed basis-point pick. Compiled by the root roblox-ts project."
+}

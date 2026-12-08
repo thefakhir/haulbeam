@@ -19,6 +19,7 @@ import {
 	wreckTypeSchema,
 } from "./schema/content";
 import { COLLECTION_GENERATED_PATH, renderCollection } from "./codegenCollection";
+import { WEATHER_GENERATED_PATH, renderWeather } from "./codegenWeather";
 
 /** Where the generated file lives, relative to the repo root. */
 export const GENERATED_PATH = "src/shared/content/generated.ts";
@@ -245,6 +246,8 @@ function main(args: string[]): number {
 	const outputs: Array<[string, (c: Content) => string]> = [
 		[GENERATED_PATH, renderGenerated],
 		[COLLECTION_GENERATED_PATH, renderCollection],
+		// Slice 6: weathers and mutations.
+		[WEATHER_GENERATED_PATH, renderWeather],
 	];
 	if (check) {
 		let stale = false;

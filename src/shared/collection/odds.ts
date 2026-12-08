@@ -1,8 +1,10 @@
 // Odds viewer data: the displayed odds, computed from the same RollTables the roller uses, so
 // what players see is what the server rolls. Integer math only; percentages are rounded half up
 // to two decimals. Pure: no Roblox services.
+import type { MutationRollId } from "shared/content/generatedWeather";
+import { mutationOf } from "shared/weather/mutations";
 import { familyOf, modelOf, rarityOf, sizeOf, variantOf } from "./catalog";
-import { RollTables } from "./tables";
+import { RollTables, WeightedId } from "./tables";
 
 export interface OddsRow {
 	readonly id: string;
@@ -21,6 +23,8 @@ export interface OddsRow {
 export interface OddsSection {
 	readonly title: string;
 	readonly rows: ReadonlyArray<OddsRow>;
+	/** A line under the title that says how the table is used (slice 6). */
+	readonly note?: string;
 }
 
 export interface OddsViewerData {
@@ -55,11 +59,37 @@ export function formatMultiplier(bp: number): string {
 	return `x${math.floor(tenths / 10)}.${tenths % 10}`;
 }
 
+/** Shown under every mutation table: how the chain of rolls works. */
+export const MUTATION_CHAIN_NOTE = "Per roll. A mutated wreck rolls again for another, up to 3; a repeat adds nothing.";
+
+/** "+25%" from a bonus in bp. */
+export function formatBonus(bp: number): string {
+	return `+${math.floor((bp + 50) / 100)}%`;
+}
+
 function row(id: string, label: string, parts: number, detail?: string, colorHex?: string): OddsRow {
 	return { id, label, parts, percentText: formatPercent(parts), oneInText: formatOneIn(parts), detail, colorHex };
 }
 
-/** The sections the odds viewer shows: rarity, each bot, size, variant. Zero-weight rows are left out. */
+/** One mutation roll table as an odds section. Zero-weight rows are left out. */
+export function mutationSection(title: string, entries: ReadonlyArray<WeightedId<MutationRollId>>): OddsSection {
+	const rows = new Array<OddsRow>();
+	for (const e of entries) {
+		if (e.weight === 0) continue;
+		if (e.id === "none") {
+			rows.push(row(e.id, "No mutation", e.weight * PARTS_PER_BP));
+			continue;
+		}
+		const m = mutationOf(e.id);
+		rows.push(row(e.id, m.displayName, e.weight * PARTS_PER_BP, formatBonus(m.bonusBp), m.auraHex));
+	}
+	return { title, rows, note: MUTATION_CHAIN_NOTE };
+}
+
+/**
+ * The sections the odds viewer shows: rarity, each bot, size, variant, and (when the tables carry
+ * a mutation roll) the mutation table in force. Zero-weight rows are left out.
+ */
 export function oddsViewerData(tables: RollTables): OddsViewerData {
 	const rarityRows = new Array<OddsRow>();
 	const botRows = new Array<OddsRow>();
@@ -92,6 +122,7 @@ export function oddsViewerData(tables: RollTables): OddsViewerData {
 			{ title: "Bots", rows: botRows },
 			{ title: "Size", rows: sizeRows },
 			{ title: "Variant", rows: variantRows },
+			...(tables.mutations !== undefined ? [mutationSection("Mutations now", tables.mutations)] : []),
 		],
 	};
 }

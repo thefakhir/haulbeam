@@ -25,6 +25,7 @@ import { createRemotes } from "./RemoteGuard";
 import * as Spawn from "./Spawn";
 import * as Suit from "./Suit";
 import * as Tow from "./Tow";
+import * as Weather from "./Weather";
 import * as Training from "./Training";
 import { CHARACTER_GROUP, buildCapacitorRig, buildWorld } from "./World";
 import * as Zone from "./Zone";
@@ -150,6 +151,7 @@ export function boot(): void {
 	Income.start();
 	Debug.start();
 	Collection.start();
+	Weather.start();
 	Spawn.start();
 	Tow.start();
 	Dock.start();

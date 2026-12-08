@@ -1,0 +1,83 @@
+// Weather (slice 6): the same on every server, from the UTC clock alone.
+// Time is cut into slots; each slot's weather is picked by hash32("wx:" + slot) % 10000 from the
+// table in force, and holds for the first windowSeconds of the slot (the rest is Clear). While a
+// weather holds, wrecks that spawn roll mutations from its boosted table (mutations.json5).
+// Colours match art/design/palette.json "weather" (a Node spec checks them).
+{
+  weathers: [
+    { id: "clear", displayName: "Clear" },
+    { id: "cryo_drift", displayName: "Cryo Drift", colorHex: "#BFEFFF", boost: { mutation: "frosted", multiplier: 3 } },
+    { id: "ion_storm", displayName: "Ion Storm", colorHex: "#5C8BFF", boost: { mutation: "ionized", multiplier: 3 } },
+    { id: "meteor_shower", displayName: "Meteor Shower", colorHex: "#D99A2B", boost: { mutation: "rusted_gold", multiplier: 3 } },
+    { id: "solar_flare", displayName: "Solar Flare", colorHex: "#FF7A1A", boost: { mutation: "solar_flared", multiplier: 3 } },
+    // Scheduled only (weekend prime time): weight 0 in the random tables.
+    { id: "void_eclipse", displayName: "Void Eclipse", colorHex: "#8A3DFF", boost: { mutation: "void_touched", multiplier: 5 } },
+  ],
+  // Named tables. slotSeconds must divide 3600 so slots start on whole hours.
+  tables: {
+    // Launch week: 10-minute slots with a 4-minute window, so a new player meets a weather
+    // within their first 10 minutes.
+    launch_week: {
+      slotSeconds: 600,
+      windowSeconds: 240,
+      weights: [
+        { id: "clear", weight: 3700 },
+        { id: "cryo_drift", weight: 1800 },
+        { id: "ion_storm", weight: 1800 },
+        { id: "meteor_shower", weight: 1500 },
+        { id: "solar_flare", weight: 1200 },
+        { id: "void_eclipse", weight: 0 },
+      ],
+      // Rules for slots starting at these UTC hours, first match wins.
+      rules: [
+        // Weekend prime time (Saturday and Sunday, 14:00 and 01:00 UTC): Void Eclipse.
+        { startHoursUtc: [14, 1], weekdaysUtc: [6, 0], fixed: "void_eclipse" },
+        // Prime time every other day: never Clear. The same roll re-picks from the other
+        // weathers, scaled to 10,000 (1800:1800:1500:1200 of 6300, rounded).
+        {
+          startHoursUtc: [14, 1],
+          weights: [
+            { id: "clear", weight: 0 },
+            { id: "cryo_drift", weight: 2857 },
+            { id: "ion_storm", weight: 2857 },
+            { id: "meteor_shower", weight: 2381 },
+            { id: "solar_flare", weight: 1905 },
+            { id: "void_eclipse", weight: 0 },
+          ],
+        },
+      ],
+    },
+    // After launch week: 20-minute slots with a 6-minute window.
+    standard: {
+      slotSeconds: 1200,
+      windowSeconds: 360,
+      weights: [
+        { id: "clear", weight: 3700 },
+        { id: "cryo_drift", weight: 1800 },
+        { id: "ion_storm", weight: 1800 },
+        { id: "meteor_shower", weight: 1500 },
+        { id: "solar_flare", weight: 1200 },
+        { id: "void_eclipse", weight: 0 },
+      ],
+      rules: [
+        { startHoursUtc: [14, 1], weekdaysUtc: [6, 0], fixed: "void_eclipse" },
+        {
+          startHoursUtc: [14, 1],
+          weights: [
+            { id: "clear", weight: 0 },
+            { id: "cryo_drift", weight: 2857 },
+            { id: "ion_storm", weight: 2857 },
+            { id: "meteor_shower", weight: 2381 },
+            { id: "solar_flare", weight: 1905 },
+            { id: "void_eclipse", weight: 0 },
+          ],
+        },
+      ],
+    },
+  },
+  // Which table is in force from when (Unix seconds, UTC, on a whole hour), in ascending order.
+  // The launch date is not set yet: at launch, add { effectiveFrom: <launch + 7 days>, table:
+  // "standard" } in a data PR, at least 24 h before it takes effect. Until then every server
+  // runs the launch-week table.
+  versions: [{ effectiveFrom: 0, table: "launch_week" }],
+}

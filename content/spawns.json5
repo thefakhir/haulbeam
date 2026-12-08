@@ -5,7 +5,10 @@
 // Scuttlers and Walkers 50/50; Ice Belt adds Orbiters (50%, the other two 25% each); Rust Moon adds
 // Haulers and Driftlings (35% each; Orbiters 15%, Scuttlers and Walkers 7.5% each). The mixes are
 // a first pass (ASSUMED). Every zone in zones.json5 has a table here, in the same order (a
-// content check). Slice 6 makes these tables effective-dated.
+// content check).
+// Effective-dated (slice 6): `zones` is in force from the start; a change to the mix is added as
+// a new entry in `scheduled` with the Unix time (UTC, on a whole hour, at least 24 h after the
+// merge) it takes effect, listing every zone again. Running servers switch on their own.
 {
   zones: [
     {
@@ -54,4 +57,5 @@
       },
     },
   ],
+  scheduled: [],
 }
