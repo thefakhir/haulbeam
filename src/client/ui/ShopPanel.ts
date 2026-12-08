@@ -4,13 +4,13 @@
 //   a pass that does not exist yet), then one swatch per cosmetic with WEAR / TAKE OFF once owned.
 // - A beam swatch is its main colour edged in its halo; a dock swatch is the deck colour with a
 //   ring in the ring colour.
-// Everything shown comes from shared/shop/view; this file lays it out.
-import { Workspace } from "@rbxts/services";
+// Everything shown comes from shared/shop/view; this file lays it out. The menu rail
+// (MenuRail.ts) shows and hides the panel, adds its X and scales it to fit the screen.
 import { PassKey, ShopCosmeticId } from "shared/content/generatedShop";
 import { PRIVATE_SERVER_TEXT, PassRowView, PriceInfo, SwatchView, WornLooks, shopRows } from "shared/shop/view";
 import { COLORS, GLASS_TRANSPARENCY, RADIUS, SPACE, TYPE_SIZE, button, corner, stroke, titleFont, uiFont } from "./theme";
 
-/** Panel size at the 1080 px reference height; a UIScale fits it to small screens. */
+/** Panel size at the 1080 px reference height; the menu rail scales it down on small screens. */
 const WIDTH = 720;
 const HEIGHT = 500;
 const HEADER_H = 56;
@@ -25,7 +25,6 @@ export interface ShopState {
 }
 
 export interface ShopPanelProps {
-	readonly onClose: () => void;
 	/** Only called for a row whose view allows a purchase prompt. */
 	readonly onBuy: (key: PassKey) => void;
 	readonly onWear: (slot: "beam" | "dock", id: ShopCosmeticId | "") => void;
@@ -34,8 +33,10 @@ export interface ShopPanelProps {
 export interface ShopPanel {
 	readonly frame: Frame;
 	readonly setState: (state: ShopState) => void;
-	readonly setVisible: (visible: boolean) => void;
-	readonly isVisible: () => boolean;
+	/** The menu rail opened the panel: draw it. */
+	readonly shown: () => void;
+	/** The menu rail closed the panel. */
+	readonly hidden: () => void;
 }
 
 function text(parent: Instance, value: string, size: number, weight: Enum.FontWeight, color = COLORS.textPrimary): TextLabel {
@@ -53,6 +54,7 @@ function text(parent: Instance, value: string, size: number, weight: Enum.FontWe
 
 export function createShopPanel(parent: Instance, props: ShopPanelProps): ShopPanel {
 	let state: ShopState = { owned: [], worn: { beam: "", dock: "" }, prices: new Map() };
+	let open = false;
 
 	const frame = new Instance("Frame");
 	frame.Name = "ShopPanel";
@@ -62,35 +64,14 @@ export function createShopPanel(parent: Instance, props: ShopPanelProps): ShopPa
 	frame.BackgroundColor3 = COLORS.glassTint;
 	frame.BackgroundTransparency = GLASS_TRANSPARENCY;
 	frame.BorderSizePixel = 0;
-	frame.Visible = false;
 	corner(RADIUS.panel, frame);
 	stroke(COLORS.stroke, frame);
-	const scale = new Instance("UIScale");
-	scale.Parent = frame;
-	const fit = () => {
-		const cam = Workspace.CurrentCamera;
-		const v = cam !== undefined ? cam.ViewportSize : new Vector2(1920, 1080);
-		scale.Scale = math.clamp(math.min(1, (v.X * 0.96) / WIDTH, (v.Y * 0.9) / HEIGHT), 0.4, 1);
-	};
-	fit();
-	Workspace.CurrentCamera?.GetPropertyChangedSignal("ViewportSize").Connect(fit);
 
 	const title = text(frame, "SHOP", TYPE_SIZE.screenTitle - 4, Enum.FontWeight.Regular);
 	title.FontFace = titleFont();
 	title.Position = UDim2.fromOffset(SPACE.panelPadding, 12);
+	// The top-right 48 px stay free for the rail's X.
 	title.Size = new UDim2(1, -120, 0, 32);
-	const close = new Instance("TextButton");
-	close.Name = "Close";
-	close.AnchorPoint = new Vector2(1, 0);
-	close.Position = new UDim2(1, -SPACE.panelPadding, 0, 8);
-	close.Size = UDim2.fromOffset(48, 48);
-	close.BackgroundTransparency = 1;
-	close.Text = "X";
-	close.TextColor3 = COLORS.textPrimary;
-	close.FontFace = uiFont(Enum.FontWeight.Bold);
-	close.TextSize = 22;
-	close.Parent = frame;
-	close.Activated.Connect(() => props.onClose());
 
 	const body = new Instance("Frame");
 	body.Name = "Body";
@@ -204,12 +185,14 @@ export function createShopPanel(parent: Instance, props: ShopPanelProps): ShopPa
 		frame,
 		setState: (s) => {
 			state = s;
-			if (frame.Visible) render();
+			if (open) render();
 		},
-		setVisible: (visible) => {
-			frame.Visible = visible;
-			if (visible) render();
+		shown: () => {
+			open = true;
+			render();
 		},
-		isVisible: () => frame.Visible,
+		hidden: () => {
+			open = false;
+		},
 	};
 }

@@ -1,4 +1,4 @@
-// Wires the slice-11a client: the SHOP button on the HUD, the shop screen, the live pass prices
+// Wires the slice-11a client: the SHOP button on the menu rail, the shop screen, the live pass prices
 // and the purchase prompt. What the player owns and wears comes only from the attributes the
 // Registry publishes (shared/registry/contract); wearing goes through EquipCosmetic like the
 // Registry's rewards. The purchase prompt is Roblox's own (MarketplaceService), so there is no
@@ -10,6 +10,7 @@ import { REGISTRY_ATTR, REGISTRY_REMOTES } from "shared/registry/contract";
 import { isPassLive, livePasses, passById, passOf } from "shared/shop/passes";
 import { PriceInfo, priceFromInfo } from "shared/shop/view";
 import { ATTR_READY, REMOTES_FOLDER } from "shared/tow/contract";
+import { registerMenu } from "./ui/MenuRail";
 import { ShopState, createShopPanel } from "./ui/ShopPanel";
 import { COLORS, GLASS_TRANSPARENCY, RADIUS, uiFont } from "./ui/theme";
 
@@ -18,26 +19,6 @@ const TOAST_SECONDS = 4;
 function remote(name: string): RemoteEvent | undefined {
 	const r = ReplicatedStorage.FindFirstChild(REMOTES_FOLDER)?.FindFirstChild(name);
 	return r !== undefined && r.IsA("RemoteEvent") ? r : undefined;
-}
-
-function hudButton(gui: ScreenGui, onClick: () => void): void {
-	const b = new Instance("TextButton");
-	b.Name = "ShopButton";
-	b.AnchorPoint = new Vector2(0, 0.5);
-	// Under the UPGRADES (0), ODDS (+52), ZONES (+100) and REGISTRY (+148) buttons.
-	b.Position = new UDim2(0, 8, 0.5, 196);
-	b.Size = UDim2.fromOffset(120, 40);
-	b.BackgroundColor3 = COLORS.glassTint;
-	b.BackgroundTransparency = GLASS_TRANSPARENCY;
-	b.TextColor3 = COLORS.accent;
-	b.FontFace = uiFont(Enum.FontWeight.Bold);
-	b.TextSize = 17;
-	b.Text = "SHOP";
-	const c = new Instance("UICorner");
-	c.CornerRadius = new UDim(0, 10);
-	c.Parent = b;
-	b.Parent = gui;
-	b.Activated.Connect(onClick);
 }
 
 function toast(gui: ScreenGui, message: string): void {
@@ -77,7 +58,6 @@ export function startShopClient(): void {
 
 		const prices = new Map<PassKey, PriceInfo>();
 		const panel = createShopPanel(gui, {
-			onClose: () => panel.setVisible(false),
 			onBuy: (key) => {
 				const pass = passOf(key);
 				// Never prompt a pass that does not exist yet.
@@ -107,7 +87,15 @@ export function startShopClient(): void {
 			});
 		}
 
-		hudButton(gui, () => panel.setVisible(!panel.isVisible()));
+		// Under REGISTRY (40), above SETTINGS (90).
+		registerMenu({
+			id: "shop",
+			order: 50,
+			label: "SHOP",
+			panel: panel.frame,
+			onOpen: () => panel.shown(),
+			onClose: () => panel.hidden(),
+		});
 
 		// The server grants on its own copy of this event; the client only says thanks.
 		MarketplaceService.PromptGamePassPurchaseFinished.Connect((buyer, passId, purchased) => {
