@@ -8,9 +8,10 @@
 --      through the Registry's equip path in their own slot only; the save repair keeps the dock
 --      slot; and grants and equips leave everything but the cosmetics of a profile untouched
 --      (Scrap, the ledger, Beam Power, upgrades, bots, the Registry book).
---   4. Dock themes on eight full docks: a theme recolours the deck and every pad ring (primitive
---      rings and, once the art is Ready, the mesh pads' glow parts), adds no part, carries over to
---      pads built later (the Dock Pads upgrade), and clearPlot puts the default look back.
+--   4. Dock themes on eight full docks: a theme recolours the deck, the home's deck tread and deck
+--      lines, and every pad ring (primitive rings and, once the art is Ready, the mesh pads' glow
+--      parts), adds no part, carries over to pads and homes built later (the Dock Pads upgrade,
+--      refreshPads, refreshHomes), and clearPlot puts the default look back.
 --   5. The shop view in the engine: a pass with id 0 shows COMING SOON and never offers a
 --      prompt; prices read from a product-info table.
 --   6. MarketplaceService has the calls and the event the Shop service uses. If a pass id has
@@ -148,6 +149,7 @@ local fleet = load(shared, { "fleet", "fleet" })
 local upgrades = load(shared, { "training", "upgrades" })
 -- Docks, not Shop or Registry: those import the profile service, which a smoke must not load.
 local Docks = load(serverTs, { "services", "Docks" })
+local DockHome = load(serverTs, { "services", "DockHome" })
 
 -- 2. Shop content.
 section("shop content", function()
@@ -385,6 +387,48 @@ section("dock themes", function()
 	print(string.format("info: %d plots have a deck tread, %d of them tinted for the theme", treads, treadsThemed))
 	check(treadsThemed == treads, "every deck tread takes the theme's tint")
 
+	-- The home mesh's deck lines (its glow slot) glow like the pad rings, so they take the ring
+	-- colour. The four-part stand-in has none, so a place whose home mesh is not loaded has 0.
+	local function linesOf(plotModel: Instance): { BasePart }
+		local out = {}
+		local home = plotModel:FindFirstChild("Home")
+		if home then
+			for _, d in home:GetDescendants() do
+				if d:IsA("BasePart") and d:GetAttribute("Slot") == "glow" then
+					table.insert(out, d)
+				end
+			end
+		end
+		return out
+	end
+	local lines, linesThemed = 0, 0
+	for i = 0, dock.plotCount - 1 do
+		for _, part in linesOf(Docks.plot(i)) do
+			lines += 1
+			if sameColour(part.Color, ring) then
+				linesThemed += 1
+			end
+		end
+	end
+	print(string.format("info: %d home deck-line parts, %d of them in the theme's ring colour", lines, linesThemed))
+	check(linesThemed == lines, "the home's deck lines take the theme's ring colour")
+	-- A home rebuilt after the theme (the mesh swapped in late) comes out in the theme.
+	if DockHome and lines > 0 then
+		local home0 = Docks.plot(0):FindFirstChild("Home")
+		if home0 then
+			home0:Destroy()
+		end
+		DockHome.refreshHomes()
+		local rebuilt = linesOf(Docks.plot(0))
+		local rebuiltThemed = #rebuilt > 0
+		for _, part in rebuilt do
+			if not sameColour(part.Color, ring) then
+				rebuiltThemed = false
+			end
+		end
+		check(rebuiltThemed, "a home rebuilt by refreshHomes keeps the theme on its deck lines")
+	end
+
 	-- The mesh swap keeps the theme.
 	Docks.refreshPads()
 	local afterSwap = true
@@ -414,11 +458,16 @@ section("dock themes", function()
 				reset = false
 			end
 		end
+		for _, part in linesOf(plotModel) do
+			if not sameColour(part.Color, DEFAULT_RING) then
+				reset = false
+			end
+		end
 		if plotModel:GetAttribute("ThemeRing") ~= "" then
 			reset = false
 		end
 	end
-	check(reset, "clearPlot puts the default deck and ring colours back")
+	check(reset, "clearPlot puts the default deck, tread, deck-line and ring colours back")
 end)
 
 -- 5. Shop view.

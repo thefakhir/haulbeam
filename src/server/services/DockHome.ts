@@ -38,6 +38,13 @@ const FLOOD_COLOR = Color3.fromHex("#C9B8FF");
  * set by Docks.setDockTheme). The tread follows it, because the tread covers most of the deck.
  */
 export const ATTR_THEME_DECK = "ThemeDeck";
+/**
+ * Plot attribute: the worn dock theme's ring colour as #RRGGBB, or "" for the default (slice 11a,
+ * set by Docks.setDockTheme). The pad rings and the home's deck lines follow it.
+ */
+export const ATTR_THEME_RING = "ThemeRing";
+/** The home mesh's deck lines (its glow slot) without a theme: the same cyan as the pad rings. */
+const DECK_LINES_COLOR = Color3.fromHex("#3FF0FF");
 /** A themed tread is the theme's deck colour lifted toward white, as the default tint is to the default deck. */
 const THEME_TREAD_LIFT = 0.2;
 /** Home model attribute: "mesh" or "primitive" (the stand-in, swapped once the mesh loads). */
@@ -177,10 +184,30 @@ function treadTint(plotModel: Model): Color3 {
 	return Color3.fromHex(hex).Lerp(new Color3(1, 1, 1), THEME_TREAD_LIFT);
 }
 
-/** Tints the plot's deck tread for its dock theme (no-op without a tread). Adds no parts. */
-export function tintTread(plotModel: Model): void {
+/** The home's deck lines colour for a plot: the worn dock theme's ring colour, or the default cyan. */
+function linesColour(plotModel: Model): Color3 {
+	const hex = plotModel.GetAttribute(ATTR_THEME_RING);
+	return typeIs(hex, "string") && hex !== "" ? Color3.fromHex(hex) : DECK_LINES_COLOR;
+}
+
+/** Paints the home mesh's deck lines (its glow-slot parts) for the plot's dock theme. The stand-in has none. */
+function paintLines(plotModel: Model): void {
+	const home = plotModel.FindFirstChild(HOME_MODEL);
+	if (home === undefined) return;
+	const colour = linesColour(plotModel);
+	for (const d of home.GetDescendants()) {
+		if (d.IsA("BasePart") && d.GetAttribute("Slot") === "glow") d.Color = colour;
+	}
+}
+
+/**
+ * Follows the plot's dock theme on the home: the deck tread takes the deck colour and the deck
+ * lines the ring colour (each a no-op when missing). Adds no parts.
+ */
+export function tintHome(plotModel: Model): void {
 	const tread = plotModel.FindFirstChild(PLOT_DECK)?.FindFirstChild("HomeTread");
 	if (tread !== undefined && tread.IsA("Texture")) tread.Color3 = treadTint(plotModel);
+	paintLines(plotModel);
 }
 
 /** The tread colour map on the plot deck, darker than the main deck's, so the plot reads as a pad field. */
@@ -202,7 +229,10 @@ function dressDeck(plotModel: Model): void {
 
 /** Dresses a plot with its home (Docks.plot calls this once per plot). Safe to call again. */
 export function dressHome(plotModel: Model, index: number): void {
-	if (plotModel.FindFirstChild(HOME_MODEL) === undefined) buildFrame(index).Parent = plotModel;
+	if (plotModel.FindFirstChild(HOME_MODEL) === undefined) {
+		buildFrame(index).Parent = plotModel;
+		paintLines(plotModel);
+	}
 	if (plotModel.FindFirstChild(HOME_SIGN) === undefined) {
 		buildSign(index).Parent = plotModel;
 		plotModel.GetAttributeChangedSignal(PLOT_ATTR.owner).Connect(() => updateSign(plotModel));
@@ -223,5 +253,7 @@ export function refreshHomes(): void {
 		if (home !== undefined && home.GetAttribute(ATTR_SOURCE) === "mesh") continue;
 		home?.Destroy();
 		buildFrame(i).Parent = plotModel;
+		// A theme worn before the art loaded still shows on the mesh's deck lines.
+		paintLines(plotModel);
 	}
 }

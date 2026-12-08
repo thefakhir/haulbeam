@@ -10,8 +10,9 @@
 // refreshPads(). Either way the pad is named Pad<n> and its glow part PadRing<n>.
 //
 // A dock theme (slice 11a, a shop cosmetic) recolours the plot's deck plate, the home's deck
-// tread and every pad's glow ring. It adds no parts. The colours are kept as plot attributes, so pads built later (the Dock
-// Pads upgrade, the mesh swap in refreshPads) come out in the theme too.
+// tread and deck lines, and every pad's glow ring. It adds no parts. The colours are kept as plot
+// attributes, so pads built later (the Dock Pads upgrade, the mesh swap in refreshPads) and the
+// home mesh swapped in late come out in the theme too.
 import { Workspace } from "@rbxts/services";
 import { isModelId } from "shared/collection/catalog";
 import { DOCK, ECONOMY } from "shared/content/generated";
@@ -31,7 +32,7 @@ import { ART_MODELS } from "shared/generated/art";
 import { maxPadCount } from "shared/training/upgrades";
 import { plotBay } from "shared/tow/bay";
 import { buildBot, hasSourceTemplate, partCount } from "./BotBuilder";
-import { ATTR_THEME_DECK, dressHome, tintTread } from "./DockHome";
+import { ATTR_THEME_DECK, ATTR_THEME_RING, dressHome, tintHome } from "./DockHome";
 import { loadedArt } from "./MeshTemplates";
 import { bayMarker } from "./World";
 
@@ -41,8 +42,7 @@ const RING_COLOR = Color3.fromHex("#3FF0FF");
 /** Plot attribute: how many pads are built. */
 export const ATTR_PAD_COUNT = "PadCount";
 /** Plot attributes: the worn dock theme's ring and deck colours as #RRGGBB, or "" for the default. */
-export const ATTR_THEME_RING = "ThemeRing";
-export { ATTR_THEME_DECK };
+export { ATTR_THEME_DECK, ATTR_THEME_RING };
 /** The pad grid is laid out for the most pads anyone can unlock. */
 const MAX_PADS = maxPadCount(DOCK);
 /** Plot deck thickness; its top is this far above the plot origin. */
@@ -205,8 +205,9 @@ export function setDockTheme(index: number, ringHex: string | undefined, deckHex
 	model.SetAttribute(ATTR_THEME_DECK, deckHex ?? "");
 	const deck = model.FindFirstChild(PLOT_DECK);
 	if (deck !== undefined && deck.IsA("BasePart")) deck.Color = themeColour(model, ATTR_THEME_DECK, DECK_COLOR);
-	// The home's tread texture covers most of the deck, so it takes the theme too.
-	tintTread(model);
+	// The home's tread texture covers most of the deck and its deck lines glow like the rings, so
+	// both take the theme too.
+	tintHome(model);
 	for (let i = 0; i < MAX_PADS; i++) paintRing(model, i);
 }
 
