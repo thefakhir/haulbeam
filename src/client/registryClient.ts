@@ -1,5 +1,5 @@
-// Wires the slice-7 client: the Registry screen, opened from a REGISTRY button on the HUD or the
-// terminal's prompt on the dock; the wear buttons; the unlock toast; and the Lite form of the dock
+// Wires the slice-7 client: the Registry screen, opened from the REGISTRY button on the menu rail
+// or the terminal's prompt on the dock; the wear buttons; the unlock toast; and the Lite form of the dock
 // banners. The Registry state comes only from the player's attributes (shared/registry/contract),
 // which the server sets before Ready, so nothing here waits on Workspace.
 import { CollectionService, Players, ProximityPromptService, ReplicatedStorage } from "@rbxts/services";
@@ -15,6 +15,7 @@ import {
 } from "shared/registry/contract";
 import { ATTR_READY, REMOTES_FOLDER } from "shared/tow/contract";
 import { isLite, onLiteChanged } from "./settings/lite";
+import { registerMenu } from "./ui/MenuRail";
 import { RegistryState, createRegistryPanel, rewardToastText } from "./ui/RegistryPanel";
 import { COLORS, GLASS_TRANSPARENCY, RADIUS, uiFont } from "./ui/theme";
 
@@ -38,26 +39,6 @@ function readState(player: Player): RegistryState {
 function remote(name: string): RemoteEvent | undefined {
 	const r = ReplicatedStorage.FindFirstChild(REMOTES_FOLDER)?.FindFirstChild(name);
 	return r !== undefined && r.IsA("RemoteEvent") ? r : undefined;
-}
-
-function hudButton(gui: ScreenGui, onClick: () => void): void {
-	const b = new Instance("TextButton");
-	b.Name = "RegistryButton";
-	b.AnchorPoint = new Vector2(0, 0.5);
-	// Under the UPGRADES (0), ODDS (+52) and ZONES (+100) buttons.
-	b.Position = new UDim2(0, 8, 0.5, 148);
-	b.Size = UDim2.fromOffset(120, 40);
-	b.BackgroundColor3 = COLORS.glassTint;
-	b.BackgroundTransparency = GLASS_TRANSPARENCY;
-	b.TextColor3 = COLORS.accent;
-	b.FontFace = uiFont(Enum.FontWeight.Bold);
-	b.TextSize = 17;
-	b.Text = "REGISTRY";
-	const c = new Instance("UICorner");
-	c.CornerRadius = new UDim(0, 10);
-	c.Parent = b;
-	b.Parent = gui;
-	b.Activated.Connect(onClick);
 }
 
 function toast(gui: ScreenGui, message: string): void {
@@ -109,7 +90,6 @@ export function startRegistryClient(): void {
 		gui.Parent = player.WaitForChild("PlayerGui");
 
 		const panel = createRegistryPanel(gui, {
-			onClose: () => panel.setVisible(false),
 			onEquip: (slot: CosmeticSlot, id: CosmeticId | "") => remote(REGISTRY_REMOTES.equip)?.FireServer(slot, id),
 			isLite,
 		});
@@ -119,14 +99,20 @@ export function startRegistryClient(): void {
 		}
 		update();
 
-		const open = () => {
-			if (panel.isVisible()) return;
-			panel.setVisible(true);
-			remote(REGISTRY_REMOTES.opened)?.FireServer();
-		};
-		hudButton(gui, () => (panel.isVisible() ? panel.setVisible(false) : open()));
+		// The rail runs onOpen only when the panel actually opens, so RegistryOpened fires once per open.
+		const menu = registerMenu({
+			id: "registry",
+			order: 40,
+			label: "REGISTRY",
+			panel: panel.frame,
+			onOpen: () => {
+				panel.shown();
+				remote(REGISTRY_REMOTES.opened)?.FireServer();
+			},
+			onClose: () => panel.hidden(),
+		});
 		ProximityPromptService.PromptTriggered.Connect((prompt) => {
-			if (prompt.Name === REGISTRY_PROMPT) open();
+			if (prompt.Name === REGISTRY_PROMPT && !menu.isOpen()) menu.open();
 		});
 		onLiteChanged(() => panel.redraw());
 

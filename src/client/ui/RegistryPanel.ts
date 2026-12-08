@@ -8,8 +8,8 @@
 //   Progress only: they have no reward and no button.
 // Everything shown comes from shared/registry/view; this file lays it out. Portraits come from
 // the cache (client/registry/viewports), built for the visible page only; in Lite mode, or before
-// a mesh loads, a card shows the family emblem instead.
-import { Workspace } from "@rbxts/services";
+// a mesh loads, a card shows the family emblem instead. The menu rail (MenuRail.ts) shows and
+// hides the panel, places and scales it, and adds its X.
 import { familyOf } from "shared/collection/catalog";
 import { imageUri } from "shared/art/loadPlan";
 import { COSMETICS, CosmeticId, CosmeticSlot, REGISTRY_PAGES } from "shared/content/generatedRegistry";
@@ -51,7 +51,6 @@ export interface RegistryState {
 }
 
 export interface RegistryPanelProps {
-	readonly onClose: () => void;
 	readonly onEquip: (slot: CosmeticSlot, id: CosmeticId | "") => void;
 	readonly isLite: () => boolean;
 }
@@ -59,8 +58,10 @@ export interface RegistryPanelProps {
 export interface RegistryPanel {
 	readonly frame: Frame;
 	readonly setState: (state: RegistryState) => void;
-	readonly setVisible: (visible: boolean) => void;
-	readonly isVisible: () => boolean;
+	/** The menu rail is about to show the panel: draw the current page. */
+	readonly shown: () => void;
+	/** The menu rail hid the panel: hand the portraits back to the cache. */
+	readonly hidden: () => void;
 	/** Redraws the current page (Lite changed, or the art finished loading). */
 	readonly redraw: () => void;
 	/** Opens a page by index (0 = the first family). */
@@ -106,6 +107,9 @@ export function createRegistryPanel(parent: Instance, props: RegistryPanelProps)
 	/** Portraits on screen now: unparented before a redraw so the cache keeps them. */
 	let inUse = new Array<ViewportFrame>();
 
+	/** Whether the menu rail shows the panel; it owns the panel's Visible (MenuRail.ts). */
+	let open = false;
+
 	const frame = new Instance("Frame");
 	frame.Name = "RegistryPanel";
 	frame.AnchorPoint = new Vector2(0.5, 0.5);
@@ -114,22 +118,13 @@ export function createRegistryPanel(parent: Instance, props: RegistryPanelProps)
 	frame.BackgroundColor3 = COLORS.glassTint;
 	frame.BackgroundTransparency = GLASS_TRANSPARENCY;
 	frame.BorderSizePixel = 0;
-	frame.Visible = false;
 	corner(RADIUS.panel, frame);
 	const edge = stroke(COLORS.stroke, frame);
 	notch(frame, WIDTH, HEIGHT);
 	notch(edge, WIDTH, HEIGHT);
-	const scale = new Instance("UIScale");
-	scale.Parent = frame;
-	const fit = () => {
-		const cam = Workspace.CurrentCamera;
-		const v = cam !== undefined ? cam.ViewportSize : new Vector2(1920, 1080);
-		scale.Scale = math.clamp(math.min(1, (v.X * 0.96) / WIDTH, (v.Y * 0.9) / HEIGHT), 0.4, 1);
-	};
-	fit();
-	Workspace.CurrentCamera?.GetPropertyChangedSignal("ViewportSize").Connect(fit);
+	// The menu rail places the panel, scales it to fit the screen and adds its X (top right).
 
-	// Header: title, overall progress, close.
+	// Header: title and overall progress.
 	const title = text(frame, "REGISTRY", TYPE_SIZE.screenTitle - 4, Enum.FontWeight.Regular);
 	title.FontFace = titleFont();
 	title.Position = UDim2.fromOffset(SPACE.panelPadding, 10);
@@ -138,19 +133,6 @@ export function createRegistryPanel(parent: Instance, props: RegistryPanelProps)
 	overall.Name = "Overall";
 	overall.Position = UDim2.fromOffset(SPACE.panelPadding, 40);
 	overall.Size = new UDim2(1, -120, 0, 20);
-	const close = new Instance("TextButton");
-	close.Name = "Close";
-	close.AnchorPoint = new Vector2(1, 0);
-	// Clear of the notch.
-	close.Position = new UDim2(1, -SPACE.panelPadding - NOTCH_PX, 0, 12);
-	close.Size = UDim2.fromOffset(48, 48);
-	close.BackgroundTransparency = 1;
-	close.Text = "X";
-	close.TextColor3 = COLORS.textPrimary;
-	close.FontFace = uiFont(Enum.FontWeight.Bold);
-	close.TextSize = 22;
-	close.Parent = frame;
-	close.Activated.Connect(() => props.onClose());
 
 	// Tabs: one per family page (emblem and count), then the stretch pages.
 	const tabs = new Instance("Frame");
@@ -427,7 +409,7 @@ export function createRegistryPanel(parent: Instance, props: RegistryPanelProps)
 
 	function showPage(index: number): void {
 		page = math.clamp(index, 0, pageCount() - 1);
-		if (frame.Visible) render();
+		if (open) render();
 	}
 
 	frame.Parent = parent;
@@ -435,22 +417,20 @@ export function createRegistryPanel(parent: Instance, props: RegistryPanelProps)
 		frame,
 		setState: (incoming) => {
 			state = incoming;
-			if (frame.Visible) render();
+			if (open) render();
 		},
-		setVisible: (visible) => {
-			frame.Visible = visible;
-			if (visible) {
-				fit();
-				render();
-			} else {
-				releasePortraits();
-			}
+		shown: () => {
+			open = true;
+			render();
 		},
-		isVisible: () => frame.Visible,
+		hidden: () => {
+			open = false;
+			releasePortraits();
+		},
 		redraw: () => {
 			releasePortraits();
 			if (props.isLite()) cache.clear();
-			if (frame.Visible) render();
+			if (open) render();
 		},
 		showPage,
 	};
