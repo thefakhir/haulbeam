@@ -167,11 +167,15 @@ export function logChunkQuit(player: Player, chunkId: string): void {
 	safely("chunk_quit", () => AnalyticsService.LogCustomEvent(player, "chunk_quit", 1, { [FIELD_1]: chunkId }));
 }
 
-/** Progression path daily_stage: stage k (1-4) started, completed or failed (left mid-stage). */
+/**
+ * Progression path daily_stage: stage k (1-4) started, completed or failed (left mid-stage). The
+ * level name is "stage_k": the engine warns "levelName is invalid" on an event without one.
+ */
 export function logDailyStage(player: Player, what: "start" | "complete" | "fail", stage: number): void {
+	const levelName = `stage_${stage}`;
 	safely("daily_stage", () => {
-		if (what === "start") AnalyticsService.LogProgressionStartEvent(player, "daily_stage", stage);
-		else if (what === "complete") AnalyticsService.LogProgressionCompleteEvent(player, "daily_stage", stage);
-		else AnalyticsService.LogProgressionFailEvent(player, "daily_stage", stage);
+		if (what === "start") AnalyticsService.LogProgressionStartEvent(player, "daily_stage", stage, levelName);
+		else if (what === "complete") AnalyticsService.LogProgressionCompleteEvent(player, "daily_stage", stage, levelName);
+		else AnalyticsService.LogProgressionFailEvent(player, "daily_stage", stage, levelName);
 	});
 }

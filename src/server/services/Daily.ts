@@ -376,6 +376,12 @@ function endRun(player: Player, quit: boolean, respawn = true): void {
 	sweepCourses(utcDateKey(os.time()));
 }
 
+/** True while the player's character is dead (Boot's respawn is pending). */
+function isDead(player: Player): boolean {
+	const humanoid = player.Character?.FindFirstChildOfClass("Humanoid");
+	return humanoid !== undefined && (humanoid.Health <= 0 || humanoid.GetState() === Enum.HumanoidStateType.Dead);
+}
+
 /** Whether this player may enter now: the flag, or the TEST debug command for the owner. */
 function debugOk(player: Player): boolean {
 	return debugAllowed({
@@ -398,6 +404,9 @@ export function enter(player: Player, viaDebug: boolean): string | undefined {
 	// Boot order: nothing before the profile is loaded and Ready is set.
 	if (player.GetAttribute(ATTR_READY) !== true) return "not_ready";
 	if (!flag("daily.enabled") && !(viaDebug && debugOk(player))) return "daily_off";
+	// Also checked before the suit loads; this early check refuses a dead player before the course
+	// read, which can yield for seconds.
+	if (isDead(player)) return "dead";
 	entering.add(player);
 	const [ok, result] = pcall(() => enterSteps(player));
 	entering.delete(player);
@@ -428,8 +437,7 @@ function enterOn(player: Player, course: Course): string | undefined {
 	if (player.Parent !== Players) return "left";
 	// A dead character has a respawn pending (Boot, a few seconds after the death); loading the
 	// suit now would let that respawn end the run as soon as it starts.
-	const current = player.Character?.FindFirstChildOfClass("Humanoid");
-	if (current && (current.Health <= 0 || current.GetState() === Enum.HumanoidStateType.Dead)) return "dead";
+	if (isDead(player)) return "dead";
 	Tow.dropTow(player);
 	const start = course.spec.chunks[0];
 	const entryX = start.x0 + (start.rows[0].find("E")[0] ?? 1) - 1;
