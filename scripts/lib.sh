@@ -27,3 +27,16 @@ guard_secrets_ignored() {
   git -C "$HB_ROOT" check-ignore -q .envrc.secrets \
     || die ".envrc.secrets is not git-ignored; fix .gitignore before continuing."
 }
+
+# git_tree_dirty [DIR] : true when the checkout (default HB_ROOT) has uncommitted changes to
+# tracked files, or untracked files that are not git-ignored (a new source file is compiled into
+# the place even before it is added). Counts as dirty when git cannot answer.
+git_tree_dirty() {
+  local out
+  out="$(git -C "${1:-$HB_ROOT}" status --porcelain --untracked-files=normal 2>/dev/null)" || return 0
+  [[ -n "$out" ]]
+}
+
+# have_terminal : true when /dev/tty can be opened. A shell with no controlling terminal (an
+# agent's shell, cron, CI) can list /dev/tty as readable and still fail to open it.
+have_terminal() { (: </dev/tty) 2>/dev/null; }

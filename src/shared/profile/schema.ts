@@ -5,6 +5,7 @@
 import { LedgerBook, emptyBook } from "@haulbeam/ledger";
 import { UPGRADE_IDS, UpgradeId } from "shared/content/generated";
 import type { RarityId } from "shared/content/generatedCollection";
+import { FIRST_STEP } from "shared/tutorial/steps";
 
 /** The newest schema this build understands. A save with a higher one is refused. */
 export const LATEST_SCHEMA = 1;
@@ -78,6 +79,11 @@ export interface ProfileV1 {
 	settings: { lite: LiteSetting };
 	/** Unix seconds of the last save or load. Offline time counts from here. */
 	lastSeen: number;
+	/**
+	 * The first-time guide's step (shared/tutorial/steps): "grab", "bring" or "done". A string:
+	 * a save may hold a step this build lacks; read it through normalizeTutorialStep.
+	 */
+	tutorialStep: string;
 }
 
 /** A fresh profile: the ProfileStore template. */
@@ -98,6 +104,7 @@ export function newProfile(): ProfileV1 {
 		offlinePending: 0,
 		settings: { lite: "auto" },
 		lastSeen: 0,
+		tutorialStep: FIRST_STEP,
 	};
 }
 

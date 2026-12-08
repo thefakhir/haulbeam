@@ -26,6 +26,13 @@ export interface ServerTowRules {
 	readonly speedWindowSeconds: number;
 	/** Studs added once to each window's allowance, for physics jitter. */
 	readonly speedWindowSlack: number;
+	/**
+	 * The speed (studs per second) an honest towed wreck can always move at: the character's
+	 * walk speed. The tow point moves with the character and AlignPosition's MaxVelocity limits
+	 * the wreck's speed toward that point, not its world speed, so a slow (heavy) tow still keeps
+	 * up with a walking character. The path checks allow tow speed + this.
+	 */
+	readonly characterSpeed: number;
 }
 
 export interface SpawnRules {
@@ -49,6 +56,8 @@ export const SERVER_TOW_RULES: ServerTowRules = {
 	sampleHz: 10,
 	speedWindowSeconds: 1,
 	speedWindowSlack: 2,
+	// Roblox's default WalkSpeed; the game never changes it.
+	characterSpeed: 16,
 };
 
 export const DOCK_RING_SPAWN: SpawnRules = {

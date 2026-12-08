@@ -2,9 +2,18 @@
 // wrecks, ids and drift specs, so the path the server validates against is the path every
 // client draws (both use shared/tow/drift).
 import { DOCK_RING_SPAWN } from "shared/towserver/rules";
-import { WreckSpawnType, WreckTable, seedRng, specFromSeed, typeIndexForSeed } from "shared/towserver/wreckTable";
+import {
+	DROPPED_WRECK_GRACE_SECONDS,
+	MAX_WRECK_AGE_SECONDS,
+	WreckSpawnType,
+	WreckTable,
+	dropExpiry,
+	seedRng,
+	specFromSeed,
+	typeIndexForSeed,
+} from "shared/towserver/wreckTable";
 import { sampleDrift } from "shared/tow/drift";
-import { distance } from "shared/tow/vec";
+import { distance, vec } from "shared/tow/vec";
 import { FakeClock } from "./fakes/fakeClock";
 import { describe, expect } from "./harness";
 
@@ -185,5 +194,61 @@ describe("wreck tables per zone (slice 5)", (it) => {
 		const t = new WreckTable(3, new FakeClock(), R, LOOK, TYPES);
 		expect(t.spawn().id).toBe("w1");
 		expect(t.spawn().id).toBe("w2");
+	});
+});
+
+describe("dropped wrecks", (it) => {
+	it("hover where they were dropped, with no jump at the drop", () => {
+		const clock = new FakeClock(100);
+		const wt = new WreckTable(5, clock, R, LOOK);
+		const w = wt.spawn();
+		clock.advance(30);
+		const at = vec(12, 7, -20);
+		wt.rehome(w.id, at);
+		expect(distance(wt.positionOf(w), at) < 1e-9).toBe(true);
+		// It sways in place afterwards: never further than twice the sway amplitude on each axis.
+		let ok = true;
+		for (let t = 0; t < 120; t += 0.5) {
+			clock.advance(0.5);
+			if (distance(wt.positionOf(w), at) > 2 * LOOK.amplitude * math.sqrt(3) + 1e-6) ok = false;
+		}
+		expect(ok).toBe(true);
+	});
+	it("keep their seed and sway look", () => {
+		const clock = new FakeClock(0);
+		const wt = new WreckTable(5, clock, R, LOOK);
+		const w = wt.spawn();
+		const seed = w.spec.seed;
+		wt.rehome(w.id, vec(0, 6, 0));
+		expect(w.spec.seed).toBe(seed);
+		expect(w.spec.amplitude).toBe(LOOK.amplitude);
+		expect(w.spec.travelSeconds).toBe(0);
+	});
+	it("stay at least the drop grace, even when dropped after their lifetime", () => {
+		const clock = new FakeClock(0);
+		const wt = new WreckTable(5, clock, R, LOOK);
+		const w = wt.spawn();
+		w.towedBy = 3;
+		clock.advance(R.lifetime + 60);
+		wt.rehome(w.id, vec(0, 6, 0));
+		w.towedBy = undefined;
+		clock.advance(DROPPED_WRECK_GRACE_SECONDS - 1);
+		expect(wt.removeExpired().size()).toBe(0);
+		clock.advance(2);
+		expect(wt.removeExpired()[0]).toBe(w.id);
+	});
+	it("never lose expiry time by being dropped early", () => {
+		expect(dropExpiry({ bornAt: 0, expiresAt: 150 }, 5)).toBe(150);
+	});
+	it("cannot be kept past the age cap by dropping them again and again", () => {
+		const late = MAX_WRECK_AGE_SECONDS - 10;
+		expect(dropExpiry({ bornAt: 0, expiresAt: late }, late)).toBe(MAX_WRECK_AGE_SECONDS);
+		expect(dropExpiry({ bornAt: 0, expiresAt: MAX_WRECK_AGE_SECONDS }, MAX_WRECK_AGE_SECONDS + 50)).toBe(
+			MAX_WRECK_AGE_SECONDS,
+		);
+	});
+	it("return undefined for an unknown id", () => {
+		const wt = new WreckTable(5, new FakeClock(0), R, LOOK);
+		expect(wt.rehome("nope", vec(0, 0, 0))).toBe(undefined);
 	});
 });

@@ -19,7 +19,7 @@ import { describe, expect } from "./harness";
 describe("generated content", (it) => {
 	it("has the tow constants", () => {
 		expect(TOW.beamLengthStuds > 0).toBe(true);
-		expect(TOW.dockMaxCharacterDistanceStuds).toBe(20);
+		expect(TOW.dockMaxCharacterDistanceStuds).toBe(24);
 		expect(TOW.minElapsedTimeFactor).toBe(0.9);
 	});
 	it("has the slice-1 wreck type first, then the slice-3 medium and heavy ones", () => {

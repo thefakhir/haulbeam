@@ -13,6 +13,12 @@
 --      spec attributes, and TowedBy is 0.
 --   5. No player is marked Ready without a character. A task has no players, so the Ready
 --      attribute itself can only be checked in a live play test.
+--   6. Dock bays (fix/tow-toggle-dock): the central DockBay part is the content's bay size, and a
+--      dock plot carries its own DockBay part with the box shared/tow/bay gives it.
+--   7. Dropped wrecks stay put: in this runtime, WreckTable.rehome leaves a wreck hovering where
+--      it was dropped, and a wreck dropped after its lifetime still gets the drop grace.
+--   The BEAM toggle, nearest-target picking and the first-time guide need a real player; they
+--   are checked in the Studio play test, not here.
 -- Prints "SMOKE PASS" or one "SMOKE FAIL: ..." line per failed check, and returns true only when
 -- every check passed; smoke-test.sh needs both "SMOKE PASS" and the true return value.
 
@@ -126,6 +132,80 @@ if wreck then
 		check(wreck:GetAttribute(attribute) ~= nil, "wreck has attribute " .. attribute)
 	end
 	check(wreck:GetAttribute("TowedBy") == 0, "a new wreck is not towed")
+end
+
+-- Requires a module by path below a root, or records a failure and returns nil.
+local function load(root: Instance, path: { string }): any
+	local node: Instance? = root
+	for _, name in path do
+		node = node and node:WaitForChild(name, 5)
+	end
+	if not node or not node:IsA("ModuleScript") then
+		fail("module " .. table.concat(path, ".") .. " is missing")
+		return nil
+	end
+	local ok, result = pcall(require, node)
+	if not ok then
+		fail("require " .. table.concat(path, ".") .. ": " .. tostring(result))
+		return nil
+	end
+	return result
+end
+
+local function near(a: Vector3, b: Vector3, tolerance: number): boolean
+	return (a - b).Magnitude <= tolerance
+end
+
+-- 6. Dock bays.
+local sharedTs = ReplicatedStorage:WaitForChild("TS", 5)
+local content = sharedTs and load(sharedTs, { "content", "generated" })
+local bays = sharedTs and load(sharedTs, { "tow", "bay" })
+if content and bays and bay and bay:IsA("BasePart") then
+	local r = content.TOW.dockBayRadiusStuds
+	check(near(bay.Size, Vector3.new(2 * r, 2 * r, 2 * r), 1e-3), "the central DockBay part is the content bay size")
+	local Docks = load(ServerScriptService, { "TS", "services", "Docks" })
+	if Docks then
+		local plot = Docks.plot(0)
+		local plotBayPart = plot:FindFirstChild("DockBay")
+		local box = bays.plotBay(0)
+		check(plotBayPart ~= nil and plotBayPart:IsA("BasePart"), "Plot1 has its own DockBay part")
+		if plotBayPart and plotBayPart:IsA("BasePart") then
+			local c = box.centre
+			check(
+				near(plotBayPart.Position, Vector3.new(c.x, c.y, c.z), 1e-3),
+				"Plot1's DockBay part sits on its bay box"
+			)
+			check(plotBayPart.CanCollide == false and plotBayPart.CanQuery == false, "the plot DockBay never collides")
+		end
+	end
+end
+
+-- 7. Dropped wrecks stay put.
+local wreckTable = sharedTs and load(sharedTs, { "towserver", "wreckTable" })
+local rules = sharedTs and load(sharedTs, { "towserver", "rules" })
+if wreckTable and rules then
+	local now = 1000
+	local clock = {
+		now = function()
+			return now
+		end,
+	}
+	local look = { amplitude = 3, period = 12 }
+	local t = wreckTable.WreckTable.new(7, clock, rules.DOCK_RING_SPAWN, look)
+	local w = t:spawn()
+	w.towedBy = 1
+	now += rules.DOCK_RING_SPAWN.lifetime + 30
+	local at = { x = -20, y = 6, z = -45 }
+	t:rehome(w.id, at)
+	w.towedBy = nil
+	local p = t:positionOf(w)
+	check(
+		near(Vector3.new(p.x, p.y, p.z), Vector3.new(at.x, at.y, at.z), 1e-6),
+		"a dropped wreck stays where it was dropped"
+	)
+	check(#t:removeExpired() == 0, "a wreck dropped after its lifetime is not removed at once")
+	now += wreckTable.DROPPED_WRECK_GRACE_SECONDS + 1
+	check(#t:removeExpired() == 1, "the dropped wreck expires after the drop grace")
 end
 
 -- 5. Ready only after a character.

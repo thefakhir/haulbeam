@@ -62,6 +62,18 @@ describe("profile load", (it) => {
 		expect(p.Data.zones !== undefined && p.Data.zones.size() === 0).toBe(true);
 		expect(p.Data.relays !== undefined && p.Data.relays.size() === 0).toBe(true);
 		expect(p.Data.beamPower).toBe(PROFILE_V1_FIXTURE.beamPower);
+		// The first-time guide: the older save has bots, so the returning player skips it.
+		expect(p.Data.tutorialStep).toBe("done");
+	});
+	it("starts the first-time guide for an older save with no bots yet", () => {
+		const s = store();
+		const old = deepCopy(PROFILE_V1_FIXTURE) as unknown as Record<string, unknown>;
+		old.bots = {};
+		old.docked = [];
+		s.seed("P_31", old);
+		const p = s.StartSessionAsync("P_31")!;
+		expect(openProfile(p, 31, deps()).ok).toBe(true);
+		expect(p.Data.tutorialStep).toBe("grab");
 	});
 	it("fills fields missing from an older save with Reconcile", () => {
 		const s = store();
@@ -264,7 +276,10 @@ describe("profile audit on save", (it) => {
 		const opened = openProfile(p, 15, deps());
 		if (!opened.ok) error("did not open");
 		mintScrap(p.Data, "debug_grant", 999);
+		p.Data.tutorialStep = "done";
 		opened.session.replaceData(newProfile());
+		// /resetme starts the first-time guide over too.
+		expect(p.Data.tutorialStep).toBe("grab");
 		p.Save();
 		expect(opened.session.frozen()).toBe(false);
 		expect(s.saved("P_15")!.scrap).toBe(0);

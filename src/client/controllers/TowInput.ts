@@ -1,16 +1,18 @@
-// TowInput: hold E, the left mouse button or the touch BEAM button to tow.
+// TowInput: press E, the left mouse button or the touch BEAM button to tow; press again to let go.
 //
-// On press, the 25-stud auto-target cone (shared/tow/target) picks a wreck in front of the
-// camera and the client asks the server to lock it. Releasing lets go. While towing, when the
-// physical wreck is inside the dock bay, the client claims the dock; the server re-checks
-// everything and answers on the TowEvent remote. The state rules live in shared/tow/hold.
+// BEAM is a toggle (shared/tow/hold): one press locks the nearest wreck within beam range of the
+// character (shared/tow/target), and the tow stays on with nothing held until the next press,
+// the dock or a server drop. While towing, when the physical wreck is inside one of the
+// player's dock bays (their own plot's bay or the central one, shared/tow/bay), the client
+// claims the dock; the server re-checks everything and answers on the TowEvent remote.
 // Slice 5: the client also claims when the wreck sits in a Relay Pad the player owns; the server
 // runs the same dock checks against the pad's bay.
 
-import { Players, RunService, UserInputService, Workspace } from "@rbxts/services";
-import { DOCK_BAY_PART } from "shared/tow/contract";
+import { Players, RunService, UserInputService } from "@rbxts/services";
+import { PLAYER_ATTR } from "shared/fleet/contract";
+import { homeBayAt } from "shared/tow/bay";
 import { HoldEffect, HoldEvent, HoldState, IDLE, stepHold } from "shared/tow/hold";
-import { DEFAULT_CONE, pickTarget } from "shared/tow/target";
+import { DEFAULT_TARGETING, pickTarget } from "shared/tow/target";
 import { TRAINING_ATTR } from "shared/training/contract";
 import { ZONE_ATTR, decodeRelayList } from "shared/zones/contract";
 import { inOwnedRelayPad } from "shared/zones/relay";
@@ -30,12 +32,17 @@ export interface TowInputDeps {
 	readonly onOverload?: () => void;
 	/** Every frame: the wreck being towed, or undefined when not towing (slice 3: tension FX). */
 	readonly onTowFrame?: (wreckId: string | undefined) => void;
+	/** After every state change (the touch button's label, the first-time guide). */
+	readonly onState?: (state: HoldState) => void;
 }
 
 export interface TowInput {
-	/** For the touch button: start or stop holding BEAM. */
+	/** For the touch button: one press of BEAM (lock, or let go while towing). */
 	readonly press: () => void;
-	readonly release: () => void;
+	/** The current state of the toggle. */
+	readonly state: () => HoldState;
+	/** The wreck a press would lock now, or undefined (none in range, or already towing). */
+	readonly target: () => string | undefined;
 }
 
 /** The local character's HumanoidRootPart, if spawned. */
@@ -45,15 +52,14 @@ export function characterRoot(): BasePart | undefined {
 	return root !== undefined && root.IsA("BasePart") ? root : undefined;
 }
 
-function insideBox(part: BasePart, point: Vector3): boolean {
-	const rel = part.CFrame.PointToObjectSpace(point);
-	const half = part.Size.div(2);
-	return math.abs(rel.X) <= half.X && math.abs(rel.Y) <= half.Y && math.abs(rel.Z) <= half.Z;
+/** The local player's dock plot index, once the server has given one. */
+function myPlot(): number | undefined {
+	const plot = Players.LocalPlayer.GetAttribute(PLAYER_ATTR.plot);
+	return typeIs(plot, "number") ? plot : undefined;
 }
 
 export function startTowInput(deps: TowInputDeps): TowInput {
 	let state: HoldState = IDLE;
-	const held = new Set<string>();
 	let lastClaim = new Map<string, number>();
 
 	function run(effects: ReadonlyArray<HoldEffect>) {
@@ -84,48 +90,34 @@ export function startTowInput(deps: TowInputDeps): TowInput {
 	}
 
 	function dispatch(event: HoldEvent) {
+		const before = state;
 		const step = stepHold(state, event);
 		state = step.state;
 		run(step.effects);
+		if (state !== before) deps.onState?.(state);
 	}
 
 	function currentTarget(): string | undefined {
 		const root = characterRoot();
 		if (root === undefined) return undefined;
-		const camera = Workspace.CurrentCamera;
-		const look = camera !== undefined ? camera.CFrame.LookVector : root.CFrame.LookVector;
+		// The character's facing (not the camera's) only breaks near-ties.
+		const look = root.CFrame.LookVector;
 		const p = root.Position;
-		// The cone is as long as the player's beam (slice 3: the Beam Length upgrade).
+		// The range is the player's beam length (slice 3: the Beam Length upgrade).
 		const range = Players.LocalPlayer.GetAttribute(TRAINING_ATTR.beamLength);
-		const cone = typeIs(range, "number") && range > 0 ? { ...DEFAULT_CONE, range } : DEFAULT_CONE;
-		return pickTarget({ x: p.X, y: p.Y, z: p.Z }, { x: look.X, y: look.Y, z: look.Z }, deps.drift.getTargets(), cone);
+		const opts = typeIs(range, "number") && range > 0 ? { ...DEFAULT_TARGETING, range } : DEFAULT_TARGETING;
+		return pickTarget({ x: p.X, y: p.Y, z: p.Z }, { x: look.X, y: look.Y, z: look.Z }, deps.drift.getTargets(), opts);
 	}
 
-	function down(source: string) {
-		const wasHeld = held.size() > 0;
-		held.add(source);
-		if (!wasHeld) dispatch({ kind: "press", targetId: currentTarget() });
+	function press() {
+		dispatch({ kind: "press", targetId: state.kind === "idle" ? currentTarget() : undefined });
 	}
 
-	function up(source: string) {
-		if (!held.has(source)) return;
-		held.delete(source);
-		if (held.size() === 0) dispatch({ kind: "release" });
-	}
-
+	// One press per key or click; releasing does nothing (the beam is a toggle). Input over UI
+	// (gameProcessed) never counts.
 	UserInputService.InputBegan.Connect((input, gameProcessed) => {
 		if (gameProcessed) return;
-		if (input.KeyCode === Enum.KeyCode.E) down("key");
-		else if (input.UserInputType === Enum.UserInputType.MouseButton1) down("mouse");
-	});
-	// Releases always count, even over UI, so the beam never sticks on.
-	UserInputService.InputEnded.Connect((input) => {
-		if (input.KeyCode === Enum.KeyCode.E) up("key");
-		else if (input.UserInputType === Enum.UserInputType.MouseButton1) up("mouse");
-	});
-	UserInputService.WindowFocusReleased.Connect(() => {
-		held.clear();
-		dispatch({ kind: "release" });
+		if (input.KeyCode === Enum.KeyCode.E || input.UserInputType === Enum.UserInputType.MouseButton1) press();
 	});
 
 	deps.net.onEvent((kind, wreckId) => dispatch({ kind, wreckId }));
@@ -142,10 +134,9 @@ export function startTowInput(deps: TowInputDeps): TowInput {
 		const target = deps.drift.getBeamAttachment(wreckId);
 		if (target !== undefined) deps.beam.show(target);
 
-		const bay = Workspace.FindFirstChild(DOCK_BAY_PART);
 		const pos = deps.drift.getPhysicalPosition(wreckId);
 		if (pos === undefined) return;
-		const inDock = bay !== undefined && bay.IsA("BasePart") && insideBox(bay, pos);
+		const inDock = homeBayAt({ x: pos.X, y: pos.Y, z: pos.Z }, myPlot()) !== undefined;
 		const relays = decodeRelayList(Players.LocalPlayer.GetAttribute(ZONE_ATTR.relays));
 		const onPad = !inDock && relays.size() > 0 && inOwnedRelayPad({ x: pos.X, y: pos.Y, z: pos.Z }, { relays });
 		if (!inDock && !onPad) return;
@@ -157,7 +148,8 @@ export function startTowInput(deps: TowInputDeps): TowInput {
 	});
 
 	return {
-		press: () => down("touch"),
-		release: () => up("touch"),
+		press,
+		state: () => state,
+		target: () => (state.kind === "idle" ? currentTarget() : undefined),
 	};
 }

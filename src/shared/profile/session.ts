@@ -5,7 +5,8 @@
 //
 // Open (in this order, PLAN 2.2):
 //   1. Refuse a save whose schema is newer than this build, before anything touches it.
-//   2. Run migrations, then Reconcile (fills defaults for fields added since the save).
+//   2. Run migrations, then Reconcile (fills defaults for fields added since the save), then
+//      settle the first-time guide's step (shared/tutorial/steps normalizeTutorialStep).
 //   3. AddUserId, new session nonce, then the first ledger audit; the result is the first
 //      "last good" copy. A save that fails it badly is frozen with its gap booked once into the
 //      ledger (checkAtOpen), so it is not rolled back on every later save.
@@ -17,6 +18,7 @@
 //     unfreeze list (unfreeze below).
 import { Audit, Response, audit, recordDrift, respond } from "@haulbeam/ledger";
 import { IdSource } from "shared/ids";
+import { normalizeTutorialStep } from "shared/tutorial/steps";
 import { MIGRATIONS, Migration, migrateProfile } from "./migrate";
 import { LATEST_SCHEMA, ProfileV1, botCount, deepCopy } from "./schema";
 
@@ -172,6 +174,9 @@ export function openProfile(profile: ProfileLike<ProfileV1>, userId: number, dep
 	}
 	if (migrated.steps > 0) profile.Data = migrated.data as unknown as ProfileV1;
 	profile.Reconcile();
+	// The first-time guide's step (no schema bump: Reconcile filled the default for older saves,
+	// and a returning player with bots skips the guide).
+	profile.Data.tutorialStep = normalizeTutorialStep(profile.Data.tutorialStep, botCount(profile.Data));
 	profile.AddUserId(userId);
 	profile.Data.sessionNonce = deps.ids.next();
 	const lastSeenBefore = profile.Data.lastSeen;

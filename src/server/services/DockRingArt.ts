@@ -45,11 +45,12 @@ const SET_PIECES: ReadonlyArray<Placement> = [
 		at: new CFrame(DOCK_BAY_CENTRE.x, DECK_TOP, DOCK_BAY_CENTRE.z),
 		hitbox: true,
 	},
-	// One parked tug beside the dock (decoration, bible 4.3), nose toward the deck.
+	// One parked tug behind the dock (decoration, bible 4.3), nose toward the deck. Clear of the
+	// central bay and of the plots' own bays (shared/tow/bay), so no hitbox stands in a bay.
 	{
 		key: "ship_salvage_tug",
 		name: "SalvageTug",
-		at: new CFrame(DOCK_BAY_CENTRE.x + 24, DECK_TOP, DOCK_BAY_CENTRE.z + 4).mul(CFrame.Angles(0, deg(-90), 0)),
+		at: new CFrame(DOCK_BAY_CENTRE.x, DECK_TOP, DOCK_BAY_CENTRE.z - 18).mul(CFrame.Angles(0, deg(180), 0)),
 		hitbox: true,
 	},
 	// Station chunks and asteroids float beside the deck, below and above it.

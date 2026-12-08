@@ -23,8 +23,10 @@ import { DockedBot } from "shared/fleet/fleet";
 import { padOffset, plotOrigin, plotSize } from "shared/fleet/layout";
 import { ART_MODELS } from "shared/generated/art";
 import { maxPadCount } from "shared/training/upgrades";
+import { plotBay } from "shared/tow/bay";
 import { buildBot, hasSourceTemplate, partCount } from "./BotBuilder";
 import { loadedArt } from "./MeshTemplates";
+import { bayMarker } from "./World";
 
 const DECK_COLOR = Color3.fromHex("#343A4E");
 const PAD_COLOR = Color3.fromHex("#5C6680");
@@ -102,6 +104,8 @@ export function plot(index: number): Model {
 	bots.Parent = model;
 
 	buildPads(model, index, DOCK.padCount);
+	// The plot's own dock bay (shared/tow/bay): a towed wreck brought here docks for the owner.
+	bayMarker(plotBay(index), model);
 	model.Parent = folder();
 	return model;
 }
