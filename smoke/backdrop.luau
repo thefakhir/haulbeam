@@ -64,8 +64,29 @@ local function section(name: string, body: () -> ())
 	end
 end
 
+local ServerScriptService = game:GetService("ServerScriptService")
+
 local shared = ReplicatedStorage:WaitForChild("TS", 5)
-assert(shared, "compiled shared folder is missing")
+local serverTs = ServerScriptService:WaitForChild("TS", 5)
+assert(shared and serverTs, "compiled game folders are missing")
+
+-- A Luau Execution task may start before (or without) the server script: boot like slice5 does.
+section("boot", function()
+	local deadline = os.clock() + 5
+	while ReplicatedStorage:FindFirstChild("WreckFeed") == nil and os.clock() < deadline do
+		task.wait(0.25)
+	end
+	if ReplicatedStorage:FindFirstChild("WreckFeed") ~= nil then
+		print("info: the server script booted the place")
+		return
+	end
+	print("info: no server boot seen; requiring the Boot module directly")
+	local Boot = load(serverTs, { "services", "Boot" })
+	if Boot then
+		local ok, err = pcall(Boot.boot)
+		check(ok, "boot() runs without error" .. (if ok then "" else ": " .. tostring(err)))
+	end
+end)
 local art = load(shared, { "generated", "art" })
 local zoneLook = load(shared, { "look", "zoneLook" })
 local backdrop = load(shared, { "look", "backdrop" })
