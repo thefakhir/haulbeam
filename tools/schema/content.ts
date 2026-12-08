@@ -143,12 +143,13 @@ export const upgradesSchema = z.strictObject({
 		.length(UPGRADE_IDS.length),
 });
 
-export const FLAG_NAMES = ["debug.resetme", "debug.grant"] as const;
+export const FLAG_NAMES = ["debug.resetme", "debug.grant", "exchange.enabled"] as const;
 
 export const flagsSchema = z.strictObject({
 	flags: z.strictObject({
 		"debug.resetme": z.boolean(),
 		"debug.grant": z.boolean(),
+		"exchange.enabled": z.boolean(),
 	}),
 	debugUniverseIds: z.array(wholePositive),
 	debugGrantMax: wholePositive,

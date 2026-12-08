@@ -1,0 +1,99 @@
+// KZ-4 Exchange (slice 10): Broker Unit KZ-4 buys bots for Scrap.
+// Money is whole Scrap; multipliers are basis points (10000 = 1.0x); odds are basis points and
+// every wants table sums to exactly 10,000.
+//
+// Reference price of a bot (all integer maths, floored after each step, in this order):
+//   ref = baseRef[rarity] x size x (1 + mutations) x variant
+// Buy orders pay ref x the order's premium; Salvage pays ref x salvageBp, until the player's
+// daily Salvage Scrap cap is reached. Past the cap Salvage still takes the bot, for 0 Scrap, so
+// storage never jams at its cap.
+//
+// Buy orders: the board shows ordersPerSlot orders in each slot of slotSeconds (UTC). Order i of
+// slot s is drawn from orderTables[i] of the version in force with one roll,
+// hash32("kz4:" + s) for order 0 and the next xorshift32 steps for the others. Each table names
+// the zone tier its wants come from. The first dockRingOrders tables are Dock Ring wants, which a
+// player can fill from the starting zone (a content check proves every such want is obtainable
+// from the Dock Ring bot table). Tables never share a want id, so a board never shows the same
+// order twice.
+//
+// The numbers are a first pass (ASSUMED, not from playtests): ref is about 100 seconds of a size
+// 1.0 bot's income, and weekly tuning moves them as data.
+{
+  // Seconds of play (summed over sessions, saved in the profile) before KZ-4 trades with a player.
+  unlockPlaySeconds: 900,
+  // Slot length of the order board; divides 86400 so a UTC day is whole slots.
+  slotSeconds: 1800,
+  ordersPerSlot: 4,
+  dockRingOrders: 2,
+  // Fills one player may make into one order, and in one UTC day over all orders.
+  perOrderFillCap: 2,
+  dailyFillCap: 10,
+  // Reference price for a size 1.0 Standard bot with no mutations, by rarity.
+  baseRef: { C: 100, U: 300, R: 800, E: 2000, L: 6000 },
+  // Salvage pays this share of ref (4000 = 0.4x), up to salvageDailyScrapCap Scrap a UTC day.
+  salvageBp: 4000,
+  salvageDailyScrapCap: 5000,
+  // Orders for this rarity or rarer give Registry credit for the bot sold.
+  registryCreditMinRarity: "R",
+  // How close (studs) the character must stand to KZ-4 to trade.
+  tradeRangeStuds: 24,
+  // Premiums are kept inside this range (a content check).
+  premiumMinBp: 12000,
+  premiumMaxBp: 16000,
+  // Effective-dated wants tables (unix seconds, ascending): the last version whose effectiveFrom
+  // is at or before a slot's start is used for that slot. Add a new version for a change, dated
+  // to the next weekly update at least 24 h after merge, so every server switches at once.
+  versions: [
+    {
+      effectiveFrom: 0,
+      orderTables: [
+        {
+          // Order 1: Dock Ring Commons and Uncommons by family.
+          tier: "dock_ring",
+          wants: [
+            { id: "dr_c_scuttler", rarity: "C", family: "scuttlers", minSize: null, premiumBp: 13000, weight: 3000 },
+            { id: "dr_c_walker", rarity: "C", family: "walkers", minSize: null, premiumBp: 13000, weight: 3000 },
+            { id: "dr_c_large", rarity: "C", family: null, minSize: "large", premiumBp: 14500, weight: 1500 },
+            { id: "dr_u_scuttler", rarity: "U", family: "scuttlers", minSize: null, premiumBp: 13500, weight: 1250 },
+            { id: "dr_u_walker", rarity: "U", family: "walkers", minSize: null, premiumBp: 13500, weight: 1250 },
+          ],
+        },
+        {
+          // Order 2: any Dock Ring bot of a tier, with a chance of a Rare request.
+          tier: "dock_ring",
+          wants: [
+            { id: "dr_c_any", rarity: "C", family: null, minSize: null, premiumBp: 12000, weight: 3500 },
+            { id: "dr_u_any", rarity: "U", family: null, minSize: null, premiumBp: 12500, weight: 3000 },
+            { id: "dr_c_scuttler_large", rarity: "C", family: "scuttlers", minSize: "large", premiumBp: 15000, weight: 1500 },
+            { id: "dr_r_any", rarity: "R", family: null, minSize: null, premiumBp: 14000, weight: 1500 },
+            { id: "dr_u_walker_large", rarity: "U", family: "walkers", minSize: "large", premiumBp: 15500, weight: 500 },
+          ],
+        },
+        {
+          // Order 3: Ice Belt wants (Orbiters).
+          tier: "ice_belt",
+          wants: [
+            { id: "ib_c_orbiter", rarity: "C", family: "orbiters", minSize: null, premiumBp: 13000, weight: 3500 },
+            { id: "ib_u_orbiter", rarity: "U", family: "orbiters", minSize: null, premiumBp: 13500, weight: 3000 },
+            { id: "ib_r_orbiter", rarity: "R", family: "orbiters", minSize: null, premiumBp: 14500, weight: 1500 },
+            { id: "ib_u_huge", rarity: "U", family: null, minSize: "huge", premiumBp: 16000, weight: 1000 },
+            { id: "ib_e_orbiter", rarity: "E", family: "orbiters", minSize: null, premiumBp: 15000, weight: 1000 },
+          ],
+        },
+        {
+          // Order 4: Rust Moon wants (Haulers and Driftlings).
+          tier: "rust_moon",
+          wants: [
+            { id: "rm_c_hauler", rarity: "C", family: "haulers", minSize: null, premiumBp: 13000, weight: 2500 },
+            { id: "rm_c_driftling", rarity: "C", family: "driftlings", minSize: null, premiumBp: 13000, weight: 2500 },
+            { id: "rm_u_hauler", rarity: "U", family: "haulers", minSize: null, premiumBp: 13500, weight: 1500 },
+            { id: "rm_u_driftling", rarity: "U", family: "driftlings", minSize: null, premiumBp: 13500, weight: 1500 },
+            { id: "rm_r_hauler", rarity: "R", family: "haulers", minSize: null, premiumBp: 14500, weight: 1000 },
+            { id: "rm_r_driftling", rarity: "R", family: "driftlings", minSize: null, premiumBp: 14500, weight: 700 },
+            { id: "rm_l_any", rarity: "L", family: null, minSize: null, premiumBp: 16000, weight: 300 },
+          ],
+        },
+      ],
+    },
+  ],
+}

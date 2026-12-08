@@ -551,6 +551,74 @@ export function buildPowerCellSpec(): Array<PartSpec> {
 	];
 }
 
+/** KZ-4's colours (art/design/palette.json "kz4"): dark green body, mint panels, mint-white glow. */
+const KZ4_PRIMARY = "#12241D";
+const KZ4_MINT = "#46E6A1";
+const KZ4_GLOW = "#B8FFD9";
+const KZ4_TRIM = "#343A4E";
+
+/** Name of the ticker visor part in the KZ-4 and stall fallbacks (the client animates it). */
+export const TICKER_PART = "Ticker";
+
+/**
+ * The fallback for the kz4 model: Broker Unit KZ-4, a 4-stud counter-height kiosk with a mint
+ * stripe, four small arms and a flat head with a ticker-strip visor (bible 4: KZ-4). 10 parts.
+ */
+export function buildKz4Spec(): Array<PartSpec> {
+	const arm = (name: string, x: number, y: number): PartSpec => ({
+		name,
+		slot: "trim",
+		shape: "block",
+		size: v(0.3, 0.3, 1.0),
+		offset: v(x, y, -0.5),
+		rotationDeg: NO_ROTATION,
+		colorHex: KZ4_TRIM,
+		revealOrder: 2,
+	});
+	return [
+		{ name: "Body", slot: "primary", shape: "block", size: v(2.4, 2.2, 1.6), offset: v(0, 1.1, 0), rotationDeg: NO_ROTATION, colorHex: KZ4_PRIMARY, revealOrder: 0 },
+		{ name: "Stripe", slot: "secondary", shape: "block", size: v(2.46, 0.3, 1.66), offset: v(0, 1.6, 0), rotationDeg: NO_ROTATION, colorHex: KZ4_MINT, revealOrder: 1 },
+		{ name: "Neck", slot: "trim", shape: "cylinder", size: v(0.5, 0.5, 0.5), offset: v(0, 2.45, 0), rotationDeg: UPRIGHT, colorHex: KZ4_TRIM, revealOrder: 1 },
+		{ name: "Head", slot: "primary", shape: "block", size: v(3.0, 1.0, 1.4), offset: v(0, 3.2, 0), rotationDeg: NO_ROTATION, colorHex: KZ4_PRIMARY, revealOrder: 1 },
+		{ name: "Brow", slot: "secondary", shape: "block", size: v(3.04, 0.2, 1.44), offset: v(0, 3.65, 0), rotationDeg: NO_ROTATION, colorHex: KZ4_MINT, revealOrder: 2 },
+		{ name: TICKER_PART, slot: "glow", shape: "block", size: v(2.6, 0.35, 0.1), offset: v(0, 3.15, -0.72), rotationDeg: NO_ROTATION, colorHex: KZ4_GLOW, revealOrder: 3 },
+		arm("ArmUpperLeft", -1.35, 1.95),
+		arm("ArmUpperRight", 1.35, 1.95),
+		arm("ArmLowerLeft", -1.35, 1.3),
+		arm("ArmLowerRight", 1.35, 1.3),
+	];
+}
+
+/**
+ * The fallback for the kz4_exchange_stall prop: a 7-stud kiosk with a counter in front (toward
+ * -Z), a back wall, two posts, a mint canopy and a ticker strip under the canopy. KZ-4 stands
+ * behind the counter. 10 parts.
+ */
+export function buildExchangeStallSpec(): Array<PartSpec> {
+	const post = (name: string, x: number): PartSpec => ({
+		name,
+		slot: "trim",
+		shape: "block",
+		size: v(0.4, 6.6, 0.4),
+		offset: v(x, 3.3, -2.9),
+		rotationDeg: NO_ROTATION,
+		colorHex: KZ4_TRIM,
+		revealOrder: 0,
+	});
+	return [
+		{ name: "Counter", slot: "primary", shape: "block", size: v(6, 2.2, 1.4), offset: v(0, 1.1, -1.8), rotationDeg: NO_ROTATION, colorHex: "#E6E2D6", revealOrder: 0 },
+		{ name: "CounterTop", slot: "trim", shape: "block", size: v(6.4, 0.2, 1.8), offset: v(0, 2.3, -1.8), rotationDeg: NO_ROTATION, colorHex: KZ4_TRIM, revealOrder: 0 },
+		{ name: "BackWall", slot: "trim", shape: "block", size: v(7, 5.6, 0.4), offset: v(0, 2.8, 3.0), rotationDeg: NO_ROTATION, colorHex: KZ4_TRIM, revealOrder: 0 },
+		post("PostLeft", -3.3),
+		post("PostRight", 3.3),
+		{ name: "Canopy", slot: "secondary", shape: "block", size: v(7, 0.4, 6.4), offset: v(0, 6.8, 0), rotationDeg: NO_ROTATION, colorHex: KZ4_MINT, revealOrder: 1 },
+		{ name: "TickerBezel", slot: "trim", shape: "block", size: v(6.6, 0.8, 0.2), offset: v(0, 6.1, -3.05), rotationDeg: NO_ROTATION, colorHex: KZ4_TRIM, revealOrder: 1 },
+		{ name: TICKER_PART, slot: "glow", shape: "block", size: v(6.2, 0.4, 0.1), offset: v(0, 6.1, -3.18), rotationDeg: NO_ROTATION, colorHex: KZ4_GLOW, revealOrder: 2 },
+		{ name: "Screen", slot: "glass", shape: "block", size: v(1.4, 0.9, 0.1), offset: v(1.9, 2.9, -2.4), rotationDeg: v(-20, 0, 0), colorHex: "#0E0824", revealOrder: 2 },
+		{ name: "Till", slot: "glow", shape: "block", size: v(0.8, 0.2, 0.5), offset: v(-1.9, 2.5, -1.8), rotationDeg: NO_ROTATION, colorHex: KZ4_GLOW, revealOrder: 2 },
+	];
+}
+
 /** The parts of a spec in one slot, for checks and Lite mode. */
 export function partsInSlot(spec: ReadonlyArray<PartSpec>, slot: Slot): Array<PartSpec> {
 	const out = new Array<PartSpec>();

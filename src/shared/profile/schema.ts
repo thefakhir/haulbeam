@@ -96,6 +96,29 @@ export interface ProfileV1 {
 	 * a save may hold a step this build lacks; read it through normalizeTutorialStep.
 	 */
 	tutorialStep: string;
+	/** Seconds played over all sessions (slice 10: KZ-4 trades after 15 minutes of play). */
+	playSeconds: number;
+	/** KZ-4 Exchange caps (slice 10), kept in the save so a rejoin cannot reset them. */
+	exchange: ExchangeCaps;
+}
+
+/**
+ * The KZ-4 caps of one UTC day. fills is keyed "<slot>:<orderIndex>" and holds only the current
+ * slot's orders (older keys are dropped: their orders are gone). restockToday is for the later
+ * Restock feature and stays 0 until it ships.
+ */
+export interface ExchangeCaps {
+	/** UTC day the counters below belong to, as yyyymmdd; "" before the first trade. */
+	day: string;
+	fills: Record<string, number>;
+	fillsToday: number;
+	salvageScrapToday: number;
+	restockToday: number;
+}
+
+/** Empty KZ-4 caps. */
+export function emptyExchangeCaps(): ExchangeCaps {
+	return { day: "", fills: {}, fillsToday: 0, salvageScrapToday: 0, restockToday: 0 };
 }
 
 /** One seen model in the Registry. */
@@ -131,6 +154,8 @@ export function newProfile(): ProfileV1 {
 		settings: { lite: "auto", suit: true, fadeBots: true },
 		lastSeen: 0,
 		tutorialStep: FIRST_STEP,
+		playSeconds: 0,
+		exchange: emptyExchangeCaps(),
 	};
 }
 
