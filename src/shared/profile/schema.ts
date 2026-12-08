@@ -50,6 +50,11 @@ export interface ProfileV1 {
 	ledger: LedgerBook;
 	/** Set when the ledger check froze the economy remotes. Absent when not frozen. */
 	frozenReason?: string;
+	/**
+	 * The last live-config unfreeze ticket this profile took (Config_v1 unfreeze list). Absent until
+	 * the first unfreeze. A ticket is used once: a later freeze needs a newer ticket.
+	 */
+	unfreezeTicket?: number;
 	beamPower: number;
 	/** Levels of the beam and dock upgrades (slice 3). */
 	upgrades: UpgradeLevels;

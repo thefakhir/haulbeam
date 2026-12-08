@@ -14,7 +14,8 @@
 //   - ok: the data becomes the new last good copy;
 //   - small (first time this session): the gap goes into ledger.drift and is reported;
 //   - freeze: the last good copy is put back into Data, frozenReason is set, and the economy
-//     remotes refuse this player until the owner unfreezes the profile (slice 9a).
+//     remotes refuse this player until the owner unfreezes the profile through the live config
+//     unfreeze list (unfreeze below).
 import { Audit, Response, audit, recordDrift, respond } from "@haulbeam/ledger";
 import { IdSource } from "shared/ids";
 import { normalizeTutorialStep } from "shared/tutorial/steps";
@@ -129,6 +130,23 @@ export class ProfileSession {
 		this.lastGood = deepCopy(data);
 		this.deps.onViolation?.("freeze", result);
 		return "freeze";
+	}
+
+	/**
+	 * Lifts a freeze (the operator's live-config unfreeze list). Clears frozenReason and records the
+	 * ticket in the live data and in the last good copy, so a later restore does not bring the
+	 * freeze back and the same ticket never unfreezes this profile twice. Nothing else changes:
+	 * the data a freeze restored stays as it is, and the next save is audited as usual.
+	 * Returns false (and does nothing) when the profile is not frozen.
+	 */
+	unfreeze(ticket: number): boolean {
+		const data = this.profile.Data;
+		if (data.frozenReason === undefined) return false;
+		data.frozenReason = undefined;
+		data.unfreezeTicket = ticket;
+		this.lastGood.frozenReason = undefined;
+		this.lastGood.unfreezeTicket = ticket;
+		return true;
 	}
 
 	/**

@@ -30,6 +30,9 @@ const TARGET_REFRESH_SECONDS = 0.2;
 const PANEL_MAX_WIDTH = 620;
 /** Below the tension bar (TensionBar sits at 80 px, 30 px tall). */
 const PANEL_TOP_PX = 120;
+const PANEL_HEIGHT_PX = 100;
+/** Bottom edge of the guide panel; the retire banner sits below it so the two never overlap. */
+export const GUIDE_PANEL_BOTTOM_PX = PANEL_TOP_PX + PANEL_HEIGHT_PX;
 const BEACON_HEIGHT = 60;
 
 export interface TutorialGuideDeps {
@@ -111,7 +114,7 @@ export function startTutorialGuide(gui: ScreenGui, deps: TutorialGuideDeps): voi
 	// (bottom left), the jump and BEAM buttons (bottom right) and the "+1" toast.
 	panel.AnchorPoint = new Vector2(0.5, 0);
 	panel.Position = new UDim2(0.5, 0, 0, PANEL_TOP_PX);
-	panel.Size = new UDim2(0.9, 0, 0, 100);
+	panel.Size = new UDim2(0.9, 0, 0, PANEL_HEIGHT_PX);
 	panel.Visible = false;
 	const widthLimit = new Instance("UISizeConstraint");
 	widthLimit.MaxSize = new Vector2(PANEL_MAX_WIDTH, math.huge);
