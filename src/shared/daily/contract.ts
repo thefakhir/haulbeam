@@ -1,5 +1,6 @@
 // Names and numbers the server and client agree on for the Daily Derelict. Pure: no Roblox
 // services, so Lune specs read it too.
+import { ShareOffer } from "./share";
 
 /** Client -> server: DailyCell(kind, x, y). Course cell intents, 12/s. */
 export const DAILY_CELL_REMOTE = "DailyCell";
@@ -35,8 +36,10 @@ export const MAX_COURSE_COORD = 1023;
  * - "ended": () the runner is back in the Dock Ring.
  * - "share": (launchData: string) the server could not open the share-link sheet; the client
  *   opens the friend-invite prompt with this launch data instead (slice 16b).
+ * - "shareRefused": (reason: string) the server refused a DailyShare request; the pressed share
+ *   button says why (shared/daily/share shareRefusalText).
  */
-export type DailyEventKind = "start" | "state" | "finish" | "board" | "ended" | "share";
+export type DailyEventKind = "start" | "state" | "finish" | "board" | "ended" | "share" | "shareRefused";
 
 /** Player attributes. */
 export const DAILY_ATTR = {
@@ -99,6 +102,11 @@ export interface RunResult {
 	readonly reward?: RewardSummary;
 	/** Why nothing was paid: "rewarded" (already today), "frozen", "too_old", ... */
 	readonly unpaid?: string;
+	/**
+	 * What this run may share (slice 16b, shared/daily/share shareOffer): the share buttons read
+	 * only this, and the server shares only this. Absent: no share buttons.
+	 */
+	readonly share?: ShareOffer;
 }
 
 /** The daily reward a finish paid (shared/daily/rewards). */

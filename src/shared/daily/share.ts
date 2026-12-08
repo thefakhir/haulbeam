@@ -99,18 +99,85 @@ export function shareArrival(launch: ShareLaunch, today: string): ShareArrival |
 	return launch.timeMs !== undefined ? { source: "time", timeMs: launch.timeMs } : { source: "today" };
 }
 
-export type ShareRefusal = "kind" | "no_time" | "bad_date";
+export type ShareRefusal = "kind" | "no_offer" | "stale" | "no_time" | "bad_date";
 
 /**
- * The launch the server shares for a request: today's date, and for "time" the sender's own best
- * on today's course from their profile (pbToday). Refused when there is no best time today.
+ * What a finished run may share, decided by the server at the finish and sent with the result
+ * (RunResult.share), so the buttons and the link always say the same thing. date is the run's
+ * course date (always today's when there is an offer); timeMs the best time on it, only when the
+ * profile really holds it and the run counts (see shareOffer).
  */
-export function launchFor(kind: ShareKind, today: string, pbToday: unknown): { ok: true; launch: ShareLaunch } | { ok: false; reason: ShareRefusal } {
+export interface ShareOffer {
+	readonly date: string;
+	readonly timeMs?: number;
+}
+
+/** The facts about a finish that decide its share offer. */
+export interface ShareFinish {
+	/** The run's course date, and today's UTC date at the finish. */
+	readonly date: string;
+	readonly today: string;
+	readonly practice: boolean;
+	/** The run cannot post a time: no profile, a frozen profile, a speed flag or a suspicious room (as for the board). */
+	readonly noProfile: boolean;
+	readonly frozen: boolean;
+	readonly speedFlagged: boolean;
+	readonly suspicious: boolean;
+	/** The best time on the course date that the profile holds after the payout (undefined: none saved). */
+	readonly savedBestMs: unknown;
+}
+
+/**
+ * The share offer for a finish. None for a Practice Day or for a course that is not today's (a
+ * run on yesterday's course that ends after the rollover): a link always names today's course.
+ * A time only for a run the board would take, and only the best time the profile saved.
+ */
+export function shareOffer(f: ShareFinish): ShareOffer | undefined {
+	if (f.practice || f.date !== f.today || dayOfDateKey(f.date) === undefined) return undefined;
+	const counts = !f.noProfile && !f.frozen && !f.speedFlagged && !f.suspicious;
+	if (!counts || !isShareTime(f.savedBestMs)) return { date: f.date };
+	return { date: f.date, timeMs: f.savedBestMs };
+}
+
+/** A share offer as the client receives it (RunResult.share): checked, or undefined. */
+export function readShareOffer(value: unknown): ShareOffer | undefined {
+	if (!typeIs(value, "table")) return undefined;
+	const o = value as { date?: unknown; timeMs?: unknown };
+	if (!typeIs(o.date, "string") || dayOfDateKey(o.date) === undefined) return undefined;
+	if (o.timeMs === undefined) return { date: o.date };
+	return isShareTime(o.timeMs) ? { date: o.date, timeMs: o.timeMs } : undefined;
+}
+
+/**
+ * The launch the server shares for a request: the player's offer from their last finish, which
+ * must still be for today (the results card can outlive the rollover). "time" also needs the
+ * offer's time.
+ */
+export function launchFor(kind: ShareKind, today: string, offer: ShareOffer | undefined): { ok: true; launch: ShareLaunch } | { ok: false; reason: ShareRefusal } {
 	if (!isShareKind(kind)) return { ok: false, reason: "kind" };
 	if (dayOfDateKey(today) === undefined) return { ok: false, reason: "bad_date" };
+	if (offer === undefined) return { ok: false, reason: "no_offer" };
+	if (offer.date !== today) return { ok: false, reason: "stale" };
 	if (kind === "today") return { ok: true, launch: { date: today } };
-	if (!isShareTime(pbToday)) return { ok: false, reason: "no_time" };
-	return { ok: true, launch: { date: today, timeMs: pbToday } };
+	if (!isShareTime(offer.timeMs)) return { ok: false, reason: "no_time" };
+	return { ok: true, launch: { date: today, timeMs: offer.timeMs } };
+}
+
+/** What a share button says when the server refused the request (DailyEvent "shareRefused"). */
+export function shareRefusalText(reason: unknown): string {
+	switch (reason) {
+		case "not_allowed":
+			return "Sharing is off right now";
+		case "busy":
+			return "A share is already open";
+		case "no_offer":
+		case "stale":
+			return "This run can no longer be shared";
+		case "no_time":
+			return "No saved time to share";
+		default:
+			return "Could not share. Try again later";
+	}
 }
 
 /** Seconds a link made at `nowUnix` should live: to the next UTC rollover, within the bounds. */
@@ -134,28 +201,22 @@ export function shareAllowed(gateAllows: boolean, dailyEnabled: boolean): boolea
 	return gateAllows === true && dailyEnabled === true;
 }
 
-/** The results the share buttons read (from RunResult). */
-export interface ShareResultView {
-	readonly date: string;
-	readonly bestMs: number;
-}
-
 export interface ShareButton {
 	readonly kind: ShareKind;
 	readonly label: string;
 }
 
 /**
- * The share buttons on the results screen. None unless the server's ShareAllowed attribute is
- * exactly true (false, pending and missing all hide them). "Beat my time" also needs a best time
- * in range.
+ * The share buttons on the results screen, from the server's offer (RunResult.share). None
+ * unless the server's ShareAllowed attribute is exactly true (false, pending and missing all
+ * hide them) and there is a valid offer. "Beat my time" only when the offer has a time.
  */
-export function shareButtons(allowedAttr: unknown, result: ShareResultView | undefined): Array<ShareButton> {
+export function shareButtons(allowedAttr: unknown, offer: unknown): Array<ShareButton> {
 	const out = new Array<ShareButton>();
-	if (allowedAttr !== true || result === undefined) return out;
-	if (dayOfDateKey(result.date) === undefined) return out;
+	const o = readShareOffer(offer);
+	if (allowedAttr !== true || o === undefined) return out;
 	out.push({ kind: "today", label: "Share today's Derelict" });
-	if (isShareTime(result.bestMs)) out.push({ kind: "time", label: `Beat my time ${formatRunTime(result.bestMs)}` });
+	if (o.timeMs !== undefined) out.push({ kind: "time", label: `Beat my time ${formatRunTime(o.timeMs)}` });
 	return out;
 }
 

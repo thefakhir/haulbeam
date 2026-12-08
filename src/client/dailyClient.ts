@@ -3,27 +3,35 @@
 // Slice 15: BOLT-9 runs beside the runner (Bolt9Ghost, on the run's clock), says his lines as the
 // race standing changes, and the results card shows the race and the daily reward.
 // Slice 16a: today's board (top 50 and the rank band) arrives as a "board" event after the finish.
-// Slice 16b: the share buttons on the results card, only while the server's ShareAllowed attribute
-// is true; a press asks the server (DailyShare), which opens the share-link sheet. If the server
-// could not, it sends the launch data back ("share") and this opens the friend-invite prompt.
+// Slice 16b: the share buttons on the results card, from the server's offer in the result
+// (RunResult.share) and only while the server's ShareAllowed attribute is true; a press asks the
+// server (DailyShare), which opens the share-link sheet. If the server could not, it sends the
+// launch data back ("share") and this opens the friend-invite prompt; if it refused
+// ("shareRefused"), or no invite prompt opened, the pressed button says so.
 import { HttpService, Players, ReplicatedStorage, RunService, SocialService, TweenService, Workspace } from "@rbxts/services";
 import { CourseSpec, decodeCourseSpec } from "@haulbeam/seeded-chunk-grid";
 import { RaceTracker, boltLine, standing, streakLine } from "shared/daily/bolt9";
 import { RunResult, RunSnapshot, StartPayload } from "shared/daily/contract";
 import { isBoardPayload } from "shared/daily/board";
-import { MAX_LAUNCH_DATA, SHARE_ATTR, ShareResultView, shareButtons } from "shared/daily/share";
+import { MAX_LAUNCH_DATA, SHARE_ATTR, shareButtons, shareRefusalText } from "shared/daily/share";
 
 /** The friend-invite prompt with the server's launch data (the share-link sheet's fallback). */
-function promptInvite(launchData: string): void {
+function promptInvite(launchData: string, onFail: () => void): void {
 	const player = Players.LocalPlayer;
 	task.spawn(() => {
 		const [canOk, can] = pcall(() => SocialService.CanSendGameInviteAsync(player));
-		if (!canOk || can !== true) return;
+		if (!canOk || can !== true) {
+			onFail();
+			return;
+		}
 		const options = new Instance("ExperienceInviteOptions");
 		options.LaunchData = launchData;
 		options.PromptMessage = "Race me through today's Daily Derelict";
 		const [ok, err] = pcall(() => SocialService.PromptGameInvite(player, options));
-		if (!ok) warn(`[Haulbeam] invite prompt failed: ${tostring(err)}`);
+		if (!ok) {
+			warn(`[Haulbeam] invite prompt failed: ${tostring(err)}`);
+			onFail();
+		}
 	});
 }
 import { createBolt9Ghost } from "./controllers/Bolt9Ghost";
@@ -87,8 +95,8 @@ export function startDailyClient(): void {
 		() => net.send("leave", 0, 0),
 		(kind) => net.share(kind),
 	);
-	/** The results the share buttons read, while the results card shows. */
-	let shown: ShareResultView | undefined;
+	/** The server's share offer for the shown results (RunResult.share), while the results card shows. */
+	let shown: unknown;
 	const allowedNow = () => Players.LocalPlayer.GetAttribute(SHARE_ATTR.allowed);
 	Players.LocalPlayer.GetAttributeChangedSignal(SHARE_ATTR.allowed).Connect(() => {
 		if (shown !== undefined) hud.shares(shareButtons(allowedNow(), shown));
@@ -157,7 +165,8 @@ export function startDailyClient(): void {
 			finished = true;
 			stopRace();
 			if (typeIs(r, "table")) {
-				shown = typeIs(r.date, "string") && typeIs(r.bestMs, "number") ? { date: r.date, bestMs: r.bestMs } : undefined;
+				// The buttons show only what the server will share (it decided the offer at the finish).
+				shown = r.share;
 				hud.finish(r, shareButtons(allowedNow(), shown));
 				hud.standing(r.beatBolt ? 1 : -1);
 				const date = course?.spec.date ?? r.date;
@@ -174,7 +183,11 @@ export function startDailyClient(): void {
 			if (isBoardPayload(payload)) hud.board(payload);
 		} else if (kind === "share") {
 			// The server could not open the share-link sheet: the invite prompt, only while still allowed.
-			if (typeIs(payload, "string") && payload.size() <= MAX_LAUNCH_DATA && allowedNow() === true) promptInvite(payload);
+			if (typeIs(payload, "string") && payload.size() <= MAX_LAUNCH_DATA && allowedNow() === true)
+				promptInvite(payload, () => hud.shareRefused(shareRefusalText(undefined)));
+		} else if (kind === "shareRefused") {
+			// The server refused the request: the pressed button says why.
+			hud.shareRefused(shareRefusalText(payload));
 		} else if (kind === "ended") {
 			shown = undefined;
 			input.end();

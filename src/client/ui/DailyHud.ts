@@ -37,6 +37,8 @@ export interface DailyHud {
 	board(payload: BoardPayload): void;
 	/** The share buttons on the results card (none: the row is emptied). */
 	shares(buttons: ReadonlyArray<ShareButton>): void;
+	/** The last pressed share button says this until its wait ends (the server refused, or no prompt opened). */
+	shareRefused(text: string): void;
 	/** BOLT-9 says a line (shown under the timer for a few seconds). */
 	say(line: string): void;
 	/** The race standing: -1 behind BOLT-9, 0 level, 1 ahead. */
@@ -173,6 +175,8 @@ export function createDailyHud(onReset: () => void, onLeave: () => void, onShare
 	let lineSeq = 0;
 	let card: Frame | undefined;
 	let shareRow: Frame | undefined;
+	/** The share button pressed last, while it waits. */
+	let pressed: TextButton | undefined;
 
 	/** Fills the share row with these buttons (it is emptied first). */
 	function fillShares(buttons: ReadonlyArray<ShareButton>) {
@@ -207,9 +211,11 @@ export function createDailyHud(onReset: () => void, onLeave: () => void, onShare
 				waiting = true;
 				b.AutoButtonColor = false;
 				b.Text = "Opening share...";
+				pressed = b;
 				onShare(spec.kind);
 				task.delay(SHARE_COOLDOWN_SECONDS, () => {
 					waiting = false;
+					if (pressed === b) pressed = undefined;
 					if (b.Parent !== undefined) {
 						b.AutoButtonColor = true;
 						b.Text = spec.label;
@@ -233,6 +239,7 @@ export function createDailyHud(onReset: () => void, onLeave: () => void, onShare
 	function teardown() {
 		card = undefined;
 		shareRow = undefined;
+		pressed = undefined;
 		conn?.Disconnect();
 		conn = undefined;
 		gui?.Destroy();
@@ -401,6 +408,9 @@ export function createDailyHud(onReset: () => void, onLeave: () => void, onShare
 		},
 		shares(buttons) {
 			fillShares(buttons);
+		},
+		shareRefused(text) {
+			if (pressed !== undefined && pressed.Parent !== undefined) pressed.Text = text;
 		},
 		say(line) {
 			if (!boltLine) return;

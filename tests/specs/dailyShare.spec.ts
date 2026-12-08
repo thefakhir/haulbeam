@@ -1,8 +1,10 @@
 // "Beat my time" share links (slice 16b): the launch data {d, t} round-trips and anything else is
 // refused; a join for today shows the time, an older link lands without it, a future one is not
 // a share join; a share join lands at the airlock, inside the door prompt's reach; the share
-// buttons are hidden while the gate is false or pending; the server writes the launch data from
-// its own record; DailyShare takes one kind only, and a flood is dropped without strikes.
+// buttons are hidden while the gate is false or pending; the server decides a finish's share
+// offer (today's course only, no Practice Day, a time only for a counted run's saved best) and
+// writes the launch data from that offer only; DailyShare takes one kind only, and a flood is
+// dropped without strikes.
 // Run: scripts/test-file.sh tests/specs/dailyShare.spec.ts
 import { DAILY_SHARE_REMOTE } from "shared/daily/contract";
 import {
@@ -18,7 +20,10 @@ import {
 	shareAllowed,
 	shareArrival,
 	shareButtons,
+	ShareFinish,
+	shareOffer,
 	sharePreview,
+	shareRefusalText,
 } from "shared/daily/share";
 import { RemoteGuardState } from "shared/net/guard";
 import { CLIENT_REMOTES, DailyShare } from "shared/net/remotes";
@@ -118,24 +123,26 @@ describe("share join", (it) => {
 });
 
 describe("share buttons and the gate", (it) => {
-	const result = { date: TODAY, bestMs: 185000 };
+	const offer = { date: TODAY, timeMs: 185000 };
 	it("hidden while the gate is false, pending (unset) or anything but true", () => {
-		for (const attr of [false, undefined, "true", 1]) expect(shareButtons(attr, result).size()).toBe(0);
+		for (const attr of [false, undefined, "true", 1]) expect(shareButtons(attr, offer).size()).toBe(0);
 		expect(shareButtons(true, undefined).size()).toBe(0);
 	});
-	it("shown when allowed: today's Derelict and Beat my time", () => {
-		const b = shareButtons(true, result);
+	it("shown when allowed: today's Derelict and Beat my time, labelled with the offer's time", () => {
+		const b = shareButtons(true, offer);
 		expect(b.size()).toBe(2);
 		expect(b[0].kind).toBe("today");
 		expect(b[0].label).toBe("Share today's Derelict");
 		expect(b[1].kind).toBe("time");
 		expect(b[1].label).toBe("Beat my time 3:05.0");
 	});
-	it("no Beat my time without a best time in range", () => {
-		const b = shareButtons(true, { date: TODAY, bestMs: 0 });
+	it("no Beat my time when the offer has no time; nothing for a junk offer", () => {
+		const b = shareButtons(true, { date: TODAY });
 		expect(b.size()).toBe(1);
 		expect(b[0].kind).toBe("today");
-		expect(shareButtons(true, { date: "nope", bestMs: 185000 }).size()).toBe(0);
+		expect(shareButtons(true, { date: "nope", timeMs: 185000 }).size()).toBe(0);
+		expect(shareButtons(true, { date: TODAY, timeMs: 0 }).size()).toBe(0);
+		expect(shareButtons(true, "offer").size()).toBe(0);
 	});
 	it("allowed needs both the gate and daily.enabled", () => {
 		expect(shareAllowed(true, true)).toBe(true);
@@ -145,22 +152,68 @@ describe("share buttons and the gate", (it) => {
 	});
 });
 
+describe("the share offer at a finish", (it) => {
+	const clean: ShareFinish = {
+		date: TODAY,
+		today: TODAY,
+		practice: false,
+		noProfile: false,
+		frozen: false,
+		speedFlagged: false,
+		suspicious: false,
+		savedBestMs: 185000,
+	};
+	it("a counted run on today's course offers today's date and the saved best", () => {
+		const o = shareOffer(clean);
+		expect(o !== undefined && o.date === TODAY && o.timeMs === 185000).toBe(true);
+	});
+	it("nothing for yesterday's course finished after the rollover, or a Practice Day", () => {
+		expect(shareOffer({ ...clean, date: "20261208" })).toBe(undefined);
+		expect(shareOffer({ ...clean, practice: true })).toBe(undefined);
+	});
+	it("no time when nothing was saved (busy, error, no profile) or the save is not a time", () => {
+		for (const saved of [undefined, 0, "185000", 1.5]) {
+			const o = shareOffer({ ...clean, savedBestMs: saved });
+			expect(o !== undefined && o.date === TODAY && o.timeMs === undefined).toBe(true);
+		}
+	});
+	it("no time for a run the board would not take: no profile, frozen, speed flagged, suspicious", () => {
+		for (const f of [{ noProfile: true }, { frozen: true }, { speedFlagged: true }, { suspicious: true }]) {
+			const o = shareOffer({ ...clean, ...f });
+			expect(o !== undefined && o.timeMs === undefined).toBe(true);
+		}
+	});
+});
+
 describe("the server writes the launch data", (it) => {
+	const offer = { date: TODAY, timeMs: 185000 };
 	it("today: today's date only", () => {
-		const r = launchFor("today", TODAY, 185000);
+		const r = launchFor("today", TODAY, offer);
 		expect(r.ok && r.launch.date === TODAY && r.launch.timeMs === undefined).toBe(true);
 	});
-	it("time: today's date and the profile's best for today", () => {
-		const r = launchFor("time", TODAY, 185000);
+	it("time: today's date and the offer's time", () => {
+		const r = launchFor("time", TODAY, offer);
 		expect(r.ok && r.launch.timeMs === 185000).toBe(true);
 	});
-	it("time without a best today is refused", () => {
-		for (const pb of [undefined, 0, "185000", 1.5]) {
-			const r = launchFor("time", TODAY, pb);
-			expect(!r.ok && r.reason === "no_time").toBe(true);
-		}
-		const bad = launchFor("today", "garbage", 1);
+	it("time without a time in the offer is refused", () => {
+		const r = launchFor("time", TODAY, { date: TODAY });
+		expect(!r.ok && r.reason === "no_time").toBe(true);
+		const bad = launchFor("today", "garbage", offer);
 		expect(!bad.ok && bad.reason === "bad_date").toBe(true);
+	});
+	it("no offer, or an offer from before the rollover, is refused for both kinds", () => {
+		for (const kind of ["today", "time"] as const) {
+			const none = launchFor(kind, TODAY, undefined);
+			expect(!none.ok && none.reason === "no_offer").toBe(true);
+			const old = launchFor(kind, "20261210", offer);
+			expect(!old.ok && old.reason === "stale").toBe(true);
+		}
+	});
+	it("every refusal has a message for the pressed button", () => {
+		for (const why of ["not_allowed", "busy", "no_offer", "stale", "no_time", "encode", undefined]) {
+			expect(shareRefusalText(why).size() > 0).toBe(true);
+		}
+		expect(shareRefusalText("no_time")).toBe("No saved time to share");
 	});
 	it("links live to the rollover, at least an hour and at most a day", () => {
 		const midnight = 20431 * 86400;

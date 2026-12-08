@@ -8,9 +8,11 @@
 --      seen is denied. Share.allowedFor needs the gate and daily.enabled (whatever the flag is
 --      on TEST now, the answer must match it).
 --   3. Share requests: a player the gate denies is refused; with the gate allowing and the flag
---      on, "today" opens the share sheet (a recorder stands in for SocialService, so no sheet
---      opens) with launch data {"d":"<today>"} and a link that ends by the rollover; "time"
---      without a best time today is refused (no_time). With the flag off, both are refused.
+--      on, a player with no share offer (no finish) is refused (no_offer), and one whose offer is
+--      from another date too (stale); with today's offer and no time, "time" is refused (no_time)
+--      and "today" opens the share sheet (a recorder stands in for SocialService, so no sheet
+--      opens) with launch data {"d":"<today>"} and a link that ends by the rollover. With the
+--      flag off, requests are refused.
 --   4. Share joins (the launch data reader is stubbed): today's link with a time lands the first
 --      character at the airlock (within the door prompt's 12 studs, over the deck) when
 --      daily.enabled is on, and only once; with the flag off, it lands at the dock as usual. An
@@ -174,8 +176,12 @@ section("share requests", function()
 		check(#calls == 0, "no share sheet was asked for")
 		return
 	end
-	check(Share.share(allowed, "time") == "no_time", "Beat my time without a best time today is refused")
-	check(Share.share(allowed, "today") == nil, "an allowed player's request goes through")
+	check(Share.share(allowed, "today") == "no_offer", "with no finish to share, a request is refused")
+	Share.setOffer(allowed, { date = "20000101" })
+	check(Share.share(allowed, "today") == "stale", "an offer from another date is refused")
+	Share.setOffer(allowed, { date = today })
+	check(Share.share(allowed, "time") == "no_time", "Beat my time with no time in the offer is refused")
+	check(Share.share(allowed, "today") == nil, "an allowed player's request with today's offer goes through")
 	waitFor(PROMPT_WAIT_SECONDS, function()
 		return #calls > 0
 	end)

@@ -1,10 +1,14 @@
 // "Beat my time" share links for the Daily Derelict (slice 16b; rules in shared/daily/share).
-// - Sender: the results screen asks with DailyShare("today" | "time"). The server checks
-//   daily.enabled and PolicyGate contentSharing, writes the launch data {d, t} from its own
-//   records (today's UTC date, the player's best time today from the profile) and opens the
+// - Sender: at a finish, Daily decides what the run may share (shared/daily/share shareOffer:
+//   nothing for a Practice Day or a course that is not today's; a time only for a run the board
+//   would take, and only the best time the profile saved), keeps it here (setOffer) and sends the
+//   same offer with the result, so the buttons show exactly what a link would carry. The results
+//   screen asks with DailyShare("today" | "time"). The server checks daily.enabled and PolicyGate
+//   contentSharing, writes the launch data {d, t} from that offer (still for today) and opens the
 //   share-link sheet (SocialService:PromptLinkSharingAsync). If that call throws or makes no link
 //   (InvalidLaunchData), it sends the launch data to the client, which opens the friend-invite
-//   prompt with it instead.
+//   prompt with it instead. A refused request is told to the client ("shareRefused"), and the
+//   pressed button says why.
 // - Joiner: the launch data is read once at join. A link for today or an earlier date drops the
 //   first character at the airlock (once per session; respawns go home as usual) and logs
 //   share_join{source}. A link for today also shows the friend's time on this player's airlock
@@ -18,6 +22,7 @@ import {
 	SHARE_ATTR,
 	ShareArrival,
 	ShareKind,
+	ShareOffer,
 	airlockArrivalPose,
 	challengeOf,
 	encodeShareLaunch,
@@ -28,7 +33,6 @@ import {
 	shareArrival,
 	sharePreview,
 } from "shared/daily/share";
-import { normalizeDailyState } from "shared/daily/rewards";
 import { DailyShare } from "shared/net/remotes";
 import { Pose } from "shared/tutorial/layout";
 import { launchDataOf } from "../launchData";
@@ -47,6 +51,8 @@ const arrivals = new Map<Player, { arrival: ShareArrival; joinedOn: string }>();
 const toPlace = new Set<Player>();
 /** Players with a share sheet open now: one at a time. */
 const prompting = new Set<Player>();
+/** Player -> what their last finish may share (from Daily), until the run ends. */
+const offers = new Map<Player, ShareOffer>();
 
 /** Opens the share-link sheet. Replaceable so the smoke test never opens one. */
 let promptLink: (player: Player, options: object) => unknown = (player, options) => SocialService.PromptLinkSharingAsync(player, options);
@@ -109,11 +115,10 @@ export function takeArrivalPose(player: Player): Pose | undefined {
 	return flag("daily.enabled") ? airlockArrivalPose() : undefined;
 }
 
-/** The player's best time on today's course from their profile, or undefined. */
-function bestToday(player: Player): unknown {
-	const data = Profile.sessionOf(player)?.data();
-	if (!data) return undefined;
-	return normalizeDailyState(data.daily).pb[today()];
+/** Keeps what this player's finish may share (undefined: nothing). Daily calls it at a finish and when a run ends. */
+export function setOffer(player: Player, offer: ShareOffer | undefined): void {
+	if (offer === undefined) offers.delete(player);
+	else offers.set(player, offer);
 }
 
 /**
@@ -123,7 +128,7 @@ function bestToday(player: Player): unknown {
 export function share(player: Player, kind: ShareKind): string | undefined {
 	if (!allowedFor(player)) return "not_allowed";
 	if (prompting.has(player)) return "busy";
-	const r = launchFor(kind, today(), bestToday(player));
+	const r = launchFor(kind, today(), offers.get(player));
 	if (!r.ok) return r.reason;
 	const data = encodeShareLaunch(r.launch);
 	if (data === undefined) return "encode";
@@ -157,12 +162,16 @@ function forget(player: Player): void {
 	arrivals.delete(player);
 	toPlace.delete(player);
 	prompting.delete(player);
+	offers.delete(player);
 }
 
 export function start(): void {
 	onClientRemote(DailyShare, (player, [kind]) => {
 		const why = share(player, kind);
-		if (why !== undefined) print(`[Haulbeam] share refused for ${player.UserId}: ${why}`);
+		if (why === undefined) return;
+		print(`[Haulbeam] share refused for ${player.UserId}: ${why}`);
+		// The pressed button says why (it would otherwise just wait and go back to its label).
+		if (player.Parent === Players) remoteEvent(DAILY_EVENT_REMOTE)?.FireClient(player, "shareRefused", why);
 	});
 	// After the profile loads and before the character loads, so the first character can be placed.
 	Profile.onLoad((player) => {

@@ -31,6 +31,9 @@
 //   None on a Practice Day; a run sees the board but is not posted when the profile is frozen or
 //   not loaded (read at post time, so a payout that did not run cannot let it through), when its
 //   speed was flagged, or when a room was noted time_suspicious. The results stay up for FINISH_HOLD_SECONDS (Leave goes home sooner).
+// - Share (slice 16b): the finish result carries what the run may share (shared/daily/share
+//   shareOffer, kept in Share until the run ends): only today's course, never a Practice Day,
+//   and a time only for a run the board would take, read from the profile as saved.
 import { BadgeService, DataStoreService, HttpService, Players, RunService, TextChatService, Workspace } from "@rbxts/services";
 import { CourseSpec, DecodeResult, decodeCourseSpec, COURSE_WIDTH, STEP_SECONDS } from "@haulbeam/seeded-chunk-grid";
 import { DEBUG_UNIVERSE_IDS } from "shared/content/generated";
@@ -54,6 +57,7 @@ import { dayOfDateKey, utcDateKey } from "shared/daily/date";
 import { SampleTracker, resolveThresholds, sampleVerdict } from "shared/daily/anticheat";
 import { boltResult, boltTimeMs } from "shared/daily/bolt9";
 import { FinishSettlement, SOURCE_DAILY, normalizeDailyState, settleFinish, wornTrail } from "shared/daily/rewards";
+import { shareOffer } from "shared/daily/share";
 import { BOLT9 } from "shared/content/generatedBolt9";
 import { PLAYER_ATTR } from "shared/fleet/contract";
 import { CellRect, CourseGrid, courseGrid, staticBlocks } from "shared/daily/layout";
@@ -80,6 +84,7 @@ import * as Profile from "./Profile";
 import { onClientRemote, remoteEvent, runEconomy } from "./RemoteGuard";
 import * as Tow from "./Tow";
 import * as Leaderboard from "./Leaderboard";
+import * as Share from "./Share";
 import { dressCourse } from "./DailyArt";
 
 export const STORE_NAME = "DailyCourses_v1";
@@ -420,6 +425,7 @@ function endRun(player: Player, quit: boolean, respawn = true): void {
 	}
 	for (const c of r.connections) c.Disconnect();
 	runners.delete(player);
+	Share.setOffer(player, undefined);
 	r.course.runners -= 1;
 	player.SetAttribute(DAILY_ATTR.running, undefined);
 	if (player.Parent === Players) fire(player, "ended");
@@ -628,6 +634,20 @@ function onFinished(player: Player, r: Runner): void {
 		});
 	}
 	const p: Payout = paid ?? { bestMs: timeMs, newBest: false, unpaid: "busy" };
+	// What the results screen may share (slice 16b): read from the profile as saved, never from
+	// the payout's bestMs (which is just this run's time when nothing was saved).
+	const shareSession = Profile.sessionOf(player);
+	const share = shareOffer({
+		date: r.course.date,
+		today: utcDateKey(os.time()),
+		practice: r.course.practice,
+		noProfile: shareSession === undefined,
+		frozen: shareSession !== undefined && shareSession.frozen(),
+		speedFlagged: r.speedFlagged,
+		suspicious: r.run.suspicious.size() > 0,
+		savedBestMs: shareSession !== undefined ? normalizeDailyState(shareSession.data().daily).pb[r.course.date] : undefined,
+	});
+	Share.setOffer(player, share);
 	const result: RunResult = {
 		timeMs,
 		parMs: math.floor(r.course.spec.par * STEP_SECONDS * 1000),
@@ -639,6 +659,7 @@ function onFinished(player: Player, r: Runner): void {
 		newBest: p.newBest,
 		reward: p.reward,
 		unpaid: p.unpaid,
+		share,
 	};
 	fire(player, "finish", result);
 	// Today's board: MemoryStore calls yield, so after the result and off this thread.
