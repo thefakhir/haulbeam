@@ -62,6 +62,17 @@ function botParts(model: Model): Array<BasePart> {
 	return out;
 }
 
+/** Longest wait for a bot's late parts before tracking it with what has arrived. */
+const PARTS_WAIT_SECONDS = 5;
+
+/** Waits until the bot has the BaseParts the server built it with (BOT_ATTR.partCount). */
+function waitForParts(model: Model): void {
+	const want = model.GetAttribute(BOT_ATTR.partCount);
+	if (!typeIs(want, "number")) return;
+	const deadline = os.clock() + PARTS_WAIT_SECONDS;
+	while (botParts(model).size() < want && os.clock() < deadline && model.Parent !== undefined) task.wait();
+}
+
 /** A stable 0..1 number from a string, so each bot bobs out of step with the others. */
 function unitHash(s: string): number {
 	let h = 7;
@@ -236,10 +247,12 @@ export function startFleetView(lite: LiteMode): void {
 		if (!folder) return;
 		const add = (child: Instance) => {
 			if (!child.IsA("Model")) return;
-			// Parts stream in with the model; wait for the first one before reading positions.
+			// Parts stream in with the model; wait for the first one, then for all of them (the
+			// server's PartCount), before reading the part list the looks, reveal and bob use.
 			task.spawn(() => {
 				if (child.PrimaryPart === undefined) child.GetPropertyChangedSignal("PrimaryPart").Wait();
-				track(child);
+				waitForParts(child);
+				if (child.Parent === folder) track(child);
 			});
 		};
 		folder.GetChildren().forEach(add);
