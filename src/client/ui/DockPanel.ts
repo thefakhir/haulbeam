@@ -24,6 +24,8 @@ import { registerMenu } from "./MenuRail";
 import { button, COLORS, glassPanel, TYPE_SIZE, uiFont } from "./theme";
 
 const ROW_HEIGHT = 52;
+/** The first row's top: under the title, and clear of the rail's X in the top-right corner. */
+const TOP = 52;
 const PANEL_WIDTH = 420;
 /** Seconds to wait for EvictResult before the buttons come back (the answer may be lost). */
 const ANSWER_TIMEOUT = 4;
@@ -92,7 +94,7 @@ export function createDockPanel(gui: ScreenGui, net: FleetNet): void {
 	const list = new Instance("Frame");
 	list.Name = "Rows";
 	list.BackgroundTransparency = 1;
-	list.Position = UDim2.fromOffset(0, 36);
+	list.Position = UDim2.fromOffset(0, TOP);
 	list.Size = new UDim2(1, 0, 0, 0);
 	list.Parent = panel;
 	const status = text(panel, "", TYPE_SIZE.label, false, COLORS.textSecondary);
@@ -201,9 +203,9 @@ export function createDockPanel(gui: ScreenGui, net: FleetNet): void {
 		if (rows.size() === 0 && status.Text === "") {
 			status.Text = "No bots on your pads yet. Tow a wreck into your dock bay to land one.";
 		}
-		status.Position = UDim2.fromOffset(0, 40 + listHeight);
+		status.Position = UDim2.fromOffset(0, TOP + 4 + listHeight);
 		status.Size = new UDim2(1, 0, 0, 40);
-		panel.Size = UDim2.fromOffset(PANEL_WIDTH, 40 + listHeight + 40 + 40);
+		panel.Size = UDim2.fromOffset(PANEL_WIDTH, TOP + 4 + listHeight + 40 + 40);
 	}
 
 	net.onEvictResult((ok, uid, reason) => {
