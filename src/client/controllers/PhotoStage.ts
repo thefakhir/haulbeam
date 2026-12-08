@@ -38,13 +38,16 @@ function hideHud(player: Player): void {
 	gui.ChildAdded.Connect(off);
 }
 
-/** Joint offsets for the pose, R15 first, then R6. They are applied to each joint's C0, not to
- *  Transform: the Animator rewrites Transform every frame, so a raise set there never shows. */
-function poseJoints(character: Model): Array<[Motor6D, CFrame]> {
-	const out = new Array<[Motor6D, CFrame]>();
-	const find = (part: string, joint: string) => {
+/** A body joint: a Motor6D, or the AnimationConstraint that Roblox's newer avatar rigs use in its
+ *  place (with the same name), whose C0 cannot be written. */
+type Joint = Motor6D | AnimationConstraint;
+
+/** Joint offsets for the pose, R15 first, then R6. */
+function poseJoints(character: Model): Array<[Joint, CFrame]> {
+	const out = new Array<[Joint, CFrame]>();
+	const find = (part: string, joint: string): Joint | undefined => {
 		const m = character.FindFirstChild(part)?.FindFirstChild(joint);
-		return m !== undefined && m.IsA("Motor6D") ? m : undefined;
+		return m !== undefined && (m.IsA("Motor6D") || m.IsA("AnimationConstraint")) ? m : undefined;
 	};
 	const shoulder = find("RightUpperArm", "RightShoulder");
 	const waist = find("UpperTorso", "Waist");
@@ -56,6 +59,23 @@ function poseJoints(character: Model): Array<[Motor6D, CFrame]> {
 		if (r6) out.push([r6, CFrame.Angles(0, 0, ARM_RAISE)]);
 	}
 	return out;
+}
+
+/**
+ * Turns one joint by `cf`, once. The offset goes into the joint's own frame rather than its
+ * Transform, which the Animator rewrites every frame: C0 on a Motor6D, and on an
+ * AnimationConstraint (C0 is read-only there) the CFrame of Attachment0, its frame on the parent
+ * part. Returns false when the joint has nothing it can turn.
+ */
+function turnJoint(joint: Joint, cf: CFrame): boolean {
+	if (joint.IsA("Motor6D")) {
+		joint.C0 = joint.C0.mul(cf);
+		return true;
+	}
+	const a0 = joint.Attachment0;
+	if (a0 === undefined) return false;
+	a0.CFrame = a0.CFrame.mul(cf);
+	return true;
 }
 
 function lookUpStage(player: Player): Model | undefined {
@@ -95,15 +115,13 @@ function run(player: Player): void {
 		const root = player.Character?.FindFirstChild("HumanoidRootPart");
 		return root !== undefined && root.IsA("BasePart") ? root : undefined;
 	});
-	const posed = new Set<Motor6D>();
+	const posed = new Set<Joint>();
 	RunService.Stepped.Connect(() => {
 		const character = player.Character;
 		if (character === undefined) return;
 		for (const [joint, cf] of poseJoints(character)) {
-			// Once per joint: its own C0 times the raise (or lean).
 			if (posed.has(joint)) continue;
-			posed.add(joint);
-			joint.C0 = joint.C0.mul(cf);
+			if (turnJoint(joint, cf)) posed.add(joint);
 		}
 		const grip = stage.FindFirstChild(PHOTO_GRIP, true);
 		if (grip !== undefined && grip.IsA("Attachment")) {
