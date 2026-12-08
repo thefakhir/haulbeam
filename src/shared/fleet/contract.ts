@@ -2,12 +2,10 @@
 // The server owns the logic; this file only fixes the names.
 //
 // Docks live in Workspace.HaulbeamDocks, one Model per plot ("Plot1".."Plot8"). A plot holds
-// its deck, its pads (each with a Glow ring), a Bots folder with one Model per bot on a pad, and
-// an Impostor part the client shows instead of the bots when the dock is far away.
+// its deck, its pads (each with a Glow ring) and a Bots folder with one Model per bot on a pad.
 
 export const DOCKS_FOLDER = "HaulbeamDocks";
 export const PLOT_BOTS_FOLDER = "Bots";
-export const PLOT_IMPOSTOR = "Impostor";
 export const PLOT_DECK = "Deck";
 
 export function plotName(index: number): string {
@@ -33,6 +31,8 @@ export const BOT_ATTR = {
 	pad: "Pad",
 	/** Where the bot's template came from: "asset-loader" (the uploaded mesh) or "primitive". */
 	source: "TemplateSource",
+	/** The bot's income on its pad in basis points of Scrap per second, for the evict dialog. */
+	rateBp: "RateBp",
 } as const;
 
 /** Attribute on each bot part: its material slot (primary, secondary, trim, glow, glass). */
@@ -52,6 +52,8 @@ export const PLAYER_ATTR = {
 	rate: "ScrapRate",
 	/** The saved Lite setting: "auto", "on" or "off". */
 	lite: "Lite",
+	/** The saved "Fade bots that block the view" setting (true unless turned off). */
+	fadeBots: "FadeBots",
 	/** True while the economy remotes are frozen for this player. */
 	frozen: "EconomyFrozen",
 	/** 0-based index of the player's dock plot. */
@@ -68,4 +70,24 @@ export const FLEET_REMOTES = {
 	setLite: "SetLite",
 	/** Client -> server: (fpsBucket: string, device: string). The perf_bucket report. */
 	perfReport: "PerfReport",
+	/** Client -> server: (on: boolean). Save the "Fade bots that block the view" setting. */
+	setFadeBots: "SetFadeBots",
+	/** Client -> server: (botUid: string). Evict the bot from its dock pad (it is destroyed). */
+	evict: "EvictBot",
 } as const;
+
+/** Server -> client: (ok: boolean, uid: string, reason: string). The answer to EvictBot. */
+export const EVICT_RESULT_EVENT = "EvictResult";
+
+/** Longest bot uid the remotes accept: a GUID is 36 characters (38 with braces). */
+export const BOT_UID_MAX_LENGTH = 40;
+
+/** A bot uid as the server issues them: a GUID, letters, digits and dashes. */
+export function isBotUid(value: unknown): value is string {
+	return (
+		typeIs(value, "string") &&
+		value.size() >= 1 &&
+		value.size() <= BOT_UID_MAX_LENGTH &&
+		string.match(value, "^[%w%-]+$")[0] !== undefined
+	);
+}

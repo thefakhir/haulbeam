@@ -1,7 +1,8 @@
 // Dock plots: one per player, with the owner's pads (dock.padCount, up to 12 with the Dock Pads
-// upgrade; each pad has a Glow ring), the bots on those pads and a one-part impostor the client
-// shows instead of the bots when the dock is far away (performance foundation, PLAN 1.10). Plots are built on demand and work without a Player, so
-// the smoke test can fill all eight headlessly.
+// upgrade; each pad has a Glow ring) and the bots on those pads. A far dock keeps its real bots
+// (the client only stops their idle motion and rarity extras); the plot model streams as one
+// piece. Plots are built on demand and work without a Player, so the smoke test can fill all
+// eight headlessly.
 //
 // A pad is the uploaded pad_dock mesh (4 parts, its deck plate collides) once AssetLoader has it,
 // otherwise a primitive disc with a Neon ring (2 parts). Both are the same height, so a bot stands
@@ -9,14 +10,14 @@
 // refreshPads(). Either way the pad is named Pad<n> and its glow part PadRing<n>.
 import { Workspace } from "@rbxts/services";
 import { isModelId } from "shared/collection/catalog";
-import { DOCK } from "shared/content/generated";
+import { DOCK, ECONOMY } from "shared/content/generated";
+import { botRateBp } from "shared/economy/income";
 import {
 	BOT_ATTR,
 	DOCKS_FOLDER,
 	PLOT_ATTR,
 	PLOT_BOTS_FOLDER,
 	PLOT_DECK,
-	PLOT_IMPOSTOR,
 	plotName,
 } from "shared/fleet/contract";
 import { DockedBot } from "shared/fleet/fleet";
@@ -32,7 +33,6 @@ import { bayMarker } from "./World";
 const DECK_COLOR = Color3.fromHex("#343A4E");
 const PAD_COLOR = Color3.fromHex("#5C6680");
 const RING_COLOR = Color3.fromHex("#3FF0FF");
-const IMPOSTOR_COLOR = Color3.fromHex("#C8612E");
 /** Plot attribute: how many pads are built. */
 export const ATTR_PAD_COUNT = "PadCount";
 /** The pad grid is laid out for the most pads anyone can unlock. */
@@ -77,8 +77,7 @@ export function plot(index: number): Model {
 	model.Name = plotName(index);
 	model.SetAttribute(PLOT_ATTR.owner, 0);
 	// No LevelOfDetail here: game scripts may not write it (it needs the PluginOrOpenCloud
-	// capability, so it passed in Luau Execution smoke runs and failed for real players). Far docks
-	// use the Impostor part instead.
+	// capability, so it passed in Luau Execution smoke runs and failed for real players).
 	model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic;
 	const o = plotOrigin(index);
 	const size = plotSize(MAX_PADS, DOCK.padSpacingStuds);
@@ -86,19 +85,6 @@ export function plot(index: number): Model {
 	const deck = staticPart(PLOT_DECK, new Vector3(size.x, 0.4, size.z), new CFrame(o.x, o.y + 0.2, o.z), DECK_COLOR, model);
 	deck.Material = Enum.Material.Metal;
 	model.PrimaryPart = deck;
-
-	const impostor = staticPart(
-		PLOT_IMPOSTOR,
-		new Vector3(size.x - 4, 2.5, size.z - 4),
-		new CFrame(o.x, o.y + 1.65, o.z),
-		IMPOSTOR_COLOR,
-		model,
-	);
-	impostor.CanCollide = false;
-	impostor.CanQuery = false;
-	impostor.CanTouch = false;
-	// Hidden by default; the client shows it locally when the dock is far away.
-	impostor.Transparency = 1;
 
 	const bots = new Instance("Folder");
 	bots.Name = PLOT_BOTS_FOLDER;
@@ -255,6 +241,7 @@ export function renderBots(index: number, bots: ReadonlyArray<DockedBot>, reboot
 		m.SetAttribute(BOT_ATTR.variant, d.bot.variant);
 		m.SetAttribute(BOT_ATTR.pad, d.pad);
 		m.SetAttribute(BOT_ATTR.source, built.source);
+		m.SetAttribute(BOT_ATTR.rateBp, botRateBp(d.bot, ECONOMY));
 		m.SetAttribute(BOT_ATTR.rebootAt, d.uid === rebootUid && rebootAt !== undefined ? rebootAt : 0);
 		m.PivotTo(padPivot(index, d.pad));
 		m.Parent = parent;

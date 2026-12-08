@@ -50,7 +50,16 @@ export const TOW_ATTR = {
 	speed: "TowSpeed",
 	/** Mass band id (light, medium, heavy). */
 	band: "MassBand",
+	/**
+	 * CFrame the wreck flies to once it has docked (the pad its bot reboots on). Set by the server
+	 * when the dock lands; the part is anchored by then and removed a moment later, and each
+	 * client moves its own view of it there (client DockFlight).
+	 */
+	dockTarget: "DockTarget",
 } as const;
+
+/** Seconds a docked wreck takes to fly to its pad on the client. */
+export const DOCK_FLIGHT_SECONDS = 0.35;
 
 /** ReplicatedStorage folder holding the tow remotes. */
 export const REMOTES_FOLDER = "Remotes";

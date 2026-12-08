@@ -232,10 +232,17 @@ export interface DockClaimInput {
 }
 
 /**
- * Checks a dock claim. `not_in_bay` and `too_far_from_bay` can come from replication lag (the
- * client sees its wreck in the bay a moment before the server does), and `too_fast` is cured by
- * waiting (the tow time only grows while the path is checked separately), so the caller keeps
- * the tow and lets the client claim again; see isSoftReject.
+ * Checks a dock claim. A claim lands in either of two ways:
+ * - the character is inside the bay and the wreck is within dockMaxCharacterDistanceStuds of the
+ *   character (the player walked into their bay towing it; the wreck trailing behind need not be
+ *   in yet), or
+ * - the wreck is inside the bay and the character within dockMaxCharacterDistanceStuds of the
+ *   bay centre (slice 1's rule).
+ * Either way the tow must be the player's own (track), with a smooth path and enough tow time.
+ * `not_in_bay` and `too_far_from_bay` can come from replication lag (the client sees itself in
+ * the bay a moment before the server does), and `too_fast` is cured by waiting (the tow time only
+ * grows while the path is checked separately), so the caller keeps the tow and checks again; see
+ * isSoftReject.
  */
 export function validateDockClaim(input: DockClaimInput, tow: TowConstants): Verdict {
 	const track = input.track;
@@ -243,9 +250,18 @@ export function validateDockClaim(input: DockClaimInput, tow: TowConstants): Ver
 	// Record the claim-time position too, so a last-moment teleport counts as a jump.
 	track.add(input.wreckPosition, input.now);
 	if (track.hasJump()) return reject("path_jump");
-	if (!isFiniteVec(input.wreckPosition) || !insideBay(input.wreckPosition, input.bay)) return reject("not_in_bay");
-	if (input.characterPosition === undefined || !isFiniteVec(input.characterPosition)) return reject("no_character");
-	if (!(distance(input.characterPosition, input.bay.centre) <= tow.dockMaxCharacterDistanceStuds)) {
+	if (!isFiniteVec(input.wreckPosition)) return reject("not_in_bay");
+	const character = input.characterPosition;
+	const characterKnown = character !== undefined && isFiniteVec(character);
+	const characterIn = characterKnown && insideBay(character, input.bay);
+	const wreckIn = insideBay(input.wreckPosition, input.bay);
+	if (!characterIn && !wreckIn) return reject("not_in_bay");
+	if (!characterKnown) return reject("no_character");
+	const reach = tow.dockMaxCharacterDistanceStuds;
+	if (characterIn) {
+		// The wreck must really be on the beam behind the character, not left somewhere else.
+		if (!(distance(character, input.wreckPosition) <= reach)) return reject("too_far_from_bay");
+	} else if (!(distance(character, input.bay.centre) <= reach)) {
 		return reject("too_far_from_bay");
 	}
 	if (!(input.now - track.lockTime >= minTowTime(track.pathLength(), tow))) return reject("too_fast");

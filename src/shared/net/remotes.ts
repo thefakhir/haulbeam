@@ -5,7 +5,7 @@
 // Remote and folder names come from shared/tow/contract, which the client uses too.
 
 import { REVEAL_REMOTE_NAME } from "shared/collection/reveal";
-import { FLEET_REMOTES } from "shared/fleet/contract";
+import { EVICT_RESULT_EVENT, FLEET_REMOTES, isBotUid } from "shared/fleet/contract";
 import { isDeviceClass, isFpsBucket } from "shared/fleet/perf";
 import { isLiteSetting } from "shared/profile/schema";
 import { SUIT_REMOTE, parseSuitArgs } from "shared/suit/setting";
@@ -110,6 +110,29 @@ export const SetLite: ClientRemoteSpec<["auto" | "on" | "off"]> = {
 		const mode = args[0];
 		return isLiteSetting(mode) ? [mode] : undefined;
 	},
+};
+
+/** Client saves its "Fade bots that block the view" setting: SetFadeBots(on). */
+export const SetFadeBots: ClientRemoteSpec<[boolean]> = {
+	name: FLEET_REMOTES.setFadeBots,
+	ratePerSecond: 1,
+	burst: 2,
+	preconditions: ["profileLoaded"],
+	parse: (args) => (args.size() === 1 && typeIs(args[0], "boolean") ? [args[0]] : undefined),
+};
+
+/**
+ * Client evicts a bot from its dock pad: EvictBot(botUid). The bot is destroyed (no Scrap back).
+ * Bot uids are GUIDs (36 characters), so this remote has its own uid guard instead of
+ * MAX_STRING_LENGTH. The server answers on EVICT_RESULT_EVENT.
+ */
+export const EvictBot: ClientRemoteSpec<[string]> = {
+	name: FLEET_REMOTES.evict,
+	ratePerSecond: 1,
+	burst: 2,
+	preconditions: ["ready", "profileLoaded", "notFrozen"],
+	economy: true,
+	parse: (args) => (args.size() === 1 && isBotUid(args[0]) ? [args[0]] : undefined),
 };
 
 /** Client reports its frame-rate bucket and device class: PerfReport(fpsBucket, device). */
@@ -234,6 +257,8 @@ export const CLIENT_REMOTES = [
 	EquipCosmetic,
 	RegistryOpened,
 	SetSuit,
+	SetFadeBots,
+	EvictBot,
 ] as const;
 
 /**
@@ -246,6 +271,7 @@ export const CLIENT_REMOTES = [
  * TRAINING_REMOTES.capacitorResult and upgradeResult: see shared/training/contract.
  * ZONE_RESULT_EVENT: (kind: "unlock" | "relay", zone: ZoneId, ok: boolean, reason: string).
  * REGISTRY_REMOTES.reward: (cosmeticId: CosmeticId), a Registry reward was just unlocked.
+ * EVICT_RESULT_EVENT: (ok: boolean, uid: string, reason: string), the answer to EvictBot.
  */
 export const SERVER_EVENT_NAMES = [
 	TOW_REMOTES.towEvent,
@@ -254,4 +280,5 @@ export const SERVER_EVENT_NAMES = [
 	TRAINING_REMOTES.upgradeResult,
 	ZONE_RESULT_EVENT,
 	REGISTRY_REMOTES.reward,
+	EVICT_RESULT_EVENT,
 ] as const;
