@@ -25,6 +25,7 @@ import { ART_MODELS } from "shared/generated/art";
 import { maxPadCount } from "shared/training/upgrades";
 import { plotBay } from "shared/tow/bay";
 import { buildBot, hasSourceTemplate, partCount } from "./BotBuilder";
+import { dressHome } from "./DockHome";
 import { loadedArt } from "./MeshTemplates";
 import { bayMarker } from "./World";
 
@@ -106,6 +107,8 @@ export function plot(index: number): Model {
 	buildPads(model, index, DOCK.padCount);
 	// The plot's own dock bay (shared/tow/bay): a towed wreck brought here docks for the owner.
 	bayMarker(plotBay(index), model);
+	// The home dock look (DockHome): the gate, rim and deck lines, and the owner's name sign.
+	dressHome(model, index);
 	model.Parent = folder();
 	return model;
 }

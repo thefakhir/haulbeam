@@ -330,6 +330,66 @@
    "pivots": []
   },
   {
+   "name": "dock_home",
+   "output": "art/out/ship-beam-props/dock_home.glb",
+   "output_sha256": "d9bd3ac893b3af5954a7450e417440886815afa19d26f0babb1319bd71c53744",
+   "source_url": "https://opengameart.org/content/space-kit",
+   "source_urls_all": [
+    "https://opengameart.org/content/space-kit"
+   ],
+   "download_urls": [
+    "https://opengameart.org/sites/default/files/space-kit-1.0.zip"
+   ],
+   "licence": "CC0-1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "licence_read_in": [
+    "art/vendor/kenney-space-kit/extracted/License.txt"
+   ],
+   "author": "Kenney (www.kenney.nl)",
+   "pack": "Kenney Space Kit 1.0",
+   "attribution_text": "Contains Kenney Space Kit 1.0 by Kenney (www.kenney.nl) (CC0 1.0). Restyled for Haulbeam.",
+   "original_file": "vendor/kenney-space-kit/extracted/Models/barrel.obj",
+   "sha256": "d8670270d304e856e44be52e425c8834cdbd93bec4891ad8d34a41807f32cab5",
+   "all_source_files": [
+    {
+     "file": "vendor/kenney-space-kit/extracted/Models/barrel.obj",
+     "sha256": "d8670270d304e856e44be52e425c8834cdbd93bec4891ad8d34a41807f32cab5"
+    },
+    {
+     "file": "vendor/kenney-space-kit/extracted/Models/barrel.mtl",
+     "sha256": "9f6bf5f25ef414c1da3a9cafb91dc13ffa76b7eeaf83e5707408301a1ef9d7ce"
+    }
+   ],
+   "modifications": "Imported headless in Blender 5.3; transforms applied and hierarchy flattened; faces re-bucketed from the source colour (atlas texel or MTL colour) into the five HB_ slots (bible 7.2); all textures and UVs dropped; recoloured from palette.json; merge-by-distance; bevel where the triangle budget allowed; flat faces with smoothed bevels; grayscale vertex colour 'Col' baked (convex 1.00, flat 0.90, crevice/underside 0.72); split one object per slot; scaled to studs, base centre at the origin, front faces -Z; exported as one GLB. The player's home dock (hangar gate), built around the plot deck and pads that the game builds in code. Four Kenney Space Kit barrels are the bollards on the rim (amber caps added); the sloped rim with rounded corners and hazard stripes on the bay side, the arch with its piers, keystone, beacon and sign brackets, and the cyan deck lines are procedural (written in restyle.py).",
+   "tris": 3008,
+   "kb": 148.4,
+   "objects": [
+    "glow_deck_lines",
+    "secondary_hazard",
+    "primary_frame",
+    "trim_struts"
+   ],
+   "size_studs_xyz": [
+    30.4,
+    21.92,
+    38.42
+   ],
+   "slot_colours_srgb": {
+    "glow": "#3FF0FF",
+    "primary": "#E6E2D6",
+    "secondary": "#FFB02E",
+    "trim": "#343A4E"
+   },
+   "slot_share": {
+    "glow": 0.066,
+    "primary": 0.663,
+    "secondary": 0.033,
+    "trim": 0.238
+   },
+   "beam_attachment": null,
+   "pivots": []
+  },
+  {
    "name": "pad_relay",
    "output": "art/out/ship-beam-props/pad_relay.glb",
    "output_sha256": "87eb8f183dcd946a3b5732431044f01277a897d627afa433689095d4c2d6841d",

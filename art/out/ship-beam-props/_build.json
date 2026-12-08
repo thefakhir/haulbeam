@@ -284,6 +284,38 @@
   },
   "tris": 344
  },
+ "dock_home": {
+  "attach": null,
+  "bevel_segments": 1,
+  "budget_tris": 4000,
+  "colours": {
+   "glow": "#3FF0FF",
+   "primary": "#E6E2D6",
+   "secondary": "#FFB02E",
+   "trim": "#343A4E"
+  },
+  "dims": [
+   30.4,
+   21.92,
+   38.42
+  ],
+  "kb": 148.4,
+  "name": "dock_home",
+  "objects": [
+   "glow_deck_lines",
+   "secondary_hazard",
+   "primary_frame",
+   "trim_struts"
+  ],
+  "pivots": [],
+  "slot_share": {
+   "glow": 0.066,
+   "primary": 0.663,
+   "secondary": 0.033,
+   "trim": 0.238
+  },
+  "tris": 3008
+ },
  "dock_platform": {
   "attach": null,
   "bevel_segments": 2,

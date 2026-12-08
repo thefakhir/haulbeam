@@ -5,6 +5,7 @@
 import { CONTENT_VERSION } from "shared/version";
 import { startCollectionClient } from "./collectionClient";
 import { startSpaceBackdrop } from "./controllers/SpaceBackdrop";
+import { startHomeDockLook } from "./controllers/HomeDockLook";
 import { startZoneLook } from "./controllers/ZoneLook";
 import { startFleetClient } from "./fleetClient";
 import { startRegistryClient } from "./registryClient";
@@ -19,6 +20,7 @@ print(`[Haulbeam] client started, content version ${CONTENT_VERSION}`);
 startZoneLook("dockRing");
 startSpaceBackdrop("dockRing");
 const lite = startFleetClient();
+startHomeDockLook();
 startTowClient(startTrainingClient(lite));
 startSuitClient(lite);
 startCollectionClient();

@@ -11,6 +11,7 @@ import { CAPACITOR_RIG_ASSET, hasSourceTemplate } from "./BotBuilder";
 import * as Collection from "./Collection";
 import * as Debug from "./Debug";
 import { dressDockRing, dressSurfaces } from "./DockRingArt";
+import { refreshHomes } from "./DockHome";
 import { attachEmitter } from "./Emitter";
 import * as Dock from "./Dock";
 import * as Docks from "./Docks";
@@ -126,6 +127,7 @@ export function startArt(): void {
 		buildRegistryTerminal();
 		// Plots and bots built while the art was loading switch to the meshes now.
 		Docks.refreshPads();
+		refreshHomes();
 		Fleet.refreshAll();
 		if (hasSourceTemplate(CAPACITOR_RIG_ASSET)) buildCapacitorRig();
 		for (const player of Players.GetPlayers()) flushAssetFallbacks(player);

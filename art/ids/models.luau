@@ -44,6 +44,7 @@ local models = {
 	["ship-beam-props/debris_dish_broken.glb"] = "rbxassetid://115373812932515",
 	["ship-beam-props/debris_pipe_elbow.glb"] = "rbxassetid://97279741162101",
 	["ship-beam-props/debris_tank_cracked.glb"] = "rbxassetid://87531228124145",
+	["ship-beam-props/dock_home.glb"] = "rbxassetid://79069036714791",
 	["ship-beam-props/dock_platform.glb"] = "rbxassetid://98110554532202",
 	["ship-beam-props/dock_registry_console.glb"] = "rbxassetid://123032629029061",
 	["ship-beam-props/hull_fragment_rib.glb"] = "rbxassetid://129368535458942",
