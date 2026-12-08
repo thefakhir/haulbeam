@@ -46,8 +46,10 @@
 #               (allowMissing creates the entry when it is missing)
 #   [DOC] POST  /cloud/v2/universes/{u}:publishMessage  body {topic, message}
 #               scope universe-messaging-service:publish
-#   [ASSUMED] creating through PATCH allowMissing=true needs only :update, not :create; OPS is
-#               given :create as well to be safe.
+#   [SEEN] the first PATCH to an experience whose Config_v1 data store does not exist yet is
+#               refused with HTTP 403 "missing scope universe-datastores.control:create": creating
+#               the data store needs that scope (listed for OPS in .envrc.secrets.example). Once
+#               the store exists, PATCH allowMissing=true creates and updates the entry.
 #   [ASSUMED] the reply to a stale etag is a 4xx (the docs do not name the status); the script
 #               treats every failed write the same way (read again and compare).
 #   [ASSUMED] a value written here reads back in game through GetAsync as the same table.

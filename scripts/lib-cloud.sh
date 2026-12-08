@@ -133,7 +133,8 @@ cloud_error_summary() {
   local f="$1"
   if [[ ! -s "$f" ]]; then echo "(empty response)"; return 0; fi
   if jq -e . "$f" >/dev/null 2>&1; then
-    jq -r '[.code // .error.code // empty, .message // .error.message // empty] | map(tostring) | join(": ")' "$f" | head -c 500
+    # Open Cloud answers {code, message}, {error: {code, message}} or {errors: [{code, message}]}.
+    jq -r 'if type != "object" then tostring else [.code // .error.code // .errors[0]?.code // empty, .message // .error.message // .errors[0]?.message // empty] | map(tostring) | join(": ") end' "$f" | head -c 500
   else
     head -c 300 "$f" | tr -cd '[:print:]\n'
   fi
