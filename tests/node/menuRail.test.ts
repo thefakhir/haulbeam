@@ -25,6 +25,13 @@ const RAIL_FILE = "src/client/ui/MenuRail.ts";
 
 /** Visible writes that are not menu panels: file -> receiver -> why. */
 const ALLOWED: Record<string, Record<string, string>> = {
+	"src/client/ui/DriveMeter.ts": { panel: "the Salvage Drive meter, HUD that steps aside while a menu or the guide shows" },
+	"src/client/ui/RareFeed.ts": { panel: "the rare-catch feed, HUD that steps aside while a menu or the guide shows" },
+	"src/client/ui/WeatherBar.ts": {
+		rows: "the weather bar's full rows, shown in the full layout mode",
+		compact: "the weather bar's compact line, shown in the compact layout mode",
+		row: "one weather row, shown only when the layout has an item for it",
+	},
 	"src/client/ui/DockPanel.ts": {
 		dialog: "the evict confirm, a modal over the HUD; closing the MY DOCK menu hides it too",
 	},

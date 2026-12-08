@@ -149,3 +149,8 @@ export function logEconomySource(player: Player, source: string, amount: number,
 		),
 	);
 }
+
+/** The player tapped the rare-catch feed (slice 13). No fields. */
+export function logFeedClick(player: Player): void {
+	safely("feed_click", () => AnalyticsService.LogCustomEvent(player, "feed_click", 1));
+}

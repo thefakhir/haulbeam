@@ -77,6 +77,10 @@ describe("profile load", (it) => {
 		expect(p.Data.registry.scuttler_rustback !== undefined).toBe(true);
 		// The first-time guide: the older save has bots, so the returning player skips it.
 		expect(p.Data.tutorialStep).toBe("done");
+		// Slice 13: the older save's settings have no feed opt-out; Reconcile fills it in off,
+		// next to the saved Lite setting (a nested default).
+		expect(p.Data.settings.feedOptOut).toBe(false);
+		expect(p.Data.settings.lite as string).toBe(PROFILE_V1_FIXTURE.settings.lite);
 	});
 	it("starts the first-time guide for an older save with no bots yet", () => {
 		const s = store();

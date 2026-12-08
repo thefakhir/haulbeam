@@ -5,6 +5,7 @@ import ProfileStore from "@rbxts/profile-store";
 import { Players } from "@rbxts/services";
 import { DOCK, TOW, UPGRADE_IDS } from "shared/content/generated";
 import { PLAYER_ATTR } from "shared/fleet/contract";
+import { FEED_ATTR } from "shared/feed/contract";
 import { TRAINING_ATTR, upgradeAttr } from "shared/training/contract";
 import { beamLengthOf, levelOf, padCountOf, toleranceOf } from "shared/training/upgrades";
 import { ProfileSession, openProfile } from "shared/profile/session";
@@ -70,6 +71,7 @@ export function publishAttributes(player: Player): void {
 	player.SetAttribute(PLAYER_ATTR.lite, data.settings.lite);
 	player.SetAttribute(SUIT_ATTR, suitOn(data.settings));
 	player.SetAttribute(PLAYER_ATTR.fadeBots, data.settings.fadeBots !== false);
+	player.SetAttribute(FEED_ATTR.optOut, data.settings.feedOptOut === true);
 	player.SetAttribute(PLAYER_ATTR.frozen, session.frozen());
 	player.SetAttribute(TRAINING_ATTR.beamLength, beamLengthOf(data, TOW));
 	player.SetAttribute(TRAINING_ATTR.tolerance, toleranceOf(data, TOW));
