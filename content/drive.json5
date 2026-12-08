@@ -33,6 +33,7 @@
   // The beacon shows at most this many contributor names, most tows first.
   maxBeaconNames: 12,
   // Where the beacon mast stands on the Dock Ring deck (base centre): left of the spawn, clear of
-  // the Capacitor Rig, the dock bay, the plots and the wreck rest area.
-  beaconPosition: { x: -24, y: 0, z: -16 },
+  // the Capacitor Rig, the dock bay, the plots and the wreck rest area, and about 6 studs beyond
+  // the Registry terminal (x -18) so the mast does not stand against the terminal's back.
+  beaconPosition: { x: -32, y: 0, z: -16 },
 }

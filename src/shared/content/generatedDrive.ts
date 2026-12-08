@@ -28,5 +28,5 @@ export const DRIVE: DriveConstants = {
 	rewardDockSeconds: 60,
 	rewardMinScrap: 25,
 	maxBeaconNames: 12,
-	beaconPosition: { x: -24, y: 0, z: -16 },
+	beaconPosition: { x: -32, y: 0, z: -16 },
 };
