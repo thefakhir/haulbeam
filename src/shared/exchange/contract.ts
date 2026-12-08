@@ -37,11 +37,12 @@ export const KZ4_MODEL = "KZ4";
 export const TICKER_ATTR = "Ticker";
 
 /**
- * Where the stall stands on the Dock Ring deck: across the spawn from the Capacitor Rig, clear of
- * the plots, the dock bay and the wreck lanes. Its counter faces EXCHANGE_STALL_FACES (the spawn).
- * Hand-placed; tuned by eye in the play test.
+ * Where the stall stands on the Dock Ring deck: behind the Dock Platform, beside the Salvage Tug,
+ * clear of the spawn, the Capacitor Rig, the Registry terminal (the rig's spot mirrored across the
+ * spawn), every plot and dock bay, and the wreck lanes. Its counter faces EXCHANGE_STALL_FACES (the
+ * spawn). Hand-placed; tuned by eye in the play test.
  */
-export const EXCHANGE_STALL_POSITION: Vec3 = vec(-18, 0, -16);
+export const EXCHANGE_STALL_POSITION: Vec3 = vec(-10, 0, -60);
 export const EXCHANGE_STALL_FACES: Vec3 = vec(0, 0, -10);
 
 /** The prompt anchor stands this far in front of the counter (toward EXCHANGE_STALL_FACES)... */
@@ -49,8 +50,8 @@ export const PROMPT_FORWARD_STUDS = 3.8;
 /** ...and this high above the deck (chest height). */
 export const PROMPT_HEIGHT_STUDS = 2.5;
 /**
- * The "Trade" prompt shows only this close to its anchor. Short, so a new player at the spawn
- * (about 15 studs away) sees only the tow prompt; a player who walks up to KZ-4 sees it, locked or
+ * The "Trade" prompt shows only this close to its anchor. Short, so it never shows at the spawn
+ * or together with the Registry terminal's prompt; a player who walks up to KZ-4 sees it, locked or
  * not (a locked board shows the countdown). The server's own range check is tradeRangeStuds.
  */
 export const EXCHANGE_PROMPT_RANGE = 8;

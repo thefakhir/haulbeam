@@ -15,6 +15,8 @@ import { rebootBot } from "shared/fleet/fleet";
 import { CountingIds } from "shared/ids";
 import { newProfile } from "shared/profile/schema";
 import { plotOrigin } from "shared/fleet/layout";
+import { CENTRAL_BAY, plotBay } from "shared/tow/bay";
+import { BayVolume } from "shared/towserver/rules";
 import { CAPACITOR_RIG_POSITION, DOCK_BAY_CENTRE } from "shared/towserver/rules";
 import { describe, expect } from "./harness";
 
@@ -83,6 +85,21 @@ describe("the ExchangeState payload", (it) => {
 	});
 });
 
+/** The Registry terminal stands on the Capacitor Rig's spot mirrored across the spawn (RegistryTerminal.ts). */
+const REGISTRY_TERMINAL = { x: -CAPACITOR_RIG_POSITION.x, y: CAPACITOR_RIG_POSITION.y, z: CAPACITOR_RIG_POSITION.z };
+/** The Registry terminal's prompt range (PROMPT_DISTANCE in RegistryTerminal.ts). */
+const REGISTRY_PROMPT_RANGE = 10;
+/** About half the stall's footprint on the deck (the counter, back wall and canopy are 7 studs across). */
+const STALL_HALF_STUDS = 5;
+
+/** Studs on the deck from the stall's centre to the nearest edge of a dock bay box. */
+function bayGap(bay: BayVolume): number {
+	const p = EXCHANGE_STALL_POSITION;
+	const dx = math.max(0, math.abs(p.x - bay.centre.x) - bay.halfSize.x);
+	const dz = math.max(0, math.abs(p.z - bay.centre.z) - bay.halfSize.z);
+	return math.sqrt(dx * dx + dz * dz);
+}
+
 describe("KZ-4 and the stall", (it) => {
 	it("fallbacks stay within the part budget, with a glow ticker part", () => {
 		for (const spec of [buildKz4Spec(), buildExchangeStallSpec()]) {
@@ -96,13 +113,22 @@ describe("KZ-4 and the stall", (it) => {
 		const h = specHeight(buildKz4Spec());
 		expect(h > 3.5 && h <= 4.2).toBe(true);
 	});
-	it("the stall stands clear of the spawn, the Capacitor Rig, the dock bay and every plot", () => {
+	it("the stall stands clear of the spawn, the Capacitor Rig, the Registry terminal, the dock bays and every plot", () => {
 		const spawn = { x: 0, y: 0, z: -10 };
 		expect(distanceToStall(spawn) > 12).toBe(true);
 		expect(distanceToStall(CAPACITOR_RIG_POSITION) > 20).toBe(true);
+		expect(distanceToStall(REGISTRY_TERMINAL) > 20).toBe(true);
 		expect(distanceToStall(DOCK_BAY_CENTRE) > 20).toBe(true);
 		for (let i = 0; i < DOCK.plotCount; i++) expect(distanceToStall(plotOrigin(i)) > 25).toBe(true);
+		for (let i = 0; i < DOCK.plotCount; i++) expect(bayGap(plotBay(i)) > STALL_HALF_STUDS + 1).toBe(true);
+		expect(bayGap(CENTRAL_BAY) > STALL_HALF_STUDS + 1).toBe(true);
 		expect(EXCHANGE_STALL_POSITION.y).toBe(0);
+	});
+	it("the Trade prompt never shows together with the Registry terminal's prompt", () => {
+		const a = promptAnchorPosition();
+		const dx = a.x - REGISTRY_TERMINAL.x;
+		const dz = a.z - REGISTRY_TERMINAL.z;
+		expect(math.sqrt(dx * dx + dz * dz) > EXCHANGE_PROMPT_RANGE + REGISTRY_PROMPT_RANGE).toBe(true);
 	});
 	it("the Trade prompt does not reach the spawn pad, and shows well inside the server's trade range", () => {
 		const a = promptAnchorPosition();
