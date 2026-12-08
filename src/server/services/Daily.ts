@@ -635,9 +635,12 @@ function onFinished(player: Player, r: Runner): void {
 	}
 	const p: Payout = paid ?? { bestMs: timeMs, newBest: false, unpaid: "busy" };
 	// What the results screen may share (slice 16b): read from the profile as saved, never from
-	// the payout's bestMs (which is just this run's time when nothing was saved).
+	// the payout's bestMs (which is just this run's time when nothing was saved). Only while this
+	// run is still the player's: the payout loop can yield, and a Leave or a departure in the
+	// meantime has already cleared the offer (it must not be stored again).
 	const shareSession = Profile.sessionOf(player);
-	const share = shareOffer({
+	const current = runners.get(player) === r && player.Parent === Players;
+	const share = !current ? undefined : shareOffer({
 		date: r.course.date,
 		today: utcDateKey(os.time()),
 		practice: r.course.practice,
@@ -647,7 +650,7 @@ function onFinished(player: Player, r: Runner): void {
 		suspicious: r.run.suspicious.size() > 0,
 		savedBestMs: shareSession !== undefined ? normalizeDailyState(shareSession.data().daily).pb[r.course.date] : undefined,
 	});
-	Share.setOffer(player, share);
+	if (current) Share.setOffer(player, share);
 	const result: RunResult = {
 		timeMs,
 		parMs: math.floor(r.course.spec.par * STEP_SECONDS * 1000),
