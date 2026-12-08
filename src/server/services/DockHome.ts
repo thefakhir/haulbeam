@@ -33,6 +33,13 @@ const SIGN_TEXT = Color3.fromHex("#F3F0FF");
 const SIGN_STROKE = Color3.fromHex("#3A2F6B");
 const DECK_TREAD_TINT = Color3.fromHex("#5C6680");
 const FLOOD_COLOR = Color3.fromHex("#C9B8FF");
+/**
+ * Plot attribute: the worn dock theme's deck colour as #RRGGBB, or "" for the default (slice 11a,
+ * set by Docks.setDockTheme). The tread follows it, because the tread covers most of the deck.
+ */
+export const ATTR_THEME_DECK = "ThemeDeck";
+/** A themed tread is the theme's deck colour lifted toward white, as the default tint is to the default deck. */
+const THEME_TREAD_LIFT = 0.2;
 /** Home model attribute: "mesh" or "primitive" (the stand-in, swapped once the mesh loads). */
 const ATTR_SOURCE = "HomeSource";
 
@@ -163,6 +170,19 @@ function updateSign(plotModel: Model): void {
 	nameLabel.Text = signName(id, player?.DisplayName);
 }
 
+/** The tread tint for a plot: the default, or the worn dock theme's deck colour lifted a little. */
+function treadTint(plotModel: Model): Color3 {
+	const hex = plotModel.GetAttribute(ATTR_THEME_DECK);
+	if (!typeIs(hex, "string") || hex === "") return DECK_TREAD_TINT;
+	return Color3.fromHex(hex).Lerp(new Color3(1, 1, 1), THEME_TREAD_LIFT);
+}
+
+/** Tints the plot's deck tread for its dock theme (no-op without a tread). Adds no parts. */
+export function tintTread(plotModel: Model): void {
+	const tread = plotModel.FindFirstChild(PLOT_DECK)?.FindFirstChild("HomeTread");
+	if (tread !== undefined && tread.IsA("Texture")) tread.Color3 = treadTint(plotModel);
+}
+
 /** The tread colour map on the plot deck, darker than the main deck's, so the plot reads as a pad field. */
 function dressDeck(plotModel: Model): void {
 	const deck = plotModel.FindFirstChild(PLOT_DECK);
@@ -175,7 +195,7 @@ function dressDeck(plotModel: Model): void {
 	t.Texture = uri;
 	t.StudsPerTileU = 8;
 	t.StudsPerTileV = 8;
-	t.Color3 = DECK_TREAD_TINT;
+	t.Color3 = treadTint(plotModel);
 	t.Transparency = 0.25;
 	t.Parent = deck;
 }

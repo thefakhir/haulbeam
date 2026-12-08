@@ -33,6 +33,7 @@ local BOOT_WAIT_SECONDS = 5
 local ART_WAIT_SECONDS = 90
 local DEFAULT_RING = Color3.fromHex("#3FF0FF")
 local DEFAULT_DECK = Color3.fromHex("#343A4E")
+local DEFAULT_TREAD = Color3.fromHex("#5C6680")
 -- shared/fleet/contract PLOT_DECK: the plot's deck plate part.
 local PLOT_DECK = "Deck"
 
@@ -365,6 +366,25 @@ section("dock themes", function()
 	check(ringCount >= dock.plotCount * maxPads, "every pad has a glow ring to paint")
 	check(allThemed, "the deck and every pad ring (pads built after the theme too) wear the theme")
 
+	-- The home's deck tread covers most of the deck, so it must follow the theme too.
+	local function treadOf(plotModel: Instance): Texture?
+		local deck = plotModel:FindFirstChild(PLOT_DECK)
+		local tread = deck and deck:FindFirstChild("HomeTread")
+		return if tread and tread:IsA("Texture") then tread else nil
+	end
+	local treads, treadsThemed = 0, 0
+	for i = 0, dock.plotCount - 1 do
+		local tread = treadOf(Docks.plot(i))
+		if tread then
+			treads += 1
+			if not sameColour(tread.Color3, DEFAULT_TREAD) then
+				treadsThemed += 1
+			end
+		end
+	end
+	print(string.format("info: %d plots have a deck tread, %d of them tinted for the theme", treads, treadsThemed))
+	check(treadsThemed == treads, "every deck tread takes the theme's tint")
+
 	-- The mesh swap keeps the theme.
 	Docks.refreshPads()
 	local afterSwap = true
@@ -381,6 +401,10 @@ section("dock themes", function()
 	local reset = true
 	for i = 0, dock.plotCount - 1 do
 		local plotModel = Docks.plot(i)
+		local tread = treadOf(plotModel)
+		if tread and not sameColour(tread.Color3, DEFAULT_TREAD) then
+			reset = false
+		end
 		local deck = plotModel:FindFirstChild(PLOT_DECK)
 		if not (deck and deck:IsA("BasePart") and sameColour(deck.Color, DEFAULT_DECK)) then
 			reset = false
