@@ -29,6 +29,10 @@ export function attachEmitter(character: Model): void {
 			t = template(KEY);
 		}
 		if (t === undefined || t.GetAttribute("Fallback") === true) return; // no box in the hand
+		// CharacterAdded fires just before the character is parented; on a respawn the template is
+		// already loaded, so wait for the parent instead of giving up.
+		const parentBy = os.clock() + 10;
+		while (character.Parent === undefined && os.clock() < parentBy) task.wait(0.1);
 		const h = hand(character);
 		if (h === undefined || character.Parent === undefined) return;
 		const m = t.Clone();
