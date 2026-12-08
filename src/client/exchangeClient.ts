@@ -18,6 +18,7 @@ import { ATTR_READY, REMOTES_FOLDER } from "shared/tow/contract";
 import { LiteMode } from "./controllers/LiteMode";
 import { startKz4Ticker } from "./controllers/KZ4Ticker";
 import { createExchangeBoard } from "./ui/ExchangeBoard";
+import { registerMenu } from "./ui/MenuRail";
 
 /** The board closes when the character walks this far from KZ-4 (a little past the server range). */
 const CLOSE_DISTANCE = EXCHANGE.tradeRangeStuds + 4;
@@ -36,6 +37,8 @@ export function startExchangeClient(lite: LiteMode): void {
 		gui.Name = "HaulbeamExchangeHud";
 		gui.ResetOnSpawn = false;
 		gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling;
+		// Level with the menu rail and its panels, above the rest of the HUD.
+		gui.DisplayOrder = 5;
 		gui.Parent = player.WaitForChild("PlayerGui");
 
 		const remotes = new Map<string, RemoteEvent>();
@@ -43,12 +46,17 @@ export function startExchangeClient(lite: LiteMode): void {
 		const board = createExchangeBoard(gui, {
 			sellToOrder: (slot, index, uid) => send(EXCHANGE_REMOTES.sell, "order", uid, index, slot),
 			salvage: (uid) => send(EXCHANGE_REMOTES.sell, "salvage", uid),
-			close: () => board.setVisible(false),
+		});
+		// A world menu: no rail button; the Trade prompt opens it and the rail adds the X, closes
+		// the other menus and hides the first-time guide while it is open.
+		const menu = registerMenu({
+			id: "exchange",
+			panel: board.frame,
+			onOpen: () => send(EXCHANGE_REMOTES.view),
 		});
 		const open = () => {
 			if (player.GetAttribute(EXCHANGE_ATTR.enabled) === false) return;
-			board.setVisible(true);
-			send(EXCHANGE_REMOTES.view);
+			if (!menu.isOpen()) menu.open();
 		};
 		// Through the service, not a held prompt: with streaming on, the prompt instance may be
 		// streamed out and back in as a new object.
@@ -57,7 +65,7 @@ export function startExchangeClient(lite: LiteMode): void {
 		});
 		// A live kill switch closes the board at once.
 		player.GetAttributeChangedSignal(EXCHANGE_ATTR.enabled).Connect(() => {
-			if (player.GetAttribute(EXCHANGE_ATTR.enabled) === false) board.setVisible(false);
+			if (player.GetAttribute(EXCHANGE_ATTR.enabled) === false) menu.close();
 		});
 
 		let slotEndsAt = 0;
@@ -67,13 +75,13 @@ export function startExchangeClient(lite: LiteMode): void {
 		task.spawn(() => {
 			for (;;) {
 				task.wait(1);
-				if (!board.isVisible()) continue;
+				if (!menu.isOpen()) continue;
 				const now = Workspace.GetServerTimeNow();
 				board.tick(now);
 				const root = player.Character?.FindFirstChild("HumanoidRootPart");
 				if (root !== undefined && root.IsA("BasePart")) {
 					const p = root.Position;
-					if (distanceToStall({ x: p.X, y: p.Y, z: p.Z }) > CLOSE_DISTANCE) board.setVisible(false);
+					if (distanceToStall({ x: p.X, y: p.Y, z: p.Z }) > CLOSE_DISTANCE) menu.close();
 				}
 				ticks += 1;
 				if (locked && ticks % 5 === 0) send(EXCHANGE_REMOTES.view);

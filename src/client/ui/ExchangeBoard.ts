@@ -4,6 +4,8 @@
 //   SALVAGE every free bot with its Salvage payout (0 past the daily cap) and a SALVAGE button;
 //   ODDS    the true odds of every order slot (shared/exchange/view orderOdds).
 // It only draws an ExchangeView from the server and sends ids back; the server decides every sale.
+// The menu rail (MenuRail.ts) shows, hides and places the panel and adds its X; the board never
+// writes its own Visible.
 import { Workspace } from "@rbxts/services";
 import { EXCHANGE } from "shared/content/generatedExchange";
 import { slotStart, versionAt } from "shared/exchange/board";
@@ -28,13 +30,10 @@ export interface BoardActions {
 	/** slot is the board the button was drawn from (ExchangeView.slot). */
 	readonly sellToOrder: (slot: number, orderIndex: number, uid: string) => void;
 	readonly salvage: (uid: string) => void;
-	readonly close: () => void;
 }
 
 export interface ExchangeBoard {
 	readonly frame: Frame;
-	setVisible(visible: boolean): void;
-	isVisible(): boolean;
 	/** Draws a new board from the server. */
 	update(view: ExchangeView): void;
 	/** Shows a one-line result under the board. */
@@ -124,18 +123,14 @@ export function createExchangeBoard(gui: ScreenGui, actions: BoardActions): Exch
 	panel.Name = "ExchangeBoard";
 	panel.AnchorPoint = new Vector2(0.5, 0.5);
 	panel.Position = UDim2.fromScale(0.5, 0.5);
-	// Scales down on small screens (phones in landscape); never larger than PANEL_W x PANEL_H.
-	panel.Size = UDim2.fromScale(0.94, 0.9);
+	// The rail scales it down on small screens (phones in landscape).
+	panel.Size = UDim2.fromOffset(PANEL_W, PANEL_H);
 	panel.BackgroundColor3 = COLORS.glassTint;
 	panel.BackgroundTransparency = GLASS_TRANSPARENCY;
 	panel.BorderSizePixel = 0;
 	panel.ClipsDescendants = true;
-	panel.Visible = false;
 	corner(20, panel);
 	stroke(KZ4_MINT, panel);
-	const sizeLimit = new Instance("UISizeConstraint");
-	sizeLimit.MaxSize = new Vector2(PANEL_W, PANEL_H);
-	sizeLimit.Parent = panel;
 	panel.Parent = gui;
 
 	// The station-terminal notch: the top-right corner cut at 45 degrees.
@@ -168,19 +163,6 @@ export function createExchangeBoard(gui: ScreenGui, actions: BoardActions): Exch
 	title.Text = "KZ-4 EXCHANGE";
 	title.Parent = inner;
 
-	const close = new Instance("TextButton");
-	close.Name = "Close";
-	close.AnchorPoint = new Vector2(1, 0);
-	close.Position = new UDim2(1, -10, 0, 0);
-	close.Size = UDim2.fromOffset(34, 34);
-	close.BackgroundColor3 = COLORS.surface2;
-	close.TextColor3 = COLORS.textPrimary;
-	close.FontFace = uiFont(Enum.FontWeight.Bold);
-	close.TextSize = 18;
-	close.Text = "X";
-	corner(8, close);
-	close.Parent = inner;
-	close.Activated.Connect(() => actions.close());
 
 	const status = text(inner, "Status", "", 15, COLORS.textSecondary);
 	status.Position = UDim2.fromOffset(0, 36);
@@ -355,12 +337,6 @@ export function createExchangeBoard(gui: ScreenGui, actions: BoardActions): Exch
 
 	return {
 		frame: panel,
-		setVisible(visible) {
-			panel.Visible = visible;
-		},
-		isVisible() {
-			return panel.Visible;
-		},
 		update(fresh) {
 			view = fresh;
 			receivedAt = os.clock();
