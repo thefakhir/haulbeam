@@ -18,6 +18,7 @@ import * as Income from "./Income";
 import * as Profile from "./Profile";
 import { createRemotes } from "./RemoteGuard";
 import * as Spawn from "./Spawn";
+import * as Suit from "./Suit";
 import * as Tow from "./Tow";
 import * as Training from "./Training";
 import { CHARACTER_GROUP, buildCapacitorRig, buildWorld } from "./World";
@@ -137,6 +138,7 @@ export function boot(): void {
 	Tow.start();
 	Dock.start();
 	Training.start();
+	Suit.start();
 
 	Players.PlayerAdded.Connect(onPlayer);
 	Players.PlayerRemoving.Connect((player) => {

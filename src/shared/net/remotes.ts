@@ -8,6 +8,7 @@ import { REVEAL_REMOTE_NAME } from "shared/collection/reveal";
 import { FLEET_REMOTES } from "shared/fleet/contract";
 import { isDeviceClass, isFpsBucket } from "shared/fleet/perf";
 import { isLiteSetting } from "shared/profile/schema";
+import { SUIT_REMOTE, parseSuitArgs } from "shared/suit/setting";
 import { TOW_REMOTES } from "shared/tow/contract";
 import { CapacitorAction, TRAINING_REMOTES, isCapacitorAction } from "shared/training/contract";
 import { isUpgradeId } from "shared/training/upgrades";
@@ -180,6 +181,15 @@ export const BuyRelayPad: ClientRemoteSpec<[ZoneId]> = {
 	parse: parseZoneIdOnly,
 };
 
+/** Client saves its "Wear space suit" setting: SetSuit(on). The server dresses the character. */
+export const SetSuit: ClientRemoteSpec<[boolean]> = {
+	name: SUIT_REMOTE,
+	ratePerSecond: 0.5,
+	burst: 3,
+	preconditions: ["profileLoaded"],
+	parse: parseSuitArgs,
+};
+
 export const CLIENT_REMOTES = [
 	TowLock,
 	TowDrop,
@@ -191,6 +201,7 @@ export const CLIENT_REMOTES = [
 	BuyUpgrade,
 	UnlockZone,
 	BuyRelayPad,
+	SetSuit,
 ] as const;
 
 /**

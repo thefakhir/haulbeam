@@ -9,6 +9,7 @@ import { TRAINING_ATTR, upgradeAttr } from "shared/training/contract";
 import { beamLengthOf, levelOf, padCountOf, toleranceOf } from "shared/training/upgrades";
 import { ProfileSession, openProfile } from "shared/profile/session";
 import { ProfileV1, botCount, newProfile } from "shared/profile/schema";
+import { SUIT_ATTR, suitOn } from "shared/suit/setting";
 import { TUTORIAL_ATTR, normalizeTutorialStep } from "shared/tutorial/steps";
 import { ZONE_ATTR, encodeZoneList } from "shared/zones/contract";
 import { normalizeRelayList, normalizeZoneList } from "shared/zones/state";
@@ -60,6 +61,7 @@ export function publishAttributes(player: Player): void {
 	player.SetAttribute(PLAYER_ATTR.beamPower, data.beamPower);
 	player.SetAttribute(PLAYER_ATTR.offlinePending, data.offlinePending);
 	player.SetAttribute(PLAYER_ATTR.lite, data.settings.lite);
+	player.SetAttribute(SUIT_ATTR, suitOn(data.settings));
 	player.SetAttribute(PLAYER_ATTR.frozen, session.frozen());
 	player.SetAttribute(TRAINING_ATTR.beamLength, beamLengthOf(data, TOW));
 	player.SetAttribute(TRAINING_ATTR.tolerance, toleranceOf(data, TOW));
