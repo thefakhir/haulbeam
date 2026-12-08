@@ -2,8 +2,9 @@
 // - Sender: the results screen asks with DailyShare("today" | "time"). The server checks
 //   daily.enabled and PolicyGate contentSharing, writes the launch data {d, t} from its own
 //   records (today's UTC date, the player's best time today from the profile) and opens the
-//   share-link sheet (SocialService:PromptLinkSharingAsync). If that call fails, it sends the
-//   launch data to the client, which opens the friend-invite prompt with it instead.
+//   share-link sheet (SocialService:PromptLinkSharingAsync). If that call throws or makes no link
+//   (InvalidLaunchData), it sends the launch data to the client, which opens the friend-invite
+//   prompt with it instead.
 // - Joiner: the launch data is read once at join. A link for today or an earlier date drops the
 //   first character at the airlock (once per session; respawns go home as usual) and logs
 //   share_join{source}. A link for today also shows the friend's time on this player's airlock
@@ -129,7 +130,7 @@ export function share(player: Player, kind: ShareKind): string | undefined {
 	const preview = sharePreview(r.launch);
 	prompting.add(player);
 	task.spawn(() => {
-		const [ok, err] = pcall(() =>
+		const [ok, result] = pcall(() =>
 			promptLink(player, {
 				LaunchData: data,
 				ExpirationSeconds: linkSeconds(os.time()),
@@ -138,8 +139,14 @@ export function share(player: Player, kind: ShareKind): string | undefined {
 			}),
 		);
 		prompting.delete(player);
-		if (ok) return;
-		warn(`[Haulbeam] share link failed for ${player.UserId}: ${tostring(err)}; sending the invite prompt`);
+		// Success: the sheet showed. PlayerLeft: nobody to prompt. A throw or InvalidLaunchData
+		// (or anything unknown) made no link: fall back to the invite prompt.
+		if (ok && (result === Enum.PromptLinkSharingResult.Success || result === Enum.PromptLinkSharingResult.PlayerLeft)) {
+			print(`[Haulbeam] share link for ${player.UserId}: ${(result as EnumItem).Name}`);
+			return;
+		}
+		const why = ok ? (typeIs(result, "EnumItem") ? result.Name : tostring(result)) : tostring(result);
+		warn(`[Haulbeam] share link failed for ${player.UserId}: ${why}; sending the invite prompt`);
 		// The friend-invite prompt carries the same launch data; the client opens it.
 		if (player.Parent === Players && allowedFor(player)) remoteEvent(DAILY_EVENT_REMOTE)?.FireClient(player, "share", data);
 	});
