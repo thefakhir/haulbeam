@@ -47,3 +47,26 @@ export function homeBayAt(position: Vec3, plotIndex: number | undefined): BayVol
 export function claimBay(position: Vec3, plotIndex: number | undefined): BayVolume {
 	return homeBayAt(position, plotIndex) ?? homeBays(plotIndex)[0];
 }
+
+/**
+ * The home bay a claim is checked against, when the character's position is known too: the bay
+ * the character stands in wins (a player who walks into their bay docks at once, with the wreck
+ * still trailing behind), then the bay the wreck is in, else the player's own bay.
+ */
+export function claimBayFor(wreck: Vec3, character: Vec3 | undefined, plotIndex: number | undefined): BayVolume {
+	const standing = character !== undefined ? homeBayAt(character, plotIndex) : undefined;
+	return standing ?? claimBay(wreck, plotIndex);
+}
+
+/**
+ * Client side: true when the client should send a dock claim for its tow: the character stands
+ * in one of its home bays, or the wreck is in one. The server checks everything again.
+ */
+export function shouldClaimHome(
+	character: Vec3 | undefined,
+	wreck: Vec3 | undefined,
+	plotIndex: number | undefined,
+): boolean {
+	if (character !== undefined && homeBayAt(character, plotIndex) !== undefined) return true;
+	return wreck !== undefined && homeBayAt(wreck, plotIndex) !== undefined;
+}

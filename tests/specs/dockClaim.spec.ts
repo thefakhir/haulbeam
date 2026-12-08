@@ -462,3 +462,75 @@ describe("slow tows keep up with a walking character", (it) => {
 		expect(reasonOf(v)).toBe("path_jump");
 	});
 });
+
+// The instant dock: a player towing a wreck who steps into the bay docks at once, with the wreck
+// still trailing behind outside it. BAY is centred on (0, 6, -60) with half size (10, 6, 10).
+describe("dock claim with the character in the bay", (it) => {
+	// The character walks in along -z; the wreck trails 8 studs behind it, outside the bay.
+	const CHAR_IN = vec(0, 3, -52);
+	const WRECK_BEHIND = vec(0, 6, -44);
+	it("accepts at once, before the trailing wreck is in the bay", () => {
+		const [track, t] = straightTow(START, WRECK_BEHIND, SPEED);
+		const v = validateDockClaim(
+			{ track, wreckPosition: WRECK_BEHIND, characterPosition: CHAR_IN, bay: BAY, now: t },
+			RULES,
+		);
+		expect(reasonOf(v)).toBe("ok");
+	});
+	it("refuses a wreck left far from the character (not on the beam)", () => {
+		const far = vec(0, 6, -20);
+		const [track, t] = straightTow(START, far, SPEED);
+		const v = validateDockClaim({ track, wreckPosition: far, characterPosition: CHAR_IN, bay: BAY, now: t }, RULES);
+		expect(reasonOf(v)).toBe("too_far_from_bay");
+		expect(isSoftReject("too_far_from_bay")).toBe(true);
+	});
+	it("still refuses a jump in the wreck's path", () => {
+		const track = new TowTrack(0, START, RULES, SERVER_TOW_RULES);
+		track.add(vec(0, 6, 30), 0.1);
+		// 74 studs in a tenth of a second.
+		track.add(WRECK_BEHIND, 0.2);
+		const v = validateDockClaim(
+			{ track, wreckPosition: WRECK_BEHIND, characterPosition: CHAR_IN, bay: BAY, now: 10 },
+			RULES,
+		);
+		expect(reasonOf(v)).toBe("path_jump");
+	});
+	it("still refuses a tow that has not been on the beam long enough for its path", () => {
+		// The path is real (sampled smoothly) but the claim comes before the time it needs.
+		const [track, t] = straightTow(START, WRECK_BEHIND, SPEED);
+		const v = validateDockClaim(
+			{ track, wreckPosition: WRECK_BEHIND, characterPosition: CHAR_IN, bay: BAY, now: t * 0.3 },
+			RULES,
+		);
+		expect(reasonOf(v)).toBe("too_fast");
+	});
+	it("refuses with neither the character nor the wreck in the bay", () => {
+		const [track, t] = straightTow(START, vec(0, 6, -30), SPEED);
+		const v = validateDockClaim(
+			{ track, wreckPosition: vec(0, 6, -30), characterPosition: vec(0, 3, -38), bay: BAY, now: t },
+			RULES,
+		);
+		expect(reasonOf(v)).toBe("not_in_bay");
+	});
+	it("refuses when the player is not towing, wherever they stand", () => {
+		const v = validateDockClaim(
+			{ track: undefined, wreckPosition: WRECK_BEHIND, characterPosition: CHAR_IN, bay: BAY, now: 10 },
+			RULES,
+		);
+		expect(reasonOf(v)).toBe("not_towing");
+	});
+	it("treats a missing character as no_character, not as standing in the bay", () => {
+		const [track, t] = straightTow(START, WRECK_BEHIND, SPEED);
+		const v = validateDockClaim(
+			{ track, wreckPosition: WRECK_BEHIND, characterPosition: undefined, bay: BAY, now: t },
+			RULES,
+		);
+		expect(reasonOf(v)).toBe("not_in_bay");
+		const nan = 0 / 0;
+		const v2 = validateDockClaim(
+			{ track, wreckPosition: IN_BAY, characterPosition: vec(nan, nan, nan), bay: BAY, now: t + 2 },
+			RULES,
+		);
+		expect(reasonOf(v2)).toBe("no_character");
+	});
+});

@@ -8,7 +8,8 @@ import { buildRevealPayload } from "shared/collection/reveal";
 import { BotRoll } from "shared/collection/roll";
 import { DOCK, ECONOMY } from "shared/content/generated";
 import { PLACEHOLDER_ROLLS } from "shared/content/generatedCollection";
-import { PLAYER_ATTR } from "shared/fleet/contract";
+import { EVICT_RESULT_EVENT, PLAYER_ATTR } from "shared/fleet/contract";
+import { evictBot } from "shared/fleet/evict";
 import {
 	FleetCaps,
 	RebootResult,
@@ -22,7 +23,7 @@ import {
 } from "shared/fleet/fleet";
 import { freePlot } from "shared/fleet/layout";
 import { applyOffline, botRateBp, claimOffline, dockRateBp } from "shared/economy/income";
-import { ClaimOffline, PerfReport, SetLite } from "shared/net/remotes";
+import { ClaimOffline, EvictBot, PerfReport, SetFadeBots, SetLite } from "shared/net/remotes";
 import { ProfileV1 } from "shared/profile/schema";
 import { padCountOf } from "shared/training/upgrades";
 import { serverClock } from "../serverClock";
@@ -180,6 +181,31 @@ function handleSetLite(player: Player, mode: "auto" | "on" | "off"): void {
 	player.SetAttribute(PLAYER_ATTR.lite, mode);
 }
 
+function handleSetFadeBots(player: Player, on: boolean): void {
+	const session = Profile.sessionOf(player);
+	if (!session) return;
+	session.data().settings.fadeBots = on;
+	player.SetAttribute(PLAYER_ATTR.fadeBots, on);
+}
+
+/**
+ * Evicts one of the player's docked bots (shared/fleet/evict): the bot is burned through the
+ * ledger into the "evict" sink, its pad frees up for the next dock, and the income and the dock
+ * redraw. The answer goes back on EVICT_RESULT_EVENT.
+ */
+function handleEvict(player: Player, uid: string): void {
+	const session = Profile.sessionOf(player);
+	if (!session) return;
+	const data = session.data();
+	pruneDocked(data, capsOf(data));
+	const result = evictBot(data, uid);
+	if (result.ok) {
+		print(`[Haulbeam] evicted ${uid} (${result.bot.model}, ${result.bot.rarity}) from pad ${result.pad + 1} for ${player.UserId}`);
+		refresh(player);
+	}
+	remoteEvent(EVICT_RESULT_EVENT)?.FireClient(player, result.ok, uid, result.ok ? "" : result.reason);
+}
+
 function detach(player: Player): void {
 	const index = plots.get(player.UserId);
 	plots.delete(player.UserId);
@@ -196,6 +222,8 @@ export function start(): void {
 	Profile.onFreeze((player) => refresh(player));
 	onClientRemote(ClaimOffline, (player) => handleClaimOffline(player));
 	onClientRemote(SetLite, (player, [mode]) => handleSetLite(player, mode));
+	onClientRemote(SetFadeBots, (player, [on]) => handleSetFadeBots(player, on));
+	onClientRemote(EvictBot, (player, [uid]) => handleEvict(player, uid));
 	onClientRemote(PerfReport, (player, [fps, device]) => logPerfBucket(player, fps, device));
 	Players.PlayerRemoving.Connect(detach);
 }

@@ -14,7 +14,7 @@ import { Players, RunService, Workspace } from "@rbxts/services";
 import { TOW, TRAINING, TowConstants, WreckType } from "shared/content/generated";
 import { TowDrop, TowLock } from "shared/net/remotes";
 import { newProfile } from "shared/profile/schema";
-import { ATTR_WRECK_ID, PHYSICAL_WRECKS_FOLDER, TOW_ATTR } from "shared/tow/contract";
+import { ATTR_WRECK_ID, DOCK_FLIGHT_SECONDS, PHYSICAL_WRECKS_FOLDER, TOW_ATTR } from "shared/tow/contract";
 import { ReelRope, tensionOf } from "shared/tow/tension";
 import { Vec3, distance, length, vec } from "shared/tow/vec";
 import { TowParams, towParamsFor, towRulesFor } from "shared/training/upgrades";
@@ -238,10 +238,35 @@ export function dropTow(player: Player, reason?: RelayRejectReason): void {
 	}
 }
 
-/** Ends a tow because the wreck docked. The caller removes the wreck from the table. */
-export function finishTow(player: Player): void {
-	const tow = release(player);
-	if (tow) fireTowEvent(player, "docked", tow.wreckId);
+/** Extra time the docked wreck stays after its flight, so every client sees the flight end. */
+const DOCK_FLIGHT_LINGER_SECONDS = 0.25;
+
+/**
+ * Ends a tow because the wreck docked. The caller removes the wreck from the table. With a
+ * target (the pad its bot reboots on) the wreck stops being physics at once (the server takes it
+ * back, anchors it, and nothing collides with it), carries the target in its DockTarget
+ * attribute so each client flies it there (client DockFlight), and is removed once the flight is
+ * over. Without one it is removed at once.
+ */
+export function finishTow(player: Player, target?: CFrame): void {
+	const tow = active.get(player.UserId);
+	if (!tow) return;
+	if (target === undefined) {
+		release(player);
+	} else {
+		active.delete(player.UserId);
+		const part = tow.part;
+		pcall(() => part.SetNetworkOwner(undefined));
+		player.Character?.FindFirstChild("HumanoidRootPart")?.FindFirstChild(TOW_POINT)?.Destroy();
+		for (const d of part.GetChildren()) if (d.IsA("AlignPosition")) d.Destroy();
+		part.Anchored = true;
+		part.CanCollide = false;
+		part.CanQuery = false;
+		part.CanTouch = false;
+		part.SetAttribute(TOW_ATTR.dockTarget, target);
+		task.delay(DOCK_FLIGHT_SECONDS + DOCK_FLIGHT_LINGER_SECONDS, () => part.Destroy());
+	}
+	fireTowEvent(player, "docked", tow.wreckId);
 }
 
 function handleLock(player: Player, wreckId: string): void {

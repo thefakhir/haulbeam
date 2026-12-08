@@ -2,15 +2,16 @@
 //
 // BEAM is a toggle (shared/tow/hold): one press locks the nearest wreck within beam range of the
 // character (shared/tow/target), and the tow stays on with nothing held until the next press,
-// the dock or a server drop. While towing, when the physical wreck is inside one of the
-// player's dock bays (their own plot's bay or the central one, shared/tow/bay), the client
-// claims the dock; the server re-checks everything and answers on the TowEvent remote.
+// the dock or a server drop. While towing, the moment the character steps into one of the
+// player's dock bays (their own plot's bay or the central one, shared/tow/bay), or the wreck is
+// in one, the client claims the dock; the server re-checks everything (and keeps checking for a
+// moment if its view of the character lags) and answers on the TowEvent remote.
 // Slice 5: the client also claims when the wreck sits in a Relay Pad the player owns; the server
 // runs the same dock checks against the pad's bay.
 
 import { Players, RunService, UserInputService } from "@rbxts/services";
 import { PLAYER_ATTR } from "shared/fleet/contract";
-import { homeBayAt } from "shared/tow/bay";
+import { shouldClaimHome } from "shared/tow/bay";
 import { HoldEffect, HoldEvent, HoldState, IDLE, stepHold } from "shared/tow/hold";
 import { DEFAULT_TARGETING, pickTarget } from "shared/tow/target";
 import { TRAINING_ATTR } from "shared/training/contract";
@@ -20,7 +21,10 @@ import { BeamFx } from "./BeamFx";
 import { WreckDriftController } from "./WreckDrift";
 import { TowNet } from "client/net/towNet";
 
-/** Seconds between repeated dock claims for the same wreck while it stays in the bay. */
+/**
+ * Seconds between repeated dock claims for the same wreck while it stays in the bay. The server
+ * keeps checking a claim itself for a moment after a soft refusal, so this is only a fallback.
+ */
 const CLAIM_RETRY_SECONDS = 1;
 
 export interface TowInputDeps {
@@ -61,6 +65,8 @@ function myPlot(): number | undefined {
 export function startTowInput(deps: TowInputDeps): TowInput {
 	let state: HoldState = IDLE;
 	let lastClaim = new Map<string, number>();
+	/** The first claim of the current tow, to print how long the dock took. */
+	let firstClaim: { wreckId: string; at: number } | undefined;
 
 	function run(effects: ReadonlyArray<HoldEffect>) {
 		for (const effect of effects) {
@@ -120,7 +126,13 @@ export function startTowInput(deps: TowInputDeps): TowInput {
 		if (input.KeyCode === Enum.KeyCode.E || input.UserInputType === Enum.UserInputType.MouseButton1) press();
 	});
 
-	deps.net.onEvent((kind, wreckId) => dispatch({ kind, wreckId }));
+	deps.net.onEvent((kind, wreckId) => {
+		if (kind === "docked" && firstClaim !== undefined && firstClaim.wreckId === wreckId) {
+			print(string.format("[Haulbeam] docked %s %.2f s after the first claim", wreckId, os.clock() - firstClaim.at));
+			firstClaim = undefined;
+		}
+		dispatch({ kind, wreckId });
+	});
 
 	RunService.Heartbeat.Connect(() => {
 		deps.onTowFrame?.(state.kind === "towing" ? state.wreckId : undefined);
@@ -135,14 +147,17 @@ export function startTowInput(deps: TowInputDeps): TowInput {
 		if (target !== undefined) deps.beam.show(target);
 
 		const pos = deps.drift.getPhysicalPosition(wreckId);
-		if (pos === undefined) return;
-		const inDock = homeBayAt({ x: pos.X, y: pos.Y, z: pos.Z }, myPlot()) !== undefined;
-		const relays = decodeRelayList(Players.LocalPlayer.GetAttribute(ZONE_ATTR.relays));
-		const onPad = !inDock && relays.size() > 0 && inOwnedRelayPad({ x: pos.X, y: pos.Y, z: pos.Z }, { relays });
+		const wreck = pos !== undefined ? { x: pos.X, y: pos.Y, z: pos.Z } : undefined;
+		const root = characterRoot();
+		const character = root !== undefined ? { x: root.Position.X, y: root.Position.Y, z: root.Position.Z } : undefined;
+		const inDock = shouldClaimHome(character, wreck, myPlot());
+		const relays = inDock ? [] : decodeRelayList(Players.LocalPlayer.GetAttribute(ZONE_ATTR.relays));
+		const onPad = !inDock && wreck !== undefined && relays.size() > 0 && inOwnedRelayPad(wreck, { relays });
 		if (!inDock && !onPad) return;
 		const now = os.clock();
 		const last = lastClaim.get(wreckId);
 		if (last !== undefined && now - last < CLAIM_RETRY_SECONDS) return;
+		if (last === undefined) firstClaim = { wreckId, at: now };
 		lastClaim.set(wreckId, now);
 		deps.net.claimDock(wreckId);
 	});

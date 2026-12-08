@@ -69,6 +69,7 @@ export function publishAttributes(player: Player): void {
 	player.SetAttribute(PLAYER_ATTR.offlinePending, data.offlinePending);
 	player.SetAttribute(PLAYER_ATTR.lite, data.settings.lite);
 	player.SetAttribute(SUIT_ATTR, suitOn(data.settings));
+	player.SetAttribute(PLAYER_ATTR.fadeBots, data.settings.fadeBots !== false);
 	player.SetAttribute(PLAYER_ATTR.frozen, session.frozen());
 	player.SetAttribute(TRAINING_ATTR.beamLength, beamLengthOf(data, TOW));
 	player.SetAttribute(TRAINING_ATTR.tolerance, toleranceOf(data, TOW));

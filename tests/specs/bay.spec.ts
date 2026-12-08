@@ -1,7 +1,7 @@
 // Dock bays: each plot's own bay beside the plot, plus the central bay; claim bay choice.
 import { DOCK, TOW } from "shared/content/generated";
 import { plotOrigin, plotSize } from "shared/fleet/layout";
-import { CENTRAL_BAY, claimBay, homeBayAt, homeBays, plotBay } from "shared/tow/bay";
+import { CENTRAL_BAY, claimBay, claimBayFor, homeBayAt, homeBays, plotBay, shouldClaimHome } from "shared/tow/bay";
 import { maxPadCount } from "shared/training/upgrades";
 import { insideBay } from "shared/towserver/validation";
 import { SERVER_TOW_RULES } from "shared/towserver/rules";
@@ -72,5 +72,31 @@ describe("home bays", (it) => {
 	it("check a claim against the bay the wreck is in, else the player's own bay", () => {
 		expect(claimBay(CENTRAL_BAY.centre, 1)).toBe(CENTRAL_BAY);
 		expect(claimBay(vec(0, 6, 120), 1).centre.x).toBe(plotBay(1).centre.x);
+	});
+});
+
+describe("instant dock bay choice", (it) => {
+	it("checks a claim against the bay the character stands in, even with the wreck outside", () => {
+		const own = plotBay(4);
+		const character = vec(own.centre.x, 3, own.centre.z);
+		const wreck = vec(0, 6, 120);
+		expect(claimBayFor(wreck, character, 4).centre.x).toBe(own.centre.x);
+		expect(claimBayFor(wreck, CENTRAL_BAY.centre, 4)).toBe(CENTRAL_BAY);
+	});
+	it("falls back to the wreck's bay, then the player's own bay", () => {
+		expect(claimBayFor(CENTRAL_BAY.centre, vec(0, 3, 120), 2)).toBe(CENTRAL_BAY);
+		expect(claimBayFor(vec(0, 6, 120), undefined, 2).centre.x).toBe(plotBay(2).centre.x);
+	});
+	it("never picks another player's bay for the character", () => {
+		const other = plotBay(5);
+		expect(claimBayFor(vec(0, 6, 120), other.centre, 2).centre.x).toBe(plotBay(2).centre.x);
+	});
+	it("has the client claim as soon as the character or the wreck is in a home bay", () => {
+		const own = plotBay(1);
+		const inOwn = vec(own.centre.x, 3, own.centre.z);
+		expect(shouldClaimHome(inOwn, undefined, 1)).toBe(true);
+		expect(shouldClaimHome(vec(0, 3, 120), own.centre, 1)).toBe(true);
+		expect(shouldClaimHome(vec(0, 3, 120), vec(0, 6, 120), 1)).toBe(false);
+		expect(shouldClaimHome(plotBay(6).centre, undefined, 1)).toBe(false);
 	});
 });
