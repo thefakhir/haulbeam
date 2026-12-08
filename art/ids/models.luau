@@ -53,6 +53,7 @@ local models = {
 	["ship-beam-props/pickup_scrap_cluster.glb"] = "rbxassetid://130198591000820",
 	["ship-beam-props/ship_beam_emitter.glb"] = "rbxassetid://74863503620003",
 	["ship-beam-props/ship_salvage_tug.glb"] = "rbxassetid://112848529489711",
+	["ship-beam-props/suit_kit.glb"] = "rbxassetid://75006379253664",
 }
 
 return models
