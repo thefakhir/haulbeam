@@ -1312,6 +1312,84 @@
    },
    "beam_attachment": null,
    "pivots": []
+  },
+  {
+   "name": "beacon_mast",
+   "output": "art/out/ship-beam-props/beacon_mast.glb",
+   "output_sha256": "bc896c34ed1d05078aba1c735ae317b64f0370b4fdecd7a4afb570a8281594b6",
+   "source_url": "https://opengameart.org/content/space-kit",
+   "source_urls_all": [
+    "https://opengameart.org/content/space-kit"
+   ],
+   "download_urls": [
+    "https://opengameart.org/sites/default/files/space-kit-1.0.zip"
+   ],
+   "licence": "CC0-1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "licence_read_in": [
+    "art/vendor/kenney-space-kit/extracted/License.txt"
+   ],
+   "author": "Kenney (www.kenney.nl)",
+   "pack": "Kenney Space Kit 1.0",
+   "attribution_text": "Contains Kenney Space Kit 1.0 by Kenney (www.kenney.nl) (CC0 1.0). Restyled for Haulbeam.",
+   "original_file": "vendor/kenney-space-kit/extracted/Models/barrelLarge.obj",
+   "sha256": "18e07c1a2b03da01b34d04179a57b00f240b3be9a5c2b7a8775917803b845da6",
+   "all_source_files": [
+    {
+     "file": "vendor/kenney-space-kit/extracted/Models/barrelLarge.obj",
+     "sha256": "18e07c1a2b03da01b34d04179a57b00f240b3be9a5c2b7a8775917803b845da6"
+    },
+    {
+     "file": "vendor/kenney-space-kit/extracted/Models/barrelLarge.mtl",
+     "sha256": "9f6bf5f25ef414c1da3a9cafb91dc13ffa76b7eeaf83e5707408301a1ef9d7ce"
+    },
+    {
+     "file": "vendor/kenney-space-kit/extracted/Models/metalStructure.obj",
+     "sha256": "0522776ab32b0a79bb1c5a5485ee1fcd4ffb6eb8ccc71f4d8ff3ac6dde531555"
+    },
+    {
+     "file": "vendor/kenney-space-kit/extracted/Models/metalStructure.mtl",
+     "sha256": "0e9e806b43c05ad1cf31bd2395422334e61f22f486249b2de964105e0dcde7fb"
+    },
+    {
+     "file": "vendor/kenney-space-kit/extracted/Models/barrel.obj",
+     "sha256": "d8670270d304e856e44be52e425c8834cdbd93bec4891ad8d34a41807f32cab5"
+    },
+    {
+     "file": "vendor/kenney-space-kit/extracted/Models/barrel.mtl",
+     "sha256": "9f6bf5f25ef414c1da3a9cafb91dc13ffa76b7eeaf83e5707408301a1ef9d7ce"
+    }
+   ],
+   "modifications": "Imported headless in Blender 5.3; transforms applied and hierarchy flattened; faces re-bucketed from the source colour (atlas texel or MTL colour) into the five HB_ slots (bible 7.2); all textures and UVs dropped; recoloured from palette.json; merge-by-distance; bevel where the triangle budget allowed; flat faces with smoothed bevels; grayscale vertex colour 'Col' baked (convex 1.00, flat 0.90, crevice/underside 0.72); split one object per slot; scaled to studs, base centre at the origin, front faces -Z; exported as one GLB. Salvage Drive beacon: a squashed barrelLarge drum as the foot, two metalStructure lattice blocks stacked into a 13-stud mast, a barrel lamp housing; the dark name plate and the cyan lamp (its own object, pivot at its centre) are procedural.",
+   "tris": 1599,
+   "kb": 92.7,
+   "objects": [
+    "primary_mast",
+    "secondary_braces",
+    "trim_foot",
+    "glow_lamp"
+   ],
+   "size_studs_xyz": [
+    4.165,
+    13.229,
+    4.138
+   ],
+   "slot_colours_srgb": {
+    "glow": "#3FF0FF",
+    "primary": "#8C97AF",
+    "secondary": "#E6E2D6",
+    "trim": "#343A4E"
+   },
+   "slot_share": {
+    "glow": 0.035,
+    "primary": 0.34,
+    "secondary": 0.506,
+    "trim": 0.119
+   },
+   "beam_attachment": null,
+   "pivots": [
+    "glow_lamp"
+   ]
   }
  ],
  "rejected": [

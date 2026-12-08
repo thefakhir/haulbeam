@@ -78,6 +78,7 @@ ASSETS = {
     "collectible_data_chip": ([("kss", "structure-panel")], "Panel scaled to a 1.2-stud chip; glow die, traces (legendary gold) and pins are procedural."),
     "pickup_scrap_cluster": ([("ksk", "rocksSmallOre")], "Rocks recoloured to hull metals (light tops, mid sides); ore gems to Glow #7DFF6A (Scrap)."),
     "pickup_power_cell": ([("ksk", "barrel")], "Barrel as a 1.5-stud Beam Power cell; procedural cyan charge band."),
+    "beacon_mast": ([("ksk", "barrelLarge"), ("ksk", "metalStructure"), ("ksk", "barrel")], "Salvage Drive beacon: a squashed barrelLarge drum as the foot, two metalStructure lattice blocks stacked into a 13-stud mast, a barrel lamp housing; the dark name plate and the cyan lamp (its own object, pivot at its centre) are procedural."),
 }
 
 

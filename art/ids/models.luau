@@ -41,6 +41,7 @@ local models = {
 	["robots/walker_stomper.glb"] = "rbxassetid://128857899784240",
 	["robots/walker_strider.glb"] = "rbxassetid://75274227891078",
 	["robots/walker_trekker.glb"] = "rbxassetid://110142650001492",
+	["ship-beam-props/beacon_mast.glb"] = "rbxassetid://130129563150678",
 	["ship-beam-props/capacitor_rig.glb"] = "rbxassetid://138101453905998",
 	["ship-beam-props/debris_dish_broken.glb"] = "rbxassetid://115373812932515",
 	["ship-beam-props/debris_pipe_elbow.glb"] = "rbxassetid://97279741162101",

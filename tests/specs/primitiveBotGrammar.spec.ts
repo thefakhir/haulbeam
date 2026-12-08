@@ -13,6 +13,7 @@ import {
 	WALKER_PARTS,
 	buildBotSpec,
 	fallbackLegs,
+	buildBeaconMastSpec,
 	buildCapacitorRigSpec,
 	buildPowerCellSpec,
 	buildScrapClusterSpec,
@@ -143,6 +144,18 @@ describe("primitive bot grammar", (it) => {
 		expect(spec.filter((p) => string.match(p.name, "^Coil")[0] !== undefined).size()).toBe(2);
 		for (const p of spec) expect(SLOTS.has(p.slot)).toBe(true);
 		expect(specHeight(spec) > 5).toBe(true);
+	});
+	it("builds the beacon mast with one glowing lamp on top (slice 12)", () => {
+		const spec = buildBeaconMastSpec();
+		expect(spec.size() <= MAX_BOT_PARTS).toBe(true);
+		const glow = partsInSlot(spec, "glow");
+		expect(glow.size()).toBe(1);
+		expect(glow[0].name).toBe("Lamp");
+		for (const p of spec) expect(SLOTS.has(p.slot)).toBe(true);
+		const h = specHeight(spec);
+		expect(h > 12 && h < 16).toBe(true);
+		// The lamp is the top of the mast: the sparks rise from it.
+		expect(glow[0].offset.y + glow[0].size.y / 2 >= h - 0.01).toBe(true);
 	});
 	it("builds the power cell with one cyan charge band (slice 3)", () => {
 		const spec = buildPowerCellSpec();

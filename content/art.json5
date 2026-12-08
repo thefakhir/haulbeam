@@ -77,6 +77,8 @@
     // Slice 10: Broker Unit KZ-4 (CC-BY 3.0, credited in CREDITS.md) and its exchange stall.
     { key: "kz4", path: "robots/kz4.glb" },
     { key: "kz4_exchange_stall", path: "ship-beam-props/kz4_exchange_stall.glb" },
+    // Slice 12: the Salvage Drive beacon mast on the Dock Ring deck.
+    { key: "beacon_mast", path: "ship-beam-props/beacon_mast.glb" },
   ],
   images: [
     // Dock Ring sky faces (art/src/environment/sky.py).

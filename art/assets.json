@@ -4,7 +4,7 @@
  "policy": "CC0 or public domain first. CC-BY 3.0/4.0 only with author and URL recorded. No NC, ND, SA, personal-use-only, editorial-only, unclear provenance or ripped game meshes.",
  "counts": {
   "sources": 21,
-  "assets": 94,
+  "assets": 95,
   "need_attribution": 3
  },
  "sources": [
@@ -317,6 +317,7 @@
     "collectible_core_shard",
     "pickup_scrap_cluster",
     "pickup_power_cell",
+    "beacon_mast",
     "env_asteroid_dock",
     "env_asteroid_ice",
     "env_asteroid_ore",
@@ -1459,6 +1460,25 @@
     {
      "path": "art/out/ship-beam-props/pickup_power_cell.glb",
      "sha256": "e52a7399a063692d03e249d364b09f057aa2bffb520759167d923749bca67c18"
+    }
+   ]
+  },
+  {
+   "name": "beacon_mast",
+   "family": "ship-beam-props",
+   "tris": 1599,
+   "licences": [
+    "CC0-1.0"
+   ],
+   "needs_attribution": false,
+   "sources": [
+    "kenney-space-kit"
+   ],
+   "modifications": "Imported headless in Blender 5.3; transforms applied and hierarchy flattened; faces re-bucketed from the source colour (atlas texel or MTL colour) into the five HB_ slots (bible 7.2); all textures and UVs dropped; recoloured from palette.json; merge-by-distance; bevel where the triangle budget allowed; flat faces with smoothed bevels; grayscale vertex colour 'Col' baked (convex 1.00, flat 0.90, crevice/underside 0.72); split one object per slot; scaled to studs, base centre at the origin, front faces -Z; exported as one GLB. Salvage Drive beacon: a squashed barrelLarge drum as the foot, two metalStructure lattice blocks stacked into a 13-stud mast, a barrel lamp housing; the dark name plate and the cyan lamp (its own object, pivot at its centre) are procedural.",
+   "files": [
+    {
+     "path": "art/out/ship-beam-props/beacon_mast.glb",
+     "sha256": "bc896c34ed1d05078aba1c735ae317b64f0370b4fdecd7a4afb570a8281594b6"
     }
    ]
   },

@@ -31,6 +31,8 @@ import * as Training from "./Training";
 import { CHARACTER_GROUP, buildCapacitorRig, buildWorld } from "./World";
 import * as Zone from "./Zone";
 import { buildZoneWorld, dressZoneSurfaces, dressZones } from "./ZoneArt";
+import * as Drive from "./Drive";
+import { BEACON_ASSET } from "shared/drive/contract";
 
 const RESPAWN_DELAY = 3;
 const JOIN_FAILED_MESSAGE = "Something went wrong while joining. Please rejoin.";
@@ -133,6 +135,7 @@ export function startArt(): void {
 		Fleet.refreshAll();
 		if (hasSourceTemplate(CAPACITOR_RIG_ASSET)) buildCapacitorRig();
 		Exchange.buildStall();
+		if (hasSourceTemplate(BEACON_ASSET)) Drive.buildBeacon();
 		for (const player of Players.GetPlayers()) flushAssetFallbacks(player);
 	});
 }
@@ -160,6 +163,7 @@ export function boot(): void {
 	Training.start();
 	Suit.start();
 	Exchange.start();
+	Drive.start();
 
 	Players.PlayerAdded.Connect(onPlayer);
 	Players.PlayerRemoving.Connect((player) => {
