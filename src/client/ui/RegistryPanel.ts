@@ -14,7 +14,7 @@ import { familyOf } from "shared/collection/catalog";
 import { imageUri } from "shared/art/loadPlan";
 import { COSMETICS, CosmeticId, CosmeticSlot, REGISTRY_PAGES } from "shared/content/generatedRegistry";
 import { ART_IMAGES, ArtImageKey } from "shared/generated/art";
-import { RegistryBook, cosmeticOf, progressOf } from "shared/registry/book";
+import { RegistryBook, WearableId, cosmeticOf, progressOf } from "shared/registry/book";
 import {
 	GridPage,
 	gridPage,
@@ -44,7 +44,8 @@ const SILHOUETTE_PLATE = COLORS.textDisabled;
 
 export interface RegistryState {
 	readonly book: RegistryBook;
-	readonly owned: ReadonlyArray<CosmeticId>;
+	/** Every owned cosmetic id, Registry rewards and shop pass cosmetics alike. */
+	readonly owned: ReadonlyArray<WearableId>;
 	/** The worn beam colour and banner ids, or "". */
 	readonly beam: string;
 	readonly banner: string;

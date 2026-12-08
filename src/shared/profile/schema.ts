@@ -131,7 +131,8 @@ export interface RegistryEntry {
 /** Cosmetic ids are strings: a save may hold a cosmetic this build lacks. */
 export interface CosmeticsState {
 	owned: Array<string>;
-	equipped: { beam?: string; banner?: string };
+	/** dock: a shop dock theme (slice 11a). */
+	equipped: { beam?: string; banner?: string; dock?: string };
 }
 
 /** A fresh profile: the ProfileStore template. */

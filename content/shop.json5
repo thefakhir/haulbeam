@@ -1,0 +1,46 @@
+// The cosmetic shop (slice 11a): two game passes and the cosmetics each one unlocks.
+//
+// Passes sell looks only. A pass grants account-bound cosmetics into the same owned list the
+// Registry rewards use, and the player wears them through the same equip path. The schema has no
+// field for Scrap, Beam Power, bots, upgrades or rolls, and it is strict, so no such field can be
+// added here by accident.
+//
+// passId is the game pass id from the Creator Dashboard. 0 means the pass has not been created
+// yet: the shop shows it as unavailable, the client never prompts a purchase for it and the
+// server never checks or grants it. Prices are set on the Creator Dashboard, not here; the shop
+// reads the live price from Roblox.
+//
+// Beam colours replace the calm cyan main and halo of the player's own beam, like the Registry
+// beam colours, so validation keeps them clear of the default cyan, the strain amber, the
+// overload red, the Registry beam colours and each other.
+//
+// Dock themes recolour the player's own dock plot: ringHex lights the pad rings (the glow slot of
+// every pad), deckHex paints the deck plate. No parts are added, so the theme costs nothing in
+// the part budget and looks the same in Lite mode. Validation keeps the ring clear of the default
+// deck-glow cyan, the deck within the hull metals' range (relative luminance from that of the
+// shadow metal #1B1E2B up to 0.05) and the ring readable on the deck (contrast at least 3).
+{
+  passes: [
+    {
+      key: "beam_pack",
+      passId: 0,
+      displayName: "Beam Colour Pack",
+      description: "Four new colours for your tow beam. Looks only: it never changes towing, Scrap or your bots.",
+    },
+    {
+      key: "dock_pack",
+      passId: 0,
+      displayName: "Dock Theme Pack",
+      description: "Three themes for your dock's deck and pad lights. Looks only: it never changes income, Scrap or your bots.",
+    },
+  ],
+  cosmetics: [
+    { id: "beam_nova", slot: "beam", pass: "beam_pack", displayName: "Nova White", mainHex: "#F2EEFF", glowHex: "#A99CF0" },
+    { id: "beam_plasma", slot: "beam", pass: "beam_pack", displayName: "Plasma Violet", mainHex: "#B45CFF", glowHex: "#7A2FD0" },
+    { id: "beam_rose", slot: "beam", pass: "beam_pack", displayName: "Rose Quartz", mainHex: "#FF9EB0", glowHex: "#E07AA0" },
+    { id: "beam_teal", slot: "beam", pass: "beam_pack", displayName: "Deep Teal", mainHex: "#00C2A8", glowHex: "#00806E" },
+    { id: "dock_nebula", slot: "dock", pass: "dock_pack", displayName: "Nebula", ringHex: "#FF4FD8", deckHex: "#2A1D3F" },
+    { id: "dock_rust", slot: "dock", pass: "dock_pack", displayName: "Rust Moon", ringHex: "#FF7A1A", deckHex: "#3B2420" },
+    { id: "dock_void", slot: "dock", pass: "dock_pack", displayName: "Void Edge", ringHex: "#B79CFF", deckHex: "#281650" },
+  ],
+}

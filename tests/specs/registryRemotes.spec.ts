@@ -23,6 +23,40 @@ describe("EquipCosmetic payloads", (it) => {
 		clock.advance(1);
 		expect(guard.check(USER, EquipCosmetic, ["banner", "banner_registry"]).verdict).toBe("accept");
 	});
+	it("accepts the shop's pass cosmetics in their own slots, and the dock slot (slice 11a)", () => {
+		const clock = new FakeClock();
+		const guard = new RemoteGuardState(clock);
+		const ok: Array<Array<unknown>> = [
+			["beam", "beam_nova"],
+			["dock", "dock_nebula"],
+			["dock", ""],
+		];
+		let accepts = 0;
+		for (const args of ok) {
+			if (guard.check(USER, EquipCosmetic, args).verdict === "accept") accepts += 1;
+			clock.advance(1);
+		}
+		expect(accepts).toBe(ok.size());
+	});
+	it("rejects a pass cosmetic in the wrong slot, and an unknown dock theme", () => {
+		const clock = new FakeClock();
+		const guard = new RemoteGuardState(clock);
+		const bad: Array<Array<unknown>> = [
+			["dock", "beam_nova"],
+			["beam", "dock_nebula"],
+			["banner", "dock_void"],
+			["dock", "banner_registry"],
+			["dock", "dock_unknown"],
+			["Dock", "dock_nebula"],
+		];
+		let rejects = 0;
+		for (const args of bad) {
+			if (guard.check(USER, EquipCosmetic, args).verdict === "reject") rejects += 1;
+			clock.advance(1);
+		}
+		expect(rejects).toBe(bad.size());
+		expect(guard.strikeCount(USER)).toBe(bad.size());
+	});
 	it("rejects every malformed payload and counts each as a strike", () => {
 		const clock = new FakeClock();
 		const guard = new RemoteGuardState(clock);

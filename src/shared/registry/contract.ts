@@ -11,6 +11,8 @@ export const REGISTRY_ATTR = {
 	beam: "HbBeamCosmetic",
 	/** The dock banner worn ("" for none). */
 	banner: "HbBannerCosmetic",
+	/** The dock theme worn ("" for the default look). Slice 11a: the shop's dock themes. */
+	dock: "HbDockCosmetic",
 } as const;
 
 export const REGISTRY_REMOTES = {
