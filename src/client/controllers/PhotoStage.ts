@@ -39,7 +39,7 @@ function hideHud(player: Player): void {
 }
 
 /** A body joint: a Motor6D, or the AnimationConstraint that Roblox's newer avatar rigs use in its
- *  place (with the same name), whose C0 cannot be written. */
+ *  place (with the same name). Both take the pose through Transform. */
 type Joint = Motor6D | AnimationConstraint;
 
 /** Joint offsets for the pose, R15 first, then R6. */
@@ -62,20 +62,16 @@ function poseJoints(character: Model): Array<[Joint, CFrame]> {
 }
 
 /**
- * Turns one joint by `cf`, once. The offset goes into the joint's own frame rather than its
- * Transform, which the Animator rewrites every frame: C0 on a Motor6D, and on an
- * AnimationConstraint (C0 is read-only there) the CFrame of Attachment0, its frame on the parent
- * part. Returns false when the joint has nothing it can turn.
+ * Stops the character's own animation so the pose can hold: disables the default Animate script
+ * and stops every playing track. Called every frame, so a track started later (an emote, the
+ * game's own poses) is stopped too. Without this the idle animation's Transform wins over the pose.
  */
-function turnJoint(joint: Joint, cf: CFrame): boolean {
-	if (joint.IsA("Motor6D")) {
-		joint.C0 = joint.C0.mul(cf);
-		return true;
-	}
-	const a0 = joint.Attachment0;
-	if (a0 === undefined) return false;
-	a0.CFrame = a0.CFrame.mul(cf);
-	return true;
+function stillAnimations(character: Model): void {
+	const animate = character.FindFirstChild("Animate");
+	if (animate !== undefined && animate.IsA("LocalScript") && animate.Enabled) animate.Enabled = false;
+	const animator = character.FindFirstChildOfClass("Humanoid")?.FindFirstChildOfClass("Animator");
+	if (animator === undefined) return;
+	for (const track of animator.GetPlayingAnimationTracks()) track.Stop(0);
 }
 
 function lookUpStage(player: Player): Model | undefined {
@@ -115,14 +111,13 @@ function run(player: Player): void {
 		const root = player.Character?.FindFirstChild("HumanoidRootPart");
 		return root !== undefined && root.IsA("BasePart") ? root : undefined;
 	});
-	const posed = new Set<Joint>();
 	RunService.Stepped.Connect(() => {
 		const character = player.Character;
 		if (character === undefined) return;
-		for (const [joint, cf] of poseJoints(character)) {
-			if (posed.has(joint)) continue;
-			if (turnJoint(joint, cf)) posed.add(joint);
-		}
+		// Stepped runs after the Animator has stepped, so with the tracks stopped this Transform
+		// is what renders.
+		stillAnimations(character);
+		for (const [joint, cf] of poseJoints(character)) joint.Transform = cf;
 		const grip = stage.FindFirstChild(PHOTO_GRIP, true);
 		if (grip !== undefined && grip.IsA("Attachment")) {
 			beam.show(grip);
