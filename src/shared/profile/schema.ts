@@ -76,8 +76,12 @@ export interface ProfileV1 {
 	docked: Array<string>;
 	/** Offline income waiting on the "While you were away" claim, in Scrap. */
 	offlinePending: number;
-	/** suit: "Wear space suit"; absent in older saves (Reconcile fills it), read through suitOn. */
-	settings: { lite: LiteSetting; suit?: boolean };
+	/**
+	 * Client settings saved with the profile. suit: "Wear space suit", read through suitOn.
+	 * fadeBots: fade bots and wrecks that block the camera's view of the character. Both are
+	 * absent in older saves (Reconcile fills them; absent means on).
+	 */
+	settings: { lite: LiteSetting; suit?: boolean; fadeBots?: boolean };
 	/** Unix seconds of the last save or load. Offline time counts from here. */
 	lastSeen: number;
 	/**
@@ -103,7 +107,7 @@ export function newProfile(): ProfileV1 {
 		bots: {},
 		docked: [],
 		offlinePending: 0,
-		settings: { lite: "auto", suit: true },
+		settings: { lite: "auto", suit: true, fadeBots: true },
 		lastSeen: 0,
 		tutorialStep: FIRST_STEP,
 	};

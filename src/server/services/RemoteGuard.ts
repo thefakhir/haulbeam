@@ -106,6 +106,15 @@ export function onClientRemote<A extends ReadonlyArray<unknown>>(
 	});
 }
 
+/**
+ * Runs fn under the player's economy lock, as an economy remote's handler runs; for server work
+ * that continues a remote (Dock's re-checks of a claim). Returns false, without running fn, while
+ * one of the player's economy remotes is running.
+ */
+export function runEconomy(player: Player, fn: () => void): boolean {
+	return mutex.run(player.UserId, fn).ran;
+}
+
 /** The RemoteEvent with this name (created by createRemotes), for server-to-client fires. */
 export function remoteEvent(name: string): RemoteEvent | undefined {
 	return events.get(name);

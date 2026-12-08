@@ -25,6 +25,9 @@ const RAIL_FILE = "src/client/ui/MenuRail.ts";
 
 /** Visible writes that are not menu panels: file -> receiver -> why. */
 const ALLOWED: Record<string, Record<string, string>> = {
+	"src/client/ui/DockPanel.ts": {
+		dialog: "the evict confirm, a modal over the HUD; closing the MY DOCK menu hides it too",
+	},
 	"src/client/ui/CapacitorPrompt.ts": { panel: "a world prompt shown while the player stands near the Capacitor Rig" },
 	"src/client/ui/OfflineClaim.ts": { panel: "a one-off popup for the offline Scrap claim, shown on join" },
 	"src/client/ui/Settings.ts": {

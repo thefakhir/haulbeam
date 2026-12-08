@@ -9,7 +9,7 @@
 //
 //   const menu = registerMenu({ id: "shop", order: 50, label: "SHOP", panel: frame, onOpen: refresh });
 //
-// - `order` sets the button's place on the rail, top to bottom (UPGRADES 10, ODDS 20, ZONES 30,
+// - `order` sets the button's place on the rail, top to bottom (UPGRADES 10, MY DOCK 15, ODDS 20, ZONES 30,
 //   SETTINGS 90 last; leave gaps). `button` adopts a button you built yourself instead of `label`,
 //   and a menu opened only from the world (a ProximityPrompt) passes neither.
 // - onMenuChange(fn) tells other HUD when a menu opens or closes (the first-time guide hides).
