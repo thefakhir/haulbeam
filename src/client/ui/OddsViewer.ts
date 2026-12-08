@@ -1,7 +1,8 @@
 // Odds viewer (slice 4): a glass panel listing the odds a spawn roll uses, by section (rarity,
 // bots, size, variant). Takes OddsViewerData (shared/collection/odds) as props; it computes
 // nothing itself, so the numbers on screen are exactly the ones the data builder produced from
-// the roll tables. Mounted by client/collectionClient.ts behind the ODDS button.
+// the roll tables. Mounted by client/collectionClient.ts behind the ODDS button; the menu rail
+// (MenuRail.ts) shows and hides it and adds its X.
 import type { OddsRow, OddsViewerData } from "shared/collection/odds";
 import { CardTheme, DEFAULT_CARD_THEME } from "./collectionTheme";
 
@@ -13,14 +14,12 @@ const PAD = 12;
 export interface OddsViewerProps {
 	readonly data: OddsViewerData;
 	readonly theme?: CardTheme;
-	readonly onClose?: () => void;
 }
 
 export interface OddsViewer {
 	readonly frame: Frame;
 	/** Redraws with new data (e.g. when a boosted table starts, slice 6). */
 	readonly update: (data: OddsViewerData) => void;
-	readonly setVisible: (visible: boolean) => void;
 	readonly destroy: () => void;
 }
 
@@ -85,25 +84,13 @@ export function createOddsViewer(parent: Instance, props: OddsViewerProps): Odds
 	const title = text(frame, "ODDS", theme, 20, Enum.FontWeight.Bold);
 	title.Name = "Title";
 	title.Position = UDim2.fromOffset(PAD, PAD);
-	title.Size = new UDim2(1, -PAD * 2 - 32, 0, 24);
-
-	const close = new Instance("TextButton");
-	close.Name = "Close";
-	close.AnchorPoint = new Vector2(1, 0);
-	close.Position = new UDim2(1, -PAD, 0, PAD);
-	close.Size = UDim2.fromOffset(24, 24);
-	close.BackgroundTransparency = 1;
-	close.Text = "X";
-	close.TextColor3 = theme.text;
-	close.FontFace = theme.font(Enum.FontWeight.Bold);
-	close.TextSize = 18;
-	close.Parent = frame;
-	close.Activated.Connect(() => props.onClose?.());
+	title.Size = new UDim2(1, -PAD * 2 - 48, 0, 24);
 
 	const list = new Instance("ScrollingFrame");
 	list.Name = "List";
-	list.Position = UDim2.fromOffset(PAD, PAD + 32);
-	list.Size = new UDim2(1, -PAD * 2, 1, -PAD * 2 - 32);
+	// The list starts under the menu rail's X (44 px, top right).
+	list.Position = UDim2.fromOffset(PAD, PAD + 40);
+	list.Size = new UDim2(1, -PAD * 2, 1, -PAD * 2 - 40);
 	list.BackgroundTransparency = 1;
 	list.BorderSizePixel = 0;
 	list.ScrollBarThickness = 4;
@@ -148,9 +135,6 @@ export function createOddsViewer(parent: Instance, props: OddsViewerProps): Odds
 	return {
 		frame,
 		update: render,
-		setVisible: (visible) => {
-			frame.Visible = visible;
-		},
 		destroy: () => frame.Destroy(),
 	};
 }
