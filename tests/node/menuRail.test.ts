@@ -45,6 +45,10 @@ const ALLOWED: Record<string, Record<string, string>> = {
 	"src/client/ui/TutorialGuide.ts": {
 		panel: "the tutorial's step card follows the tutorial state",
 		hint: "a line inside the tutorial card",
+		arrow: "the guide's pointer at the UPGRADES rail button in the upgrade step, hidden while a menu is open",
+	},
+	"src/client/firstSessionClient.ts": {
+		banner: "the Decommission notice, HUD that follows a player attribute set by the server",
 	},
 	"src/client/zoneClient.ts": { l: "the short result line after a zone purchase" },
 };
