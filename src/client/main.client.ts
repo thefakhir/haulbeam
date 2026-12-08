@@ -3,6 +3,7 @@
 // card and the odds viewer; slice 5 the zone gates, Relay Pads and per-zone looks; slice 9a the update banner.
 import { CONTENT_VERSION } from "shared/version";
 import { startCollectionClient } from "./collectionClient";
+import { startSpaceBackdrop } from "./controllers/SpaceBackdrop";
 import { startZoneLook } from "./controllers/ZoneLook";
 import { startFleetClient } from "./fleetClient";
 import { startSuitClient } from "./suitClient";
@@ -14,6 +15,7 @@ import { startRetireBanner } from "./ui/RetireBanner";
 print(`[Haulbeam] client started, content version ${CONTENT_VERSION}`);
 
 startZoneLook("dockRing");
+startSpaceBackdrop("dockRing");
 const lite = startFleetClient();
 startTowClient(startTrainingClient(lite));
 startSuitClient(lite);
