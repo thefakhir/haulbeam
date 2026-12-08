@@ -138,7 +138,8 @@ def check(name):
     if abs(mn[1]) > 0.01:
         errs.append(f"lowest Y is {mn[1]:.3f}, want 0")
     cx, cz = (mn[0] + mx[0]) / 2, (mn[2] + mx[2]) / 2
-    if abs(cx) > 0.02 or abs(cz) > 0.02:
+    # A kit modelled on a reference body (suit.py) keeps that body's origin, the feet centre.
+    if b.get("origin") != "rig" and (abs(cx) > 0.02 or abs(cz) > 0.02):
         errs.append(f"bbox not centred: x={cx:.3f} z={cz:.3f}")
     if col_vals and (min(col_vals) < 0.70 or max(col_vals) > 1.001):
         errs.append(f"COLOR_0 out of range {min(col_vals)}..{max(col_vals)}")

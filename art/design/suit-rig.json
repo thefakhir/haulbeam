@@ -1,0 +1,27 @@
+{
+  "_about": "The reference body the space suit is modelled on (art/src/ship-beam-props/suit.py) and fitted from (src/shared/suit/rig.ts). A standard R15 body at scale 1, standing, feet on y = 0, facing -Z, in Roblox axes (studs; +Y up, front toward -Z). Each anchor is the box of one body part: centre and size. tests/node/suitRig.test.ts checks that rig.ts holds the same numbers.",
+  "anchors": {
+    "head": { "part": "Head", "centre": [0, 5.3, 0], "size": [1.2, 1.2, 1.2] },
+    "torso": { "part": "UpperTorso", "centre": [0, 3.9, 0], "size": [2, 1.6, 1] },
+    "waist": { "part": "LowerTorso", "centre": [0, 2.9, 0], "size": [2, 0.4, 1] },
+    "rightForearm": { "part": "RightLowerArm", "centre": [1.5, 2.95, 0], "size": [1, 1.1, 1] },
+    "leftForearm": { "part": "LeftLowerArm", "centre": [-1.5, 2.95, 0], "size": [1, 1.1, 1] },
+    "rightFoot": { "part": "RightFoot", "centre": [0.5, 0.15, 0], "size": [1, 0.3, 1] },
+    "leftFoot": { "part": "LeftFoot", "centre": [-0.5, 0.15, 0], "size": [1, 0.3, 1] }
+  },
+  "pieces": {
+    "secondary_helmet": "head",
+    "glass_visor": "head",
+    "trim_helmet": "head",
+    "glow_helmet": "head",
+    "secondary_pack": "torso",
+    "trim_pack": "torso",
+    "glow_pack": "torso",
+    "trim_belt": "waist",
+    "trim_wrist": "rightForearm",
+    "glow_wrist": "rightForearm",
+    "trim_cuff": "leftForearm",
+    "trim_boot_r": "rightFoot",
+    "trim_boot_l": "leftFoot"
+  }
+}

@@ -5,7 +5,7 @@
 /** The five material slots of the art bible (3.1). */
 export type SlotName = "primary" | "secondary" | "trim" | "glow" | "glass";
 
-export type ArtModelKey = "dock_platform" | "pad_dock" | "ship_salvage_tug" | "ship_beam_emitter" | "hull_fragment_window" | "hull_fragment_rib" | "debris_dish_broken" | "debris_pipe_elbow" | "debris_tank_cracked" | "scuttler_rustback" | "pickup_scrap_cluster" | "capacitor_rig" | "pickup_power_cell" | "scuttler_platebug" | "scuttler_spindle" | "scuttler_pincer" | "scuttler_dishback" | "walker_stomper" | "walker_hopper" | "walker_brawler" | "walker_trekker" | "walker_strider" | "orbiter_lens" | "orbiter_halo" | "orbiter_pip" | "orbiter_gyro" | "orbiter_shard" | "hauler_dozer" | "hauler_grabber" | "hauler_scooper" | "hauler_lifter" | "hauler_driller" | "driftling_jelly" | "driftling_wisp" | "driftling_lantern" | "driftling_bell" | "driftling_bloom" | "pad_relay" | "env_ice_shard" | "env_ice_floe" | "env_asteroid_ice" | "env_planet_ice" | "env_rust_crawler" | "env_rust_mesa" | "env_crater_rust" | "env_asteroid_rust" | "env_planet_rustmoon" | "env_station_chunk_a" | "env_station_chunk_b" | "env_asteroid_dock" | "env_ring_station" | "env_planet_ringed";
+export type ArtModelKey = "dock_platform" | "pad_dock" | "ship_salvage_tug" | "ship_beam_emitter" | "hull_fragment_window" | "hull_fragment_rib" | "debris_dish_broken" | "debris_pipe_elbow" | "debris_tank_cracked" | "scuttler_rustback" | "pickup_scrap_cluster" | "capacitor_rig" | "pickup_power_cell" | "scuttler_platebug" | "scuttler_spindle" | "scuttler_pincer" | "scuttler_dishback" | "walker_stomper" | "walker_hopper" | "walker_brawler" | "walker_trekker" | "walker_strider" | "orbiter_lens" | "orbiter_halo" | "orbiter_pip" | "orbiter_gyro" | "orbiter_shard" | "hauler_dozer" | "hauler_grabber" | "hauler_scooper" | "hauler_lifter" | "hauler_driller" | "driftling_jelly" | "driftling_wisp" | "driftling_lantern" | "driftling_bell" | "driftling_bloom" | "pad_relay" | "env_ice_shard" | "env_ice_floe" | "env_asteroid_ice" | "env_planet_ice" | "env_rust_crawler" | "env_rust_mesa" | "env_crater_rust" | "env_asteroid_rust" | "env_planet_rustmoon" | "env_station_chunk_a" | "env_station_chunk_b" | "env_asteroid_dock" | "env_ring_station" | "env_planet_ringed" | "suit_kit";
 export type ArtImageKey = "sky_dockRing_Bk" | "sky_dockRing_Dn" | "sky_dockRing_Ft" | "sky_dockRing_Lf" | "sky_dockRing_Rt" | "sky_dockRing_Up" | "deck_tread_color" | "hull_plating_color" | "sky_iceBelt_Bk" | "sky_iceBelt_Dn" | "sky_iceBelt_Ft" | "sky_iceBelt_Lf" | "sky_iceBelt_Rt" | "sky_iceBelt_Up" | "sky_rustMoon_Bk" | "sky_rustMoon_Dn" | "sky_rustMoon_Ft" | "sky_rustMoon_Lf" | "sky_rustMoon_Rt" | "sky_rustMoon_Up" | "grating_color" | "rock_color" | "beam_chevron" | "frame_common" | "frame_uncommon" | "frame_rare" | "frame_epic" | "frame_legendary" | "emblem_scuttlers" | "emblem_walkers" | "emblem_orbiters" | "emblem_haulers" | "emblem_driftlings" | "backdrop_bh_disk" | "backdrop_bh_core";
 
 /** One mesh object of a model: its slot and its colour from the .glb (sRGB #RRGGBB). */
@@ -89,6 +89,7 @@ export const ART_MODEL_KEYS: ReadonlyArray<ArtModelKey> = [
 	"env_asteroid_dock",
 	"env_ring_station",
 	"env_planet_ringed",
+	"suit_kit",
 ];
 
 export const ART_MODELS: { readonly [K in ArtModelKey]: ArtModel } = {
@@ -775,6 +776,28 @@ export const ART_MODELS: { readonly [K in ArtModelKey]: ArtModel } = {
 		],
 		boundsMin: { x: -195.89, y: 0, z: -199.201 },
 		boundsMax: { x: 195.89, y: 199.346, z: 199.201 },
+	},
+	suit_kit: {
+		key: "suit_kit",
+		path: "ship-beam-props/suit_kit.glb",
+		assetId: 75006379253664,
+		parts: [
+			{ name: "glass_visor", slot: "glass", colorHex: "#0E0824", alpha: 0.55 },
+			{ name: "glow_helmet", slot: "glow", colorHex: "#3FF0FF", alpha: 1 },
+			{ name: "glow_pack", slot: "glow", colorHex: "#3FF0FF", alpha: 1 },
+			{ name: "glow_wrist", slot: "glow", colorHex: "#3FF0FF", alpha: 1 },
+			{ name: "secondary_helmet", slot: "secondary", colorHex: "#E6E2D6", alpha: 1 },
+			{ name: "secondary_pack", slot: "secondary", colorHex: "#E6E2D6", alpha: 1 },
+			{ name: "trim_belt", slot: "trim", colorHex: "#343A4E", alpha: 1 },
+			{ name: "trim_boot_l", slot: "trim", colorHex: "#343A4E", alpha: 1 },
+			{ name: "trim_boot_r", slot: "trim", colorHex: "#343A4E", alpha: 1 },
+			{ name: "trim_cuff", slot: "trim", colorHex: "#343A4E", alpha: 1 },
+			{ name: "trim_helmet", slot: "trim", colorHex: "#343A4E", alpha: 1 },
+			{ name: "trim_pack", slot: "trim", colorHex: "#343A4E", alpha: 1 },
+			{ name: "trim_wrist", slot: "trim", colorHex: "#343A4E", alpha: 1 },
+		],
+		boundsMin: { x: -2.06, y: 0, z: -0.92 },
+		boundsMax: { x: 2.08, y: 6.2, z: 1.23 },
 	},
 };
 
