@@ -213,12 +213,12 @@ section("roll tables", function()
 	for weather, t in weatherContent.MUTATION_BOOSTED_TABLES do
 		check(sumsTo10000(t), "the " .. weather .. " mutation table sums to 10,000")
 	end
-	local during = rollSource.weatherRollTableSource.tablesFor({ zone = "dock_ring", now = SOLAR_START + 10 })
+	local during = rollSource.weatherRollTableSource:tablesFor({ zone = "dock_ring", now = SOLAR_START + 10 })
 	check(
 		during.mutations == weatherContent.MUTATION_BOOSTED_TABLES.solar_flare,
 		"inside a Solar Flare window the roll uses its boosted table"
 	)
-	local after = rollSource.weatherRollTableSource.tablesFor({ zone = "dock_ring", now = SOLAR_START + 300 })
+	local after = rollSource.weatherRollTableSource:tablesFor({ zone = "dock_ring", now = SOLAR_START + 300 })
 	check(after.mutations == weatherContent.MUTATION_BASE_TABLE, "outside the window the roll uses the base table")
 end)
 
