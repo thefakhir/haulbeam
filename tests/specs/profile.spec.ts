@@ -82,6 +82,43 @@ describe("profile load", (it) => {
 		expect(p.Data.settings.feedOptOut).toBe(false);
 		expect(p.Data.settings.lite as string).toBe(PROFILE_V1_FIXTURE.settings.lite);
 	});
+	it("seeds the docked-tow count of an older save from the bots minted (slice 8)", () => {
+		const s = store();
+		s.seed("P_32", deepCopy(PROFILE_V1_FIXTURE) as unknown as Record<string, unknown>);
+		const p = s.StartSessionAsync("P_32")!;
+		expect(openProfile(p, 32, deps()).ok).toBe(true);
+		expect(p.Data.towsDocked).toBe(PROFILE_V1_FIXTURE.ledger.botsMinted);
+		expect(p.Data.towsDocked > 0).toBe(true);
+	});
+	it("never lowers a docked-tow count already saved", () => {
+		const s = store();
+		const old = deepCopy(PROFILE_V1_FIXTURE) as unknown as Record<string, unknown>;
+		old.towsDocked = 40;
+		s.seed("P_33", old);
+		const p = s.StartSessionAsync("P_33")!;
+		expect(openProfile(p, 33, deps()).ok).toBe(true);
+		expect(p.Data.towsDocked).toBe(40);
+	});
+	it("keeps a saved guide price and drops a malformed one", () => {
+		const cases: Array<[unknown, number | undefined]> = [
+			[11, 11],
+			[0, undefined],
+			[2.5, undefined],
+			["11", undefined],
+			[0 / 0, undefined],
+		];
+		let n = 0;
+		for (const [saved, kept] of cases) {
+			n += 1;
+			const s = store();
+			const old = deepCopy(PROFILE_V1_FIXTURE) as unknown as Record<string, unknown>;
+			old.tutorialUpgradePrice = saved;
+			s.seed(`P_34_${n}`, old);
+			const p = s.StartSessionAsync(`P_34_${n}`)!;
+			expect(openProfile(p, 340 + n, deps()).ok).toBe(true);
+			expect(p.Data.tutorialUpgradePrice).toBe(kept);
+		}
+	});
 	it("starts the first-time guide for an older save with no bots yet", () => {
 		const s = store();
 		const old = deepCopy(PROFILE_V1_FIXTURE) as unknown as Record<string, unknown>;

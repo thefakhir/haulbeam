@@ -145,9 +145,16 @@ function reveal(player: Player, uid: string, roll: BotRoll, rateBp: number, stor
  * roll (spawned before Collection started; should not happen) reboots with the placeholder rolls
  * and shows no reveal.
  */
-export function onDocked(player: Player, wreckId: string, beamPowerGain: number): RebootResult | undefined {
+export function onDocked(
+	player: Player,
+	wreckId: string,
+	beamPowerGain: number,
+	scripted?: BotRoll,
+): RebootResult | undefined {
 	const session = Profile.sessionOf(player);
-	const roll = Collection.takeRoll(wreckId);
+	// Slice 8: the first-session guide's scripted catch replaces the spawn roll (never revealed).
+	const spawnRoll = Collection.takeRoll(wreckId);
+	const roll = scripted ?? spawnRoll;
 	if (!session) return undefined;
 	const data = session.data();
 	const bot = roll ? rolledBot(toBotFields(roll)) : placeholderBot(PLACEHOLDER_ROLLS);

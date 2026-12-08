@@ -55,14 +55,17 @@ export type BuyResult =
 /**
  * Buys the next level: burns its cost through the ledger (sink "upgrade") and raises the level
  * in the same step. Refused, with nothing changed, at the top level or without enough Scrap.
+ * `cost` replaces the content price (the first-session guide's price, shared/tutorial/price);
+ * the server computes it, never the client.
  */
-export function buyUpgrade(data: ProfileV1, id: UpgradeId): BuyResult {
+export function buyUpgrade(data: ProfileV1, id: UpgradeId, cost?: number): BuyResult {
 	const upcoming = nextLevel(data, id);
 	if (upcoming === undefined) return { ok: false, id, reason: "max_level" };
 	const level = levelOf(data, id) + 1;
-	if (!burnScrap(data, SINK_UPGRADE, upcoming.cost)) return { ok: false, id, reason: "not_enough_scrap" };
+	const price = cost ?? upcoming.cost;
+	if (!burnScrap(data, SINK_UPGRADE, price)) return { ok: false, id, reason: "not_enough_scrap" };
 	data.upgrades[id] = level;
-	return { ok: true, id, level, cost: upcoming.cost };
+	return { ok: true, id, level, cost: price };
 }
 
 /** Dock pads the player has: the base count, or the Dock Pads level's total. */

@@ -19,6 +19,7 @@ import * as Fleet from "./Fleet";
 import * as Profile from "./Profile";
 import { onClientRemote, remoteEvent } from "./RemoteGuard";
 import { rootPosition } from "./Tow";
+import * as Tutorial from "./Tutorial";
 
 /** userId -> charge state at the rig. */
 const charges = new Map<number, CapacitorCharge>();
@@ -63,6 +64,7 @@ function handleCapacitor(player: Player, action: CapacitorAction): void {
 		// Saved with each gain (not at leave), so the window is in the profile whenever it saves.
 		data.capacitor = { gains: charge.saved(now, nowUnix()) };
 		Profile.publishAttributes(player);
+		Tutorial.advance(player, "charged");
 	}
 	logFunnel(player, "capacitor_used");
 	remoteEvent(TRAINING_REMOTES.capacitorResult)?.FireClient(player, result.grade, result.gain);
@@ -71,9 +73,11 @@ function handleCapacitor(player: Player, action: CapacitorAction): void {
 function handleBuy(player: Player, id: UpgradeId): void {
 	const session = Profile.sessionOf(player);
 	if (!session) return;
-	const result = buyUpgrade(session.data(), id);
+	// The first-session guide may price the first level (Tutorial.costOf); the server decides.
+	const result = buyUpgrade(session.data(), id, Tutorial.costOf(player, id));
 	if (result.ok) {
 		logFunnel(player, "first_upgrade");
+		Tutorial.advance(player, "upgraded");
 		if (id === "pad_slots") Fleet.onPadsChanged(player);
 		Profile.publishAttributes(player);
 	}

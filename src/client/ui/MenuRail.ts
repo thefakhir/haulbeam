@@ -422,6 +422,11 @@ export function onMenuChange(fn: (open: string | undefined) => void): void {
 	listeners.push(fn);
 }
 
+/** The rail button of a registered menu, if it has one (the first-time guide points at it). */
+export function menuButton(id: string): TextButton | undefined {
+	return menus.get(id)?.button;
+}
+
 /** The id of the open menu, if any (for tests and the play test). */
 export function openMenuId(): string | undefined {
 	return current;

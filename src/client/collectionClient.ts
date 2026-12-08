@@ -14,6 +14,8 @@ import { ATTR_READY, REMOTES_FOLDER } from "shared/tow/contract";
 import type { ModelId } from "shared/content/generatedCollection";
 import { buildPortrait, canPortrait } from "./registry/viewports";
 import { isLite } from "./settings/lite";
+import { TUTORIAL_ATTR, isTutorialStep } from "shared/tutorial/steps";
+import { tutorialOdds } from "shared/tutorial/scripted";
 import { ZONE_ATTR } from "shared/zones/contract";
 import { isZoneId } from "shared/zones/state";
 import { registerMenu } from "./ui/MenuRail";
@@ -75,11 +77,18 @@ export function startCollectionClient(): void {
 			return isZoneId(here) ? here : "dock_ring";
 		};
 		let shownKey = "";
+		const stepNow = () => {
+			const step = player.GetAttribute(TUTORIAL_ATTR);
+			return isTutorialStep(step) ? step : undefined;
+		};
 		const currentOdds = () => {
 			const zone = zoneNow();
 			const now = Workspace.GetServerTimeNow();
-			shownKey = `${zone}|${activeWeatherAt(now)}`;
-			const data = oddsViewerData(weatherRollTableSource.tablesFor({ zone, now }));
+			const step = stepNow();
+			shownKey = `${zone}|${activeWeatherAt(now)}|${step ?? ""}`;
+			const base = oddsViewerData(weatherRollTableSource.tablesFor({ zone, now }));
+			// Slice 8: while a scripted catch of the guide is ahead, its "Tutorial bonus" odds lead.
+			const data = step !== undefined ? tutorialOdds(step, base) : base;
 			return { label: data.label, sections: [...data.sections, ...weatherOddsSections(now)] };
 		};
 		const viewer = createOddsViewer(gui, { data: currentOdds() });
@@ -88,7 +97,7 @@ export function startCollectionClient(): void {
 			for (;;) {
 				task.wait(ODDS_WATCH_SECONDS);
 				if (!viewer.frame.Visible) continue;
-				const key = `${zoneNow()}|${activeWeatherAt(Workspace.GetServerTimeNow())}`;
+				const key = `${zoneNow()}|${activeWeatherAt(Workspace.GetServerTimeNow())}|${stepNow() ?? ""}`;
 				if (key === shownKey) continue;
 				const [ok, err] = pcall(() => viewer.update(currentOdds()));
 				if (!ok) warn(`[Haulbeam] odds refresh failed: ${tostring(err)}`);

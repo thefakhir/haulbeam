@@ -16,6 +16,12 @@
     // also needs a TEST universe listed below and the experience's owner, so it never opens in
     // PROD. On by default; turning it off in the live config is the kill switch.
     photoStage: true,
+    // The Daily Derelict (slice 8 adds it, off). It is the kill switch and the go/no-go switch:
+    // while off, the airlock unseals on the 5th tow but shows "Derelict opens Saturday".
+    "daily.enabled": false,
+    // Decommission (the week-1 update). While off, a player past the first threshold sees the
+    // "Decommission arrives Saturday" banner instead.
+    "decommission.enabled": false,
   },
   // Universe ids where debug commands may run: the TEST experience only, never PROD. This id is
   // the same public value as HB_TEST_UNIVERSE_ID in .envrc; it is not a secret.

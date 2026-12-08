@@ -150,6 +150,36 @@ export class WreckTable {
 		return entry;
 	}
 
+	/**
+	 * Adds a wreck on a given path (the first-session guide's scripted wrecks): it glides from
+	 * `from` to `to` over travelSeconds, then hovers there, and is removed `lifetime` seconds from
+	 * now if nobody tows it. The id comes from the same source as spawn(); the seed (drift sway
+	 * only) from this table's generator.
+	 */
+	place(path: { readonly from: Vec3; readonly to: Vec3; readonly travelSeconds: number }, typeId: string, look: WreckLook, lifetime: number): WreckEntry {
+		this.counter += 1;
+		const id = this.nextId !== undefined ? this.nextId() : `w${this.counter}`;
+		const now = this.clock.now();
+		const entry: WreckEntry = {
+			id,
+			spec: {
+				seed: this.seeds.nextU32(),
+				spawnTime: now,
+				from: path.from,
+				to: path.to,
+				travelSeconds: math.max(0, path.travelSeconds),
+				amplitude: look.amplitude,
+				period: look.period,
+			},
+			bornAt: now,
+			expiresAt: now + lifetime,
+			typeId,
+		};
+		this.wrecks.set(entry.id, entry);
+		this.order.push(entry.id);
+		return entry;
+	}
+
 	get(id: string): WreckEntry | undefined {
 		return this.wrecks.get(id);
 	}

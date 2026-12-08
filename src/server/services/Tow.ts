@@ -35,7 +35,7 @@ import { logFunnel, logTowOverload, logTowReject } from "./Analytics";
 import * as Profile from "./Profile";
 import * as Tutorial from "./Tutorial";
 import { fireTowEvent, onClientRemote } from "./RemoteGuard";
-import { rehomeWreck, setTowedBy, typeOf, wrecks, zoneOfWreck } from "./Spawn";
+import { rehomeWreck, reservedFor, setTowedBy, typeOf, wrecks, zoneOfWreck } from "./Spawn";
 import * as Zone from "./Zone";
 import { WRECK_GROUP } from "./World";
 import { LOOK_NAME, attachLook, isFallback } from "shared/art/attach";
@@ -55,6 +55,11 @@ export interface ActiveTow {
 	/** The rope reels in from the lock distance (shared/tow/tension). */
 	readonly rope: ReelRope;
 	readonly overspeed: OverspeedMonitor;
+	/**
+	 * Server time at which this tow overloads whatever the tension (the first-session guide's
+	 * Rare towed below its Beam Power wall, Tutorial.overloadAfter). Undefined for every other tow.
+	 */
+	readonly forcedOverloadAt?: number;
 }
 
 const TOW_POINT = "HaulbeamTowPoint";
@@ -234,7 +239,7 @@ export function dropTow(player: Player, reason?: RelayRejectReason): void {
 	if (reason === "overload") logTowOverload(player, zoneOfWreck(tow.wreckId) ?? "dock_ring", tow.params.band);
 	if (player.Parent === Players) {
 		fireTowEvent(player, reason === "overload" ? "overloaded" : "dropped", tow.wreckId);
-		Tutorial.advance(player, "dropped");
+		Tutorial.advance(player, reason === "overload" ? "overloaded" : "dropped", tow.wreckId);
 	}
 }
 
@@ -276,12 +281,14 @@ function handleLock(player: Player, wreckId: string): void {
 	const wreckType = entry ? typeOf(entry) : undefined;
 	const params = paramsFor(player, wreckType ? clampedMass(wreckType) : TOW.minWreckMass);
 	const rules = towRulesFor(params, TOW);
+	const holder = reservedFor(wreckId);
 	const verdict = validateTowLock(
 		{
 			wreckPosition: at,
 			wreckClaimed: entry?.towedBy !== undefined,
 			playerAlreadyTowing: active.has(player.UserId),
 			characterPosition: root ? toVec(root.Position) : undefined,
+			reservedForOther: holder !== undefined && holder !== player.UserId,
 		},
 		rules,
 	);
@@ -304,6 +311,7 @@ function handleLock(player: Player, wreckId: string): void {
 		return;
 	}
 	setTowedBy(wreckId, player.UserId);
+	const forcedAfter = Tutorial.overloadAfter(player, wreckId);
 	active.set(player.UserId, {
 		wreckId,
 		part,
@@ -313,10 +321,11 @@ function handleLock(player: Player, wreckId: string): void {
 		tension: new TensionMonitor(TOW),
 		rope: new ReelRope(params.ropeLength),
 		overspeed: new OverspeedMonitor(TOW.maxWreckSpeedStudsPerSecond),
+		forcedOverloadAt: forcedAfter !== undefined ? serverClock.now() + forcedAfter : undefined,
 	});
 	fireTowEvent(player, "locked", wreckId);
 	logFunnel(player, "first_lock");
-	Tutorial.advance(player, "locked");
+	Tutorial.advance(player, "locked", wreckId);
 }
 
 function handleDrop(player: Player, wreckId: string): void {
@@ -349,7 +358,8 @@ function sampleAll(): void {
 		if (root === undefined) continue;
 		const d = distance(root, position);
 		const raw = tensionOf(d, tow.rope.update(d), tow.params.tolerance);
-		if (tow.tension.add(raw, now)) dropTow(player, "overload");
+		const forced = tow.forcedOverloadAt !== undefined && now >= tow.forcedOverloadAt;
+		if (tow.tension.add(raw, now) || forced) dropTow(player, "overload");
 	}
 }
 

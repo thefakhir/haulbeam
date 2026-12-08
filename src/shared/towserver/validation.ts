@@ -46,6 +46,8 @@ export interface TowLockInput {
 	readonly playerAlreadyTowing: boolean;
 	/** Character root position, or undefined if the character is missing or dead. */
 	readonly characterPosition: Vec3 | undefined;
+	/** True when the wreck is held for another player (the first-session guide's scripted wrecks). */
+	readonly reservedForOther?: boolean;
 }
 
 /** Beam length + lock slack (4 studs) + drift tolerance. */
@@ -55,7 +57,7 @@ export function maxLockDistance(tow: TowConstants): number {
 
 export function validateTowLock(input: TowLockInput, tow: TowConstants): Verdict {
 	if (input.wreckPosition === undefined) return reject("no_wreck");
-	if (input.wreckClaimed) return reject("claimed");
+	if (input.wreckClaimed || input.reservedForOther === true) return reject("claimed");
 	if (input.playerAlreadyTowing) return reject("already_towing");
 	if (input.characterPosition === undefined || !isFiniteVec(input.characterPosition)) return reject("no_character");
 	if (!(distance(input.characterPosition, input.wreckPosition) <= maxLockDistance(tow))) return reject("out_of_range");

@@ -35,6 +35,11 @@ export const WRECK_ATTR = {
 	towedBy: "TowedBy",
 	/** Wreck type id (content/wrecks.json5). Slice 3. */
 	type: "WreckType",
+	/**
+	 * UserId of the only player who may tow it (the first-session guide's scripted wrecks), or
+	 * absent for a wreck anyone may tow. Other players' clients neither draw nor target it.
+	 */
+	reservedFor: "ReservedFor",
 } as const;
 
 /**

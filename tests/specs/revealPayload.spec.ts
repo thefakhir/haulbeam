@@ -92,6 +92,19 @@ describe("parseRevealPayload", (it) => {
 		expect(parseRevealPayload(withField("firstOfModel", undefined))).toBe(undefined);
 		expect(parseRevealPayload(withField("stored", undefined))).toBe(undefined);
 	});
+	it("accepts known mutations and rejects unknown, repeated or malformed ones (slice 8)", () => {
+		expect(parseRevealPayload(withField("muts", ["frosted"]))?.muts?.join(",")).toBe("frosted");
+		expect(parseRevealPayload(withField("muts", ["glittery"]))).toBe(undefined);
+		expect(parseRevealPayload(withField("muts", ["frosted", "frosted"]))).toBe(undefined);
+		expect(parseRevealPayload(withField("muts", "frosted"))).toBe(undefined);
+		expect(parseRevealPayload(withField("muts", { a: "frosted" }))).toBe(undefined);
+		expect(parseRevealPayload(withField("muts", [1]))).toBe(undefined);
+		expect(parseRevealPayload(withField("muts", ["frosted", "frosted", "frosted", "frosted", "frosted", "frosted"]))).toBe(undefined);
+	});
+	it("leaves muts out when the roll has none", () => {
+		expect(PAYLOAD.muts).toBe(undefined);
+		expect(parseRevealPayload(PAYLOAD)?.muts).toBe(undefined);
+	});
 });
 
 describe("formatRate", (it) => {
@@ -105,6 +118,10 @@ describe("formatRate", (it) => {
 });
 
 describe("revealCardView", (it) => {
+	it("adds each mutation to the line (slice 8: the guide's Frosted first catch)", () => {
+		const view = revealCardView(parseRevealPayload(withField("muts", ["frosted"]))!);
+		expect(view.subtitle).toBe("Common · Small · Frosted!");
+	});
 	it("names the bot with rarity and size, leaving out the Standard variant", () => {
 		const view = revealCardView(PAYLOAD);
 		expect(view.title).toBe("Rust Scuttler");

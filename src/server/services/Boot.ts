@@ -32,6 +32,8 @@ import * as Suit from "./Suit";
 import * as Tow from "./Tow";
 import * as Weather from "./Weather";
 import * as Training from "./Training";
+import * as Tutorial from "./Tutorial";
+import { buildAirlock } from "./Airlock";
 import { CHARACTER_GROUP, buildCapacitorRig, buildWorld } from "./World";
 import * as Zone from "./Zone";
 import { buildZoneWorld, dressZoneSurfaces, dressZones } from "./ZoneArt";
@@ -66,6 +68,8 @@ function onCharacter(player: Player, character: Model): void {
 			task.delay(RESPAWN_DELAY, () => loadCharacter(player));
 		});
 	}
+	// Slice 8: beside the player's own dock, facing the bay (and the first wreck for a new player).
+	Tutorial.placeCharacter(player, character);
 	if (player.GetAttribute(ATTR_READY) !== true) {
 		player.SetAttribute(ATTR_READY, true);
 	}
@@ -174,6 +178,8 @@ export function boot(): void {
 	PolicyGate.start();
 	RareFeed.start();
 	PhotoStage.start();
+	buildAirlock();
+	Tutorial.start();
 
 	Players.PlayerAdded.Connect(onPlayer);
 	Players.PlayerRemoving.Connect((player) => {

@@ -143,7 +143,15 @@ export const upgradesSchema = z.strictObject({
 		.length(UPGRADE_IDS.length),
 });
 
-export const FLAG_NAMES = ["debug.resetme", "debug.grant", "exchange.enabled", "rareFeed.enabled", "photoStage"] as const;
+export const FLAG_NAMES = [
+	"debug.resetme",
+	"debug.grant",
+	"exchange.enabled",
+	"rareFeed.enabled",
+	"photoStage",
+	"daily.enabled",
+	"decommission.enabled",
+] as const;
 
 export const flagsSchema = z.strictObject({
 	flags: z.strictObject({
@@ -152,6 +160,8 @@ export const flagsSchema = z.strictObject({
 		"exchange.enabled": z.boolean(),
 		"rareFeed.enabled": z.boolean(),
 		photoStage: z.boolean(),
+		"daily.enabled": z.boolean(),
+		"decommission.enabled": z.boolean(),
 	}),
 	debugUniverseIds: z.array(wholePositive),
 	debugGrantMax: wholePositive,

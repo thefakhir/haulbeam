@@ -93,10 +93,20 @@ export interface ProfileV1 {
 	/** Unix seconds of the last save or load. Offline time counts from here. */
 	lastSeen: number;
 	/**
-	 * The first-time guide's step (shared/tutorial/steps): "grab", "bring" or "done". A string:
+	 * The first-time guide's step (shared/tutorial/steps): "grab", "bring", ... "done". A string:
 	 * a save may hold a step this build lacks; read it through normalizeTutorialStep.
 	 */
 	tutorialStep: string;
+	/**
+	 * Wrecks docked over the profile's life (slice 8). Never goes down; the 5th unseals the
+	 * airlock (shared/tutorial/airlock). Saves from before it are seeded from ledger.botsMinted.
+	 */
+	towsDocked: number;
+	/**
+	 * The guide's first-upgrade price (shared/tutorial/price), saved when the guide's upgrade step
+	 * starts and cleared when it ends, so a rejoin keeps it. Absent outside that step.
+	 */
+	tutorialUpgradePrice?: number;
 	/** Seconds played over all sessions (slice 10: KZ-4 trades after 15 minutes of play). */
 	playSeconds: number;
 	/** KZ-4 Exchange caps (slice 10), kept in the save so a rejoin cannot reset them. */
@@ -156,6 +166,7 @@ export function newProfile(): ProfileV1 {
 		settings: { lite: "auto", suit: true, fadeBots: true, feedOptOut: false },
 		lastSeen: 0,
 		tutorialStep: FIRST_STEP,
+		towsDocked: 0,
 		playSeconds: 0,
 		exchange: emptyExchangeCaps(),
 	};
