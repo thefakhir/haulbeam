@@ -321,7 +321,8 @@ function place(m: Menu): void {
 	panel.Position = UDim2.fromOffset(fit.rect.x + fit.rect.w / 2, fit.rect.y + fit.rect.h / 2);
 	m.scale.Scale = fit.scale;
 	// The X stays 44 px on screen, for touch, however far the panel is scaled down.
-	const px = RAIL.closePx / fit.scale;
+	// Offsets are whole pixels, so round up: rounding down would draw it just under 44 px.
+	const px = math.ceil(RAIL.closePx / fit.scale);
 	m.closeButton.Size = UDim2.fromOffset(px, px);
 }
 
