@@ -1,13 +1,13 @@
-// The Settings screen shell (slice 1b) with its first page, Credits. A "Settings" button in the
-// top-right corner opens a glass panel with a tab row and the page. The menu rail (MenuRail.ts)
-// owns opening and closing: the button again, the panel's X, Escape or the gamepad B button hide
-// it, and opening another menu closes it. Pages are registered by name with addPage; code that starts before the screen exists
+// The Settings screen shell (slice 1b) with its first page, Credits. The SETTINGS button on the
+// menu rail (MenuRail.ts) opens a glass panel with a tab row and the page. The rail owns opening
+// and closing: the button again, the panel's X, Escape or the gamepad B button hide it, and
+// opening another menu closes it. Pages are registered by name with addPage; code that starts before the screen exists
 // (slice 2's Lite setting) uses whenSettings.
 // Credits shows every source (CC-BY lines first, in full) from the generated credits.
 import { CREDITS } from "shared/generated/art";
 import { creditRows, SETTINGS_PAGE_TITLES } from "shared/ui/credits";
 import { registerMenu } from "./MenuRail";
-import { button, COLORS, glassPanel, SPACE, titleFont, TYPE_SIZE, uiFont } from "./theme";
+import { COLORS, glassPanel, SPACE, titleFont, TYPE_SIZE, uiFont } from "./theme";
 
 export interface SettingsScreen {
 	open(): void;
@@ -55,12 +55,6 @@ export function whenSettings(fn: (s: SettingsScreen) => void): void {
 }
 
 export function createSettings(gui: ScreenGui): SettingsScreen {
-	const toggle = button("SettingsButton", "Settings", "secondary", gui);
-	toggle.AnchorPoint = new Vector2(1, 0);
-	toggle.Position = new UDim2(1, -16, 0, 16);
-	toggle.Size = UDim2.fromOffset(120, 48);
-	toggle.TextSize = TYPE_SIZE.body;
-
 	const panel = glassPanel("SettingsPanel", gui);
 	panel.AnchorPoint = new Vector2(0.5, 0.5);
 	panel.Position = UDim2.fromScale(0.5, 0.5);
@@ -139,7 +133,8 @@ export function createSettings(gui: ScreenGui): SettingsScreen {
 		if (pages.size() === 1) show(id);
 	}
 
-	const menu = registerMenu({ id: "settings", button: toggle, panel, place: "center" });
+	// The rail's last button: it sat in the top-right corner, where Roblox's player list covers it.
+	const menu = registerMenu({ id: "settings", order: 90, label: "SETTINGS", panel, place: "center" });
 	addPage("credits", SETTINGS_PAGE_TITLES.credits, buildCredits);
 
 	const created: SettingsScreen = {

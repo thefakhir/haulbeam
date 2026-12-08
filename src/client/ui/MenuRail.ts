@@ -9,9 +9,10 @@
 //
 //   const menu = registerMenu({ id: "shop", order: 50, label: "SHOP", panel: frame, onOpen: refresh });
 //
-// - `order` sets the button's place on the rail, top to bottom (UPGRADES 10, ODDS 20, ZONES 30;
-//   leave gaps). `button` adopts a button you built yourself instead of `label` (Settings does),
+// - `order` sets the button's place on the rail, top to bottom (UPGRADES 10, ODDS 20, ZONES 30,
+//   SETTINGS 90 last; leave gaps). `button` adopts a button you built yourself instead of `label`,
 //   and a menu opened only from the world (a ProximityPrompt) passes neither.
+// - onMenuChange(fn) tells other HUD when a menu opens or closes (the first-time guide hides).
 // - Never set the panel's Visible yourself: call menu.open(), menu.close() or menu.toggle(), so
 //   the other menus close and the button's highlight stays right. tests/node/menuRail.test.ts
 //   fails on a menu module that toggles its own panel.
@@ -80,6 +81,7 @@ interface Menu {
 }
 
 const CLOSE_ACTION = "HaulbeamMenuClose";
+const listeners = new Array<(open: string | undefined) => void>();
 const menus = new Map<string, Menu>();
 let current: string | undefined;
 let rail: ScrollingFrame | undefined;
@@ -106,6 +108,8 @@ function ensureRail(): ScrollingFrame {
 	gui.ResetOnSpawn = false;
 	gui.IgnoreGuiInset = false;
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling;
+	// Above the HUD, so a wide HUD card (the first-time guide on a phone) never covers a menu button.
+	gui.DisplayOrder = 5;
 	gui.Parent = Players.LocalPlayer.WaitForChild("PlayerGui");
 	railGui = gui;
 
@@ -316,6 +320,9 @@ function place(m: Menu): void {
 	panel.AnchorPoint = new Vector2(0.5, 0.5);
 	panel.Position = UDim2.fromOffset(fit.rect.x + fit.rect.w / 2, fit.rect.y + fit.rect.h / 2);
 	m.scale.Scale = fit.scale;
+	// The X stays 44 px on screen, for touch, however far the panel is scaled down.
+	const px = RAIL.closePx / fit.scale;
+	m.closeButton.Size = UDim2.fromOffset(px, px);
 }
 
 function show(m: Menu): void {
@@ -370,6 +377,7 @@ function apply(c: MenuChange): void {
 		drawButton(shown);
 	}
 	if ((was === undefined) !== (current === undefined)) bindClose(current !== undefined);
+	if (was !== current) for (const fn of listeners) fn(current);
 }
 
 /** Registers a menu panel with the rail. See the top of this file. */
@@ -406,6 +414,11 @@ export function registerMenu(entry: MenuEntry): MenuHandle {
 		toggle: () => apply(pressMenu(current, entry.id)),
 		isOpen: () => current === entry.id,
 	};
+}
+
+/** Calls fn with the open menu's id (or undefined) whenever it changes, e.g. to step HUD aside. */
+export function onMenuChange(fn: (open: string | undefined) => void): void {
+	listeners.push(fn);
 }
 
 /** The id of the open menu, if any (for tests and the play test). */

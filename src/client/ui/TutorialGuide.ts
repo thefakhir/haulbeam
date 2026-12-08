@@ -21,6 +21,7 @@ import {
 	isTutorialStep,
 	tutorialPrompt,
 } from "shared/tutorial/steps";
+import { onMenuChange } from "./MenuRail";
 import { COLORS, MIN_TEXT_PX, TYPE_SIZE, glassPanel, uiFont } from "./theme";
 
 /** Seconds the "Landed!" message stays. */
@@ -138,8 +139,10 @@ export function startTutorialGuide(gui: ScreenGui, deps: TutorialGuideDeps): voi
 	let beacon: Model | undefined;
 	let landedUntil = 0;
 
+	// The guide steps aside while the player has a menu open, so it never covers the panel.
+	let menuOpen = false;
 	function show(prompt: TutorialPrompt | undefined) {
-		panel.Visible = prompt !== undefined;
+		panel.Visible = prompt !== undefined && !menuOpen;
 		if (prompt === undefined) return;
 		title.Text = prompt.title;
 		hint.Text = prompt.hint;
@@ -156,6 +159,11 @@ export function startTutorialGuide(gui: ScreenGui, deps: TutorialGuideDeps): voi
 		if (beacon !== undefined || !typeIs(plot, "number")) return;
 		beacon = buildBeacon(plot);
 	}
+
+	onMenuChange((id) => {
+		menuOpen = id !== undefined;
+		render();
+	});
 
 	function render() {
 		if (step === undefined) return;
