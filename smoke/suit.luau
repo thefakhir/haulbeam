@@ -137,6 +137,18 @@ local function collidable(character: Model): { [BasePart]: boolean }
 	return out
 end
 
+-- The mass that moves the body: every part that is not Massless. (The stand-in's root is anchored
+-- so it does not fall, which makes AssemblyMass infinite, so the parts are summed instead.)
+local function bodyMass(character: Model): number
+	local total = 0
+	for _, d in character:GetDescendants() do
+		if d:IsA("BasePart") and not d.Massless then
+			total += d:GetMass()
+		end
+	end
+	return total
+end
+
 local function inside(part: BasePart, point: Vector3): boolean
 	local p = part.CFrame:PointToObjectSpace(point)
 	local h = part.Size / 2
@@ -152,7 +164,7 @@ local function dress(label: string, description: HumanoidDescription, rigType: E
 	character.Parent = Workspace
 	local humanoid = character:FindFirstChildOfClass("Humanoid") :: Humanoid
 	local own = builder.ownDescription(character)
-	local massBefore = root.AssemblyMass
+	local massBefore = bodyMass(character)
 	local rootBefore = root.AssemblyRootPart
 	local collideBefore = collidable(character)
 	local handName = if rigType == Enum.HumanoidRigType.R15 then "RightHand" else "Right Arm"
@@ -187,8 +199,8 @@ local function dress(label: string, description: HumanoidDescription, rigType: E
 		label .. ": within budget (" .. parts .. " parts, " .. lights .. " lights)"
 	)
 	check(
-		math.abs(root.AssemblyMass - massBefore) < 1e-3,
-		label .. ": body mass unchanged (" .. massBefore .. " -> " .. root.AssemblyMass .. ")"
+		math.abs(bodyMass(character) - massBefore) < 1e-3,
+		label .. ": body mass unchanged (" .. massBefore .. " -> " .. bodyMass(character) .. ")"
 	)
 	check(root.AssemblyRootPart == rootBefore, label .. ": assembly root unchanged")
 	local collideAfter = collidable(character)
