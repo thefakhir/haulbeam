@@ -4,9 +4,11 @@
 // Registry; slice 9a the update banner.
 import { CONTENT_VERSION } from "shared/version";
 import { startCollectionClient } from "./collectionClient";
+import { startSpaceBackdrop } from "./controllers/SpaceBackdrop";
 import { startZoneLook } from "./controllers/ZoneLook";
 import { startFleetClient } from "./fleetClient";
 import { startRegistryClient } from "./registryClient";
+import { startSuitClient } from "./suitClient";
 import { startTowClient } from "./towClient";
 import { startTrainingClient } from "./trainingClient";
 import { startZoneClient } from "./zoneClient";
@@ -15,8 +17,10 @@ import { startRetireBanner } from "./ui/RetireBanner";
 print(`[Haulbeam] client started, content version ${CONTENT_VERSION}`);
 
 startZoneLook("dockRing");
+startSpaceBackdrop("dockRing");
 const lite = startFleetClient();
 startTowClient(startTrainingClient(lite));
+startSuitClient(lite);
 startCollectionClient();
 startZoneClient();
 startRegistryClient();

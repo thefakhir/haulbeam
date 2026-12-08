@@ -5,8 +5,8 @@
 /** The five material slots of the art bible (3.1). */
 export type SlotName = "primary" | "secondary" | "trim" | "glow" | "glass";
 
-export type ArtModelKey = "dock_platform" | "pad_dock" | "ship_salvage_tug" | "ship_beam_emitter" | "hull_fragment_window" | "hull_fragment_rib" | "debris_dish_broken" | "debris_pipe_elbow" | "debris_tank_cracked" | "scuttler_rustback" | "pickup_scrap_cluster" | "capacitor_rig" | "pickup_power_cell" | "scuttler_platebug" | "scuttler_spindle" | "scuttler_pincer" | "scuttler_dishback" | "walker_stomper" | "walker_hopper" | "walker_brawler" | "walker_trekker" | "walker_strider" | "orbiter_lens" | "orbiter_halo" | "orbiter_pip" | "orbiter_gyro" | "orbiter_shard" | "hauler_dozer" | "hauler_grabber" | "hauler_scooper" | "hauler_lifter" | "hauler_driller" | "driftling_jelly" | "driftling_wisp" | "driftling_lantern" | "driftling_bell" | "driftling_bloom" | "pad_relay" | "env_ice_shard" | "env_ice_floe" | "env_asteroid_ice" | "env_planet_ice" | "env_rust_crawler" | "env_rust_mesa" | "env_crater_rust" | "env_asteroid_rust" | "env_planet_rustmoon" | "env_station_chunk_a" | "env_station_chunk_b" | "env_asteroid_dock" | "env_ring_station" | "env_planet_ringed" | "dock_registry_console";
-export type ArtImageKey = "sky_dockRing_Bk" | "sky_dockRing_Dn" | "sky_dockRing_Ft" | "sky_dockRing_Lf" | "sky_dockRing_Rt" | "sky_dockRing_Up" | "deck_tread_color" | "hull_plating_color" | "sky_iceBelt_Bk" | "sky_iceBelt_Dn" | "sky_iceBelt_Ft" | "sky_iceBelt_Lf" | "sky_iceBelt_Rt" | "sky_iceBelt_Up" | "sky_rustMoon_Bk" | "sky_rustMoon_Dn" | "sky_rustMoon_Ft" | "sky_rustMoon_Lf" | "sky_rustMoon_Rt" | "sky_rustMoon_Up" | "grating_color" | "rock_color" | "beam_chevron" | "frame_common" | "frame_uncommon" | "frame_rare" | "frame_epic" | "frame_legendary" | "emblem_scuttlers" | "emblem_walkers" | "emblem_orbiters" | "emblem_haulers" | "emblem_driftlings";
+export type ArtModelKey = "dock_platform" | "pad_dock" | "ship_salvage_tug" | "ship_beam_emitter" | "hull_fragment_window" | "hull_fragment_rib" | "debris_dish_broken" | "debris_pipe_elbow" | "debris_tank_cracked" | "scuttler_rustback" | "pickup_scrap_cluster" | "capacitor_rig" | "pickup_power_cell" | "scuttler_platebug" | "scuttler_spindle" | "scuttler_pincer" | "scuttler_dishback" | "walker_stomper" | "walker_hopper" | "walker_brawler" | "walker_trekker" | "walker_strider" | "orbiter_lens" | "orbiter_halo" | "orbiter_pip" | "orbiter_gyro" | "orbiter_shard" | "hauler_dozer" | "hauler_grabber" | "hauler_scooper" | "hauler_lifter" | "hauler_driller" | "driftling_jelly" | "driftling_wisp" | "driftling_lantern" | "driftling_bell" | "driftling_bloom" | "pad_relay" | "env_ice_shard" | "env_ice_floe" | "env_asteroid_ice" | "env_planet_ice" | "env_rust_crawler" | "env_rust_mesa" | "env_crater_rust" | "env_asteroid_rust" | "env_planet_rustmoon" | "env_station_chunk_a" | "env_station_chunk_b" | "env_asteroid_dock" | "env_ring_station" | "env_planet_ringed" | "dock_registry_console" | "suit_kit";
+export type ArtImageKey = "sky_dockRing_Bk" | "sky_dockRing_Dn" | "sky_dockRing_Ft" | "sky_dockRing_Lf" | "sky_dockRing_Rt" | "sky_dockRing_Up" | "deck_tread_color" | "hull_plating_color" | "sky_iceBelt_Bk" | "sky_iceBelt_Dn" | "sky_iceBelt_Ft" | "sky_iceBelt_Lf" | "sky_iceBelt_Rt" | "sky_iceBelt_Up" | "sky_rustMoon_Bk" | "sky_rustMoon_Dn" | "sky_rustMoon_Ft" | "sky_rustMoon_Lf" | "sky_rustMoon_Rt" | "sky_rustMoon_Up" | "grating_color" | "rock_color" | "beam_chevron" | "frame_common" | "frame_uncommon" | "frame_rare" | "frame_epic" | "frame_legendary" | "emblem_scuttlers" | "emblem_walkers" | "emblem_orbiters" | "emblem_haulers" | "emblem_driftlings" | "backdrop_bh_disk" | "backdrop_bh_core";
 
 /** One mesh object of a model: its slot and its colour from the .glb (sRGB #RRGGBB). */
 export interface ArtPart {
@@ -90,6 +90,7 @@ export const ART_MODEL_KEYS: ReadonlyArray<ArtModelKey> = [
 	"env_ring_station",
 	"env_planet_ringed",
 	"dock_registry_console",
+	"suit_kit",
 ];
 
 export const ART_MODELS: { readonly [K in ArtModelKey]: ArtModel } = {
@@ -790,29 +791,51 @@ export const ART_MODELS: { readonly [K in ArtModelKey]: ArtModel } = {
 		boundsMin: { x: -3.75, y: 0, z: -2.894 },
 		boundsMax: { x: 3.75, y: 5, z: 2.894 },
 	},
+	suit_kit: {
+		key: "suit_kit",
+		path: "ship-beam-props/suit_kit.glb",
+		assetId: 75006379253664,
+		parts: [
+			{ name: "glass_visor", slot: "glass", colorHex: "#0E0824", alpha: 0.55 },
+			{ name: "glow_helmet", slot: "glow", colorHex: "#3FF0FF", alpha: 1 },
+			{ name: "glow_pack", slot: "glow", colorHex: "#3FF0FF", alpha: 1 },
+			{ name: "glow_wrist", slot: "glow", colorHex: "#3FF0FF", alpha: 1 },
+			{ name: "secondary_helmet", slot: "secondary", colorHex: "#E6E2D6", alpha: 1 },
+			{ name: "secondary_pack", slot: "secondary", colorHex: "#E6E2D6", alpha: 1 },
+			{ name: "trim_belt", slot: "trim", colorHex: "#343A4E", alpha: 1 },
+			{ name: "trim_boot_l", slot: "trim", colorHex: "#343A4E", alpha: 1 },
+			{ name: "trim_boot_r", slot: "trim", colorHex: "#343A4E", alpha: 1 },
+			{ name: "trim_cuff", slot: "trim", colorHex: "#343A4E", alpha: 1 },
+			{ name: "trim_helmet", slot: "trim", colorHex: "#343A4E", alpha: 1 },
+			{ name: "trim_pack", slot: "trim", colorHex: "#343A4E", alpha: 1 },
+			{ name: "trim_wrist", slot: "trim", colorHex: "#343A4E", alpha: 1 },
+		],
+		boundsMin: { x: -2.06, y: 0, z: -0.92 },
+		boundsMax: { x: 2.08, y: 6.2, z: 1.23 },
+	},
 };
 
 export const ART_IMAGES: { readonly [K in ArtImageKey]: ArtImage } = {
-	sky_dockRing_Bk: { key: "sky_dockRing_Bk", path: "environment/sky/dockRing/sky_dockRing_Bk.png", assetId: 135233417425010 },
-	sky_dockRing_Dn: { key: "sky_dockRing_Dn", path: "environment/sky/dockRing/sky_dockRing_Dn.png", assetId: 113898403428916 },
-	sky_dockRing_Ft: { key: "sky_dockRing_Ft", path: "environment/sky/dockRing/sky_dockRing_Ft.png", assetId: 81618717779602 },
-	sky_dockRing_Lf: { key: "sky_dockRing_Lf", path: "environment/sky/dockRing/sky_dockRing_Lf.png", assetId: 92224819105017 },
-	sky_dockRing_Rt: { key: "sky_dockRing_Rt", path: "environment/sky/dockRing/sky_dockRing_Rt.png", assetId: 91893885157161 },
-	sky_dockRing_Up: { key: "sky_dockRing_Up", path: "environment/sky/dockRing/sky_dockRing_Up.png", assetId: 137553444398788 },
+	sky_dockRing_Bk: { key: "sky_dockRing_Bk", path: "environment/sky/dockRing/sky_dockRing_Bk.png", assetId: 82048615180321 },
+	sky_dockRing_Dn: { key: "sky_dockRing_Dn", path: "environment/sky/dockRing/sky_dockRing_Dn.png", assetId: 92642847256157 },
+	sky_dockRing_Ft: { key: "sky_dockRing_Ft", path: "environment/sky/dockRing/sky_dockRing_Ft.png", assetId: 78650829377696 },
+	sky_dockRing_Lf: { key: "sky_dockRing_Lf", path: "environment/sky/dockRing/sky_dockRing_Lf.png", assetId: 78678499155877 },
+	sky_dockRing_Rt: { key: "sky_dockRing_Rt", path: "environment/sky/dockRing/sky_dockRing_Rt.png", assetId: 121006061610963 },
+	sky_dockRing_Up: { key: "sky_dockRing_Up", path: "environment/sky/dockRing/sky_dockRing_Up.png", assetId: 135254313832913 },
 	deck_tread_color: { key: "deck_tread_color", path: "environment/materials/deck_tread/deck_tread_color.png", assetId: 82026218629412 },
 	hull_plating_color: { key: "hull_plating_color", path: "environment/materials/hull_plating/hull_plating_color.png", assetId: 115804066686831 },
-	sky_iceBelt_Bk: { key: "sky_iceBelt_Bk", path: "environment/sky/iceBelt/sky_iceBelt_Bk.png", assetId: 91614155291501 },
-	sky_iceBelt_Dn: { key: "sky_iceBelt_Dn", path: "environment/sky/iceBelt/sky_iceBelt_Dn.png", assetId: 126955307048771 },
-	sky_iceBelt_Ft: { key: "sky_iceBelt_Ft", path: "environment/sky/iceBelt/sky_iceBelt_Ft.png", assetId: 108134067382663 },
-	sky_iceBelt_Lf: { key: "sky_iceBelt_Lf", path: "environment/sky/iceBelt/sky_iceBelt_Lf.png", assetId: 96526955164081 },
-	sky_iceBelt_Rt: { key: "sky_iceBelt_Rt", path: "environment/sky/iceBelt/sky_iceBelt_Rt.png", assetId: 72939779485365 },
-	sky_iceBelt_Up: { key: "sky_iceBelt_Up", path: "environment/sky/iceBelt/sky_iceBelt_Up.png", assetId: 124026322436334 },
-	sky_rustMoon_Bk: { key: "sky_rustMoon_Bk", path: "environment/sky/rustMoon/sky_rustMoon_Bk.png", assetId: 100997310295928 },
-	sky_rustMoon_Dn: { key: "sky_rustMoon_Dn", path: "environment/sky/rustMoon/sky_rustMoon_Dn.png", assetId: 109395448011974 },
-	sky_rustMoon_Ft: { key: "sky_rustMoon_Ft", path: "environment/sky/rustMoon/sky_rustMoon_Ft.png", assetId: 80802953453947 },
-	sky_rustMoon_Lf: { key: "sky_rustMoon_Lf", path: "environment/sky/rustMoon/sky_rustMoon_Lf.png", assetId: 113204583163132 },
-	sky_rustMoon_Rt: { key: "sky_rustMoon_Rt", path: "environment/sky/rustMoon/sky_rustMoon_Rt.png", assetId: 93703327360522 },
-	sky_rustMoon_Up: { key: "sky_rustMoon_Up", path: "environment/sky/rustMoon/sky_rustMoon_Up.png", assetId: 73264304299887 },
+	sky_iceBelt_Bk: { key: "sky_iceBelt_Bk", path: "environment/sky/iceBelt/sky_iceBelt_Bk.png", assetId: 106580955300065 },
+	sky_iceBelt_Dn: { key: "sky_iceBelt_Dn", path: "environment/sky/iceBelt/sky_iceBelt_Dn.png", assetId: 114444697749019 },
+	sky_iceBelt_Ft: { key: "sky_iceBelt_Ft", path: "environment/sky/iceBelt/sky_iceBelt_Ft.png", assetId: 82112641377526 },
+	sky_iceBelt_Lf: { key: "sky_iceBelt_Lf", path: "environment/sky/iceBelt/sky_iceBelt_Lf.png", assetId: 101691693907835 },
+	sky_iceBelt_Rt: { key: "sky_iceBelt_Rt", path: "environment/sky/iceBelt/sky_iceBelt_Rt.png", assetId: 123829039143442 },
+	sky_iceBelt_Up: { key: "sky_iceBelt_Up", path: "environment/sky/iceBelt/sky_iceBelt_Up.png", assetId: 134174753806991 },
+	sky_rustMoon_Bk: { key: "sky_rustMoon_Bk", path: "environment/sky/rustMoon/sky_rustMoon_Bk.png", assetId: 111741565332176 },
+	sky_rustMoon_Dn: { key: "sky_rustMoon_Dn", path: "environment/sky/rustMoon/sky_rustMoon_Dn.png", assetId: 125198865863116 },
+	sky_rustMoon_Ft: { key: "sky_rustMoon_Ft", path: "environment/sky/rustMoon/sky_rustMoon_Ft.png", assetId: 95843127308507 },
+	sky_rustMoon_Lf: { key: "sky_rustMoon_Lf", path: "environment/sky/rustMoon/sky_rustMoon_Lf.png", assetId: 117705165911854 },
+	sky_rustMoon_Rt: { key: "sky_rustMoon_Rt", path: "environment/sky/rustMoon/sky_rustMoon_Rt.png", assetId: 130407070264542 },
+	sky_rustMoon_Up: { key: "sky_rustMoon_Up", path: "environment/sky/rustMoon/sky_rustMoon_Up.png", assetId: 94835123203787 },
 	grating_color: { key: "grating_color", path: "environment/materials/grating/grating_color.png", assetId: 138845230792711 },
 	rock_color: { key: "rock_color", path: "environment/materials/rock/rock_color.png", assetId: 83441319395405 },
 	beam_chevron: { key: "beam_chevron", path: "ui/beam_chevron.png", assetId: 115703738412130 },
@@ -826,6 +849,8 @@ export const ART_IMAGES: { readonly [K in ArtImageKey]: ArtImage } = {
 	emblem_orbiters: { key: "emblem_orbiters", path: "ui/emblem_orbiters.png", assetId: 106338755022631 },
 	emblem_haulers: { key: "emblem_haulers", path: "ui/emblem_haulers.png", assetId: 105061149683252 },
 	emblem_driftlings: { key: "emblem_driftlings", path: "ui/emblem_driftlings.png", assetId: 123416698588589 },
+	backdrop_bh_disk: { key: "backdrop_bh_disk", path: "environment/backdrop/backdrop_bh_disk.png", assetId: 75729633921189 },
+	backdrop_bh_core: { key: "backdrop_bh_core", path: "environment/backdrop/backdrop_bh_core.png", assetId: 83503458072910 },
 };
 
 /** Wreck type id -> the models its wrecks can look like (content/art.json5). */

@@ -70,6 +70,8 @@
     { key: "env_planet_ringed", path: "environment/env_planet_ringed.glb" },
     // Slice 7: the Registry terminal on the dock.
     { key: "dock_registry_console", path: "ship-beam-props/dock_registry_console.glb" },
+    // The space suit every player wears (src/server/services/SuitBuilder.ts).
+    { key: "suit_kit", path: "ship-beam-props/suit_kit.glb" },
   ],
   images: [
     // Dock Ring sky faces (art/src/environment/sky.py).
@@ -115,6 +117,10 @@
     { key: "emblem_orbiters", path: "ui/emblem_orbiters.png" },
     { key: "emblem_haulers", path: "ui/emblem_haulers.png" },
     { key: "emblem_driftlings", path: "ui/emblem_driftlings.png" },
+    // The black hole of the space backdrop (art/src/environment/backdrop.py): the disk the client
+    // turns on a tilted plane, and the camera-facing core (shadow, photon ring, glow).
+    { key: "backdrop_bh_disk", path: "environment/backdrop/backdrop_bh_disk.png" },
+    { key: "backdrop_bh_core", path: "environment/backdrop/backdrop_bh_core.png" },
   ],
   // Wreck type id (content/wrecks.json5) -> the models its wrecks can look like. The hitbox stays
   // the wreck type's box; the mesh is scaled to fit it (shared/art/fit.ts).

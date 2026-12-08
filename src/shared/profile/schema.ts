@@ -83,7 +83,8 @@ export interface ProfileV1 {
 	cosmetics: CosmeticsState;
 	/** Offline income waiting on the "While you were away" claim, in Scrap. */
 	offlinePending: number;
-	settings: { lite: LiteSetting };
+	/** suit: "Wear space suit"; absent in older saves (Reconcile fills it), read through suitOn. */
+	settings: { lite: LiteSetting; suit?: boolean };
 	/** Unix seconds of the last save or load. Offline time counts from here. */
 	lastSeen: number;
 	/**
@@ -123,7 +124,7 @@ export function newProfile(): ProfileV1 {
 		registry: {},
 		cosmetics: { owned: [], equipped: {} },
 		offlinePending: 0,
-		settings: { lite: "auto" },
+		settings: { lite: "auto", suit: true },
 		lastSeen: 0,
 		tutorialStep: FIRST_STEP,
 	};
