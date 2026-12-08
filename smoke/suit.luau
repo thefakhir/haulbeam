@@ -7,7 +7,7 @@
 --      Every suit part is unanchored, Massless, with CanCollide, CanQuery and CanTouch off, and
 --      welded to a body part. The body's mass, assembly root, collidable parts and hands are
 --      unchanged. The helmet encloses the head. The suit stays inside the per-player budget
---      (parts and lights). The body is suit-coloured with no clothes or accessories.
+--      (parts and lights). The visor faces forward and the pack sits on the back. The body is suit-coloured with no clothes or accessories.
 --   4. Taking the suit off removes every suit part and gives back the body's own colours.
 -- Prints "SMOKE PASS" or one "SMOKE FAIL: ..." line per failed check, and returns true only when
 -- every check passed.
@@ -223,6 +223,15 @@ local function dress(label: string, description: HumanoidDescription, rigType: E
 	local helmet = suit and suit:FindFirstChild("secondary_helmet")
 	local head = character:FindFirstChild("Head") :: BasePart
 	check(helmet ~= nil and inside(helmet, head.Position), label .. ": the helmet encloses the head")
+	-- The visor faces forward: in front of the head (the head's -Z), not behind it.
+	local visor = suit and suit:FindFirstChild("glass_visor")
+	check(
+		visor ~= nil and head.CFrame:PointToObjectSpace(visor.Position).Z < -head.Size.Z * 0.3,
+		label .. ": the visor is in front of the face"
+	)
+	local pack = suit and suit:FindFirstChild("secondary_pack")
+	local torso = (character:FindFirstChild("UpperTorso") or character:FindFirstChild("Torso")) :: BasePart
+	check(pack ~= nil and torso.CFrame:PointToObjectSpace(pack.Position).Z > 0, label .. ": the pack is on the back")
 	local colors = character:FindFirstChildOfClass("BodyColors")
 	check(
 		colors ~= nil and sameColor(colors.TorsoColor3, SUIT_COLOR) and sameColor(colors.LeftLegColor3, SUIT_COLOR),

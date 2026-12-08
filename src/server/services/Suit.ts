@@ -34,8 +34,13 @@ function current(player: Player, character: Model): boolean {
 	return player.Parent === Players && player.Character === character && character.Parent !== undefined;
 }
 
+/**
+ * Waits for a new character's own appearance. CharacterAdded fires just before the character is
+ * parented to the Workspace, so it first waits for the parent too.
+ */
 function waitAppearance(player: Player, character: Model): void {
 	const deadline = os.clock() + APPEARANCE_WAIT_SECONDS;
+	while (character.Parent === undefined && player.Character === character && os.clock() < deadline) task.wait(0.1);
 	while (os.clock() < deadline && current(player, character)) {
 		if (player.HasAppearanceLoaded() && character.FindFirstChildOfClass("Humanoid") !== undefined) return;
 		task.wait(0.2);

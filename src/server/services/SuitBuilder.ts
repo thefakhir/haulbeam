@@ -123,7 +123,8 @@ export function buildSuitPieces(character: Model, template: Model): number {
 		part.Massless = true;
 		part.CastShadow = false;
 		part.Size = new Vector3(fit.size[0], fit.size[1], fit.size[2]);
-		const c0 = new CFrame(fit.offset[0], fit.offset[1], fit.offset[2]);
+		// Keep the template part's own turn (AssetLoader turns imported meshes to face -Z).
+		const c0 = new CFrame(fit.offset[0], fit.offset[1], fit.offset[2]).mul(src.CFrame.Rotation);
 		part.CFrame = anchor.CFrame.mul(c0);
 		part.SetAttribute(SUIT_LITE_ATTR, piece.lite);
 		const weld = new Instance("Weld");
