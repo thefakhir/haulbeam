@@ -50,7 +50,16 @@ export const TOW_ATTR = {
 	speed: "TowSpeed",
 	/** Mass band id (light, medium, heavy). */
 	band: "MassBand",
+	/**
+	 * CFrame the wreck flies to once it has docked (the pad its bot reboots on). Set by the server
+	 * when the dock lands; the part is anchored by then and removed a moment later, and each
+	 * client moves its own view of it there (client DockFlight).
+	 */
+	dockTarget: "DockTarget",
 } as const;
+
+/** Seconds a docked wreck takes to fly to its pad on the client. */
+export const DOCK_FLIGHT_SECONDS = 0.35;
 
 /** ReplicatedStorage folder holding the tow remotes. */
 export const REMOTES_FOLDER = "Remotes";
@@ -82,7 +91,10 @@ export function isTowEventKind(value: unknown): value is TowEventKind {
 /** Player attribute the server sets to true once the world and profile are ready. */
 export const ATTR_READY = "Ready";
 
-/** Workspace part marking the dock bay volume (its box is the bay). */
+/**
+ * Name of the see-through parts that show the dock bays: the central one in Workspace, and one
+ * in each dock plot. The boxes themselves come from shared/tow/bay, not from the parts.
+ */
 export const DOCK_BAY_PART = "DockBay";
 
 function toVector3(v: Vec3): Vector3 {
@@ -101,17 +113,26 @@ export function writeWreckSpec(
 	colorHex: string,
 	typeId?: string,
 ): void {
+	writeDriftSpec(entry, spec);
+	entry.SetAttribute(WRECK_ATTR.size, size);
+	entry.SetAttribute(WRECK_ATTR.colorHex, colorHex);
+	entry.SetAttribute(WRECK_ATTR.towedBy, 0);
+	if (typeId !== undefined) entry.SetAttribute(WRECK_ATTR.type, typeId);
+}
+
+/**
+ * Server side: write only the drift path (a dropped wreck's new hover spec). TowedBy, size,
+ * colour and type are left as they are. SpawnTime is written last: clients re-read the whole
+ * spec on every attribute change, and the new spawn time is what moves the wreck.
+ */
+export function writeDriftSpec(entry: Instance, spec: DriftSpec): void {
 	entry.SetAttribute(WRECK_ATTR.seed, spec.seed);
-	entry.SetAttribute(WRECK_ATTR.spawnTime, spec.spawnTime);
 	entry.SetAttribute(WRECK_ATTR.from, toVector3(spec.from));
 	entry.SetAttribute(WRECK_ATTR.to, toVector3(spec.to));
 	entry.SetAttribute(WRECK_ATTR.travelSeconds, spec.travelSeconds);
 	if (spec.amplitude !== undefined) entry.SetAttribute(WRECK_ATTR.amplitude, spec.amplitude);
 	if (spec.period !== undefined) entry.SetAttribute(WRECK_ATTR.period, spec.period);
-	entry.SetAttribute(WRECK_ATTR.size, size);
-	entry.SetAttribute(WRECK_ATTR.colorHex, colorHex);
-	entry.SetAttribute(WRECK_ATTR.towedBy, 0);
-	if (typeId !== undefined) entry.SetAttribute(WRECK_ATTR.type, typeId);
+	entry.SetAttribute(WRECK_ATTR.spawnTime, spec.spawnTime);
 }
 
 /** Client side: read a WreckFeed entry's drift spec, or undefined if it is incomplete. */

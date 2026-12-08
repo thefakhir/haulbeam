@@ -47,9 +47,21 @@ export interface BeamStyle {
 	readonly flicker: boolean;
 }
 
-export function beamStyle(tension: number, lite: boolean): BeamStyle {
-	let main: string = BEAM_HEX.main;
-	let halo: string = BEAM_HEX.glow;
+/** The beam's calm colours: the bible cyan, or a Registry beam colour the player wears (slice 7). */
+export interface CalmBeamColours {
+	readonly mainHex: string;
+	readonly glowHex: string;
+}
+
+export const DEFAULT_CALM: CalmBeamColours = { mainHex: BEAM_HEX.main, glowHex: BEAM_HEX.glow };
+
+/**
+ * The beam's look at a tension. `calm` replaces the main and halo colours while the beam is slack
+ * or pulling normally; strain amber and overload red always win, so the warning still reads.
+ */
+export function beamStyle(tension: number, lite: boolean, calm: CalmBeamColours = DEFAULT_CALM): BeamStyle {
+	let main: string = calm.mainHex;
+	let halo: string = calm.glowHex;
 	let jitter = 0;
 	const overloaded = tension > OVERLOAD_ABOVE;
 	if (overloaded) {

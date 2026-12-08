@@ -8,7 +8,8 @@ import { buildRevealPayload } from "shared/collection/reveal";
 import { BotRoll } from "shared/collection/roll";
 import { DOCK, ECONOMY } from "shared/content/generated";
 import { PLACEHOLDER_ROLLS } from "shared/content/generatedCollection";
-import { PLAYER_ATTR } from "shared/fleet/contract";
+import { EVICT_RESULT_EVENT, PLAYER_ATTR } from "shared/fleet/contract";
+import { evictBot } from "shared/fleet/evict";
 import {
 	FleetCaps,
 	RebootResult,
@@ -22,7 +23,7 @@ import {
 } from "shared/fleet/fleet";
 import { freePlot } from "shared/fleet/layout";
 import { applyOffline, botRateBp, claimOffline, dockRateBp } from "shared/economy/income";
-import { ClaimOffline, PerfReport, SetLite } from "shared/net/remotes";
+import { ClaimOffline, EvictBot, PerfReport, SetFadeBots, SetLite } from "shared/net/remotes";
 import { ProfileV1 } from "shared/profile/schema";
 import { padCountOf } from "shared/training/upgrades";
 import { serverClock } from "../serverClock";
@@ -31,6 +32,7 @@ import { logFunnel, logPerfBucket } from "./Analytics";
 import * as Collection from "./Collection";
 import * as Docks from "./Docks";
 import * as Profile from "./Profile";
+import * as Registry from "./Registry";
 import { onClientRemote, remoteEvent, setPreconditionCheck } from "./RemoteGuard";
 import { REVEAL_REMOTE_NAME } from "shared/collection/reveal";
 
@@ -121,8 +123,8 @@ export function canAccept(player: Player): boolean {
 }
 
 /** Sends the reveal to the player and logs funnel steps 4 (reveal_seen) and 6 (rare_docked). */
-function reveal(player: Player, uid: string, roll: BotRoll, rateBp: number, stored: boolean): void {
-	remoteEvent(REVEAL_REMOTE_NAME)?.FireClient(player, buildRevealPayload({ id: uid, roll, rateBp, stored }));
+function reveal(player: Player, uid: string, roll: BotRoll, rateBp: number, stored: boolean, firstOfModel: boolean): void {
+	remoteEvent(REVEAL_REMOTE_NAME)?.FireClient(player, buildRevealPayload({ id: uid, roll, rateBp, stored, firstOfModel }));
 	reportReveal(
 		{
 			revealSeen() {
@@ -150,10 +152,12 @@ export function onDocked(player: Player, wreckId: string, beamPowerGain: number)
 	const bot = roll ? rolledBot(toBotFields(roll)) : placeholderBot(PLACEHOLDER_ROLLS);
 	const result = rebootBot(data, bot, guidIds, capsOf(data), beamPowerGain);
 	if (result.ok) {
+		// The Registry records the bot (slice 7); the reveal card shows NEW for a first sighting.
+		const firstOfModel = Registry.onBotDocked(player, data, bot)?.firstOfModel === true;
 		refresh(player, result.uid);
 		// A bot sent to storage earns nothing: the card says so instead of showing a rate.
 		const stored = result.placed === "storage";
-		if (roll) reveal(player, result.uid, roll, stored ? 0 : botRateBp(bot, ECONOMY), stored);
+		if (roll) reveal(player, result.uid, roll, stored ? 0 : botRateBp(bot, ECONOMY), stored, firstOfModel);
 	}
 	return result;
 }
@@ -180,6 +184,31 @@ function handleSetLite(player: Player, mode: "auto" | "on" | "off"): void {
 	player.SetAttribute(PLAYER_ATTR.lite, mode);
 }
 
+function handleSetFadeBots(player: Player, on: boolean): void {
+	const session = Profile.sessionOf(player);
+	if (!session) return;
+	session.data().settings.fadeBots = on;
+	player.SetAttribute(PLAYER_ATTR.fadeBots, on);
+}
+
+/**
+ * Evicts one of the player's docked bots (shared/fleet/evict): the bot is burned through the
+ * ledger into the "evict" sink, its pad frees up for the next dock, and the income and the dock
+ * redraw. The answer goes back on EVICT_RESULT_EVENT.
+ */
+function handleEvict(player: Player, uid: string): void {
+	const session = Profile.sessionOf(player);
+	if (!session) return;
+	const data = session.data();
+	pruneDocked(data, capsOf(data));
+	const result = evictBot(data, uid);
+	if (result.ok) {
+		print(`[Haulbeam] evicted ${uid} (${result.bot.model}, ${result.bot.rarity}) from pad ${result.pad + 1} for ${player.UserId}`);
+		refresh(player);
+	}
+	remoteEvent(EVICT_RESULT_EVENT)?.FireClient(player, result.ok, uid, result.ok ? "" : result.reason);
+}
+
 function detach(player: Player): void {
 	const index = plots.get(player.UserId);
 	plots.delete(player.UserId);
@@ -196,6 +225,8 @@ export function start(): void {
 	Profile.onFreeze((player) => refresh(player));
 	onClientRemote(ClaimOffline, (player) => handleClaimOffline(player));
 	onClientRemote(SetLite, (player, [mode]) => handleSetLite(player, mode));
+	onClientRemote(SetFadeBots, (player, [on]) => handleSetFadeBots(player, on));
+	onClientRemote(EvictBot, (player, [uid]) => handleEvict(player, uid));
 	onClientRemote(PerfReport, (player, [fps, device]) => logPerfBucket(player, fps, device));
 	Players.PlayerRemoving.Connect(detach);
 }

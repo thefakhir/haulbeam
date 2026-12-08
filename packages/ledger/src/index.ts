@@ -16,6 +16,11 @@ export interface LedgerBook {
 	botsBurned: number;
 	botsIn: number;
 	botsOut: number;
+	/**
+	 * Bots burned, by named sink (exchange_fill, salvage, ...). Absent in saves from before slice 10
+	 * and created at the first named burn; botsBurned stays the total the audit uses.
+	 */
+	botsBurnedBy?: Record<string, number>;
 }
 
 /** The part of a profile the ledger reads and writes. */
@@ -70,9 +75,16 @@ export function mintBot(holder: LedgerHolder): void {
 	holder.ledger.botsMinted += 1;
 }
 
-/** Records one bot destroyed. The caller removes it from the profile's bots in the same step. */
-export function burnBot(holder: LedgerHolder): void {
+/**
+ * Records one bot destroyed. The caller removes it from the profile's bots in the same step.
+ * A named sink is also counted in botsBurnedBy, so the audit can see where bots went.
+ */
+export function burnBot(holder: LedgerHolder, sink?: string): void {
 	holder.ledger.botsBurned += 1;
+	if (sink === undefined) return;
+	const by = holder.ledger.botsBurnedBy ?? {};
+	add(by, sink, 1);
+	holder.ledger.botsBurnedBy = by;
 }
 
 function sum(book: Record<string, number>): number {

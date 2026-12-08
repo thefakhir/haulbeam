@@ -3,12 +3,14 @@
 import { TOW } from "shared/content/generated";
 import {
 	BEAM_HEX,
+	DEFAULT_CALM,
 	beamStyle,
 	CHEVRON_TILES_PER_SECOND,
 	MAX_MOTES_PER_SECOND,
 	OVERLOAD_ABOVE,
 	STRAIN_FROM,
 } from "shared/look/beamStyle";
+import { beamCosmeticColours } from "shared/registry/book";
 import { describe, expect } from "./harness";
 
 describe("beamStyle", (it) => {
@@ -54,5 +56,21 @@ describe("beamStyle", (it) => {
 		expect(lite.flicker).toBe(false);
 		expect(lite.widthJitter).toBe(0);
 		expect(lite.mainHex).toBe(BEAM_HEX.overload);
+	});
+	it("wears a Registry beam colour while calm; strain and overload still win (slice 7)", () => {
+		const worn = beamCosmeticColours("beam_driftlings")!;
+		expect(worn.mainHex).toBe("#FF5CE6");
+		const calmWorn = beamStyle(0, false, worn);
+		expect(calmWorn.mainHex).toBe("#FF5CE6");
+		expect(calmWorn.haloHex).toBe(worn.glowHex);
+		expect(calmWorn.coreHex).toBe(BEAM_HEX.core);
+		expect(beamStyle(0.8, false, worn).mainHex).toBe(BEAM_HEX.strain);
+		expect(beamStyle(1.2, true, worn).mainHex).toBe(BEAM_HEX.overload);
+		expect(beamStyle(0, false, DEFAULT_CALM).mainHex).toBe(BEAM_HEX.main);
+	});
+	it("only a known beam cosmetic changes the colour", () => {
+		expect(beamCosmeticColours("banner_registry") === undefined).toBe(true);
+		expect(beamCosmeticColours("") === undefined).toBe(true);
+		expect(beamCosmeticColours(undefined) === undefined).toBe(true);
 	});
 });

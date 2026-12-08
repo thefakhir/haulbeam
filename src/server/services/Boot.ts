@@ -3,6 +3,7 @@
 // (default.project.json), so the server also respawns characters after death. A player whose
 // profile cannot load is kicked and never gets a character.
 import { Players } from "@rbxts/services";
+import { RETIRE_MESSAGE } from "shared/liveconfig/retire";
 import { ATTR_READY } from "shared/tow/contract";
 import { flushAssetFallbacks, forgetPlayer, logFunnel } from "./Analytics";
 import { loadAll } from "./AssetLoader";
@@ -10,14 +11,19 @@ import { CAPACITOR_RIG_ASSET, hasSourceTemplate } from "./BotBuilder";
 import * as Collection from "./Collection";
 import * as Debug from "./Debug";
 import { dressDockRing, dressSurfaces } from "./DockRingArt";
+import { refreshHomes } from "./DockHome";
 import { attachEmitter } from "./Emitter";
 import * as Dock from "./Dock";
 import * as Docks from "./Docks";
 import * as Fleet from "./Fleet";
+import * as Flags from "./Flags";
 import * as Income from "./Income";
 import * as Profile from "./Profile";
+import * as Registry from "./Registry";
+import { buildRegistryTerminal } from "./RegistryTerminal";
 import { createRemotes } from "./RemoteGuard";
 import * as Spawn from "./Spawn";
+import * as Suit from "./Suit";
 import * as Tow from "./Tow";
 import * as Weather from "./Weather";
 import * as Training from "./Training";
@@ -69,6 +75,11 @@ const joined = new Set<Player>();
 export function onPlayer(player: Player): void {
 	if (joined.has(player)) return;
 	joined.add(player);
+	// A server that retired for a newer content version takes no one new (live config).
+	if (Flags.refusesJoins()) {
+		player.Kick(RETIRE_MESSAGE);
+		return;
+	}
 	flushAssetFallbacks(player);
 	player.CharacterAdded.Connect((character) => onCharacter(player, character));
 	task.spawn(() => {
@@ -83,6 +94,7 @@ export function onPlayer(player: Player): void {
 			// A loaded profile with no plot (left mid-load, or the plot was lost): fail the join
 			// so the session is ended and the player sees why, instead of waiting with no character.
 			if (!Fleet.attach(player, loaded.lastSeenBefore)) error("the profile loaded but the plot could not be attached");
+			Registry.attach(player, Fleet.plotOf(player));
 			loadCharacter(player);
 		});
 		if (ok) return;
@@ -113,8 +125,10 @@ export function startArt(): void {
 		loadAll();
 		dressDockRing();
 		dressZones();
+		buildRegistryTerminal();
 		// Plots and bots built while the art was loading switch to the meshes now.
 		Docks.refreshPads();
+		refreshHomes();
 		Fleet.refreshAll();
 		if (hasSourceTemplate(CAPACITOR_RIG_ASSET)) buildCapacitorRig();
 		for (const player of Players.GetPlayers()) flushAssetFallbacks(player);
@@ -124,13 +138,16 @@ export function startArt(): void {
 export function boot(): void {
 	buildWorld();
 	buildZoneWorld();
+	buildRegistryTerminal();
 	startArt();
 	createRemotes();
 	Profile.start();
+	Flags.start();
 	Zone.start();
 	// A player sent back out of a zone they have not opened lets go of their wreck.
 	Zone.setOnSentBack((player) => Tow.dropTow(player, "zone_locked"));
 	Fleet.start();
+	Registry.start();
 	Income.start();
 	Debug.start();
 	Collection.start();
@@ -139,6 +156,7 @@ export function boot(): void {
 	Tow.start();
 	Dock.start();
 	Training.start();
+	Suit.start();
 
 	Players.PlayerAdded.Connect(onPlayer);
 	Players.PlayerRemoving.Connect((player) => {

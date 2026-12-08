@@ -320,6 +320,42 @@
   "extras": {}
  },
  {
+  "name": "dock_home",
+  "ok": true,
+  "errors": [],
+  "warnings": [],
+  "tris": 3008,
+  "kb": 148.4,
+  "objects": [
+   "glow_deck_lines",
+   "primary_frame",
+   "secondary_hazard",
+   "trim_struts"
+  ],
+  "materials": [
+   "HB_Glow",
+   "HB_Primary",
+   "HB_Secondary",
+   "HB_Trim"
+  ],
+  "size_xyz": [
+   30.4,
+   21.92,
+   38.42
+  ],
+  "colour_values_seen": [
+   0.72,
+   0.74,
+   0.75,
+   "...",
+   0.98,
+   0.99,
+   1.0
+  ],
+  "glow_mean_z": -5.81,
+  "extras": {}
+ },
+ {
   "name": "dock_platform",
   "ok": true,
   "errors": [],
@@ -719,6 +755,53 @@
    1.0
   ],
   "glow_mean_z": 0.22,
+  "extras": {}
+ },
+ {
+  "name": "suit_kit",
+  "ok": true,
+  "errors": [],
+  "warnings": [
+   "13 objects > 4 (bible prop budget)"
+  ],
+  "tris": 2312,
+  "kb": 115.0,
+  "objects": [
+   "glass_visor",
+   "glow_helmet",
+   "glow_pack",
+   "glow_wrist",
+   "secondary_helmet",
+   "secondary_pack",
+   "trim_belt",
+   "trim_boot_l",
+   "trim_boot_r",
+   "trim_cuff",
+   "trim_helmet",
+   "trim_pack",
+   "trim_wrist"
+  ],
+  "materials": [
+   "HB_Glass",
+   "HB_Glow",
+   "HB_Secondary",
+   "HB_Trim"
+  ],
+  "size_xyz": [
+   4.14,
+   6.2,
+   2.15
+  ],
+  "colour_values_seen": [
+   0.72,
+   0.74,
+   0.75,
+   "...",
+   0.97,
+   0.98,
+   1.0
+  ],
+  "glow_mean_z": 0.099,
   "extras": {}
  }
 ]

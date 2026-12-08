@@ -1,8 +1,8 @@
 -- Slice 2 smoke test for the TEST place: "Your fleet earns". Run with scripts/smoke-test.sh after
 -- publish-test.sh. A Luau Execution task has no players, so every check requires the modules
 -- directly and calls them without a Player:
---   1. The place boots (the server script, or boot() called here) and the slice-2 remotes exist:
---      ClaimOffline, SetLite, PerfReport.
+--   1. The place boots (the server script, or boot() called here) and the fleet remotes exist:
+--      ClaimOffline, SetLite, PerfReport, SetFadeBots, EvictBot and the EvictResult event.
 --   2. Profiles: ProfileStore 1.0.3 loads; the profile wrapper opens a v1 fixture through
 --      ProfileStore's own Mock store (never the real Profiles_v1), calls AddUserId, sets a session
 --      nonce and passes the ledger audit; a save with schema > LATEST is refused and left
@@ -12,10 +12,13 @@
 --   4. After AssetLoader is Ready, BotBuilder builds the placeholder bot (scuttler_rustback) and
 --      the scrap cluster prop from their uploaded meshes, within 12 parts, at size 1.0 and 2.2,
 --      with a PrimaryPart and a reveal order on every part.
---   5. Eight full docks (8 plots x 6 bots) plus their impostors stay within the server part
---      budget, every pad has its Glow ring, and every bot stands on its pad.
+--   5. Eight full docks (8 plots x 6 bots) stay within the server part budget, every pad has its
+--      Glow ring, every bot stands on its pad, and every dock has its home gate and name sign,
+--      none of which collides.
 --   6. Income and offline maths, and the ledger invariants with a freeze on a large gap.
 --   7. Debug commands are off unless this universe is listed in content/flags.json5.
+--   8. Evict: a docked bot is burned through the ledger under the "evict" sink, the income drops
+--      by its rate, the ledger audit holds, and a frozen profile is refused.
 -- Prints "SMOKE PASS" or one "SMOKE FAIL: ..." line per failed check, and returns true only when
 -- every check passed.
 
@@ -24,7 +27,18 @@ local ServerScriptService = game:GetService("ServerScriptService")
 
 local BOOT_WAIT_SECONDS = 5
 local ART_WAIT_SECONDS = 60
-local REMOTE_NAMES = { "TowLock", "TowDrop", "DockClaim", "TowEvent", "ClaimOffline", "SetLite", "PerfReport" }
+local REMOTE_NAMES = {
+	"TowLock",
+	"TowDrop",
+	"DockClaim",
+	"TowEvent",
+	"ClaimOffline",
+	"SetLite",
+	"PerfReport",
+	"SetFadeBots",
+	"EvictBot",
+	"EvictResult",
+}
 
 local failures = {}
 
@@ -267,7 +281,7 @@ section("bot builder", function()
 	scrap.model:Destroy()
 end)
 
--- 5. Eight full docks plus impostors within the server part budget.
+-- 5. Eight full docks within the server part budget, with no stand-in block.
 section("docks", function()
 	local docks = load(serverTs, { "services", "Docks" })
 	if not (docks and generated and fleet) then
@@ -287,10 +301,11 @@ section("docks", function()
 	end
 	local total = docks.dockPartCount()
 	print(string.format("info: 8 full docks use %d parts (budget %d)", total, dock.serverPartBudget))
-	check(total <= dock.serverPartBudget, "8 full docks plus impostors are within the server part budget")
+	check(total <= dock.serverPartBudget, "8 full docks are within the server part budget")
 	local root = docks.docksRoot()
 	local botModels, impostors, rings = 0, 0, 0
 	local standing = true
+	local rated = true
 	for i = 0, dock.plotCount - 1 do
 		local plot = root:FindFirstChild("Plot" .. (i + 1))
 		if plot then
@@ -311,6 +326,9 @@ section("docks", function()
 			local folder = plot:FindFirstChild("Bots")
 			for _, m in (folder and folder:GetChildren() or {}) do
 				botModels += 1
+				if type(m:GetAttribute("RateBp")) ~= "number" then
+					rated = false
+				end
 				-- The bot stands on its pad: its lowest point is at the pad top (legs splay a little).
 				local padIndex = m:GetAttribute("Pad") or 0
 				local pad = plot:FindFirstChild("Pad" .. tostring(padIndex + 1))
@@ -347,9 +365,33 @@ section("docks", function()
 		end
 	end
 	check(botModels == dock.plotCount * dock.padCount, "every pad of every dock holds a bot")
-	check(impostors == dock.plotCount, "every dock has a one-part impostor")
+	check(impostors == 0, "no dock has a stand-in Impostor block (far docks keep their bots)")
 	check(rings == dock.plotCount * dock.padCount, "every pad has a Glow ring")
 	check(standing, "every bot stands on its pad (not sunk into the deck or floating)")
+	-- The home dock look: every plot has its gate (the dock_home mesh, or its stand-in) and a name
+	-- sign with a SurfaceGui; none of it collides.
+	local homes, signs, solidHomeParts = 0, 0, 0
+	for i = 0, dock.plotCount - 1 do
+		local plot = root:FindFirstChild("Plot" .. (i + 1))
+		local home = plot and plot:FindFirstChild("Home")
+		if home and home:IsA("Model") then
+			homes += 1
+			for _, d in home:GetDescendants() do
+				if d:IsA("BasePart") and (d.CanCollide or d.CanQuery or d.CanTouch) then
+					solidHomeParts += 1
+				end
+			end
+			print(string.format("info: Plot%d home is %s", i + 1, tostring(home:GetAttribute("HomeSource"))))
+		end
+		local sign = plot and plot:FindFirstChild("HomeSign")
+		if sign and sign:IsA("BasePart") and sign:FindFirstChildWhichIsA("SurfaceGui") then
+			signs += 1
+		end
+	end
+	check(homes == dock.plotCount, "every dock has its home gate")
+	check(signs == dock.plotCount, "every dock has a name sign")
+	check(solidHomeParts == 0, "the home gate never collides, is queried or touched")
+	check(rated, "every bot carries its income (RateBp) for the evict dialog")
 	for i = 0, dock.plotCount - 1 do
 		docks.clearPlot(i)
 	end
@@ -402,6 +444,36 @@ section("debug", function()
 	-- make the commands dead and the old "exists only where listed" check pass with nothing.
 	check(listed, "this (TEST) universe is listed in DEBUG_UNIVERSE_IDS")
 	check(cmd ~= nil, "the debug commands exist in the TEST universe")
+end)
+
+-- 8. Evict.
+section("evict", function()
+	local evict = load(shared, { "fleet", "evict" })
+	if not (evict and income and generated and fleet and ledger and schema and ids) then
+		return
+	end
+	local data = schema.newProfile()
+	local uids = ids.CountingIds.new("v")
+	for _ = 1, 4 do
+		fleet.rebootBot(
+			data,
+			fleet.placeholderBot(collection.PLACEHOLDER_ROLLS),
+			uids,
+			{ padCount = 6, storageCap = 300 }
+		)
+	end
+	local before = income.dockRateBp(data, generated.ECONOMY)
+	local uid = data.docked[2]
+	local rate = income.botRateBp(data.bots[uid], generated.ECONOMY)
+	local result = evict.evictBot(data, uid)
+	check(result.ok == true, "a docked bot is evicted")
+	check(data.bots[uid] == nil and #data.docked == 3, "the bot leaves the profile and its pad")
+	check(data.ledger.botsBurned == 1 and (data.ledger.botsBurnedBy or {}).evict == 1, "the burn is booked under evict")
+	check(income.dockRateBp(data, generated.ECONOMY) == before - rate, "the dock income drops by the bot's rate")
+	check(ledger.audit(data, schema.botCount(data)).ok, "the ledger audit holds after an eviction")
+	data.frozenReason = "smoke"
+	local frozen = evict.evictBot(data, data.docked[1])
+	check(frozen.ok == false and frozen.reason == "frozen", "a frozen profile cannot evict")
 end)
 
 if #failures == 0 then

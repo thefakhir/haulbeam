@@ -13,6 +13,7 @@ const FUNNEL_STEPS = {
 	capacitor_used: 5,
 	rare_docked: 6,
 	first_upgrade: 7,
+	registry_open: 8,
 } as const;
 export type FunnelStep = keyof typeof FUNNEL_STEPS;
 
@@ -39,6 +40,11 @@ export function logFunnel(player: Player, step: FunnelStep): void {
 	if (steps.has(step)) return;
 	steps.add(step);
 	safely(step, () => AnalyticsService.LogOnboardingFunnelStepEvent(player, FUNNEL_STEPS[step], step));
+}
+
+/** The first-time guide reached a step (shared/tutorial/steps): grab, bring or done. */
+export function logTutorialStep(player: Player, step: string): void {
+	safely("tutorial_step", () => AnalyticsService.LogCustomEvent(player, "tutorial_step", 1, { [FIELD_1]: step }));
 }
 
 /** A refused tow or dock claim; relay claims add their own reasons (no_relay, relay_not_owned, zone_locked). */

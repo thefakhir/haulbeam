@@ -5,6 +5,7 @@
 import { LedgerBook, emptyBook } from "@haulbeam/ledger";
 import { UPGRADE_IDS, UpgradeId } from "shared/content/generated";
 import type { RarityId } from "shared/content/generatedCollection";
+import { FIRST_STEP } from "shared/tutorial/steps";
 
 /** The newest schema this build understands. A save with a higher one is refused. */
 export const LATEST_SCHEMA = 1;
@@ -49,6 +50,11 @@ export interface ProfileV1 {
 	ledger: LedgerBook;
 	/** Set when the ledger check froze the economy remotes. Absent when not frozen. */
 	frozenReason?: string;
+	/**
+	 * The last live-config unfreeze ticket this profile took (Config_v1 unfreeze list). Absent until
+	 * the first unfreeze. A ticket is used once: a later freeze needs a newer ticket.
+	 */
+	unfreezeTicket?: number;
 	beamPower: number;
 	/** Levels of the beam and dock upgrades (slice 3). */
 	upgrades: UpgradeLevels;
@@ -68,11 +74,40 @@ export interface ProfileV1 {
 	relays: Array<string>;
 	/** Uids of the bots on dock pads, in pad order. The rest are in storage. */
 	docked: Array<string>;
+	/**
+	 * The Registry (slice 7): model id -> the sizes and variants seen as bitmasks (bit i = the
+	 * i-th size or variant in content). A key present means the model has been seen.
+	 */
+	registry: Record<string, RegistryEntry>;
+	/** Account-bound cosmetics (slice 7): ids owned, and the one worn in each slot. */
+	cosmetics: CosmeticsState;
 	/** Offline income waiting on the "While you were away" claim, in Scrap. */
 	offlinePending: number;
-	settings: { lite: LiteSetting };
+	/**
+	 * Client settings saved with the profile. suit: "Wear space suit", read through suitOn.
+	 * fadeBots: fade bots and wrecks that block the camera's view of the character. Both are
+	 * absent in older saves (Reconcile fills them; absent means on).
+	 */
+	settings: { lite: LiteSetting; suit?: boolean; fadeBots?: boolean };
 	/** Unix seconds of the last save or load. Offline time counts from here. */
 	lastSeen: number;
+	/**
+	 * The first-time guide's step (shared/tutorial/steps): "grab", "bring" or "done". A string:
+	 * a save may hold a step this build lacks; read it through normalizeTutorialStep.
+	 */
+	tutorialStep: string;
+}
+
+/** One seen model in the Registry. */
+export interface RegistryEntry {
+	sizes: number;
+	variants: number;
+}
+
+/** Cosmetic ids are strings: a save may hold a cosmetic this build lacks. */
+export interface CosmeticsState {
+	owned: Array<string>;
+	equipped: { beam?: string; banner?: string };
 }
 
 /** A fresh profile: the ProfileStore template. */
@@ -90,9 +125,12 @@ export function newProfile(): ProfileV1 {
 		relays: [],
 		bots: {},
 		docked: [],
+		registry: {},
+		cosmetics: { owned: [], equipped: {} },
 		offlinePending: 0,
-		settings: { lite: "auto" },
+		settings: { lite: "auto", suit: true, fadeBots: true },
 		lastSeen: 0,
+		tutorialStep: FIRST_STEP,
 	};
 }
 

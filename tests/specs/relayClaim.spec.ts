@@ -157,7 +157,8 @@ describe("relay claim rejects (slice 1 dock rules on the pad)", (it) => {
 				track: c.track,
 				wreckPosition: c.pad,
 				characterPosition: c.character,
-				now: c.t * TOW.minElapsedTimeFactor * 0.5,
+				// Far below the minimum even at the effective speed (tow + walk speed).
+				now: c.t * TOW.minElapsedTimeFactor * 0.2,
 				zone: "dock_ring",
 				player: OWNS_DOCK_RING,
 			},
@@ -230,11 +231,11 @@ describe("claim target", (it) => {
 });
 
 describe("soft and hard relay rejects", (it) => {
-	it("keep the tow for slice 1's lag-shaped refusals only", () => {
+	it("keep the tow for the lag- and timing-shaped refusals only", () => {
 		expect(isSoftRelayReject("not_in_bay")).toBe(true);
 		expect(isSoftRelayReject("too_far_from_bay")).toBe(true);
 		expect(isSoftRelayReject("path_jump")).toBe(false);
-		expect(isSoftRelayReject("too_fast")).toBe(false);
+		expect(isSoftRelayReject("too_fast")).toBe(true);
 	});
 	it("treat the relay-only refusals as hard", () => {
 		expect(isSoftRelayReject("no_relay")).toBe(false);

@@ -1,5 +1,7 @@
 -- First-upload probe (plan day-1 item 27, load half; art/design/roblox-constraints.md,
 -- "Verify on first upload"). Run once on TEST with scripts/smoke-test.sh; it needs no game code.
+-- release: optional
+-- (A one-time probe, so publish-prod.sh does not require it for a release.)
 --
 -- It loads one uploaded Model and one uploaded Image and prints what Roblox made of them:
 --   1. LoadAssetAsync (AssetService) and LoadAsset (InsertService): hierarchy, class and names.

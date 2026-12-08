@@ -14,10 +14,12 @@
 //
 // The beam starts at the held emitter's glow_beam_attach part (the server welds the emitter to the
 // right hand) or, without it, at a fixed offset from the root part.
-import { Workspace } from "@rbxts/services";
+import { Players, Workspace } from "@rbxts/services";
 import { imageUri } from "shared/art/loadPlan";
 import { ART_IMAGES } from "shared/generated/art";
-import { BEAM_HEX, BeamStyle, beamStyle } from "shared/look/beamStyle";
+import { BEAM_HEX, BeamStyle, CalmBeamColours, DEFAULT_CALM, beamStyle } from "shared/look/beamStyle";
+import { beamCosmeticColours } from "shared/registry/book";
+import { REGISTRY_ATTR } from "shared/registry/contract";
 import { isLite, onLiteChanged } from "client/settings/lite";
 
 const EMITTER_ATTACHMENT = "HaulbeamBeamEmitter";
@@ -92,7 +94,12 @@ export interface BeamFx {
 
 /** Which look the beam is in; the full style is re-applied only when this changes. */
 function stageOf(style: BeamStyle, lite: boolean): string {
-	return `${style.mainHex}|${lite}`;
+	return `${style.mainHex}|${style.haloHex}|${lite}`;
+}
+
+/** The calm colours from the Registry beam colour the local player wears (slice 7), else cyan. */
+function wornCalm(): CalmBeamColours {
+	return beamCosmeticColours(Players.LocalPlayer.GetAttribute(REGISTRY_ATTR.beam)) ?? DEFAULT_CALM;
 }
 
 export function createBeamFx(getCharacterRoot: () => BasePart | undefined): BeamFx {
@@ -101,7 +108,8 @@ export function createBeamFx(getCharacterRoot: () => BasePart | undefined): Beam
 	const folder = new Instance("Folder");
 	folder.Name = "HaulbeamBeam";
 	folder.Parent = Workspace;
-	const style0 = beamStyle(0, isLite());
+	let calm = wornCalm();
+	const style0 = beamStyle(0, isLite(), calm);
 	const ribbons: Ribbon[] = [
 		{ beam: makeBeam("HaulbeamHalo", style0.haloScale), widthScale: style0.haloScale, role: "halo" },
 		{ beam: makeBeam("HaulbeamMain", 1), widthScale: 1, role: "main" },
@@ -117,6 +125,10 @@ export function createBeamFx(getCharacterRoot: () => BasePart | undefined): Beam
 	let stage = stageOf(style0, isLite());
 	let lastTension = 0;
 	onLiteChanged((lite) => setTension(lastTension, lite));
+	Players.LocalPlayer.GetAttributeChangedSignal(REGISTRY_ATTR.beam).Connect(() => {
+		calm = wornCalm();
+		setTension(lastTension);
+	});
 
 	function emitter(): Attachment | undefined {
 		const root = getCharacterRoot();
@@ -160,7 +172,7 @@ export function createBeamFx(getCharacterRoot: () => BasePart | undefined): Beam
 
 	function setTension(tension: number, lite: boolean = isLite()): void {
 		lastTension = tension;
-		const style = beamStyle(tension, lite);
+		const style = beamStyle(tension, lite, calm);
 		const nextStage = stageOf(style, lite);
 		if (nextStage !== stage) {
 			stage = nextStage;

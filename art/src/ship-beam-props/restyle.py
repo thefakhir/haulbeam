@@ -391,6 +391,119 @@ def build_avatar(mats):
 
 # ---------------------------------------------------------------- the asset table
 
+# --- the player's home dock (hangar gate): one mesh per plot, around the code-built deck and pads.
+# Blender frame: X = plot width (28 studs, world Z), Y = plot depth (36 studs, world X), +Y = the
+# front edge, which faces the deck centre line and the plot's dock bay. The deck top is at Z = 0.4.
+# Every piece stays inside the rim's outer bounds (X +-15.2, Y +-19.2), so the bounding box is
+# centred on the deck and the .glb origin is the plot centre at the world deck top.
+HOME_W, HOME_D, HOME_DECK = 28.0, 36.0, 0.4
+HOME_RIM = 1.2          # rim width outside the deck edge
+HOME_ARCH_Y = -18.6     # the gate stands on the back rim
+HOME_ARCH_R = 12.4      # centre-line radius of the arch
+HOME_ARCH_BASE = 7.5    # pier height; the arch springs from here
+
+
+def home_rim(mats):
+    """Sloped bone rim round the deck with rounded outer corners; the front straight is hazard stripes."""
+    import bmesh
+    hw, hd, out = HOME_W / 2, HOME_D / 2, HOME_RIM
+    z_in, z_out = HOME_DECK + 0.02, 0.12
+    corners = [(hw, hd, 0), (-hw, hd, 90), (-hw, -hd, 180), (hw, -hd, 270)]
+    pairs = []  # (inner xy, outer xy, is the start of the front straight)
+    n = 6
+    for k, (cx, cy, a0) in enumerate(corners):
+        for i in range(n + 1):
+            a = math.radians(a0 + 90 * i / n)
+            pairs.append(((cx, cy), (cx + out * math.cos(a), cy + out * math.sin(a)), False))
+    bm = bmesh.new()
+    vin = [bm.verts.new((p[0][0], p[0][1], z_in)) for p in pairs]
+    vout = [bm.verts.new((p[1][0], p[1][1], z_out)) for p in pairs]
+    vbot = [bm.verts.new((p[1][0], p[1][1], 0.0)) for p in pairs]
+    m = len(pairs)
+    front = []
+    for i in range(m):
+        j = (i + 1) % m
+        a, b = pairs[i], pairs[j]
+        # outer wall, always
+        bm.faces.new((vout[i], vbot[i], vbot[j], vout[j]))
+        # the straight from the front-right corner's last point (y = hd + out, x = hw) to the
+        # front-left corner's first point is the front edge: stripes go there instead
+        if abs(a[1][1] - (hd + out)) < 1e-6 and abs(b[1][1] - (hd + out)) < 1e-6 and a[1][0] > b[1][0]:
+            continue
+        if a[0] == b[0]:
+            bm.faces.new((vin[i], vout[j], vout[i]))
+        else:
+            bm.faces.new((vin[i], vin[j], vout[j], vout[i]))
+    rim = H.new_obj("rim", bm, mats, "primary")
+    # hazard stripes on the front slope: parallelograms leaning 35 degrees, alternating amber and bone
+    bm = bmesh.new()
+    bm2 = bmesh.new()
+    lean = out * math.tan(math.radians(35))
+    step = 1.0
+    xs = [hw - k * step for k in range(int(HOME_W / step) + 1)]
+    for k in range(len(xs) - 1):
+        x0, x1 = xs[k], xs[k + 1]
+        o0, o1 = max(min(x0 - lean, hw), -hw), max(min(x1 - lean, hw), -hw)
+        if k == 0:
+            o0 = hw
+        if k == len(xs) - 2:
+            o1 = -hw
+        tgt = bm if k % 2 == 0 else bm2
+        q = [tgt.verts.new((x0, hd, z_in)), tgt.verts.new((x1, hd, z_in)),
+             tgt.verts.new((o1, hd + out, z_out)), tgt.verts.new((o0, hd + out, z_out))]
+        tgt.faces.new(q)
+    amber = H.new_obj("stripes", bm, mats, "secondary")
+    bone = H.new_obj("stripes_b", bm2, mats, "primary")
+    for o in (rim, amber, bone):
+        b = bmesh.new()
+        b.from_mesh(o.data)
+        bmesh.ops.recalc_face_normals(b, faces=b.faces)
+        b.to_mesh(o.data)
+        b.free()
+    return [rim, amber, bone]
+
+
+def build_home(mats):
+    """Hangar gate home dock: bone rim with hazard stripes on the bay side, a chunky bone arch with a
+    dark keystone over the back edge (the owner's name sign hangs in it, built in code), cyan deck
+    lines between the pad rows, and four Kenney barrels as bollards on the rim."""
+    objs = home_rim(mats)
+    hw, hd = HOME_W / 2, HOME_D / 2
+    y, R, zb = HOME_ARCH_Y, HOME_ARCH_R, HOME_ARCH_BASE
+    for sx in (-1, 1):
+        x = sx * R
+        objs.append(H.new_obj("pier", H.prim_box((2.6, 1.2, zb), loc=(x, y, zb / 2)), mats, "primary"))
+        objs.append(H.new_obj("pier_foot", H.prim_box((3.2, 1.2, 0.7), loc=(x, y, 0.35)), mats, "trim"))
+        objs.append(H.new_obj("pier_band", H.prim_box((2.8, 1.2, 0.5), loc=(x, y, 2.2)), mats, "trim"))
+        objs.append(H.new_obj("pier_cap", H.prim_box((3.0, 1.2, 0.45), loc=(x, y, zb - 0.1)), mats, "trim"))
+    objs.append(H.new_obj("arch", H.prim_torus(R, 1.3, seg=24, rseg=8, loc=(0, y, zb), rot=(90, 0, 0), arc=180, flat=0.46), mats, "primary"))
+    objs.append(H.new_obj("arch_inner", H.prim_torus(R - 1.32, 0.28, seg=24, rseg=4, loc=(0, y, zb), rot=(90, 0, 0), arc=180, flat=1.0), mats, "trim"))
+    top = zb + R + 1.3
+    objs.append(H.new_obj("keystone", H.prim_box((2.4, 1.2, 2.0), loc=(0, y, top - 0.8)), mats, "trim"))
+    objs.append(H.new_obj("beacon", H.prim_cyl(0.55, 0.55, 0.5, seg=10, loc=(0, y, top + 0.45)), mats, "secondary"))
+    # two short brackets the sign panel hangs from (the panel itself is a Part with a SurfaceGui)
+    inner = R - 1.3
+    for sx in (-1, 1):
+        x = sx * 3.5
+        z_top = zb + math.sqrt(inner * inner - x * x) + 0.3
+        objs.append(H.new_obj("bracket", H.prim_box((0.6, 0.6, z_top - 14.8), loc=(x, y, (z_top + 14.8) / 2)), mats, "trim"))
+    # cyan deck lines between the pad rows and a threshold line along the bay edge
+    for x in (-4.0, 4.0):
+        objs.append(H.new_obj("line", H.prim_box((0.25, HOME_D - 1.0, 0.04), loc=(x, 0, HOME_DECK + 0.02)), mats, "glow"))
+    objs.append(H.new_obj("threshold", H.prim_box((HOME_W - 1.0, 0.25, 0.04), loc=(0, hd - 0.6, HOME_DECK + 0.02)), mats, "glow"))
+    # bollards: Kenney barrels on the two front corners and the two side midpoints, amber caps
+    for bx, by in ((hw + 0.55, hd + 0.55), (-hw - 0.55, hd + 0.55), (hw + 0.6, 0.0), (-hw - 0.6, 0.0)):
+        b = H.import_source("ksk", "barrel")
+        H.centre_source(b)
+        H.apply_slots(b, mats, [{"mat": "^metal$", "slot": "trim"}], "trim")
+        H.fit_source(b, 1.15, "xy")
+        mn, mx = H.bbox_world([b])
+        H.xform(b, loc=(bx, by, 0))
+        objs.append(b)
+        objs.append(H.new_obj("bollard_cap", H.prim_cyl(0.42, 0.42, 0.12, seg=10, loc=(bx, by, (mx.z - mn.z) + 0.06)), mats, "secondary"))
+    return objs
+
+
 def S(pack, name, rules, default, rot=(0, 0, 0), loc=(0, 0, 0), fit=None, scale=1.0):
     return {"src": (pack, name), "rules": rules, "default": default, "rot": rot, "loc": loc, "fit": fit, "scale": scale}
 
@@ -448,6 +561,12 @@ asset("pad_dock",
       colours={"primary": C["bone"], "secondary": C["dark"], "trim": C["shadow"], "glow": C["cyan"]},
       size=None, bevel=0.0, budget=1500,
       names={"primary": "bumpers", "secondary": "deck", "trim": "under", "glow": "ring"})
+
+asset("dock_home",
+      build=build_home,
+      colours={"primary": C["bone"], "secondary": C["hazard"], "trim": C["dark"], "glow": C["cyan"]},
+      size=None, bevel=0.05, budget=4000,
+      names={"primary": "frame", "secondary": "hazard", "trim": "struts", "glow": "deck_lines"})
 
 asset("pad_relay",
       parts=[S("kkb", "landingpad_large", [sat_hue(0, 60, "secondary"), grey(0.0, 0.3, "trim")], "primary", fit=("xy", 8.0)),

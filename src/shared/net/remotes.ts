@@ -5,9 +5,10 @@
 // Remote and folder names come from shared/tow/contract, which the client uses too.
 
 import { REVEAL_REMOTE_NAME } from "shared/collection/reveal";
-import { FLEET_REMOTES } from "shared/fleet/contract";
+import { EVICT_RESULT_EVENT, FLEET_REMOTES, isBotUid } from "shared/fleet/contract";
 import { isDeviceClass, isFpsBucket } from "shared/fleet/perf";
 import { isLiteSetting } from "shared/profile/schema";
+import { SUIT_REMOTE, parseSuitArgs } from "shared/suit/setting";
 import { TOW_REMOTES } from "shared/tow/contract";
 import { CapacitorAction, TRAINING_REMOTES, isCapacitorAction } from "shared/training/contract";
 import { isUpgradeId } from "shared/training/upgrades";
@@ -15,6 +16,9 @@ import { UpgradeId } from "shared/content/generated";
 import { ZoneId } from "shared/content/generatedZones";
 import { ZONE_REMOTES, ZONE_RESULT_EVENT } from "shared/zones/contract";
 import { isZoneId } from "shared/zones/state";
+import { CosmeticId, CosmeticSlot } from "shared/content/generatedRegistry";
+import { cosmeticOf, isCosmeticId, isCosmeticSlot } from "shared/registry/book";
+import { REGISTRY_REMOTES } from "shared/registry/contract";
 
 /** Longest string any remote accepts. */
 export const MAX_STRING_LENGTH = 32;
@@ -108,6 +112,29 @@ export const SetLite: ClientRemoteSpec<["auto" | "on" | "off"]> = {
 	},
 };
 
+/** Client saves its "Fade bots that block the view" setting: SetFadeBots(on). */
+export const SetFadeBots: ClientRemoteSpec<[boolean]> = {
+	name: FLEET_REMOTES.setFadeBots,
+	ratePerSecond: 1,
+	burst: 2,
+	preconditions: ["profileLoaded"],
+	parse: (args) => (args.size() === 1 && typeIs(args[0], "boolean") ? [args[0]] : undefined),
+};
+
+/**
+ * Client evicts a bot from its dock pad: EvictBot(botUid). The bot is destroyed (no Scrap back).
+ * Bot uids are GUIDs (36 characters), so this remote has its own uid guard instead of
+ * MAX_STRING_LENGTH. The server answers on EVICT_RESULT_EVENT.
+ */
+export const EvictBot: ClientRemoteSpec<[string]> = {
+	name: FLEET_REMOTES.evict,
+	ratePerSecond: 1,
+	burst: 2,
+	preconditions: ["ready", "profileLoaded", "notFrozen"],
+	economy: true,
+	parse: (args) => (args.size() === 1 && isBotUid(args[0]) ? [args[0]] : undefined),
+};
+
 /** Client reports its frame-rate bucket and device class: PerfReport(fpsBucket, device). */
 export const PerfReport: ClientRemoteSpec<[string, string]> = {
 	name: FLEET_REMOTES.perfReport,
@@ -180,6 +207,42 @@ export const BuyRelayPad: ClientRemoteSpec<[ZoneId]> = {
 	parse: parseZoneIdOnly,
 };
 
+/**
+ * Client wears a cosmetic it owns, or takes a slot off: EquipCosmetic(slot, cosmeticId | "").
+ * The id must be a known cosmetic of that slot; ownership is the handler's check. Moves no value.
+ */
+export const EquipCosmetic: ClientRemoteSpec<[CosmeticSlot, CosmeticId | ""]> = {
+	name: REGISTRY_REMOTES.equip,
+	ratePerSecond: 2,
+	burst: 3,
+	preconditions: ["ready", "profileLoaded"],
+	parse: (args) => {
+		if (args.size() !== 2) return undefined;
+		const [slot, id] = [args[0], args[1]];
+		if (!isCosmeticSlot(slot) || !typeIs(id, "string") || id.size() > MAX_STRING_LENGTH) return undefined;
+		if (id === "") return [slot, ""];
+		return isCosmeticId(id) && cosmeticOf(id).slot === slot ? [slot, id] : undefined;
+	},
+};
+
+/** Client opened the Registry screen: RegistryOpened(). Logs funnel step 8 once per session. */
+export const RegistryOpened: ClientRemoteSpec<[]> = {
+	name: REGISTRY_REMOTES.opened,
+	ratePerSecond: 1,
+	burst: 2,
+	preconditions: ["ready", "profileLoaded"],
+	parse: (args) => (args.size() === 0 ? [] : undefined),
+};
+
+/** Client saves its "Wear space suit" setting: SetSuit(on). The server dresses the character. */
+export const SetSuit: ClientRemoteSpec<[boolean]> = {
+	name: SUIT_REMOTE,
+	ratePerSecond: 0.5,
+	burst: 3,
+	preconditions: ["profileLoaded"],
+	parse: parseSuitArgs,
+};
+
 export const CLIENT_REMOTES = [
 	TowLock,
 	TowDrop,
@@ -191,6 +254,11 @@ export const CLIENT_REMOTES = [
 	BuyUpgrade,
 	UnlockZone,
 	BuyRelayPad,
+	EquipCosmetic,
+	RegistryOpened,
+	SetSuit,
+	SetFadeBots,
+	EvictBot,
 ] as const;
 
 /**
@@ -202,6 +270,8 @@ export const CLIENT_REMOTES = [
  * - "docked": DockClaim accepted; the client shows "+1".
  * TRAINING_REMOTES.capacitorResult and upgradeResult: see shared/training/contract.
  * ZONE_RESULT_EVENT: (kind: "unlock" | "relay", zone: ZoneId, ok: boolean, reason: string).
+ * REGISTRY_REMOTES.reward: (cosmeticId: CosmeticId), a Registry reward was just unlocked.
+ * EVICT_RESULT_EVENT: (ok: boolean, uid: string, reason: string), the answer to EvictBot.
  */
 export const SERVER_EVENT_NAMES = [
 	TOW_REMOTES.towEvent,
@@ -209,4 +279,6 @@ export const SERVER_EVENT_NAMES = [
 	TRAINING_REMOTES.capacitorResult,
 	TRAINING_REMOTES.upgradeResult,
 	ZONE_RESULT_EVENT,
+	REGISTRY_REMOTES.reward,
+	EVICT_RESULT_EVENT,
 ] as const;

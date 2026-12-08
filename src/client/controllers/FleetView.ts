@@ -3,11 +3,13 @@
 //   1.4 s, the name card slides up at 1.6 s in the rarity colour;
 // - idle breathing (±0.15 stud bob, 2-3 s period, offset per bot) for docks within
 //   dock.idleRadiusStuds of the camera, moved with Workspace:BulkMoveTo; dock.liteIdleHz in Lite;
-// - beyond that radius the dock's bots are hidden and its one-part impostor is shown;
-// - the rarity extras (Epic shell, Legendary pulse and light), redone when Lite mode changes and
-//   taken off while a dock is far (a hidden bot keeps no light, pulse or pulse budget slot);
+// - beyond that radius the dock's bots stay as they are, standing still, with no rarity extras
+//   (a far bot keeps no light, pulse or pulse budget slot). Far bots are never hidden or swapped
+//   for a stand-in block: a far dock looks like the same dock, only still;
+// - the rarity extras (Epic shell, Legendary pulse and light), redone when Lite mode changes;
 // - slice 6: the mutation look (tints, shell, aura particles, light, arc) the same way, after the
-//   rarity look and within the same object, particle and pulse budgets (MutationLook.ts).
+//   rarity look and within the same object, particle and pulse budgets (MutationLook.ts), and also
+//   taken off while a dock is far.
 // The name card shows over other players' bots; the owner sees the reveal card instead.
 // All of this is local to this client; the server's parts never move.
 import { Players, RunService, TweenService, Workspace } from "@rbxts/services";
@@ -22,7 +24,6 @@ import {
 	PLOT_BOTS_FOLDER,
 	PLOT_DECK,
 	PLOT_ATTR,
-	PLOT_IMPOSTOR,
 } from "shared/fleet/contract";
 import { DIM_EYE_HEX } from "@haulbeam/primitive-bot-grammar";
 import { COLORS, uiFont } from "../ui/theme";
@@ -37,8 +38,7 @@ const CARD_SECONDS = 2.6;
 /** A reboot older than this when the client first sees the bot is not replayed. */
 const REVEAL_FRESH_SECONDS = 3;
 const BOB_STUDS = 0.15;
-const IMPOSTOR_CHECK_SECONDS = 0.5;
-const IMPOSTOR_TRANSPARENCY = 0.15;
+const NEAR_CHECK_SECONDS = 0.5;
 
 interface IdleBot {
 	readonly model: Model;
@@ -50,7 +50,7 @@ interface IdleBot {
 	readonly period: number;
 	readonly phase: number;
 	revealing: boolean;
-	/** True while the bot's dock is beyond dock.idleRadiusStuds: hidden, with no rarity extras. */
+	/** True while the bot's dock is beyond dock.idleRadiusStuds: still, with no rarity extras. */
 	far: boolean;
 }
 
@@ -257,7 +257,7 @@ export function startFleetView(lite: LiteMode): void {
 		root.ChildAdded.Connect((p) => task.spawn(watchPlot, p));
 	});
 
-	// Near docks show their bots; far docks show their impostor.
+	// Near docks breathe and wear their rarity extras; far docks keep their bots, still and plain.
 	const near = new Set<Model>();
 	task.spawn(() => {
 		for (;;) {
@@ -266,11 +266,8 @@ export function startFleetView(lite: LiteMode): void {
 				const eye = camera.CFrame.Position;
 				for (const plot of plots) {
 					const deck = plot.FindFirstChild(PLOT_DECK);
-					const impostor = plot.FindFirstChild(PLOT_IMPOSTOR);
 					if (!deck || !deck.IsA("BasePart")) continue;
 					const isNear = deck.Position.sub(eye).Magnitude <= DOCK.idleRadiusStuds;
-					const folder = plot.FindFirstChild(PLOT_BOTS_FOLDER);
-					const hasBots = folder !== undefined && folder.GetChildren().size() > 0;
 					if (isNear) near.add(plot);
 					else near.delete(plot);
 					for (const [model, bot] of bots) {
@@ -278,17 +275,18 @@ export function startFleetView(lite: LiteMode): void {
 						if (bot.far === isNear) {
 							// The extras come off when the dock goes far and back on when it comes near.
 							bot.far = !isNear;
-							if (bot.far) dropLook(bot);
-							else redoLook(bot, lite.isLite(), budget);
+							if (bot.far) {
+								dropLook(bot);
+								// Back to the resting pose, so a far bot does not freeze mid-bob.
+								Workspace.BulkMoveTo(bot.parts, bot.base, Enum.BulkMoveMode.FireCFrameChanged);
+							} else {
+								redoLook(bot, lite.isLite(), budget);
+							}
 						}
-						setHidden(bot.parts, !isNear);
-					}
-					if (impostor && impostor.IsA("BasePart")) {
-						impostor.Transparency = !isNear && hasBots ? IMPOSTOR_TRANSPARENCY : 1;
 					}
 				}
 			}
-			task.wait(IMPOSTOR_CHECK_SECONDS);
+			task.wait(NEAR_CHECK_SECONDS);
 		}
 	});
 

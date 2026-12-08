@@ -1,7 +1,7 @@
 // Tow constants. Distances are in studs, times in seconds.
 // Values marked "placeholder" have no tuned number yet; feel check A (after slice 3) tunes them.
 {
-  // Beam reach. The client auto-targets the nearest wreck in a cone this long.
+  // Beam reach. The client auto-targets the nearest wreck within this many studs of the character.
   beamLengthStuds: 25,
   // The server accepts a lock up to beamLengthStuds + lockSlackStuds + lockDriftToleranceStuds
   // from the character, to allow for ping and the wreck's drift.
@@ -13,9 +13,13 @@
   // upgrade (upgrades.json5). The dock-claim time and path checks use the tow's own speed.
   towSpeedStudsPerSecond: 14, // placeholder
 
-  // Dock claim: the wreck must be inside the bay, and the character close to it.
-  dockBayRadiusStuds: 6, // placeholder
-  dockMaxCharacterDistanceStuds: 20,
+  // Dock claim: the wreck must be inside a dock bay (a cube with this half size: the player's own
+  // plot bay or the central one), and the character close to the bay centre. The wreck trails
+  // about 8 studs behind the character, so the half size is above 8: a player who stops in the
+  // middle of the bay still has the wreck inside it. The character limit allows a wreck in the
+  // far corner of the bay with the character 8 studs past it.
+  dockBayRadiusStuds: 10, // placeholder
+  dockMaxCharacterDistanceStuds: 24,
   // Minimum tow time = path length / towSpeedStudsPerSecond * this factor.
   minElapsedTimeFactor: 0.9,
   // Over any window of about a second, the server allows towSpeedStudsPerSecond * the time

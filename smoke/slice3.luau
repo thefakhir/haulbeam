@@ -13,7 +13,7 @@
 --   6. Capacitor: a perfect hold pays, a bad one misses, and gains stop at the per-minute cap.
 --   7. Upgrades: a purchase burns Scrap into the "upgrade" sink, the ledger audit holds, and
 --      Dock Pads moves a stored bot onto the new pad.
---   8. Eight full docks at 12 pads each, plus impostors, stay within the server part budget, and
+--   8. Eight full docks at 12 pads each stay within the server part budget, and
 --      a cleared plot goes back to 6 pads.
 -- Prints "SMOKE PASS" or one "SMOKE FAIL: ..." line per failed check, and returns true only when
 -- every check passed.
@@ -355,7 +355,7 @@ section("docks at 12 pads", function()
 	print(
 		string.format("info: 8 full docks at %d pads use %d parts (budget %d)", maxPads, total, dock.serverPartBudget)
 	)
-	check(total <= dock.serverPartBudget, "8 full 12-pad docks plus impostors are within the server part budget")
+	check(total <= dock.serverPartBudget, "8 full 12-pad docks are within the server part budget")
 	local root = docks.docksRoot()
 	local botModels, rings = 0, 0
 	local standing = true

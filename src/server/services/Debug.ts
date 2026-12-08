@@ -1,4 +1,5 @@
-// Debug chat commands for testing (flag debug.*): /resetme starts the player's profile over,
+// Debug chat commands for testing (flag debug.*): /resetme starts the player's profile over
+// (the first-time guide too: a new profile starts at its first step),
 // /grant N adds N Scrap through the ledger (source "debug_grant"). They run only in Studio or a
 // universe listed in content/flags.json5 (the TEST experience), and only for the experience's
 // owner; see shared/fleet/debugGate.
@@ -12,6 +13,7 @@ import * as Fleet from "./Fleet";
 import { flag } from "./Flags";
 import * as Income from "./Income";
 import * as Profile from "./Profile";
+import * as Registry from "./Registry";
 
 function allowed(player: Player, name: FlagName): boolean {
 	return debugAllowed({
@@ -32,6 +34,7 @@ function resetMe(player: Player): void {
 	session.replaceData(newProfile());
 	Income.reset(player);
 	Fleet.refresh(player);
+	Registry.attach(player, Fleet.plotOf(player));
 	print(`[Haulbeam] debug: profile reset for ${player.UserId}`);
 }
 
