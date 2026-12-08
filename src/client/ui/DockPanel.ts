@@ -1,10 +1,13 @@
-// The MY DOCK panel: a MY DOCK button (left, under UPGRADES) opens a glass panel listing the bots
+// The MY DOCK panel: the MY DOCK button on the menu rail (under UPGRADES) opens a glass panel listing the bots
 // on the player's own pads, one row each (pad, name, rarity, income) with an EVICT button. EVICT
 // asks to confirm, naming the bot, its rarity and its income; an Epic or better bot asks a second
 // time. Then only the bot's uid goes to the server (EvictBot), which checks everything and
 // answers with EvictResult. The rows are read from the player's own plot in the world (the bot
 // models carry their uid, model, rarity, pad and income as attributes). One eviction is in flight
 // at a time, and EVICT is greyed out while the player's economy is frozen.
+// The rail (MenuRail.ts) opens and closes the panel; closing it by any route cancels an open
+// confirm. The confirm dialog is a modal over the HUD, not a menu, so this file shows and hides it
+// itself (tests/node/menuRail.test.ts lists it).
 import { Players, Workspace } from "@rbxts/services";
 import { isModelId, isRarityId, modelOf, rarityOf, rarityRank } from "shared/collection/catalog";
 import { formatRate } from "shared/collection/reveal";
@@ -17,6 +20,7 @@ import {
 	needsSecondConfirm,
 } from "shared/fleet/evict";
 import { FleetNet } from "../net/fleetNet";
+import { registerMenu } from "./MenuRail";
 import { button, COLORS, glassPanel, TYPE_SIZE, uiFont } from "./theme";
 
 const ROW_HEIGHT = 52;
@@ -80,24 +84,11 @@ function ownRows(): Array<Row> {
 export function createDockPanel(gui: ScreenGui, net: FleetNet): void {
 	const player = Players.LocalPlayer;
 
-	const open = button("DockButton", "MY DOCK", "secondary", gui);
-	open.AnchorPoint = new Vector2(0, 0.5);
-	open.Position = new UDim2(0, 8, 0.5, 52);
-	open.Size = UDim2.fromOffset(120, 40);
-	open.TextSize = 17;
-
 	const panel = glassPanel("DockPanel", gui);
-	panel.AnchorPoint = new Vector2(0, 0.5);
-	panel.Position = new UDim2(0, 136, 0.5, 0);
 	panel.Size = UDim2.fromOffset(PANEL_WIDTH, 120);
 	panel.ZIndex = 5;
-	panel.Visible = false;
-	text(panel, "MY DOCK", TYPE_SIZE.body, true, COLORS.textPrimary).Size = new UDim2(1, -100, 0, 24);
-	const close = button("Close", "Close", "secondary", panel);
-	close.AnchorPoint = new Vector2(1, 0);
-	close.Position = new UDim2(1, 0, 0, -6);
-	close.Size = UDim2.fromOffset(84, 34);
-	close.TextSize = TYPE_SIZE.label;
+	// The title leaves the top-right corner to the rail's X.
+	text(panel, "MY DOCK", TYPE_SIZE.body, true, COLORS.textPrimary).Size = new UDim2(1, -56, 0, 24);
 	const list = new Instance("Frame");
 	list.Name = "Rows";
 	list.BackgroundTransparency = 1;
@@ -232,27 +223,31 @@ export function createDockPanel(gui: ScreenGui, net: FleetNet): void {
 		if (folder === undefined || folder === watched) return;
 		watched = folder;
 		const redraw = () => {
-			if (panel.Visible) task.defer(render);
+			if (menu.isOpen()) task.defer(render);
 		};
 		folder.ChildAdded.Connect(redraw);
 		folder.ChildRemoved.Connect(redraw);
 	};
 
-	const setOpen = (value: boolean) => {
-		panel.Visible = value;
-		if (!value) {
-			// A confirm left open would outlive its panel: closing the panel cancels it.
+	const menu = registerMenu({
+		id: "dock",
+		order: 15,
+		label: "MY DOCK",
+		panel,
+		place: "left",
+		onOpen: () => {
+			status.Text = "";
+			watchFolder();
+			render();
+		},
+		// A confirm left open would outlive its panel: closing the panel (its button, the X,
+		// Escape, B or opening another menu) cancels it.
+		onClose: () => {
 			onConfirm = undefined;
 			dialog.Visible = false;
-			return;
-		}
-		status.Text = "";
-		watchFolder();
-		render();
-	};
-	open.Activated.Connect(() => setOpen(!panel.Visible));
-	close.Activated.Connect(() => setOpen(false));
+		},
+	});
 	player.GetAttributeChangedSignal(PLAYER_ATTR.frozen).Connect(() => {
-		if (panel.Visible) render();
+		if (menu.isOpen()) render();
 	});
 }
