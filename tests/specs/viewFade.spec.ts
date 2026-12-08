@@ -36,10 +36,10 @@ describe("segmentHitsBox", (it) => {
 		expect(hits(vec(0, 3, 12), vec(0, 3, 0), vec(0, 3, 6))).toBe(true);
 		expect(hits(vec(0, 9, 12), vec(0, 9, 0), vec(0, 3, 6))).toBe(false);
 	});
-	it("catches the towed wreck when the player walks toward the camera", () => {
-		// The character walks toward +z (toward the camera); the wreck trails behind it, on the
-		// camera's side, at followBehind studs back and followAbove up. The default camera sits about
-		// 12.5 studs from the head.
+	it("catches the towed wreck when the player walks away from the camera", () => {
+		// The character walks toward -z, away from the camera that follows behind it at +z; the
+		// wreck trails followBehind studs back (+z) and followAbove up, between the two. The default
+		// camera sits about 12.5 studs from the head.
 		const root = vec(0, 3, 0);
 		const head = vec(0, 4.5, 0);
 		const wreck = vec(0, root.y + SERVER_TOW_RULES.followAbove, root.z + SERVER_TOW_RULES.followBehind);

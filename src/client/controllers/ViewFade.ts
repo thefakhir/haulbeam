@@ -1,8 +1,8 @@
 // Fades bots and wrecks that block the view: every frame, any bot on a dock, the towed wreck or a
 // drifting wreck whose box lies between the camera and the character's head turns see-through
 // (LocalTransparencyModifier VIEW_FADE, shared/look/viewFade) on this client only, and comes back
-// once it is clear. The towed wreck trails behind the character, so walking toward the camera puts
-// it right in front of the lens. On unless the player turned "Fade bots that block the view" off
+// once it is clear. The towed wreck trails behind the character, so walking away from the camera
+// (the camera following behind) puts it right in front of the lens. On unless the player turned "Fade bots that block the view" off
 // (Settings, Display; saved with the profile as the FadeBots attribute).
 import { Players, RunService, Workspace } from "@rbxts/services";
 import { DOCKS_FOLDER, PLAYER_ATTR, PLOT_BOTS_FOLDER } from "shared/fleet/contract";
