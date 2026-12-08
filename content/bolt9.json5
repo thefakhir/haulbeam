@@ -80,16 +80,17 @@
     // (studs per second) is put back at the room's checkpoint (daily_reject "speed"). WalkSpeed is
     // 16; the headroom covers replication jitter at the window's ends. ASSUMED; tune from
     // daily_reject once real players run.
-    speedRejectStuds: 22,
+    speedRejectStuds: 24,
     // The window of that average, in tenths of a second (20 = 2 s). The path is summed sample to
     // sample, so turns count in full.
     speedWindowTenths: 20,
-    // Two samples further apart than this (studs) are a jump, not a walk (a server teleport, or a
-    // client catching up after a network stall): the speed window starts again there. A runner
-    // cannot gain from a jump, as each cell intent must be within reach of the character.
+    // A step between two samples longer than this (studs) counts as this many in the average (a
+    // client catching up after a network stall is not one long sprint). The first such step
+    // after a server teleport (the teleport) counts nothing. The window is never emptied.
     gapStuds: 10,
-    // After a server teleport (a checkpoint reset, a put back), samples are not judged for this
-    // long, in tenths of a second, so a client still reporting its old position is not refused.
+    // After a server teleport (a checkpoint reset, a put back), wall and high samples are not
+    // judged for this long, in tenths of a second, so a client still reporting its old position
+    // is not refused. The speed average keeps running.
     settleTenths: 10,
     // live: the root may be at most this many studs above the course floor.
     heightStuds: 7,

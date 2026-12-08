@@ -317,7 +317,7 @@ describe("samples", (it) => {
 		tracker.observe("ok", 0, 0, 0.1, th);
 		for (let i = 0; i < th.graceSamples - 1; i++) expect(tracker.observe("high", 0, 0, 0.2 + i * 0.1, th).reject === undefined).toBe(true);
 	});
-	it("flags speed above speedFlagStuds between samples, and a reset forgets the baseline", () => {
+	it("flags speed above speedFlagStuds between samples, and a server teleport is not flagged", () => {
 		expect(sampleSpeed(0, 0, 0, 3, 4, 0.1)).toBe(50);
 		expect(sampleSpeed(0, 0, 0, 1, 0, 0)).toBe(0);
 		const tracker = new SampleTracker();
@@ -328,24 +328,42 @@ describe("samples", (it) => {
 		expect(tracker.observe("ok", 500, 0, 0.3, th).speedFlag).toBe(false);
 	});
 	it("puts back a runner whose speed stays above speedRejectStuds over the window", () => {
-		const tracker = new SampleTracker();
 		const window = th.speedWindowTenths / 10;
-		const walk = (speed: number, seconds: number, from = 0, x0 = 0) => {
+		const walk = (tracker: SampleTracker, speed: number, seconds: number) => {
 			let reject: string | undefined;
 			for (let i = 0; i * 0.1 <= seconds + 1e-9 && reject === undefined; i++) {
-				reject = tracker.observe("ok", x0 + speed * i * 0.1, 0, from + i * 0.1, th).reject;
+				reject = tracker.observe("ok", speed * i * 0.1, 0, i * 0.1, th).reject;
 			}
 			return reject;
 		};
 		// WalkSpeed 16, and just under the limit: never refused, however long.
-		expect(walk(16, 10) === undefined).toBe(true);
-		tracker.reset();
-		expect(walk(th.speedRejectStuds - 1, 10) === undefined).toBe(true);
+		expect(walk(new SampleTracker(), 16, 10) === undefined).toBe(true);
+		expect(walk(new SampleTracker(), th.speedRejectStuds - 1, 10) === undefined).toBe(true);
 		// A raised WalkSpeed of 32 is refused once the window is full, not before.
-		tracker.reset();
-		for (let i = 0; i * 0.1 < window - 0.05; i++) expect(tracker.observe("ok", 32 * i * 0.1, 0, i * 0.1, th).reject === undefined).toBe(true);
-		tracker.reset();
-		expect(walk(32, window + 0.2)).toBe("speed");
+		const early = new SampleTracker();
+		for (let i = 0; i * 0.1 < window - 0.05; i++) expect(early.observe("ok", 32 * i * 0.1, 0, i * 0.1, th).reject === undefined).toBe(true);
+		expect(walk(new SampleTracker(), 32, window + 0.2)).toBe("speed");
+	});
+	it("a put back every 1.5 s does not keep the window short", () => {
+		const tracker = new SampleTracker();
+		let reject: string | undefined;
+		for (let i = 1; i <= 60 && reject === undefined; i++) {
+			const t = i * 0.1;
+			// A refused move puts the runner back on their own cell: no jump, the window runs on.
+			if (i % 15 === 0) tracker.reset(t);
+			reject = tracker.observe("ok", 32 * t, 0, t, th).reject;
+		}
+		expect(reject).toBe("speed");
+	});
+	it("a hop back of more than gapStuds every 1.5 s does not keep the window short", () => {
+		const tracker = new SampleTracker();
+		let reject: string | undefined;
+		let x = 0;
+		for (let i = 1; i <= 60 && reject === undefined; i++) {
+			x += i % 15 === 0 ? -(th.gapStuds + 2) : 3.2;
+			reject = tracker.observe("ok", x, 0, i * 0.1, th).reject;
+		}
+		expect(reject).toBe("speed");
 	});
 	it("turns count: a fast runner zig-zagging through a corridor is still refused", () => {
 		const tracker = new SampleTracker();
@@ -358,7 +376,7 @@ describe("samples", (it) => {
 		}
 		expect(reject).toBe("speed");
 	});
-	it("a jump (a teleport, or catching up after a stall) restarts the window instead of counting", () => {
+	it("catching up after a stall counts as gapStuds, not as a sprint; a teleport counts nothing", () => {
 		const tracker = new SampleTracker();
 		let reject: string | undefined;
 		// Walking at 16, frozen for a second, then the client catches up 16 studs in one sample.
@@ -367,6 +385,13 @@ describe("samples", (it) => {
 		expect(16 > th.gapStuds).toBe(true);
 		for (let i = 21; i <= 50; i++) reject = reject ?? tracker.observe("ok", 32 + 1.6 * (i - 21), 0, i * 0.1, th).reject;
 		expect(reject === undefined).toBe(true);
+		// The server's own teleport, however far, counts nothing.
+		const moved = new SampleTracker();
+		let after: string | undefined;
+		for (let i = 0; i <= 10; i++) after = after ?? moved.observe("ok", 1.6 * i, 0, i * 0.1, th).reject;
+		moved.reset(1.05);
+		for (let i = 11; i <= 40; i++) after = after ?? moved.observe("ok", 500 + 1.6 * (i - 11), 0, i * 0.1, th).reject;
+		expect(after === undefined).toBe(true);
 	});
 	it("after a server teleport, samples are not judged for settleTenths", () => {
 		const tracker = new SampleTracker();

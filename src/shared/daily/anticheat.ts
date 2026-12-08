@@ -10,10 +10,11 @@
 //   The average horizontal speed over the last speedWindowTenths (the path summed sample to
 //   sample) above speedRejectStuds puts the runner back at the checkpoint (daily_reject "speed").
 //   This stops a raised WalkSpeed well above 16; a small raise (under speedRejectStuds) is only
-//   flagged, and the room floors below cannot see it either. Two samples more than gapStuds apart
-//   restart the window (a teleport or a client catching up after a stall, not a walk).
-// - Server teleports restart the baseline, and for settleTenths after one no sample is judged, so
-//   a client still reporting its old position is not refused.
+//   flagged, and the room floors below cannot see it either. A step longer than gapStuds (a
+//   client catching up after a stall) counts as gapStuds; the server's own teleport counts
+//   nothing. The window is never emptied, so put backs and hops cannot keep it short.
+// - For settleTenths after a server teleport no wall or high sample is judged, so a client still
+//   reporting its old position is not refused.
 // - Rooms: a room cleared faster than floorRejectBp of its stored geodesic floor is refused (the
 //   runner goes back to its checkpoint); below floorSuspiciousBp it logs time_suspicious.
 // Thresholds: content/bolt9.json5 defaults, each overridable from Config_v1 ("antiCheat").
@@ -114,27 +115,34 @@ interface Point {
 	readonly x: number;
 	readonly z: number;
 	readonly t: number;
+	/** Studs counted for the step from the previous point. */
+	readonly d: number;
 }
 
 /**
  * One runner's sample state: consecutive bad samples, the recent path for the speed checks, and
  * the settle time after a server teleport. `observe` returns what to do with this sample.
+ *
+ * The speed window is never emptied, so neither a refused move (a put back) nor a hop can keep it
+ * short: a step longer than gapStuds counts as gapStuds, and only the first such step after a
+ * server teleport (the teleport itself) counts nothing.
  */
 export class SampleTracker {
 	private bad = 0;
 	private path = new Array<Point>();
-	/** Studs walked along `path` (sum of the steps between its points). */
+	/** Studs counted along `path` (the sum of its points' d, but the first's). */
 	private walked = 0;
 	private settleFrom?: number;
+	private teleported = false;
 
 	/**
-	 * Forget the baseline (after a server teleport or a checkpoint reset). With the server time of
-	 * the teleport, samples are not judged for settleTenths after it.
+	 * After a server teleport or a checkpoint reset: the bad-sample count starts again, the next
+	 * long step (the teleport) counts nothing, and with the server time of the teleport, wall and
+	 * high samples are not judged for settleTenths after it. The speed window keeps running.
 	 */
 	reset(t?: number): void {
 		this.bad = 0;
-		this.path = [];
-		this.walked = 0;
+		this.teleported = true;
 		this.settleFrom = t;
 	}
 
@@ -147,30 +155,30 @@ export class SampleTracker {
 	): { readonly reject?: SampleReject; readonly speedFlag: boolean } {
 		const prev = this.path[this.path.size() - 1];
 		const step = prev === undefined ? 0 : math.sqrt((worldX - prev.x) ** 2 + (worldZ - prev.z) ** 2);
-		if (prev !== undefined && step > th.gapStuds) {
-			// A jump, not a walk: the window starts again here.
-			this.path = [];
-			this.walked = 0;
-		} else if (prev !== undefined) {
-			this.walked += step;
+		let counted = step;
+		if (step > th.gapStuds) {
+			counted = this.teleported ? 0 : th.gapStuds;
+			this.teleported = false;
 		}
-		this.path.push({ x: worldX, z: worldZ, t });
+		this.path.push({ x: worldX, z: worldZ, t, d: counted });
+		this.walked += counted;
 		// Keep the shortest tail that still spans the window.
 		const window = th.speedWindowTenths / 10;
 		while (this.path.size() >= 2 && t - this.path[1].t >= window) {
-			const a = this.path.shift()!;
-			const b = this.path[0];
-			this.walked -= math.sqrt((b.x - a.x) ** 2 + (b.z - a.z) ** 2);
-		}
-		if (this.settleFrom !== undefined && t - this.settleFrom < th.settleTenths / 10) {
-			this.bad = 0;
-			return { speedFlag: false };
+			this.path.shift();
+			this.walked -= this.path[0].d;
 		}
 		const speedFlag = prev !== undefined && step <= th.gapStuds && sampleSpeed(prev.x, prev.z, prev.t, worldX, worldZ, t) > th.speedFlagStuds;
 		const span = t - this.path[0].t;
 		if (span >= window && span > 0 && this.walked / span > th.speedRejectStuds) {
-			this.reset();
+			this.path = [{ x: worldX, z: worldZ, t, d: 0 }];
+			this.walked = 0;
+			this.bad = 0;
 			return { reject: "speed", speedFlag };
+		}
+		if (this.settleFrom !== undefined && t - this.settleFrom < th.settleTenths / 10) {
+			this.bad = 0;
+			return { speedFlag };
 		}
 		if (verdict === "ok") {
 			this.bad = 0;
@@ -178,7 +186,7 @@ export class SampleTracker {
 		}
 		this.bad += 1;
 		if (this.bad >= th.graceSamples) {
-			this.reset();
+			this.bad = 0;
 			return { reject: verdict, speedFlag };
 		}
 		return { speedFlag };
