@@ -10,8 +10,9 @@ import { gateVolume } from "shared/zones/layout";
 import { StaticZoneStateSource, ZoneStateSource } from "shared/zones/seams";
 import { ZonePlayerState, hasZone, isZoneId } from "shared/zones/state";
 import { gateViews, relayPadViews } from "shared/zones/view";
+import { registerMenu } from "./ui/MenuRail";
 import { RELAY_CARDS_FOLDER, mountRelayPadMarkers } from "./ui/RelayPadMarkers";
-import { mountZoneGatePanel } from "./ui/ZoneGatePanel";
+import { ZONE_CARD_WIDTH, mountZoneGatePanel } from "./ui/ZoneGatePanel";
 import { COLORS, GLASS_TRANSPARENCY, uiFont } from "./ui/theme";
 
 /** Client-only Workspace folder for the barriers and pad markers. */
@@ -85,25 +86,6 @@ function drawBarriers(folder: Folder, state: ZonePlayerState): void {
 	}
 }
 
-function zonesButton(gui: ScreenGui, onClick: () => void): void {
-	const open = new Instance("TextButton");
-	open.Name = "ZonesButton";
-	open.AnchorPoint = new Vector2(0, 0.5);
-	open.Position = new UDim2(0, 8, 0.5, 100);
-	open.Size = UDim2.fromOffset(120, 40);
-	open.BackgroundColor3 = COLORS.glassTint;
-	open.BackgroundTransparency = GLASS_TRANSPARENCY;
-	open.TextColor3 = COLORS.accent;
-	open.FontFace = uiFont(Enum.FontWeight.Bold);
-	open.TextSize = 17;
-	open.Text = "ZONES";
-	const corner = new Instance("UICorner");
-	corner.CornerRadius = new UDim(0, 10);
-	corner.Parent = open;
-	open.Parent = gui;
-	open.Activated.Connect(onClick);
-}
-
 function resultLine(gui: ScreenGui): (text: string) => void {
 	const l = new Instance("TextLabel");
 	l.Name = "ZoneResult";
@@ -171,17 +153,30 @@ export function startZoneClient(): void {
 		const folder = ReplicatedStorage.WaitForChild(REMOTES_FOLDER, 30);
 		const send = (name: string, zone: ZoneId) => remotes.get(name)?.FireServer(zone);
 
-		const panelHolder = new Instance("Frame");
-		panelHolder.Name = "ZoneGateHolder";
-		panelHolder.BackgroundTransparency = 1;
-		panelHolder.Size = UDim2.fromScale(1, 1);
-		panelHolder.Visible = false;
-		panelHolder.Parent = gui;
-		mountZoneGatePanel(panelHolder, source, (zone) => send(ZONE_REMOTES.unlockZone, zone));
-		zonesButton(gui, () => {
-			panelHolder.Visible = !panelHolder.Visible;
-			if (panelHolder.Visible) refresh();
-		});
+		// The zone cards under a title band that leaves room for the menu rail's X.
+		const zonesPanel = new Instance("Frame");
+		zonesPanel.Name = "ZoneGateHolder";
+		zonesPanel.BackgroundTransparency = 1;
+		zonesPanel.Size = new UDim2(0, ZONE_CARD_WIDTH, 0.8, 0);
+		zonesPanel.Parent = gui;
+		const title = new Instance("TextLabel");
+		title.Name = "Title";
+		title.BackgroundTransparency = 1;
+		title.Size = new UDim2(1, -56, 0, 44);
+		title.Text = "ZONES";
+		title.TextXAlignment = Enum.TextXAlignment.Left;
+		title.TextColor3 = COLORS.accent;
+		title.FontFace = uiFont(Enum.FontWeight.Bold);
+		title.TextSize = 20;
+		title.Parent = zonesPanel;
+		mountZoneGatePanel(zonesPanel, source, (zone) => send(ZONE_REMOTES.unlockZone, zone));
+		const cards = zonesPanel.FindFirstChild("ZoneGatePanel");
+		if (cards && cards.IsA("Frame")) {
+			cards.AnchorPoint = new Vector2(0, 0);
+			cards.Position = UDim2.fromOffset(0, 52);
+			cards.Size = new UDim2(1, 0, 1, -52);
+		}
+		registerMenu({ id: "zones", order: 30, label: "ZONES", panel: zonesPanel, place: "right", onOpen: refresh });
 		// The Buy cards are BillboardGuis: they go straight under PlayerGui so their buttons get input.
 		// They are set not to reset on spawn; if a respawn clears them anyway, mount them again.
 		const playerGui = player.WaitForChild("PlayerGui");

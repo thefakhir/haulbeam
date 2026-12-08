@@ -7,7 +7,9 @@ import { ZoneStateSource } from "shared/zones/seams";
 import { GateView, gateViews } from "shared/zones/view";
 import { DEFAULT_ZONE_UI_THEME, ZoneUiTheme } from "./zoneUiTheme";
 
-const CARD_WIDTH = 300;
+/** A zone card's width; zoneClient sizes the menu panel around it. */
+export const ZONE_CARD_WIDTH = 300;
+const CARD_WIDTH = ZONE_CARD_WIDTH;
 const LINE_HEIGHT = 22;
 
 export interface ZoneGatePanel {
