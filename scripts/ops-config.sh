@@ -13,7 +13,8 @@
 #   ops-config.sh [--dry-run] [--prod] [--no-bump] [--from FILE] anticheat <key> <n>|default
 #
 #   anticheat   a Daily Derelict anti-cheat threshold (floorRejectBp, floorSuspiciousBp,
-#               speedFlagStuds, heightStuds, graceSamples); defaults live in content/bolt9.json5.
+#               speedFlagStuds, speedRejectStuds, heightStuds, graceSamples); defaults live in
+#               content/bolt9.json5.
 #
 #   --prod      the PROD experience (default: TEST). A change asks you to type a confirmation.
 #               Type it only after the user has approved this change in the session.

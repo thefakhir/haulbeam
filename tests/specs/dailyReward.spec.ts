@@ -1,7 +1,8 @@
 // The Daily Derelict reward (shared/daily/rewards): once per UTC date through the ledger (source
 // "daily"), the replay refusal for a late run, the streak and its stamps, personal bests, the
 // Derelict Signal (Echo, soulbound) on the next tow, and that an Echo bot is never sold to KZ-4,
-// salvaged, evicted or otherwise consumed. Also the results card text.
+// salvaged, gifted or otherwise consumed (evicting it from its pad is allowed, see
+// evict.spec.ts). Also the results card text.
 // Run: scripts/test-file.sh tests/specs/dailyReward.spec.ts
 import { audit } from "@haulbeam/ledger";
 import { modelOf } from "shared/collection/catalog";
@@ -19,9 +20,10 @@ import {
 	normalizeDailyState,
 	recordPersonalBest,
 	scrapFor,
+	settleFinish,
 	wornTrail,
 } from "shared/daily/rewards";
-import { ECHO, hasEcho, withSignal } from "shared/daily/signal";
+import { ECHO, hasEcho, rebootWithSignal, withSignal } from "shared/daily/signal";
 import { EXCHANGE } from "shared/content/generatedExchange";
 import { boardFor, slotAt } from "shared/exchange/board";
 import { fillOrder, salvage } from "shared/exchange/service";
@@ -207,7 +209,7 @@ describe("the Derelict Signal", (it) => {
 		expect(hasEcho(b)).toBe(true);
 		expect(withSignal(b).muts.filter((m) => m === ECHO).size()).toBe(1);
 	});
-	it("an Echo bot is never sold to KZ-4, salvaged, evicted or consumed", () => {
+	it("an Echo bot is never sold to KZ-4, salvaged, gifted or consumed; it may be evicted", () => {
 		const data = newProfile();
 		data.playSeconds = EXCHANGE.unlockPlaySeconds;
 		const r = rebootBot(data, withSignal(botOf("scuttler_rustback")), new CountingIds("e"), CAPS, 0);
@@ -223,11 +225,106 @@ describe("the Derelict Signal", (it) => {
 		expect(!sold.ok && sold.reason === "bound").toBe(true);
 		expect(assertOwnedAndFree(data, uid).ok).toBe(false);
 		expect(consumeBot(data, uid, "gift") === undefined).toBe(true);
-		const ev = canEvict(data, uid);
-		expect(ev.ok ? "ok" : ev.reason).toBe("bound");
-		expect(evictBot(data, uid).ok).toBe(false);
 		expect(botCount(data)).toBe(1);
 		expect(ledgerOk(data)).toBe(true);
+		// Evicting it destroys it for nothing (the pad frees up); the ledger counts the burn.
+		expect(canEvict(data, uid).ok).toBe(true);
+		expect(evictBot(data, uid).ok).toBe(true);
+		expect(botCount(data)).toBe(0);
+		expect(ledgerOk(data)).toBe(true);
+	});
+});
+
+describe("the Signal on the next tow (Fleet.onDocked's rule)", (it) => {
+	it("a waiting Signal is spent on the next real tow: Echo, bound, and the flag clears", () => {
+		const data = newProfile();
+		data.daily.signalPending = true;
+		const r = rebootWithSignal(data, botOf("scuttler_rustback"), false, new CountingIds("s"), CAPS, 0);
+		expect(r.result.ok && r.signal).toBe(true);
+		expect(hasEcho(r.bot) && r.bot.bound).toBe(true);
+		if (r.result.ok) expect(data.bots[r.result.uid].bound).toBe(true);
+		expect(data.daily.signalPending).toBe(false);
+		// The tow after that is an ordinary bot.
+		const after = rebootWithSignal(data, botOf("scuttler_rustback"), false, new CountingIds("t"), CAPS, 0);
+		expect(after.signal || after.bot.bound).toBe(false);
+		expect(ledgerOk(data)).toBe(true);
+	});
+	it("a full storage keeps the Signal for the next tow", () => {
+		const data = newProfile();
+		data.daily.signalPending = true;
+		const tiny: FleetCaps = { padCount: 1, storageCap: 1 };
+		rebootBot(data, botOf("scuttler_rustback"), new CountingIds("f"), tiny, 0);
+		const r = rebootWithSignal(data, botOf("scuttler_rustback"), false, new CountingIds("g"), tiny, 0);
+		expect(!r.result.ok && r.result.reason === "storage_full").toBe(true);
+		expect(r.signal).toBe(false);
+		expect(data.daily.signalPending).toBe(true);
+		expect(botCount(data)).toBe(1);
+	});
+	it("the first-session guide's scripted catch keeps its rolls and leaves the Signal waiting", () => {
+		const data = newProfile();
+		data.daily.signalPending = true;
+		const r = rebootWithSignal(data, botOf("scuttler_rustback"), true, new CountingIds("h"), CAPS, 0);
+		expect(r.result.ok).toBe(true);
+		expect(r.signal || r.bot.bound || hasEcho(r.bot)).toBe(false);
+		expect(data.daily.signalPending).toBe(true);
+	});
+	it("with no Signal waiting, a tow is ordinary", () => {
+		const data = newProfile();
+		const r = rebootWithSignal(data, botOf("scuttler_rustback"), false, new CountingIds("i"), CAPS, 0);
+		expect(r.result.ok && !r.signal && !r.bot.bound).toBe(true);
+	});
+});
+
+describe("settling a finish (Daily.payout's rule)", (it) => {
+	it("the first finish of the date records the best time and pays once", () => {
+		const data = newProfile();
+		const first = settleFinish(data, false, D(0), TODAY, 200000);
+		expect(first.newBest && first.bestMs === 200000).toBe(true);
+		expect(first.reward !== undefined && first.reward.signal && first.unpaid === undefined).toBe(true);
+		expect(data.daily.signalPending).toBe(true);
+		const scrap = data.scrap;
+		const again = settleFinish(data, false, D(0), TODAY, 150000);
+		expect(again.reward === undefined && again.unpaid === "rewarded").toBe(true);
+		expect(again.newBest && again.bestMs === 150000).toBe(true);
+		expect(data.scrap).toBe(scrap);
+		expect(ledgerOk(data)).toBe(true);
+	});
+	it("a frozen profile is not written: no best time, no reward, no Signal", () => {
+		const data = newProfile();
+		settleFinish(data, false, D(0), TODAY, 200000);
+		const before = data.daily;
+		const snapshot = { scrap: data.scrap, pb: data.daily.pb[D(0)], dates: data.daily.rewardedDates.size() };
+		const frozen = settleFinish(data, true, D(0), TODAY, 100000);
+		expect(frozen.unpaid).toBe("frozen");
+		expect(frozen.reward === undefined && !frozen.newBest).toBe(true);
+		expect(frozen.bestMs).toBe(200000);
+		expect(data.daily === before).toBe(true);
+		expect(data.daily.pb[D(0)]).toBe(snapshot.pb);
+		expect(data.scrap).toBe(snapshot.scrap);
+		const fresh = newProfile();
+		const f = settleFinish(fresh, true, D(1), TODAY + 1, 90000);
+		expect(f.unpaid === "frozen" && f.bestMs === 90000).toBe(true);
+		expect(fresh.daily.pb[D(1)] === undefined && fresh.daily.rewardedDates.size() === 0 && fresh.scrap === 0).toBe(true);
+	});
+	it("says why nothing was paid: too old, future, bad date", () => {
+		const data = newProfile();
+		expect(settleFinish(data, false, D(-REWARD_WINDOW_DAYS), TODAY, 1000).unpaid).toBe("too_old");
+		expect(settleFinish(data, false, D(1), TODAY, 1000).unpaid).toBe("future");
+		expect(settleFinish(data, false, "2026x", TODAY, 1000).unpaid).toBe("bad_date");
+		expect(data.scrap).toBe(0);
+	});
+	it("a second paid day before the next tow says the Signal was already waiting (they do not stack)", () => {
+		const data = newProfile();
+		const y = settleFinish(data, false, D(-1), TODAY, 1000);
+		const t = settleFinish(data, false, D(0), TODAY, 1000);
+		expect(y.reward !== undefined && y.reward.signal).toBe(true);
+		expect(t.reward !== undefined && !t.reward.signal).toBe(true);
+		expect(data.daily.signalPending).toBe(true);
+		const lines = resultLines({
+			timeMs: 1000, parMs: 1000, practice: false, date: D(0), boltMs: 2000, beatBolt: true, bestMs: 1000, newBest: true,
+			reward: t.reward,
+		});
+		expect(lines.includes("Derelict Signal: one is already waiting for your next tow (Signals do not stack).")).toBe(true);
 	});
 });
 

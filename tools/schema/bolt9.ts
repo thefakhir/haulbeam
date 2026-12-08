@@ -22,6 +22,7 @@ export const ANTI_CHEAT_LIVE_RANGES = {
 	floorRejectBp: { min: 1000, max: 10000 },
 	floorSuspiciousBp: { min: 1000, max: 20000 },
 	speedFlagStuds: { min: 16, max: 100 },
+	speedRejectStuds: { min: 18, max: 100 },
 	heightStuds: { min: 4, max: 50 },
 	graceSamples: { min: 1, max: 20 },
 } as const;
@@ -56,6 +57,10 @@ export const bolt9FileSchema = z.strictObject({
 		floorRejectBp: live("floorRejectBp"),
 		floorSuspiciousBp: live("floorSuspiciousBp"),
 		speedFlagStuds: live("speedFlagStuds"),
+		speedRejectStuds: live("speedRejectStuds"),
+		speedWindowTenths: z.number().int().min(5).max(100),
+		gapStuds: z.number().int().min(4).max(100),
+		settleTenths: z.number().int().min(0).max(50),
 		heightStuds: live("heightStuds"),
 		graceSamples: live("graceSamples"),
 		edgeTenths: z.number().int().min(0).max(19),

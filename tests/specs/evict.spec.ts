@@ -1,7 +1,8 @@
 // Evicting a bot from a dock pad (shared/fleet/evict): only the player's own docked bot, never
 // while the profile is frozen, the bot burned through the ledger under the "evict" sink with both
 // ledger invariants holding, the dock income recalculated, at most one bot moved and the freed
-// pad taken by the next dock; plus the EvictBot payload and the dialog's words.
+// pad taken by the next dock; a soulbound (Echo) bot may be evicted, after a second confirm, so
+// Echo bots never fill the pads for good; plus the EvictBot payload and the dialog's words.
 // Run: scripts/test-file.sh tests/specs/evict.spec.ts
 import { audit } from "@haulbeam/ledger";
 import { ECONOMY } from "shared/content/generated";
@@ -63,14 +64,38 @@ describe("evict refuses", (it) => {
 		expect(r.ok ? "ok" : r.reason).toBe("not_docked");
 		expect(botCount(data)).toBe(7);
 	});
-	it("a listed or soulbound bot", () => {
+	it("a listed bot", () => {
 		const data = fleetOf(2);
 		data.bots[data.docked[0]].state = "listed";
-		data.bots[data.docked[1]].bound = true;
 		const listed = canEvict(data, data.docked[0]);
-		const bound = canEvict(data, data.docked[1]);
 		expect(listed.ok ? "ok" : listed.reason).toBe("listed");
-		expect(bound.ok ? "ok" : bound.reason).toBe("bound");
+	});
+});
+
+describe("evicting a soulbound bot", (it) => {
+	it("is allowed: every pad full of Echo bots can still take the next catch", () => {
+		const data = fleetOf(CAPS.padCount);
+		for (const uid of data.docked) data.bots[uid].bound = true;
+		const ids = new CountingIds("n");
+		// Every pad holds a soulbound bot: the next catch goes to storage.
+		const stored = rebootBot(data, placeholderBot(PLACEHOLDER_ROLLS), ids, CAPS);
+		expect(stored.ok && stored.placed === "storage").toBe(true);
+		const victim = data.docked[0];
+		const r = evictBot(data, victim);
+		expect(r.ok).toBe(true);
+		expect(data.bots[victim] === undefined).toBe(true);
+		expect(data.docked.size()).toBe(CAPS.padCount - 1);
+		expect(audit(data, botCount(data)).ok).toBe(true);
+		// The freed pad takes the next catch.
+		const landed = rebootBot(data, placeholderBot(PLACEHOLDER_ROLLS), ids, CAPS);
+		expect(landed.ok && landed.placed === "pad").toBe(true);
+	});
+	it("asks a second time, whatever the rarity, and says it is an Echo bot", () => {
+		expect(needsSecondConfirm(0, true)).toBe(true);
+		expect(needsSecondConfirm(0, false)).toBe(false);
+		const w = evictSecondWords("Rustback", "Common", true);
+		expect(string.find(w.body, "Echo", 1, true)[0] !== undefined).toBe(true);
+		expect(string.find(w.body, "Common", 1, true)[0] !== undefined).toBe(true);
 	});
 });
 

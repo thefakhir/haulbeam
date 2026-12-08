@@ -98,7 +98,10 @@ export interface RunResult {
 /** The daily reward a finish paid (shared/daily/rewards). */
 export interface RewardSummary {
 	readonly scrap: number;
-	/** The Derelict Signal: the next tow reboots with Echo, soulbound. */
+	/**
+	 * True when this reward armed the Derelict Signal (the next tow reboots with Echo, soulbound);
+	 * false when one was already waiting (Signals do not stack).
+	 */
 	readonly signal: boolean;
 	readonly streak: number;
 	/** Streak stamps earned by this reward (day counts). */

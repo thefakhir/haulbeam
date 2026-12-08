@@ -15,6 +15,7 @@ import { mintScrap } from "@haulbeam/ledger";
 import { BOLT9 } from "shared/content/generatedBolt9";
 import { DailyState, emptyDailyState } from "shared/profile/schema";
 import type { LedgerBook } from "@haulbeam/ledger";
+import { RewardSummary } from "./contract";
 import { dateKeyOfDay, dayOfDateKey } from "./date";
 
 /** Ledger source of the daily Scrap. */
@@ -181,4 +182,32 @@ export function earnedTrails(daily: DailyState): Array<string> {
 export function wornTrail(daily: DailyState): string | undefined {
 	const trails = earnedTrails(daily);
 	return trails[trails.size() - 1];
+}
+
+/** The profile side of a finish: the best time, and the reward or why none was paid. */
+export interface FinishSettlement {
+	readonly bestMs: number;
+	readonly newBest: boolean;
+	readonly reward?: RewardSummary;
+	/** Why nothing was paid: "frozen" or a ClaimRefusal. */
+	readonly unpaid?: string;
+}
+
+/**
+ * Settles a finish of `date`'s course in `timeMs` on UTC day `today`: the personal best, then the
+ * daily reward (claimDailyReward). A frozen profile is not written at all (no best time, no
+ * reward). reward.signal is true when this reward armed the Signal, false when one was already
+ * waiting (Signals do not stack: the next tow carries one Echo either way). The caller holds the
+ * player's economy lock; nothing yields.
+ */
+export function settleFinish(holder: RewardHolder, frozen: boolean, date: string, today: number, timeMs: number): FinishSettlement {
+	if (frozen) return { bestMs: normalizeDailyState(holder.daily).pb[date] ?? timeMs, newBest: false, unpaid: "frozen" };
+	holder.daily = normalizeDailyState(holder.daily);
+	const daily = holder.daily;
+	const waiting = daily.signalPending;
+	const newBest = recordPersonalBest(daily, date, timeMs, today);
+	const bestMs = daily.pb[date] ?? timeMs;
+	const claim = claimDailyReward(holder, date, today);
+	if (!claim.ok) return { bestMs, newBest, unpaid: claim.reason };
+	return { bestMs, newBest, reward: { scrap: claim.scrap, signal: !waiting, streak: claim.streak, newStamps: claim.newStamps } };
 }

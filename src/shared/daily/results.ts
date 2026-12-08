@@ -33,6 +33,7 @@ export function resultLines(r: RunResult): Array<string> {
 	if (r.reward !== undefined) {
 		out.push(`Daily reward: +${r.reward.scrap} Scrap`);
 		if (r.reward.signal) out.push("Derelict Signal: your next tow reboots with Echo (soulbound).");
+		else out.push("Derelict Signal: one is already waiting for your next tow (Signals do not stack).");
 		out.push(`Streak: ${r.reward.streak} day${r.reward.streak === 1 ? "" : "s"}`);
 		for (const d of r.reward.newStamps) out.push(`Streak stamp! ${stampName(d)} unlocked.`);
 	} else if (r.unpaid !== undefined) {

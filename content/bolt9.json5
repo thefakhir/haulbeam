@@ -73,8 +73,24 @@
     floorRejectBp: 8500,
     // live: below this share of the floor (and not refused) logs time_suspicious. 10000 = 1.0.
     floorSuspiciousBp: 10000,
-    // live: horizontal speed between two samples above this (studs per second) is flagged.
+    // live: horizontal speed between two samples above this (studs per second) is flagged
+    // (logged once per run, nothing else).
     speedFlagStuds: 18,
+    // live: a runner whose average horizontal speed over the last speedWindowTenths is above this
+    // (studs per second) is put back at the room's checkpoint (daily_reject "speed"). WalkSpeed is
+    // 16; the headroom covers replication jitter at the window's ends. ASSUMED; tune from
+    // daily_reject once real players run.
+    speedRejectStuds: 22,
+    // The window of that average, in tenths of a second (20 = 2 s). The path is summed sample to
+    // sample, so turns count in full.
+    speedWindowTenths: 20,
+    // Two samples further apart than this (studs) are a jump, not a walk (a server teleport, or a
+    // client catching up after a network stall): the speed window starts again there. A runner
+    // cannot gain from a jump, as each cell intent must be within reach of the character.
+    gapStuds: 10,
+    // After a server teleport (a checkpoint reset, a put back), samples are not judged for this
+    // long, in tenths of a second, so a client still reporting its old position is not refused.
+    settleTenths: 10,
     // live: the root may be at most this many studs above the course floor.
     heightStuds: 7,
     // live: a sample outside the runner's walkable cells must repeat this many times in a row

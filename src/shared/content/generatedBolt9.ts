@@ -3,11 +3,15 @@
 
 export type Bolt9LineKind = "start" | "overtake" | "overtaken" | "win" | "loss";
 
-/** The anti-cheat thresholds; Config_v1 may override every one but edgeTenths. */
+/** The anti-cheat thresholds; Config_v1 may override the ones in ANTI_CHEAT_LIVE_RANGES. */
 export interface AntiCheatThresholds {
 	readonly floorRejectBp: number;
 	readonly floorSuspiciousBp: number;
 	readonly speedFlagStuds: number;
+	readonly speedRejectStuds: number;
+	readonly speedWindowTenths: number;
+	readonly gapStuds: number;
+	readonly settleTenths: number;
 	readonly heightStuds: number;
 	readonly graceSamples: number;
 	readonly edgeTenths: number;
@@ -43,6 +47,7 @@ export const ANTI_CHEAT_LIVE_RANGES = {
 	floorRejectBp: { min: 1000, max: 10000 },
 	floorSuspiciousBp: { min: 1000, max: 20000 },
 	speedFlagStuds: { min: 16, max: 100 },
+	speedRejectStuds: { min: 18, max: 100 },
 	heightStuds: { min: 4, max: 50 },
 	graceSamples: { min: 1, max: 20 },
 } as const;
@@ -73,6 +78,6 @@ export const BOLT9: Bolt9Constants = {
 		{ days: 30, trail: "trail_nova", displayName: "Nova Trail", mainHex: "#C9B8FF" },
 	],
 	badgeId: 0,
-	antiCheat: { floorRejectBp: 8500, floorSuspiciousBp: 10000, speedFlagStuds: 18, heightStuds: 7, graceSamples: 3, edgeTenths: 8 },
+	antiCheat: { floorRejectBp: 8500, floorSuspiciousBp: 10000, speedFlagStuds: 18, speedRejectStuds: 22, speedWindowTenths: 20, gapStuds: 10, settleTenths: 10, heightStuds: 7, graceSamples: 3, edgeTenths: 8 },
 	echoHighlights: 4,
 };

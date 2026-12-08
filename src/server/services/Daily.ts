@@ -18,8 +18,11 @@
 //   it is off, so the course can be play-tested before the airlock (slice 8) opens.
 // - Anti-cheat (shared/daily/anticheat, thresholds from content/bolt9.json5 with Config_v1
 //   overrides): 10 Hz samples against the runner's own walkable cells and the floor height, a
-//   speed flag, and the stored geodesic floor of every room (in DailyRun). The mechanic-event gate
-//   is in DailyRun too.
+//   speed flag and a put back for a sustained speed well above WalkSpeed, and the stored geodesic
+//   floor of every room (in DailyRun). The mechanic-event gate is in DailyRun too. These stop
+//   walking through walls, flying and a large speed raise; a small speed raise (below
+//   speedRejectStuds) is only flagged, and the room floors ignore the puzzle work, so they do not
+//   stop it. The reward does not depend on the race, so such a run gains a faster time only.
 // - Finish: BOLT-9's time on the same course decides the race (bolt_result, the badge); the
 //   first finish of the course's date pays the daily reward through the ledger (source "daily"),
 //   the Derelict Signal and the streak (shared/daily/rewards); the best time is kept per date.
@@ -37,7 +40,6 @@ import {
 	DAILY_EVENT_REMOTE,
 	DAILY_WORLD_ATTR,
 	DailyIntent,
-	RewardSummary,
 	RunResult,
 	StartPayload,
 	VOID_DEPTH,
@@ -46,7 +48,7 @@ import {
 import { dayOfDateKey, utcDateKey } from "shared/daily/date";
 import { SampleTracker, resolveThresholds, sampleVerdict } from "shared/daily/anticheat";
 import { boltResult, boltTimeMs } from "shared/daily/bolt9";
-import { SOURCE_DAILY, claimDailyReward, normalizeDailyState, recordPersonalBest, wornTrail } from "shared/daily/rewards";
+import { FinishSettlement, SOURCE_DAILY, normalizeDailyState, settleFinish, wornTrail } from "shared/daily/rewards";
 import { BOLT9 } from "shared/content/generatedBolt9";
 import { PLAYER_ATTR } from "shared/fleet/contract";
 import { CellRect, CourseGrid, courseGrid, staticBlocks } from "shared/daily/layout";
@@ -382,7 +384,7 @@ function teleportTo(player: Player, course: Course, x: number, y: number): void 
 /** Puts the runner's character on a cell and restarts the sample baseline (a server teleport). */
 function putBack(player: Player, r: Runner, x: number, y: number): void {
 	teleportTo(player, r.course, x, y);
-	r.samples.reset();
+	r.samples.reset(now());
 	r.driftSince = undefined;
 }
 
@@ -526,6 +528,7 @@ function enterOn(player: Player, course: Course): string | undefined {
 	player.SetAttribute(DAILY_ATTR.running, true);
 	player.SetAttribute(DAILY_ATTR.debug, debugOk(player) ? true : undefined);
 	teleportTo(player, course, entryX, start.y0);
+	runner.samples.reset(now());
 	const payload: StartPayload = { json: course.json, slot: course.slot, practice: course.practice };
 	fire(player, "start", payload);
 	fire(player, "state", run.snapshot());
@@ -569,12 +572,7 @@ export function publishTrail(player: Player): void {
 	player.SetAttribute(DAILY_ATTR.trail, wornTrail(normalizeDailyState(data.daily)));
 }
 
-interface Payout {
-	bestMs: number;
-	newBest: boolean;
-	reward?: RewardSummary;
-	unpaid?: string;
-}
+type Payout = FinishSettlement;
 
 /**
  * The profile side of a finish: the personal best, and the daily reward if this is the first
@@ -584,23 +582,15 @@ function payout(player: Player, r: Runner, timeMs: number): Payout {
 	const session = Profile.sessionOf(player);
 	if (!session) return { bestMs: timeMs, newBest: false, unpaid: "no_profile" };
 	const data = session.data();
-	data.daily = normalizeDailyState(data.daily);
 	const today = dayOfDateKey(utcDateKey(os.time()))!;
-	const newBest = recordPersonalBest(data.daily, r.course.date, timeMs, today);
-	const bestMs = data.daily.pb[r.course.date] ?? timeMs;
-	if (session.frozen()) return { bestMs, newBest, unpaid: "frozen" };
-	const claim = claimDailyReward(data, r.course.date, today);
-	if (!claim.ok) return { bestMs, newBest, unpaid: claim.reason };
-	if (claim.scrap > 0) {
+	const settled = settleFinish(data, session.frozen(), r.course.date, today, timeMs);
+	const reward = settled.reward;
+	if (reward !== undefined && reward.scrap > 0) {
 		player.SetAttribute(PLAYER_ATTR.scrap, data.scrap);
-		logEconomySource(player, SOURCE_DAILY, claim.scrap, data.scrap, r.course.practice ? "practice_day" : "daily_derelict");
+		logEconomySource(player, SOURCE_DAILY, reward.scrap, data.scrap, r.course.practice ? "practice_day" : "daily_derelict");
 	}
-	if (claim.newStamps.size() > 0) publishTrail(player);
-	return {
-		bestMs,
-		newBest,
-		reward: { scrap: claim.scrap, signal: true, streak: claim.streak, newStamps: claim.newStamps },
-	};
+	if (reward !== undefined && reward.newStamps.size() > 0) publishTrail(player);
+	return settled;
 }
 
 const PAYOUT_TRIES = 10;

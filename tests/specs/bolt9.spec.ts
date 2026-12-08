@@ -193,6 +193,8 @@ describe("anti-cheat thresholds", (it) => {
 		expect(o.floorRejectBp).toBe(9000);
 		expect(o.speedFlagStuds).toBe(BOLT9.antiCheat.speedFlagStuds); // out of range: default kept
 		expect(o.graceSamples).toBe(2);
+		expect(resolveThresholds({ speedRejectStuds: 30 }).speedRejectStuds).toBe(30);
+		expect(resolveThresholds({ speedRejectStuds: 10 }).speedRejectStuds).toBe(BOLT9.antiCheat.speedRejectStuds);
 		// Suspicious never below reject.
 		expect(resolveThresholds({ floorRejectBp: 10000, floorSuspiciousBp: 2000 }).floorSuspiciousBp).toBe(10000);
 	});
@@ -324,5 +326,60 @@ describe("samples", (it) => {
 		expect(tracker.observe("ok", 5, 0, 0.2, th).speedFlag).toBe(true); // 34 studs/s
 		tracker.reset(); // a server teleport
 		expect(tracker.observe("ok", 500, 0, 0.3, th).speedFlag).toBe(false);
+	});
+	it("puts back a runner whose speed stays above speedRejectStuds over the window", () => {
+		const tracker = new SampleTracker();
+		const window = th.speedWindowTenths / 10;
+		const walk = (speed: number, seconds: number, from = 0, x0 = 0) => {
+			let reject: string | undefined;
+			for (let i = 0; i * 0.1 <= seconds + 1e-9 && reject === undefined; i++) {
+				reject = tracker.observe("ok", x0 + speed * i * 0.1, 0, from + i * 0.1, th).reject;
+			}
+			return reject;
+		};
+		// WalkSpeed 16, and just under the limit: never refused, however long.
+		expect(walk(16, 10) === undefined).toBe(true);
+		tracker.reset();
+		expect(walk(th.speedRejectStuds - 1, 10) === undefined).toBe(true);
+		// A raised WalkSpeed of 32 is refused once the window is full, not before.
+		tracker.reset();
+		for (let i = 0; i * 0.1 < window - 0.05; i++) expect(tracker.observe("ok", 32 * i * 0.1, 0, i * 0.1, th).reject === undefined).toBe(true);
+		tracker.reset();
+		expect(walk(32, window + 0.2)).toBe("speed");
+	});
+	it("turns count: a fast runner zig-zagging through a corridor is still refused", () => {
+		const tracker = new SampleTracker();
+		let reject: string | undefined;
+		// 3.2 studs per 0.1 s (32 studs/s), turning 90 degrees every step: little net progress.
+		for (let i = 1; i <= 40 && reject === undefined; i++) {
+			const x = math.floor(i / 2) * 3.2;
+			const z = math.floor((i + 1) / 2) * 3.2;
+			reject = tracker.observe("ok", x, z, i * 0.1, th).reject;
+		}
+		expect(reject).toBe("speed");
+	});
+	it("a jump (a teleport, or catching up after a stall) restarts the window instead of counting", () => {
+		const tracker = new SampleTracker();
+		let reject: string | undefined;
+		// Walking at 16, frozen for a second, then the client catches up 16 studs in one sample.
+		for (let i = 0; i <= 10; i++) reject = reject ?? tracker.observe("ok", 1.6 * i, 0, i * 0.1, th).reject;
+		for (let i = 11; i <= 20; i++) reject = reject ?? tracker.observe("ok", 16, 0, i * 0.1, th).reject;
+		expect(16 > th.gapStuds).toBe(true);
+		for (let i = 21; i <= 50; i++) reject = reject ?? tracker.observe("ok", 32 + 1.6 * (i - 21), 0, i * 0.1, th).reject;
+		expect(reject === undefined).toBe(true);
+	});
+	it("after a server teleport, samples are not judged for settleTenths", () => {
+		const tracker = new SampleTracker();
+		tracker.reset(10); // put back at t = 10
+		const settle = th.settleTenths / 10;
+		// A client still reporting its old position, off the runner's cells, is not refused...
+		for (let i = 0; i * 0.1 < settle - 0.05; i++) {
+			const seen = tracker.observe("wall", 0, 0, 10 + i * 0.1, th);
+			expect(seen.reject === undefined && !seen.speedFlag).toBe(true);
+		}
+		// ...but once settled, graceSamples wall samples in a row are.
+		let reject: string | undefined;
+		for (let i = 0; i < th.graceSamples; i++) reject = tracker.observe("wall", 0, 0, 10 + settle + i * 0.1, th).reject;
+		expect(reject).toBe("wall");
 	});
 });
