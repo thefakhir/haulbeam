@@ -26,6 +26,17 @@ The plan for that:
   with PROD ids would offer passes of another experience, so test the wear path there with
   `/passgrant` instead of buying.
 
+**With the script.** `scripts/game-passes.sh --target prod --yes-prod --dir <folder with the
+pass icons>` creates both passes from the table below (name, description, suggested price, for
+sale) with the icons named in `store/manifest.json`, after listing the experience's passes and
+skipping any name that already exists. It prints the `passId` lines to paste (next section). Run
+it with `--dry-run` first: it shows every request and sends nothing. The script reads this table,
+so keep its rows (`key` in content, Name, Suggested price, Description) in this shape; a Name that
+differs from `displayName` in `content/shop.json5` stops it. `--target prod` needs `--yes-prod`,
+given only once the owner approved creating the passes.
+
+**By hand** (the same result):
+
 1. Creator Dashboard > the experience > Monetization > Passes > Create a Pass.
 2. Fill in the name, description and icon below, then save.
 3. Open the pass > Sales, turn on "Item for Sale" and set the price.
