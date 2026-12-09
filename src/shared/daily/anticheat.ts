@@ -14,7 +14,9 @@
 //   This stops a raised WalkSpeed well above 16; a small raise (under speedRejectStuds) is only
 //   flagged, and the room floors below cannot see it either. A step longer than gapStuds (a
 //   client catching up after a stall) counts as gapStuds; the server's own teleport counts
-//   nothing. The window is never emptied, so put backs and hops cannot keep it short.
+//   nothing, and a short one (under gapStuds, in the settle time after a put back) counts at
+//   speedRejectStuds at most. The window is never emptied, so put backs and hops cannot keep it
+//   short.
 // - For settleTenths after a server teleport no wall or high sample is judged, so a client still
 //   reporting its old position is not refused.
 // - Rooms: a room cleared faster than floorRejectBp of its stored geodesic floor is refused (the
@@ -161,6 +163,11 @@ export class SampleTracker {
 		if (step > th.gapStuds) {
 			counted = this.teleported ? 0 : th.gapStuds;
 			this.teleported = false;
+		} else if (prev !== undefined && this.settleFrom !== undefined && t - this.settleFrom < th.settleTenths / 10) {
+			// Just after a put back, the server's own short teleport (under gapStuds) shows up as one
+			// step: count it at speedRejectStuds at most, so it cannot flag an honest walk, while a
+			// fast runner who keeps getting put back still fills the window.
+			counted = math.min(step, th.speedRejectStuds * (t - prev.t));
 		}
 		this.path.push({ x: worldX, z: worldZ, t, d: counted });
 		this.walked += counted;

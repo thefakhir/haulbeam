@@ -347,6 +347,24 @@ describe("samples", (it) => {
 		}
 		expect(movedFlag).toBe(false);
 	});
+	it("a short put back (under gapStuds) during an honest walk does not flag the run", () => {
+		const tracker = new SampleTracker();
+		let flagged = false;
+		let x = 0;
+		for (let i = 1; i <= 60; i++) {
+			const t = i * 0.1;
+			if (i === 25) {
+				// A laser or a fall: the server teleports the runner 8 studs back to the checkpoint.
+				tracker.reset(t);
+				x -= 8;
+			} else {
+				x += 1.6;
+			}
+			flagged = tracker.observe("ok", x, 0, t, th).speedFlag || flagged;
+		}
+		expect(8 < th.gapStuds).toBe(true);
+		expect(flagged).toBe(false);
+	});
 	it("puts back a runner whose speed stays above speedRejectStuds over the window", () => {
 		const window = th.speedWindowTenths / 10;
 		const walk = (tracker: SampleTracker, speed: number, seconds: number) => {
