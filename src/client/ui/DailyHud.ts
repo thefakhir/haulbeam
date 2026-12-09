@@ -52,21 +52,66 @@ function fitText(l: TextLabel, maxSize: number) {
 /** Height of the board's scrolling list and of one row. */
 const BOARD_LIST_HEIGHT = 156;
 const BOARD_ROW_HEIGHT = 22;
+/** The smallest scale the results card shrinks to; below it the card scrolls instead. */
+const CARD_MIN_SCALE = 0.75;
+/** The card's top edge when a short screen moves it up over the finished run's panel. */
+const CARD_TOP_SHORT = 8;
 /** The results card's top edge (below BOLT-9's line), and the room kept for the buttons below it. */
 const CARD_TOP = TOP_Y + 160;
 const CARD_BOTTOM_ROOM = 64;
 
-/** Scales the results card down (never up) so it fits between its top edge and the buttons. */
+/**
+ * Fits the results card between its top edge and the Reset and Leave buttons. The card (its Size is
+ * its full content) sits in a scrolling view: it scales down to CARD_MIN_SCALE, and on a short
+ * screen the view moves up over the finished run's panel; what still does not fit scrolls, so the
+ * text never shrinks below readable. Refits when the viewport changes (a phone turned, a resize).
+ */
 function fitCard(card: Frame): void {
+	const gui = card.FindFirstAncestorOfClass("ScreenGui");
+	if (!gui) return;
+	const found = gui.FindFirstChild("ResultsView");
+	let view = found !== undefined && found.IsA("ScrollingFrame") ? found : undefined;
+	if (!view) {
+		const v = new Instance("ScrollingFrame");
+		v.Name = "ResultsView";
+		v.AnchorPoint = new Vector2(0.5, 0);
+		v.BackgroundTransparency = 1;
+		v.BorderSizePixel = 0;
+		v.ScrollBarThickness = 6;
+		v.ScrollingDirection = Enum.ScrollingDirection.Y;
+		// Over the run panel and BOLT-9's line when a short screen moves it up.
+		v.ZIndex = 2;
+		v.Parent = gui;
+		const camera = Workspace.CurrentCamera;
+		if (camera) {
+			const conn = camera.GetPropertyChangedSignal("ViewportSize").Connect(() => {
+				const c = v.FindFirstChild("Results");
+				if (c && c.IsA("Frame")) fitCard(c);
+			});
+			v.Destroying.Connect(() => conn.Disconnect());
+		}
+		view = v;
+	}
+	card.AnchorPoint = new Vector2(0, 0);
+	card.Position = UDim2.fromOffset(0, 0);
+	card.Parent = view;
 	// The HUD sits under the top bar inset (IgnoreGuiInset off), so the inset is not room for the card.
 	const viewport = (Workspace.CurrentCamera?.ViewportSize.Y ?? 720) - GuiService.GetGuiInset()[0].Y;
-	const scale = math.clamp((viewport - CARD_TOP - CARD_BOTTOM_ROOM) / math.max(1, card.Size.Y.Offset), 0.5, 1);
+	const height = math.max(1, card.Size.Y.Offset);
+	const bottom = viewport - CARD_BOTTOM_ROOM;
+	// Under BOLT-9's line while the card fits there at CARD_MIN_SCALE; otherwise only as high as needed.
+	const top = math.clamp(bottom - height * CARD_MIN_SCALE, CARD_TOP_SHORT, CARD_TOP);
+	const room = math.max(bottom - top, 40);
+	const scale = math.clamp(room / height, CARD_MIN_SCALE, 1);
 	let ui = card.FindFirstChildOfClass("UIScale");
 	if (!ui) {
 		ui = new Instance("UIScale");
 		ui.Parent = card;
 	}
 	ui.Scale = scale;
+	view.Position = new UDim2(0.5, 0, 0, top);
+	view.Size = UDim2.fromOffset(card.Size.X.Offset * scale, math.min(height * scale, room));
+	view.CanvasSize = UDim2.fromOffset(0, height * scale);
 }
 
 function label(name: string, parent: Instance, size: UDim2, pos: UDim2, textSize: number): TextLabel {
