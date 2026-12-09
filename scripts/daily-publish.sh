@@ -31,6 +31,10 @@
 #              scope universe-datastores.objects:read (as ops-config.sh uses it); 404 when absent
 #   [DOC] POST /cloud/v2/universes/{u}/data-stores/DailyCourses_v1/entries (path checked on the
 #              storage reference page on 2026-12-07)
+#   [SEEN] the first create on an experience whose DailyCourses_v1 data store does not exist yet
+#              is refused with HTTP 403 "missing scope universe-datastores.control:create" (TEST,
+#              2026-12-09): creating the data store needs that scope on DAILY_PUBLISH too. The
+#              GET of a missing entry in a missing store answers 404, as expected.
 #   UNVERIFIED: the "id" query parameter naming the entry, the {"value": ...} body, the
 #              universe-datastores.objects:create scope, and that a create of an existing entry
 #              fails. The GET above runs first, so an existing date is skipped either way; any
