@@ -11,8 +11,9 @@
 //   pressed button says why.
 // - Joiner: the launch data is read once, when the profile loads (share_join{source} for a link
 //   dated today or earlier). The first character spawns at the dock as usual. Once the player is
-//   Ready (profile and character), the server waits (bounded) for the policy check and then puts
-//   a joiner with today's link straight into today's run through Daily.enter, whatever their
+//   Ready (profile and character), the server waits (bounded) for the policy check, and for the
+//   first live config read while daily.enabled is still its default (off), and then puts a
+//   joiner with today's link straight into today's run through Daily.enter, whatever their
 //   airlock says, a brand-new player too: that is what the link's button promises. The date is
 //   always the server's. A link for another day, daily.enabled off, contentSharing not allowed
 //   (or no answer), or an entry Daily refuses leaves them in the normal flow at their dock, and
@@ -39,12 +40,13 @@ import {
 	shareAllowed,
 	shareArrival,
 	shareEntry,
+	shareEntryWaits,
 	sharePreview,
 } from "shared/daily/share";
 import { DailyShare } from "shared/net/remotes";
 import { launchDataOf } from "../launchData";
 import { logShareJoin } from "./Analytics";
-import { flag } from "./Flags";
+import * as Flags from "./Flags";
 import * as PolicyGate from "./PolicyGate";
 import * as Profile from "./Profile";
 import { onClientRemote, remoteEvent } from "./RemoteGuard";
@@ -54,8 +56,11 @@ const REFRESH_SECONDS = 5;
 
 /** Player -> how they joined through a link, and the date the join was read on. */
 const arrivals = new Map<Player, { arrival: ShareArrival; joinedOn: string }>();
-/** Longest wait, after Ready, for the policy check before a share joiner's entry is decided. */
-const POLICY_WAIT_SECONDS = 20;
+/**
+ * Longest wait, after Ready, for the policy check and the first live config read before a share
+ * joiner's entry is decided.
+ */
+const ENTRY_WAIT_SECONDS = 20;
 
 /** A share-link join, read once: arrival undefined when the link was dated after the join day. */
 interface ShareJoin {
@@ -102,7 +107,7 @@ function today(): string {
 
 /** True when this player may share now: contentSharing allowed and daily.enabled on. */
 export function allowedFor(player: Player): boolean {
-	return shareAllowed(PolicyGate.can(player, "contentSharing"), flag("daily.enabled"));
+	return shareAllowed(PolicyGate.can(player, "contentSharing"), Flags.flag("daily.enabled"));
 }
 
 /** Sets ShareAllowed and the challenge time from the gate, the flag and today's date. */
@@ -152,7 +157,7 @@ export function entryDecision(player: Player): "enter" | ShareEntryRefusal | und
 		arrival: join.arrival,
 		joinedOn: join.joinedOn,
 		today: today(),
-		dailyEnabled: flag("daily.enabled"),
+		dailyEnabled: Flags.flag("daily.enabled"),
 		policy: policyAnswer(player),
 	});
 }
@@ -165,16 +170,16 @@ function notice(player: Player, why: string): void {
 
 /** The entry try, in its own thread: waits for the policy answer, decides, enters. Yields. */
 function tryEntry(player: Player): void {
-	// Only a join that would enter but for a pending policy check waits for it; a wrong date or
-	// the flag off is told at once.
-	const deadline = os.clock() + POLICY_WAIT_SECONDS;
-	while (
-		player.Parent === Players &&
-		entryDecision(player) === "policy" &&
-		policyAnswer(player) === "pending" &&
-		os.clock() < deadline
-	)
+	// A join that would enter but for a pending policy check, or for the flag while the live
+	// config has not been read yet, waits for it (bounded, shared/daily/share shareEntryWaits);
+	// a wrong date, or the flag off in a config that has been read, is told at once.
+	const deadline = os.clock() + ENTRY_WAIT_SECONDS;
+	for (;;) {
+		if (player.Parent !== Players || os.clock() >= deadline) break;
+		const waiting = entryDecision(player);
+		if (waiting === undefined || !shareEntryWaits(waiting, policyAnswer(player), Flags.loaded())) break;
 		task.wait(0.25);
+	}
 	if (player.Parent !== Players) return;
 	const decision = entryDecision(player);
 	if (decision === undefined) return;

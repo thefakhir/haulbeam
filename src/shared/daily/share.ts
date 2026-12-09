@@ -265,6 +265,18 @@ export function shareEntry(f: ShareEntryFacts): "enter" | ShareEntryRefusal {
 }
 
 /**
+ * Whether the server should wait (bounded) before it tells a share joiner a refusal: while the
+ * policy check is still pending and it is the one thing left, or while the flag is off only
+ * because the live config has not been read yet (daily.enabled defaults to off and is turned on
+ * by the live config). Every other refusal is told at once.
+ */
+export function shareEntryWaits(decision: "enter" | ShareEntryRefusal, policy: PolicyAnswer, flagsLoaded: boolean): boolean {
+	if (decision === "policy") return policy === "pending";
+	if (decision === "daily_off") return !flagsLoaded;
+	return false;
+}
+
+/**
  * The toast for a share-link join that stayed in the normal flow (SHARE_ATTR.joinNotice), or
  * undefined for none: a player already in a run needs no toast.
  */

@@ -6,7 +6,7 @@
 // Run: scripts/test-file.sh tests/specs/shareJoin.spec.ts
 import { dateKeyOfDay, dayOfDateKey } from "shared/daily/date";
 import { settleFinish } from "shared/daily/rewards";
-import { PolicyAnswer, ShareArrival, ShareEntryFacts, shareArrival, shareEntry, shareJoinText, parseShareLaunch } from "shared/daily/share";
+import { PolicyAnswer, ShareArrival, ShareEntryFacts, shareArrival, shareEntry, shareEntryWaits, shareJoinText, parseShareLaunch } from "shared/daily/share";
 import { ONBOARDING } from "shared/content/generatedOnboarding";
 import { botCount, newProfile } from "shared/profile/schema";
 import { levelOf } from "shared/training/upgrades";
@@ -70,6 +70,19 @@ describe("share-link entry", (it) => {
 		const stale = joinOf({ d: YESTERDAY }) as ShareArrival;
 		expect(shareEntry(facts(stale, { dailyEnabled: false, policy: "denied" }))).toBe("stale");
 		expect(shareEntry(facts(undefined, { dailyEnabled: false, policy: "denied" }))).toBe("wrong_date");
+	});
+	it("waits for the first live config read before it tells daily_off (the flag's default is off)", () => {
+		expect(shareEntryWaits("daily_off", "pending", false)).toBe(true);
+		expect(shareEntryWaits("daily_off", "allowed", false)).toBe(true);
+		expect(shareEntryWaits("daily_off", "pending", true)).toBe(false);
+	});
+	it("waits for a pending policy answer, and for nothing else", () => {
+		expect(shareEntryWaits("policy", "pending", true)).toBe(true);
+		expect(shareEntryWaits("policy", "denied", true)).toBe(false);
+		expect(shareEntryWaits("policy", "denied", false)).toBe(false);
+		expect(shareEntryWaits("stale", "pending", false)).toBe(false);
+		expect(shareEntryWaits("wrong_date", "pending", false)).toBe(false);
+		expect(shareEntryWaits("enter", "allowed", false)).toBe(false);
 	});
 	it("junk and the photo stage's launch data are not share joins at all", () => {
 		expect(joinOf({ photo: 1 })).toBe("none");
