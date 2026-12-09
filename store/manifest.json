@@ -1,0 +1,35 @@
+{
+  "icon": "experience_icon_512.png",
+  "previews": [
+    {
+      "file": "thumbnail_1_hero.png",
+      "altText": "A space salvager pulls a giant golden robot across a space dock with a bright cyan tow beam."
+    },
+    {
+      "file": "thumbnail_2_ingame_tow.png",
+      "altText": "In game: a player in a space suit tows a wreck with a cyan beam under a ringed purple planet."
+    },
+    {
+      "file": "thumbnail_3_ingame_home_dock.png",
+      "altText": "In game: six rebooted salvage bots stand on glowing pads at the player's home dock."
+    },
+    {
+      "file": "thumbnail_4_hero_aura.png",
+      "altText": "The golden robot glows with a blue mutation aura while the player hauls it in."
+    },
+    {
+      "file": "thumbnail_5_ingame_daily_derelict.png",
+      "altText": "In game: the Daily Derelict, a puzzle course where you grab and place crates on plates to open gates."
+    }
+  ],
+  "homepage": [
+    "thumbnail_1_hero.png",
+    "thumbnail_2_ingame_tow.png",
+    "thumbnail_3_ingame_home_dock.png",
+    "thumbnail_5_ingame_daily_derelict.png"
+  ],
+  "passes": {
+    "beam_pack": "pass_beam_colour_pack_512.png",
+    "dock_pack": "pass_dock_theme_pack_512.png"
+  }
+}
