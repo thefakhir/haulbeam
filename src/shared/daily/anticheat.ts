@@ -6,9 +6,11 @@
 //   bridges (shared/daily/run standable), at most heightStuds above the floor. A cell only counts
 //   against a sample that is edgeTenths / 10 studs inside it, and only graceSamples bad samples in
 //   a row put the runner back at the checkpoint (daily_reject), so lag at a gate is not punished.
-// - Speed: horizontal speed between two samples above speedFlagStuds is flagged (logged only).
-//   The average horizontal speed over the last speedWindowTenths (the path summed sample to
-//   sample) above speedRejectStuds puts the runner back at the checkpoint (daily_reject "speed").
+// - Speed: the average horizontal speed over the last speedWindowTenths (the path summed sample to
+//   sample) above speedFlagStuds is flagged (logged only), and above speedRejectStuds puts the
+//   runner back at the checkpoint (daily_reject "speed"). Single sample pairs are not judged:
+//   replication and sample timing jitter make an honest walk at 16 read as 25 studs/s or more
+//   between two samples, while the window average stays at 16.
 //   This stops a raised WalkSpeed well above 16; a small raise (under speedRejectStuds) is only
 //   flagged, and the room floors below cannot see it either. A step longer than gapStuds (a
 //   client catching up after a stall) counts as gapStuds; the server's own teleport counts
@@ -168,9 +170,10 @@ export class SampleTracker {
 			this.path.shift();
 			this.walked -= this.path[0].d;
 		}
-		const speedFlag = prev !== undefined && step <= th.gapStuds && sampleSpeed(prev.x, prev.z, prev.t, worldX, worldZ, t) > th.speedFlagStuds;
 		const span = t - this.path[0].t;
-		if (span >= window && span > 0 && this.walked / span > th.speedRejectStuds) {
+		const average = span >= window && span > 0 ? this.walked / span : 0;
+		const speedFlag = average > th.speedFlagStuds;
+		if (average > th.speedRejectStuds) {
 			this.path = [{ x: worldX, z: worldZ, t, d: 0 }];
 			this.walked = 0;
 			this.bad = 0;

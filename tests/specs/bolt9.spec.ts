@@ -317,15 +317,35 @@ describe("samples", (it) => {
 		tracker.observe("ok", 0, 0, 0.1, th);
 		for (let i = 0; i < th.graceSamples - 1; i++) expect(tracker.observe("high", 0, 0, 0.2 + i * 0.1, th).reject === undefined).toBe(true);
 	});
-	it("flags speed above speedFlagStuds between samples, and a server teleport is not flagged", () => {
+	it("flags an average speed above speedFlagStuds over the window, never one fast sample pair; a server teleport is not flagged", () => {
 		expect(sampleSpeed(0, 0, 0, 3, 4, 0.1)).toBe(50);
 		expect(sampleSpeed(0, 0, 0, 1, 0, 0)).toBe(0);
-		const tracker = new SampleTracker();
-		expect(tracker.observe("ok", 0, 0, 0, th).speedFlag).toBe(false);
-		expect(tracker.observe("ok", 1.6, 0, 0.1, th).speedFlag).toBe(false); // 16 studs/s
-		expect(tracker.observe("ok", 5, 0, 0.2, th).speedFlag).toBe(true); // 34 studs/s
-		tracker.reset(); // a server teleport
-		expect(tracker.observe("ok", 500, 0, 0.3, th).speedFlag).toBe(false);
+		// An honest walk at 16 whose samples arrive unevenly: 2.6 and 0.6 studs per 0.1 s in turn
+		// (26 and 6 studs/s between two samples; Studio play tests showed such pairs every run).
+		const jitter = new SampleTracker();
+		let x = 0;
+		let flagged = false;
+		for (let i = 0; i <= 50; i++) {
+			if (i > 0) x += i % 2 === 1 ? 2.6 : 0.6;
+			flagged = jitter.observe("ok", x, 0, i * 0.1, th).speedFlag || flagged;
+		}
+		expect(flagged).toBe(false);
+		// A small raise (20 studs/s, under speedRejectStuds) is flagged once the window is full, not before.
+		expect(20 > th.speedFlagStuds && 20 < th.speedRejectStuds).toBe(true);
+		const raised = new SampleTracker();
+		const flags = new Array<boolean>();
+		for (let i = 0; i <= 30; i++) flags.push(raised.observe("ok", 2 * i, 0, i * 0.1, th).speedFlag);
+		expect(flags[5]).toBe(false);
+		expect(flags[30]).toBe(true);
+		// The server's own teleport counts nothing.
+		const moved = new SampleTracker();
+		let movedFlag = false;
+		for (let i = 0; i <= 30; i++) {
+			if (i === 15) moved.reset(i * 0.1);
+			const at = i < 15 ? 1.6 * i : 500 + 1.6 * (i - 15);
+			movedFlag = moved.observe("ok", at, 0, i * 0.1, th).speedFlag || movedFlag;
+		}
+		expect(movedFlag).toBe(false);
 	});
 	it("puts back a runner whose speed stays above speedRejectStuds over the window", () => {
 		const window = th.speedWindowTenths / 10;
