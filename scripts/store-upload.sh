@@ -52,6 +52,10 @@
 #   [DOC] POST  .../personalization/create {homepageThumbnailIds} or /update {id, homepageThumbnailIds}
 #   The docs warn that the personalization calls can answer 200 without applying the change,
 #   which is why the set is read back.
+#   Seen on TEST (2026-12-09): every shape above worked as documented. Asset operations finished
+#   within a few polls with moderationState Reviewing (Approved minutes later); homepage uploads
+#   came back Approved; personalization/create applied at once. Not exercised yet: the /update
+#   path (no active set existed) and a 200 that does not apply.
 #
 # The key never shows on a command line or in output (lib-cloud.sh). Creates (asset and
 # homepage uploads) are not retried on 5xx: they may have landed. Their operation ids are saved
