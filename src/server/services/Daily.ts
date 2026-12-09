@@ -596,6 +596,11 @@ function payout(player: Player, r: Runner, timeMs: number): Payout {
 const PAYOUT_TRIES = 10;
 
 function onFinished(player: Player, r: Runner): void {
+	// Hold the character on the exit for the results: past the last exit there is only the void, and
+	// with the run over a fall is no longer put back, so walking on would kill the character and end
+	// the results screen within seconds. The character is replaced when the runner goes home.
+	const root = player.Character?.FindFirstChild("HumanoidRootPart");
+	if (root !== undefined && root.IsA("BasePart")) root.Anchored = true;
 	logDailyStage(player, "complete", r.stage);
 	logFunnel(player, "first_daily_finish");
 	logSuspicious(player, r);
