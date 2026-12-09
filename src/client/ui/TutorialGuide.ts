@@ -264,7 +264,10 @@ export function startTutorialGuide(gui: ScreenGui, deps: TutorialGuideDeps): voi
 		} else {
 			show(tutorialPrompt(step, inputKind(), view));
 		}
-		beaconFor(step);
+		// No beacon over the Dock Ring while the player is on the Derelict course (a share-link
+		// joiner can be there before the guide's first step); it comes back when they are home.
+		if (inDaily()) setBeacon(undefined);
+		else beaconFor(step);
 		placeArrow();
 		arrow.Visible = step === "upgrade" && !menuOpen && !inDaily();
 		if (step !== "grab") tag.Enabled = false;

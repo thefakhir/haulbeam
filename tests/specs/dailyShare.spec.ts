@@ -1,6 +1,6 @@
 // "Beat my time" share links (slice 16b): the launch data {d, t} round-trips and anything else is
 // refused; a join for today shows the time, an older link lands without it, a future one is not
-// a share join; a share join lands at the airlock, inside the door prompt's reach; the share
+// a share join (where a share join goes: tests/specs/shareJoin.spec.ts); the share
 // buttons are hidden while the gate is false or pending; the server decides a finish's share
 // offer (today's course only, no Practice Day, a time only for a counted run's saved best) and
 // writes the launch data from that offer only; DailyShare takes one kind only, and a flood is
@@ -8,9 +8,7 @@
 // Run: scripts/test-file.sh tests/specs/dailyShare.spec.ts
 import { DAILY_SHARE_REMOTE } from "shared/daily/contract";
 import {
-	ARRIVAL_STUDS,
 	MAX_SHARE_MS,
-	airlockArrivalPose,
 	challengeOf,
 	challengeSign,
 	encodeShareLaunch,
@@ -27,7 +25,7 @@ import {
 } from "shared/daily/share";
 import { RemoteGuardState } from "shared/net/guard";
 import { CLIENT_REMOTES, DailyShare } from "shared/net/remotes";
-import { AIRLOCK_FACING, AIRLOCK_POSITION, airlockSign } from "shared/tutorial/airlock";
+import { airlockSign } from "shared/tutorial/airlock";
 import { FakeClock } from "./fakes/fakeClock";
 import { describe, expect } from "./harness";
 
@@ -84,27 +82,13 @@ describe("share join", (it) => {
 		expect(b.source).toBe("today");
 		expect(challengeOf(b)).toBe(0);
 	});
-	it("a link from an earlier date lands without the time; a future link is refused", () => {
+	it("a link from an earlier date carries no time; a future link is refused", () => {
 		const a = shareArrival({ date: "20261208", timeMs: 185000 }, TODAY)!;
 		expect(a.source).toBe("stale");
 		expect(a.timeMs).toBe(undefined);
 		expect(challengeOf(a)).toBe(undefined);
 		expect(shareArrival({ date: "20261210" }, TODAY)).toBe(undefined);
 		expect(challengeOf(undefined)).toBe(undefined);
-	});
-	it("lands at the airlock: in front of its face, on the deck, facing the door, inside the prompt's reach", () => {
-		const pose = airlockArrivalPose();
-		const dx = pose.position.x - AIRLOCK_POSITION.x;
-		const dz = pose.position.z - AIRLOCK_POSITION.z;
-		const dist = math.sqrt(dx * dx + dz * dz);
-		expect(dist).toBe(ARRIVAL_STUDS);
-		// The door prompt's MaxActivationDistance is 12 studs.
-		expect(dist < 12).toBe(true);
-		// In front: on the side the airlock faces.
-		expect(dx * AIRLOCK_FACING.x + dz * AIRLOCK_FACING.z > 0).toBe(true);
-		// Facing the door.
-		expect(pose.facing.x * AIRLOCK_FACING.x + pose.facing.z * AIRLOCK_FACING.z).toBe(-1);
-		expect(pose.position.y).toBe(3);
 	});
 	it("the sign shows the friend's time only for a time, and keeps the seal rule", () => {
 		const open = airlockSign("open", 5, 200000);

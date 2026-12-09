@@ -91,6 +91,22 @@ export function wantsRare(step: TutorialStep): boolean {
 	return step === "rare" || step === "capacitor" || step === "rare_tow";
 }
 
+/** What the guide's upkeep does with one of its held wrecks (the first wreck or the Rare). */
+export type HeldWreckAction = "spawn" | "keep" | "clear";
+
+/**
+ * spawn: the step wants the wreck, so a missing one is spawned in front of the character.
+ * keep: the step wants it but the player is in a Daily Derelict run (a share-link joiner goes
+ * there before the guide's first step): the character stands on the course, far from the dock,
+ * so nothing new spawns and the held wreck stays where it is; the guide resumes, with its step
+ * unchanged, once the player is back at the dock.
+ * clear: the step no longer wants it.
+ */
+export function heldWreckAction(wanted: boolean, inDailyRun: boolean): HeldWreckAction {
+	if (!wanted) return "clear";
+	return inDailyRun ? "keep" : "spawn";
+}
+
 /**
  * Skips steps the player has already done: the upgrade step once they own the upgrade, the tows
  * step once they have towed enough to unseal the airlock.

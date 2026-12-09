@@ -4,15 +4,17 @@
 // A runner on the results screen can share today's Derelict, or "Beat my time 3:05". The server
 // writes the link's launch data from its own records, never from the client: {d, t}, where d is
 // the UTC date key ("yyyymmdd") and t the sender's best time on it in ms (absent for "today").
-// A friend who joins through the link lands at the airlock, and their airlock sign shows the
-// time. Anyone can make a link with any launch data, so a join's {d, t} is only ever shown,
-// never trusted: it is checked for shape and range, the time is shown only on the date it was
-// set, and no name is shown with it.
+// A friend who joins through a link for today goes straight into today's run (any player, a
+// brand-new one too: the link skips the sealed airlock, as its button promises), and their
+// airlock sign shows the time. A link for another day, daily.enabled off, a policy that does not
+// allow contentSharing (or a check that never answered), or a failed entry leaves them in the
+// normal flow at their dock, with a short toast saying why (shareEntry, shareJoinText).
+// Anyone can make a link with any launch data, so a join's {d, t} is never trusted: it is
+// checked for shape and range, the date is compared with the server's own UTC date, the time is
+// only shown (on the date it was set, with no name) and never decides anything.
 // Both ends are hidden where PolicyGate does not allow contentSharing, while the check is
 // pending, and while daily.enabled is off (fail closed).
-import { AirlockSign, AirlockState, AIRLOCK_FACING, AIRLOCK_POSITION } from "shared/tutorial/airlock";
-import { Pose } from "shared/tutorial/layout";
-import { vec } from "shared/tow/vec";
+import { AirlockSign, AirlockState } from "shared/tutorial/airlock";
 import { dayOfDateKey } from "./date";
 import { formatRunTime } from "./format";
 
@@ -25,6 +27,11 @@ export const SHARE_ATTR = {
 	 * time. Unset when there is none, when the date rolled over, or when policy does not allow it.
 	 */
 	challengeMs: "ShareChallengeMs",
+	/**
+	 * Why a share-link join did not go into today's run (a ShareJoinNotice). Set once, after the
+	 * try; the client shows shareJoinText of it as a toast. Unset when the join went in.
+	 */
+	joinNotice: "ShareJoinNotice",
 } as const;
 
 /** What the share buttons ask for: today's course, or today's course with the sender's best time. */
@@ -80,7 +87,7 @@ export function parseShareLaunch(decoded: unknown): ShareLaunch | undefined {
 
 /**
  * share_join's source: "time" (today's link with a time), "today" (today's link, no time) or
- * "stale" (a link from an earlier date: the joiner still lands at the airlock, with no time).
+ * "stale" (a link from an earlier date: the joiner stays in the normal flow, with no time).
  */
 export type ShareSource = "time" | "today" | "stale";
 
@@ -220,19 +227,75 @@ export function shareButtons(allowedAttr: unknown, offer: unknown): Array<ShareB
 	return out;
 }
 
-/** Studs in front of the airlock's face where a share joiner lands (inside the door prompt's 12). */
-export const ARRIVAL_STUDS = 8;
-/** Character root height above the deck (the deck top is at y = 0). */
-const ROOT_HEIGHT = 3;
+/** The policy check's answer for contentSharing: "pending" until PolicyGate has one. */
+export type PolicyAnswer = "allowed" | "denied" | "pending";
 
-/** Where a share joiner stands: in front of the airlock, facing its door. */
-export function airlockArrivalPose(): Pose {
-	const p = AIRLOCK_POSITION;
-	const f = AIRLOCK_FACING;
-	return {
-		position: vec(p.x + f.x * ARRIVAL_STUDS, p.y + ROOT_HEIGHT, p.z + f.z * ARRIVAL_STUDS),
-		facing: vec(-f.x, 0, -f.z),
-	};
+/**
+ * Why a share-link join stays in the normal flow instead of going into today's run:
+ * - wrong_date: the link names a day after today (no share join at all).
+ * - stale: the link is for an earlier day, or the UTC date rolled over between the join and the try.
+ * - daily_off: daily.enabled is off.
+ * - policy: PolicyGate does not allow contentSharing, or never answered.
+ * Daily.enter's own refusals ("not_ready", "dead", "no_course", "error", ...) are notices too.
+ */
+export type ShareEntryRefusal = "wrong_date" | "stale" | "daily_off" | "policy";
+
+/** The facts a share-link join's entry is decided on. Every date is the server's. */
+export interface ShareEntryFacts {
+	/** The join's arrival (undefined: the link was dated after the join day). */
+	readonly arrival: ShareArrival | undefined;
+	/** The server's UTC date when the link was read, and when the entry is tried. */
+	readonly joinedOn: string;
+	readonly today: string;
+	readonly dailyEnabled: boolean;
+	readonly policy: PolicyAnswer;
+}
+
+/**
+ * Whether a share-link joiner goes straight into today's run: only a link for today, read today,
+ * with daily.enabled on and contentSharing allowed. A pending policy check is a refusal here:
+ * the server waits for the answer (bounded) before it asks.
+ */
+export function shareEntry(f: ShareEntryFacts): "enter" | ShareEntryRefusal {
+	if (f.arrival === undefined) return "wrong_date";
+	if (f.arrival.source === "stale" || f.joinedOn !== f.today || dayOfDateKey(f.today) === undefined) return "stale";
+	if (f.dailyEnabled !== true) return "daily_off";
+	if (f.policy !== "allowed") return "policy";
+	return "enter";
+}
+
+/**
+ * Whether the server should wait (bounded) before it tells a share joiner a refusal: while the
+ * policy check is still pending and it is the one thing left, or while the flag is off only
+ * because the live config has not been read yet (daily.enabled defaults to off and is turned on
+ * by the live config). Every other refusal is told at once.
+ */
+export function shareEntryWaits(decision: "enter" | ShareEntryRefusal, policy: PolicyAnswer, flagsLoaded: boolean): boolean {
+	if (decision === "policy") return policy === "pending";
+	if (decision === "daily_off") return !flagsLoaded;
+	return false;
+}
+
+/**
+ * The toast for a share-link join that stayed in the normal flow (SHARE_ATTR.joinNotice), or
+ * undefined for none: a player already in a run needs no toast.
+ */
+export function shareJoinText(reason: unknown): string | undefined {
+	if (!typeIs(reason, "string")) return undefined;
+	switch (reason) {
+		case "already_running":
+			return undefined;
+		case "wrong_date":
+			return "That Derelict link is not for today";
+		case "stale":
+			return "That Derelict link was for an earlier day";
+		case "daily_off":
+			return "The Daily Derelict is closed right now";
+		case "policy":
+			return "Friend links are not available right now";
+		default:
+			return "Could not start the Derelict. Try again later";
+	}
 }
 
 /** The challenge value the server keeps in SHARE_ATTR.challengeMs for an arrival (undefined: none). */

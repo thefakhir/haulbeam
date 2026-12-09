@@ -71,10 +71,11 @@ function onCharacter(player: Player, character: Model): void {
 		});
 	}
 	// Slice 8: beside the player's own dock, facing the bay (and the first wreck for a new player).
-	// Slice 16b: a share-link joiner's first character stands at the airlock instead.
-	Tutorial.placeCharacter(player, character, Share.takeArrivalPose(player));
+	Tutorial.placeCharacter(player, character);
 	if (player.GetAttribute(ATTR_READY) !== true) {
 		player.SetAttribute(ATTR_READY, true);
+		// A "Beat my time" joiner goes into today's run now (once; it waits for the policy check).
+		Share.onReady(player);
 	}
 	logFunnel(player, "spawn");
 }

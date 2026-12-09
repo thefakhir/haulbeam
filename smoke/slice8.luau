@@ -4,7 +4,8 @@
 -- player (the character placed at its dock, the guide's upkeep, the client's prompts, beacons,
 -- airlock sign and banner) is on the play-test checklist instead.
 --   1. The place boots (the server script, or boot() called here).
---   2. The flags: daily.enabled and decommission.enabled read false (their defaults).
+--   2. The flags, read only once the live config has answered: daily.enabled and
+--      decommission.enabled read the live config's override, or false (their defaults) without one.
 --   3. The airlock prop stands at the -Z end of the deck: door, status strip and sign parts, a
 --      PrimaryPart, a handful of parts only, and nothing of it inside a dock bay.
 --   4. Every plot's spawn point stands on solid deck with nothing in the way, faces its dock bay,
@@ -24,6 +25,8 @@ local ServerScriptService = game:GetService("ServerScriptService")
 local Workspace = game:GetService("Workspace")
 
 local BOOT_WAIT_SECONDS = 5
+-- The live config (Config_v1) is read after boot; until it answers, flags are the content defaults.
+local CONFIG_WAIT_SECONDS = 15
 local AIRLOCK_MAX_PARTS = 12
 local FAKE_USER = 424242
 
@@ -145,10 +148,29 @@ local function blocking(parts: { BasePart }): { string }
 	return out
 end
 
--- 2. Flags.
+-- 2. Flags. Read only once the live config has answered (as the slice 16b smoke does): a TEST
+-- override can turn daily.enabled on a moment after boot, and an early read would see the default.
 section("flags", function()
-	check(Flags.flag("daily.enabled") == false, "daily.enabled is off by default")
-	check(Flags.flag("decommission.enabled") == false, "decommission.enabled is off by default")
+	local configLoaded = waitFor(CONFIG_WAIT_SECONDS, function()
+		return Flags.loaded()
+	end)
+	print("info: live config " .. (if configLoaded then "loaded" else "not loaded; flags are the content defaults"))
+	local overrides = Flags.liveConfig().flags
+	for _, name in { "daily.enabled", "decommission.enabled" } do
+		local override = overrides[name]
+		local want = if override ~= nil then override else false
+		print(
+			"info: "
+				.. name
+				.. " is "
+				.. tostring(Flags.flag(name))
+				.. (if override ~= nil then " (live override)" else " (default)")
+		)
+		check(
+			Flags.flag(name) == want,
+			name .. (if override ~= nil then " follows the live config" else " is off by default")
+		)
+	end
 end)
 
 -- 3. The airlock prop.
