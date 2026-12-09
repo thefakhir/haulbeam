@@ -67,8 +67,6 @@ interface ShareJoin {
 
 /** Player -> the share-link join read from their launch data (absent: no share link). */
 const joins = new Map<Player, ShareJoin>();
-/** Players whose launch data has been read (once per session). */
-const read = new Set<Player>();
 /** Players with a share sheet open now: one at a time. */
 const prompting = new Set<Player>();
 /** Player -> what their last finish may share (from Daily), until the run ends. */
@@ -120,8 +118,9 @@ export function refresh(player: Player): void {
 
 /** Reads a joining player's launch data once; logs share_join for a share link. */
 export function readJoin(player: Player): ShareArrival | undefined {
-	if (read.has(player)) return arrivals.get(player)?.arrival;
-	read.add(player);
+	// A share join is read once; launch data that is not one is read again if asked (cheap, and
+	// it lets a Studio play test stand in a join with setJoinDataForTests and onReady).
+	if (joins.has(player)) return arrivals.get(player)?.arrival;
 	const launch = parseShareLaunch(joinData(player));
 	if (launch === undefined) return undefined;
 	const joinedOn = today();
@@ -166,8 +165,16 @@ function notice(player: Player, why: string): void {
 
 /** The entry try, in its own thread: waits for the policy answer, decides, enters. Yields. */
 function tryEntry(player: Player): void {
+	// Only a join that would enter but for a pending policy check waits for it; a wrong date or
+	// the flag off is told at once.
 	const deadline = os.clock() + POLICY_WAIT_SECONDS;
-	while (player.Parent === Players && policyAnswer(player) === "pending" && os.clock() < deadline) task.wait(0.25);
+	while (
+		player.Parent === Players &&
+		entryDecision(player) === "policy" &&
+		policyAnswer(player) === "pending" &&
+		os.clock() < deadline
+	)
+		task.wait(0.25);
 	if (player.Parent !== Players) return;
 	const decision = entryDecision(player);
 	if (decision === undefined) return;
@@ -189,7 +196,7 @@ function tryEntry(player: Player): void {
  * never try again.
  */
 export function onReady(player: Player): void {
-	readJoin(player); // read at profile load already; once per session
+	readJoin(player); // normally read at profile load already
 	const join = joins.get(player);
 	if (join === undefined || join.tried) return;
 	join.tried = true;
@@ -248,7 +255,6 @@ export function share(player: Player, kind: ShareKind): string | undefined {
 function forget(player: Player): void {
 	arrivals.delete(player);
 	joins.delete(player);
-	read.delete(player);
 	prompting.delete(player);
 	offers.delete(player);
 }
