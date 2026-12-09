@@ -16,9 +16,25 @@
 //   checkpoint by teleport (never a death: a death respawns in the Dock Ring).
 // - Gate: daily.enabled. The /daily command (flag debug.daily, owner on TEST only) enters while
 //   it is off, so the course can be play-tested before the airlock (slice 8) opens.
-// Anti-cheat beyond keeping the logical cell honest (10 Hz samples, segment floors, speed flags)
-// is slice 15.
-import { DataStoreService, HttpService, Players, RunService, TextChatService, Workspace } from "@rbxts/services";
+// - Anti-cheat (shared/daily/anticheat, thresholds from content/bolt9.json5 with Config_v1
+//   overrides): 10 Hz samples against the runner's own walkable cells and the floor height, a
+//   speed flag and a put back for a sustained speed well above WalkSpeed, and the stored geodesic
+//   floor of every room (in DailyRun). The mechanic-event gate is in DailyRun too. These stop
+//   walking through walls, flying and a large speed raise; a small speed raise (below
+//   speedRejectStuds) is only flagged, and the room floors ignore the puzzle work, so they do not
+//   stop it. The reward does not depend on the race, so such a run gains a faster time only.
+// - Finish: BOLT-9's time on the same course decides the race (bolt_result, the badge); the
+//   first finish of the course's date pays the daily reward through the ledger (source "daily"),
+//   the Derelict Signal and the streak (shared/daily/rewards); the best time is kept per date.
+// - Board (slice 16a): after the finish result, the time goes on today's leaderboard (Leaderboard,
+//   shared/daily/board) and the top 50 with the runner's rank band follows as a "board" event.
+//   None on a Practice Day; a run sees the board but is not posted when the profile is frozen or
+//   not loaded (read at post time, so a payout that did not run cannot let it through), when its
+//   speed was flagged, or when a room was noted time_suspicious. The results stay up for FINISH_HOLD_SECONDS (Leave goes home sooner).
+// - Share (slice 16b): the finish result carries what the run may share (shared/daily/share
+//   shareOffer, kept in Share until the run ends): only today's course, never a Practice Day,
+//   and a time only for a run the board would take, read from the profile as saved.
+import { BadgeService, DataStoreService, HttpService, Players, RunService, TextChatService, Workspace } from "@rbxts/services";
 import { CourseSpec, DecodeResult, decodeCourseSpec, COURSE_WIDTH, STEP_SECONDS } from "@haulbeam/seeded-chunk-grid";
 import { DEBUG_UNIVERSE_IDS } from "shared/content/generated";
 import {
@@ -30,24 +46,45 @@ import {
 	COURSE_SLOTS,
 	DAILY_ATTR,
 	DAILY_EVENT_REMOTE,
+	DAILY_WORLD_ATTR,
 	DailyIntent,
 	RunResult,
 	StartPayload,
 	VOID_DEPTH,
 	WALL_HEIGHT,
 } from "shared/daily/contract";
-import { utcDateKey } from "shared/daily/date";
+import { dayOfDateKey, utcDateKey } from "shared/daily/date";
+import { SampleTracker, resolveThresholds, sampleVerdict } from "shared/daily/anticheat";
+import { boltResult, boltTimeMs } from "shared/daily/bolt9";
+import { FinishSettlement, SOURCE_DAILY, normalizeDailyState, settleFinish, wornTrail } from "shared/daily/rewards";
+import { shareOffer } from "shared/daily/share";
+import { BOLT9 } from "shared/content/generatedBolt9";
+import { PLAYER_ATTR } from "shared/fleet/contract";
 import { CellRect, CourseGrid, courseGrid, staticBlocks } from "shared/daily/layout";
 import { DailyRun } from "shared/daily/run";
 import { DailyCell } from "shared/net/remotes";
 import { debugAllowed } from "shared/fleet/debugGate";
 import { ATTR_READY } from "shared/tow/contract";
+import { AIRLOCK_MODEL, FIRST_SESSION_ATTR } from "shared/tutorial/airlock";
+import { AIRLOCK_PARTS } from "./Airlock";
 import { FALLBACK_COURSE_JSON } from "../daily/fallbackCourse";
-import { logChunkFail, logChunkQuit, logDailyStage, logFunnel } from "./Analytics";
+import {
+	logBoltResult,
+	logChunkFail,
+	logChunkQuit,
+	logDailyReject,
+	logDailyStage,
+	logEconomySource,
+	logFunnel,
+	logTimeSuspicious,
+} from "./Analytics";
 import { CHARACTER_GROUP, WRECK_GROUP } from "./World";
-import { flag } from "./Flags";
-import { onClientRemote, remoteEvent } from "./RemoteGuard";
+import { flag, liveConfig } from "./Flags";
+import * as Profile from "./Profile";
+import { onClientRemote, remoteEvent, runEconomy } from "./RemoteGuard";
 import * as Tow from "./Tow";
+import * as Leaderboard from "./Leaderboard";
+import * as Share from "./Share";
 import { dressCourse } from "./DailyArt";
 
 export const STORE_NAME = "DailyCourses_v1";
@@ -65,8 +102,8 @@ const RETIRED_SUFFIX = ":practice";
 /** How far (in cells) the character may stray from its logical cell before it is put back. */
 const DRIFT_CELLS = 2.5;
 const DRIFT_GRACE_SECONDS = 1;
-/** Seconds the results show before the runner goes home. */
-const FINISH_HOLD_SECONDS = 6;
+/** Seconds the results (and today's board) show before the runner goes home. */
+const FINISH_HOLD_SECONDS = 15;
 const SAMPLE_SECONDS = 0.1;
 
 interface Course {
@@ -79,6 +116,8 @@ interface Course {
 	readonly grid: CourseGrid;
 	built: boolean;
 	runners: number;
+	/** BOLT-9's time on this course in ms (shared/daily/bolt9). */
+	readonly boltMs: number;
 	/** os.clock() after which a Practice Day may read the store again; undefined: never. */
 	recheckAt?: number;
 }
@@ -90,6 +129,10 @@ interface Runner {
 	driftSince?: number;
 	connections: Array<RBXScriptConnection>;
 	ending: boolean;
+	readonly samples: SampleTracker;
+	/** Chunks whose time_suspicious was logged; speed flagged once per run. */
+	loggedSuspicious: number;
+	speedFlagged: boolean;
 }
 
 const courses = new Map<string, Course>();
@@ -277,9 +320,11 @@ function courseFor(date: string): Course | undefined {
 			grid: courseGrid(read.spec, COURSE_WIDTH),
 			built: false,
 			runners: 0,
+			boltMs: boltTimeMs(read.spec),
 			recheckAt: read.retry ? os.clock() + RECHECK_SECONDS : undefined,
 		};
 		courses.set(date, course);
+		publishBoltTime(course);
 		buildStatic(course);
 		course.built = true;
 		return course;
@@ -347,6 +392,20 @@ function teleportTo(player: Player, course: Course, x: number, y: number): void 
 	root.AssemblyLinearVelocity = Vector3.zero;
 }
 
+/** Puts the runner's character on a cell and restarts the sample baseline (a server teleport). */
+function putBack(player: Player, r: Runner, x: number, y: number): void {
+	teleportTo(player, r.course, x, y);
+	r.samples.reset(now());
+	r.driftSince = undefined;
+}
+
+/** Shows BOLT-9's time on today's course to every client (the airlock line quotes it). */
+function publishBoltTime(course: Course): void {
+	if (course.date !== utcDateKey(os.time())) return;
+	Workspace.SetAttribute(DAILY_WORLD_ATTR.boltMs, course.boltMs);
+	Workspace.SetAttribute(DAILY_WORLD_ATTR.boltDate, course.date);
+}
+
 function stageOf(course: Course, chunk: number): number {
 	return course.spec.chunks[chunk]?.stage ?? 4;
 }
@@ -366,6 +425,7 @@ function endRun(player: Player, quit: boolean, respawn = true): void {
 	}
 	for (const c of r.connections) c.Disconnect();
 	runners.delete(player);
+	Share.setOffer(player, undefined);
 	r.course.runners -= 1;
 	player.SetAttribute(DAILY_ATTR.running, undefined);
 	if (player.Parent === Players) fire(player, "ended");
@@ -457,8 +517,17 @@ function enterOn(player: Player, course: Course): string | undefined {
 	humanoid.JumpHeight = 0;
 	humanoid.WalkSpeed = 16;
 	setGroup(character, RUNNER_GROUP);
-	const run = new DailyRun(course.spec, now());
-	const runner: Runner = { course, run, stage: 1, connections: [], ending: false };
+	const run = new DailyRun(course.spec, now(), resolveThresholds(liveConfig().antiCheat));
+	const runner: Runner = {
+		course,
+		run,
+		stage: 1,
+		connections: [],
+		ending: false,
+		samples: new SampleTracker(),
+		loggedSuspicious: 0,
+		speedFlagged: false,
+	};
 	runner.connections.push(
 		// After Boot's handler (which sets the hub group), so the runner group wins.
 		character.DescendantAdded.Connect((d) => {
@@ -471,6 +540,7 @@ function enterOn(player: Player, course: Course): string | undefined {
 	player.SetAttribute(DAILY_ATTR.running, true);
 	player.SetAttribute(DAILY_ATTR.debug, debugOk(player) ? true : undefined);
 	teleportTo(player, course, entryX, start.y0);
+	runner.samples.reset(now());
 	const payload: StartPayload = { json: course.json, slot: course.slot, practice: course.practice };
 	fire(player, "start", payload);
 	fire(player, "state", run.snapshot());
@@ -487,16 +557,132 @@ function onAdvanced(player: Player, r: Runner): void {
 	}
 }
 
+/** Logs time_suspicious once for every room newly noted by the run. */
+function logSuspicious(player: Player, r: Runner): void {
+	while (r.loggedSuspicious < r.run.suspicious.size()) {
+		r.loggedSuspicious++;
+		logTimeSuspicious(player);
+	}
+}
+
+/** Awards the "Outcalculated BOLT-9" badge once it exists (badgeId 0: nothing yet). */
+function awardBadge(player: Player): void {
+	if (BOLT9.badgeId === 0) return;
+	task.spawn(() => {
+		const [ok, err] = pcall(() => {
+			if (!BadgeService.UserHasBadgeAsync(player.UserId, BOLT9.badgeId)) BadgeService.AwardBadge(player.UserId, BOLT9.badgeId);
+		});
+		if (!ok) warn(`[Haulbeam] daily: badge award failed for ${player.UserId}: ${tostring(err)}`);
+	});
+}
+
+/** Publishes the trail the player's streak stamps have earned (the client draws it on the beam). */
+export function publishTrail(player: Player): void {
+	const session = Profile.sessionOf(player);
+	if (!session) return;
+	const data = session.data();
+	player.SetAttribute(DAILY_ATTR.trail, wornTrail(normalizeDailyState(data.daily)));
+}
+
+type Payout = FinishSettlement;
+
+/**
+ * The profile side of a finish: the personal best, and the daily reward if this is the first
+ * finish of the course's date. Runs under the player's economy lock; nothing yields.
+ */
+function payout(player: Player, r: Runner, timeMs: number): Payout {
+	const session = Profile.sessionOf(player);
+	if (!session) return { bestMs: timeMs, newBest: false, unpaid: "no_profile" };
+	const data = session.data();
+	const today = dayOfDateKey(utcDateKey(os.time()))!;
+	const settled = settleFinish(data, session.frozen(), r.course.date, today, timeMs);
+	const reward = settled.reward;
+	if (reward !== undefined && reward.scrap > 0) {
+		player.SetAttribute(PLAYER_ATTR.scrap, data.scrap);
+		logEconomySource(player, SOURCE_DAILY, reward.scrap, data.scrap, r.course.practice ? "practice_day" : "daily_derelict");
+	}
+	if (reward !== undefined && reward.newStamps.size() > 0) publishTrail(player);
+	return settled;
+}
+
+const PAYOUT_TRIES = 10;
+
 function onFinished(player: Player, r: Runner): void {
+	// Hold the character on the exit for the results: past the last exit there is only the void, and
+	// with the run over a fall is no longer put back, so walking on would kill the character and end
+	// the results screen within seconds. The character is replaced when the runner goes home.
+	const root = player.Character?.FindFirstChild("HumanoidRootPart");
+	if (root !== undefined && root.IsA("BasePart")) root.Anchored = true;
 	logDailyStage(player, "complete", r.stage);
 	logFunnel(player, "first_daily_finish");
+	logSuspicious(player, r);
+	const timeMs = r.run.timeMs() ?? 0;
+	const race = boltResult(timeMs, r.course.boltMs);
+	logBoltResult(player, race.win, race.deltaBucket);
+	if (race.win) awardBadge(player);
+	// The economy lock is shared with the economy remotes: wait a moment if one is running.
+	let paid: Payout | undefined;
+	for (let attempt = 0; attempt < PAYOUT_TRIES && paid === undefined && player.Parent === Players; attempt++) {
+		if (attempt > 0) task.wait(0.2);
+		runEconomy(player, () => {
+			const [ok, result] = pcall(() => payout(player, r, timeMs));
+			if (ok) paid = result;
+			else {
+				warn(`[Haulbeam] daily: payout failed for ${player.UserId}: ${tostring(result)}`);
+				paid = { bestMs: timeMs, newBest: false, unpaid: "error" };
+			}
+		});
+	}
+	const p: Payout = paid ?? { bestMs: timeMs, newBest: false, unpaid: "busy" };
+	// What the results screen may share (slice 16b): read from the profile as saved, never from
+	// the payout's bestMs (which is just this run's time when nothing was saved). Only while this
+	// run is still the player's: the payout loop can yield, and a Leave or a departure in the
+	// meantime has already cleared the offer (it must not be stored again).
+	const shareSession = Profile.sessionOf(player);
+	const current = runners.get(player) === r && player.Parent === Players;
+	const share = !current ? undefined : shareOffer({
+		date: r.course.date,
+		today: utcDateKey(os.time()),
+		practice: r.course.practice,
+		noProfile: shareSession === undefined,
+		frozen: shareSession !== undefined && shareSession.frozen(),
+		speedFlagged: r.speedFlagged,
+		suspicious: r.run.suspicious.size() > 0,
+		savedBestMs: shareSession !== undefined ? normalizeDailyState(shareSession.data().daily).pb[r.course.date] : undefined,
+	});
+	if (current) Share.setOffer(player, share);
 	const result: RunResult = {
-		timeMs: r.run.timeMs() ?? 0,
+		timeMs,
 		parMs: math.floor(r.course.spec.par * STEP_SECONDS * 1000),
 		practice: r.course.practice,
 		date: r.course.date,
+		boltMs: r.course.boltMs,
+		beatBolt: race.win,
+		bestMs: p.bestMs,
+		newBest: p.newBest,
+		reward: p.reward,
+		unpaid: p.unpaid,
+		share,
 	};
 	fire(player, "finish", result);
+	// Today's board: MemoryStore calls yield, so after the result and off this thread.
+	task.spawn(() => {
+		// The profile is read here, not from the payout: a busy lock, an error or a player who left
+		// skips settleFinish, and its "frozen" would never be set.
+		const session = Profile.sessionOf(player);
+		const view = Leaderboard.onFinish(
+			{
+				practice: r.course.practice,
+				noProfile: session === undefined,
+				frozen: session !== undefined && session.frozen(),
+				speedFlagged: r.speedFlagged,
+				suspicious: r.run.suspicious.size() > 0,
+			},
+			{ date: r.course.date, courseHash: r.course.spec.courseHash, userId: player.UserId, name: player.DisplayName, timeMs },
+		);
+		// Only to this run's results screen; it is gone once the runner is home.
+		if (view !== undefined && runners.get(player) === r && player.Parent === Players) fire(player, "board", view);
+	});
 	// Only this run: the player may leave and start another one before the hold ends.
 	task.delay(FINISH_HOLD_SECONDS, () => {
 		if (runners.get(player) === r) endRun(player, false);
@@ -506,7 +692,7 @@ function onFinished(player: Player, r: Runner): void {
 function onFail(player: Player, r: Runner, chunkIndex: number): void {
 	logChunkFail(player, r.course.spec.chunks[chunkIndex].id);
 	const cp = r.run.checkpoint();
-	teleportTo(player, r.course, cp.x, cp.y);
+	putBack(player, r, cp.x, cp.y);
 }
 
 function handleCell(player: Player, kind: DailyIntent, x: number, y: number): void {
@@ -530,6 +716,7 @@ function handleCell(player: Player, kind: DailyIntent, x: number, y: number): vo
 	}
 	const chunkBefore = r.run.chunk;
 	const out = r.run.intent(kind, x, y, now());
+	logSuspicious(player, r);
 	if (out.ok) {
 		if (out.effect === "advanced") onAdvanced(player, r);
 		else if (out.effect === "reset") onFail(player, r, chunkBefore);
@@ -538,12 +725,13 @@ function handleCell(player: Player, kind: DailyIntent, x: number, y: number): vo
 		return;
 	}
 	if (out.reset === true) {
+		if (out.reason === "too_fast") logDailyReject(player, "too_fast");
 		onFail(player, r, chunkBefore);
 	} else if (kind === "move" && (out.reason === "blocked" || out.reason === "mechanic_missing" || out.reason === "outside_chunk")) {
 		// The character is somewhere the rules do not allow (a race with a gate, or a barrier
 		// the client lost): put it back on its cell so the two never disagree for long.
 		const here = r.run.cell();
-		teleportTo(player, r.course, here.x, here.y);
+		putBack(player, r, here.x, here.y);
 	}
 	fire(player, "state", r.run.snapshot());
 }
@@ -569,6 +757,23 @@ function sample(): void {
 			continue;
 		}
 		const at = worldCell(r.course.slot, root.Position);
+		// Anti-cheat sample: the root over a cell this runner may stand in, not above the floor.
+		// worldCell puts a cell's centre on whole numbers; the check wants the cell's corner there.
+		const th = r.run.thresholds ?? resolveThresholds(undefined);
+		const verdict = sampleVerdict(at.x + 0.5, at.y + 0.5, root.Position.Y - COURSE_ORIGIN_Y, (x, y) => r.run.standable(x, y), th);
+		const seen = r.samples.observe(verdict, root.Position.X, root.Position.Z, t, th);
+		if (seen.speedFlag && !r.speedFlagged) {
+			r.speedFlagged = true;
+			logDailyReject(player, "speed_flag");
+		}
+		if (seen.reject !== undefined) {
+			logDailyReject(player, seen.reject);
+			r.run.resetChunk(t);
+			r.run.last = "off_course";
+			onFail(player, r, chunk);
+			fire(player, "state", r.run.snapshot());
+			continue;
+		}
 		const here = r.run.cell();
 		const far = math.abs(at.x - here.x) > DRIFT_CELLS || math.abs(at.y - here.y) > DRIFT_CELLS;
 		if (!far) {
@@ -576,8 +781,7 @@ function sample(): void {
 		} else if (r.driftSince === undefined) {
 			r.driftSince = t;
 		} else if (t - r.driftSince > DRIFT_GRACE_SECONDS) {
-			r.driftSince = undefined;
-			teleportTo(player, r.course, here.x, here.y);
+			putBack(player, r, here.x, here.y);
 		}
 	}
 }
@@ -596,6 +800,70 @@ function debugCommand(): void {
 		});
 	});
 	cmd.Parent = TextChatService;
+}
+
+/** Name of the airlock door's prompt; the client shows it only while the airlock is open. */
+export const AIRLOCK_PROMPT = "EnterDerelict";
+
+/**
+ * The airlock's way in: a prompt on its door. The server decides: the player's airlock must be
+ * open (enough tows and daily.enabled), which Tutorial publishes as AirlockState.
+ */
+function airlockPrompt(): void {
+	const model = Workspace.FindFirstChild(AIRLOCK_MODEL);
+	const door = model?.FindFirstChild(AIRLOCK_PARTS.door);
+	if (!door || !door.IsA("BasePart")) {
+		warn("[Haulbeam] daily: no airlock door; the Derelict can only be entered with /daily");
+		return;
+	}
+	const prompt = new Instance("ProximityPrompt");
+	prompt.Name = AIRLOCK_PROMPT;
+	prompt.ActionText = "Enter the Derelict";
+	prompt.ObjectText = "Airlock";
+	prompt.KeyboardKeyCode = Enum.KeyCode.E;
+	prompt.HoldDuration = 0.4;
+	prompt.MaxActivationDistance = 12;
+	prompt.RequiresLineOfSight = false;
+	prompt.Triggered.Connect((player) => {
+		if (player.GetAttribute(FIRST_SESSION_ATTR.airlock) !== "open") return;
+		if (runners.has(player)) return;
+		task.spawn(() => {
+			const why = enter(player, false);
+			if (why !== undefined) warn(`[Haulbeam] airlock entry refused for ${player.UserId}: ${why}`);
+		});
+	});
+	prompt.Parent = door;
+}
+
+/**
+ * Keeps the airlock's BOLT-9 time current without building anything: once a minute, if today's
+ * time is not shown yet, read today's spec (one try) and show his time on it. A read that fell
+ * back to the Practice Day course is shown too, and read again on the next pass.
+ */
+function boltTimeLoop(): void {
+	let shownFrom: "spec" | "fallback" | undefined;
+	let shownDate = "";
+	for (;;) {
+		const today = utcDateKey(os.time());
+		if (today !== shownDate) shownFrom = undefined;
+		if (flag("daily.enabled") && shownFrom !== "spec") {
+			const built = courses.get(today);
+			if (built && !built.practice) {
+				publishBoltTime(built);
+				shownFrom = "spec";
+				shownDate = today;
+			} else {
+				const [ok, read] = pcall(() => readSpec(today, 1));
+				if (ok && utcDateKey(os.time()) === today) {
+					Workspace.SetAttribute(DAILY_WORLD_ATTR.boltMs, boltTimeMs(read.spec));
+					Workspace.SetAttribute(DAILY_WORLD_ATTR.boltDate, today);
+					shownFrom = read.practice ? "fallback" : "spec";
+					shownDate = today;
+				}
+			}
+		}
+		task.wait(60);
+	}
 }
 
 /** Number of active runners (smoke and debug). */
@@ -627,4 +895,7 @@ export function start(): void {
 		sample();
 	});
 	debugCommand();
+	airlockPrompt();
+	Profile.onLoad(publishTrail);
+	task.spawn(boltTimeLoop);
 }

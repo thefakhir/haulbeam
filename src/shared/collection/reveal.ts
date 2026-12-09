@@ -45,6 +45,8 @@ export interface RevealInput {
 	readonly rateBp: number;
 	readonly firstOfModel?: boolean;
 	readonly stored?: boolean;
+	/** The bot's mutations when they differ from the roll's (the Derelict Signal adds Echo). */
+	readonly muts?: ReadonlyArray<MutationId>;
 }
 
 export function buildRevealPayload(input: RevealInput): RevealPayload {
@@ -57,7 +59,14 @@ export function buildRevealPayload(input: RevealInput): RevealPayload {
 		rateBp: input.rateBp,
 		firstOfModel: input.firstOfModel ?? false,
 		stored: input.stored ?? false,
-		muts: input.roll.muts !== undefined && input.roll.muts.size() > 0 ? [...input.roll.muts] : undefined,
+		muts:
+			input.muts !== undefined
+				? input.muts.size() > 0
+					? [...input.muts]
+					: undefined
+				: input.roll.muts !== undefined && input.roll.muts.size() > 0
+					? [...input.roll.muts]
+					: undefined,
 	};
 }
 

@@ -28,6 +28,7 @@ const ALLOWED: Record<string, Record<string, string>> = {
 	"src/client/ui/DailyHud.ts": {
 		top: "the Daily Derelict run panel, HUD that steps aside while a menu is open",
 		debugText: "the Daily Derelict TEST debug overlay, HUD that steps aside while a menu is open",
+		boltLine: "BOLT-9's line during a Daily Derelict run, HUD that steps aside while a menu is open",
 	},
 	"src/client/ui/DriveMeter.ts": { panel: "the Salvage Drive meter, HUD that steps aside while a menu or the guide shows" },
 	"src/client/ui/RareFeed.ts": { panel: "the rare-catch feed, HUD that steps aside while a menu or the guide shows" },

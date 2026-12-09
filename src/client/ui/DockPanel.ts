@@ -1,10 +1,11 @@
 // The MY DOCK panel: the MY DOCK button on the menu rail (under UPGRADES) opens a glass panel listing the bots
 // on the player's own pads, one row each (pad, name, rarity, income) with an EVICT button. EVICT
-// asks to confirm, naming the bot, its rarity and its income; an Epic or better bot asks a second
-// time. Then only the bot's uid goes to the server (EvictBot), which checks everything and
-// answers with EvictResult. The rows are read from the player's own plot in the world (the bot
-// models carry their uid, model, rarity, pad and income as attributes). One eviction is in flight
-// at a time, and EVICT is greyed out while the player's economy is frozen.
+// asks to confirm, naming the bot, its rarity and its income; an Epic or better bot, or a
+// soulbound Echo bot, asks a second time. Then only the bot's uid goes to the server (EvictBot),
+// which checks everything and answers with EvictResult. The rows are read from the player's own
+// plot in the world (the bot models carry their uid, model, rarity, pad, income and bound flag as
+// attributes). One eviction is in flight at a time, and EVICT is greyed out while the player's
+// economy is frozen.
 // The rail (MenuRail.ts) opens and closes the panel; closing it by any route cancels an open
 // confirm. The confirm dialog is a modal over the HUD, not a menu, so this file shows and hides it
 // itself (tests/node/menuRail.test.ts lists it).
@@ -38,6 +39,8 @@ interface Row {
 	readonly rarityColor: Color3;
 	readonly rank: number;
 	readonly rateText: string;
+	/** Soulbound (an Echo bot): evicting it asks a second time. */
+	readonly bound: boolean;
 }
 
 function text(parent: Instance, value: string, size: number, bold: boolean, color: Color3): TextLabel {
@@ -77,6 +80,7 @@ function ownRows(): Array<Row> {
 			rarityColor: Color3.fromHex(r.colorHex),
 			rank: rarityRank(rarity),
 			rateText: `+${formatRate(typeIs(rate, "number") ? rate : 0)} Scrap/s`,
+			bound: m.GetAttribute(BOT_ATTR.bound) === true,
 		});
 	}
 	out.sort((a, b) => a.pad < b.pad);
@@ -162,7 +166,7 @@ export function createDockPanel(gui: ScreenGui, net: FleetNet): void {
 	const startEvict = (row: Row) => {
 		if (inFlight !== undefined || frozen()) return;
 		ask(evictConfirmWords(row.name, row.rarity, row.rateText), () => {
-			if (needsSecondConfirm(row.rank)) ask(evictSecondWords(row.name, row.rarity), () => send(row));
+			if (needsSecondConfirm(row.rank, row.bound)) ask(evictSecondWords(row.name, row.rarity, row.bound), () => send(row));
 			else send(row);
 		});
 	};

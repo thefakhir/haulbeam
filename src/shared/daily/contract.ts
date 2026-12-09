@@ -1,10 +1,13 @@
 // Names and numbers the server and client agree on for the Daily Derelict. Pure: no Roblox
 // services, so Lune specs read it too.
+import { ShareOffer } from "./share";
 
 /** Client -> server: DailyCell(kind, x, y). Course cell intents, 12/s. */
 export const DAILY_CELL_REMOTE = "DailyCell";
 /** Server -> client: DailyEvent(kind, payload). See DailyEventKind. */
 export const DAILY_EVENT_REMOTE = "DailyEvent";
+/** Client -> server: DailyShare(kind: ShareKind). Asks for a share link (slice 16b, shared/daily/share). */
+export const DAILY_SHARE_REMOTE = "DailyShare";
 
 /**
  * - move: the character's cell changed to the orthogonally adjacent course cell (x, y).
@@ -28,9 +31,15 @@ export const MAX_COURSE_COORD = 1023;
  * - "start": (StartPayload) the course this runner plays and its slot; followed by a "state".
  * - "state": (snapshot: RunSnapshot) the runner's authoritative state after every intent.
  * - "finish": (result: RunResult) the run is over; the client shows the time.
+ * - "board": (board: BoardPayload, shared/daily/board) today's top 50 and the runner's rank band,
+ *   a moment after "finish"; never on a Practice Day.
  * - "ended": () the runner is back in the Dock Ring.
+ * - "share": (launchData: string) the server could not open the share-link sheet; the client
+ *   opens the friend-invite prompt with this launch data instead (slice 16b).
+ * - "shareRefused": (reason: string) the server refused a DailyShare request; the pressed share
+ *   button says why (shared/daily/share shareRefusalText).
  */
-export type DailyEventKind = "start" | "state" | "finish" | "ended";
+export type DailyEventKind = "start" | "state" | "finish" | "board" | "ended" | "share" | "shareRefused";
 
 /** Player attributes. */
 export const DAILY_ATTR = {
@@ -38,6 +47,14 @@ export const DAILY_ATTR = {
 	running: "DailyRunning",
 	/** True when the TEST debug overlay may show (owner, TEST universe, debug flag). */
 	debug: "DailyDebug",
+	/** The beam trail the player has earned with streak stamps (a trail id), or unset. */
+	trail: "DailyTrail",
+} as const;
+
+/** Workspace attributes: BOLT-9's time on today's course (ms) and that course's date. */
+export const DAILY_WORLD_ATTR = {
+	boltMs: "DailyBoltMs",
+	boltDate: "DailyBoltDate",
 } as const;
 
 /** World placement of the course: cell (x, y) centre = origin + (4x + 2, 0, -(4y + 2)). */
@@ -75,6 +92,34 @@ export interface RunResult {
 	readonly parMs: number;
 	readonly practice: boolean;
 	readonly date: string;
+	/** BOLT-9's time on this course (shared/daily/bolt9), and whether the runner beat it. */
+	readonly boltMs: number;
+	readonly beatBolt: boolean;
+	/** The runner's best time for this date after this run, and whether this run set it. */
+	readonly bestMs: number;
+	readonly newBest: boolean;
+	/** What the first finish of the day paid; undefined when nothing was paid (see unpaid). */
+	readonly reward?: RewardSummary;
+	/** Why nothing was paid: "rewarded" (already today), "frozen", "too_old", ... */
+	readonly unpaid?: string;
+	/**
+	 * What this run may share (slice 16b, shared/daily/share shareOffer): the share buttons read
+	 * only this, and the server shares only this. Absent: no share buttons.
+	 */
+	readonly share?: ShareOffer;
+}
+
+/** The daily reward a finish paid (shared/daily/rewards). */
+export interface RewardSummary {
+	readonly scrap: number;
+	/**
+	 * True when this reward armed the Derelict Signal (the next tow reboots with Echo, soulbound);
+	 * false when one was already waiting (Signals do not stack).
+	 */
+	readonly signal: boolean;
+	readonly streak: number;
+	/** Streak stamps earned by this reward (day counts). */
+	readonly newStamps: ReadonlyArray<number>;
 }
 
 /** The "start" payload: the course spec as JSON (decoded and checked on the client too) and the slot. */
@@ -107,4 +152,6 @@ export const REFUSAL_TEXT: Record<string, string> = {
 	bad_target: "That cannot go there.",
 	gate_would_close: "The gate would close on something.",
 	far: "Out of step: back on your cell.",
+	too_fast: "That was faster than the hull allows. Back to the checkpoint.",
+	off_course: "Off the course. Back to the checkpoint.",
 };

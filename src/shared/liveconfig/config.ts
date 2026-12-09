@@ -1,7 +1,8 @@
 // Live config: the Config_v1 DataStore entry "flags", written by scripts/ops-config.sh through
 // Open Cloud and read by every server at boot and every 5 minutes (sooner after a "flags"
 // MessagingService bump). It holds flag overrides (kill switches included), minContentVersion
-// (servers built from older content retire themselves) and the unfreeze list.
+// (servers built from older content retire themselves), the unfreeze list and the Daily Derelict
+// anti-cheat threshold overrides ("antiCheat").
 //
 // The parser is tolerant field by field: a server may read a value written for a newer build, so
 // unknown flag names and unknown top-level keys are ignored. A field that is present but of the
@@ -11,6 +12,7 @@
 // config. A field that is absent means "no override" for that field.
 // Pure: no Roblox services, so Lune specs can use it.
 import { FLAG_DEFAULTS, FlagName } from "shared/content/generated";
+import { AntiCheatLiveKey, antiCheatValueOk, isAntiCheatLiveKey } from "shared/daily/anticheat";
 
 /** DataStore and key the config lives in. */
 export const CONFIG_STORE = "Config_v1";
@@ -49,11 +51,13 @@ export interface LiveConfig {
 	readonly unfreeze: ReadonlyMap<number, number>;
 	/** Revision written by ops-config.sh, for logs only. 0 when absent. */
 	readonly rev: number;
+	/** Daily Derelict anti-cheat overrides; a key not listed uses its content/bolt9.json5 default. */
+	readonly antiCheat: Partial<Record<AntiCheatLiveKey, number>>;
 }
 
 /** The config when Config_v1 has no entry: every flag at its default, no minimum, no unfreezes. */
 export function defaultConfig(): LiveConfig {
-	return { flags: {}, minContentVersion: 0, unfreeze: new Map(), rev: 0 };
+	return { flags: {}, minContentVersion: 0, unfreeze: new Map(), rev: 0, antiCheat: {} };
 }
 
 export interface ParseResult {
@@ -142,7 +146,28 @@ export function parseLiveConfig(raw: unknown, previous: LiveConfig = defaultConf
 	const rawRev = value["rev"];
 	const rev = isWhole(rawRev) ? rawRev : 0;
 
-	return { config: { flags, minContentVersion, unfreeze, rev }, warnings };
+	// Anti-cheat overrides: unknown keys are ignored (another build's); a known key with a value
+	// out of its range keeps the previous override, so a typo can never switch a check off.
+	let antiCheat: Partial<Record<AntiCheatLiveKey, number>> = {};
+	const rawAntiCheat = value["antiCheat"];
+	if (typeIs(rawAntiCheat, "table")) {
+		for (const [key, v] of pairs(rawAntiCheat as Record<string, unknown>)) {
+			if (!isAntiCheatLiveKey(key)) {
+				warnings.push(`antiCheat: unknown key ${typeIs(key, "string") ? string.sub(key, 1, 40) : "?"}`);
+			} else if (!antiCheatValueOk(key, v)) {
+				warnings.push(`antiCheat: ${key} is out of range; keeping its previous value`);
+				const before = previous.antiCheat[key];
+				if (before !== undefined) antiCheat[key] = before;
+			} else {
+				antiCheat[key] = v;
+			}
+		}
+	} else if (rawAntiCheat !== undefined) {
+		warnings.push("antiCheat is not a table; keeping the previous overrides");
+		antiCheat = { ...previous.antiCheat };
+	}
+
+	return { config: { flags, minContentVersion, unfreeze, rev, antiCheat }, warnings };
 }
 
 /** The live value of a flag: the override when there is one, else the content default. */

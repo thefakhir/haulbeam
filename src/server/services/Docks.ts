@@ -286,6 +286,7 @@ export function renderBots(index: number, bots: ReadonlyArray<DockedBot>, reboot
 		m.SetAttribute(BOT_ATTR.pad, d.pad);
 		m.SetAttribute(BOT_ATTR.source, built.source);
 		m.SetAttribute(BOT_ATTR.rateBp, botRateBp(d.bot, ECONOMY));
+		m.SetAttribute(BOT_ATTR.bound, d.bot.bound === true);
 		m.SetAttribute(BOT_ATTR.rebootAt, d.uid === rebootUid && rebootAt !== undefined ? rebootAt : 0);
 		// Stream the bot as one piece, and say how many parts it has, so the client never builds
 		// its looks (mutation tints, rarity shell, reveal, idle bob) from half a bot.

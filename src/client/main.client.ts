@@ -23,6 +23,8 @@ import { startZoneClient } from "./zoneClient";
 import { startRetireBanner } from "./ui/RetireBanner";
 import { startDriveClient } from "./driveClient";
 import { startDailyClient } from "./dailyClient";
+import { startEchoLook } from "./controllers/EchoLook";
+import { startStreakTrails } from "./controllers/StreakTrail";
 
 print(`[Haulbeam] client started, content version ${CONTENT_VERSION}`);
 
@@ -44,3 +46,5 @@ startPhotoStage();
 startShopClient();
 startFirstSessionClient(lite);
 startDailyClient();
+startEchoLook();
+startStreakTrails();

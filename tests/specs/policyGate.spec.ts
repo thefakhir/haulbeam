@@ -2,6 +2,8 @@
 // to leave out a field or to give it a non-boolean, every capability is false; while the fetch
 // is pending it is false too. A good answer grants exactly what its fields say. The fetch tries
 // once and retries 3 times with backoff, and stops when the player has left.
+// Slice 16b: contentSharing (IsContentSharingAllowed) follows the same rules, and each field grants
+// only its own capability.
 // Run: scripts/test-file.sh tests/specs/policyGate.spec.ts
 import {
 	FAILED,
@@ -99,5 +101,22 @@ describe("PolicyGate fails closed", (it) => {
 	it("a ready state built by hand still needs the field to be exactly true", () => {
 		const s: GateState = { kind: "ready", caps: denyAll() };
 		expect(allows(s, "endlessFeed")).toBe(false);
+	});
+	it("contentSharing: pending, failed, missing and non-boolean deny; true allows", () => {
+		expect(allows(PENDING, "contentSharing")).toBe(false);
+		expect(allows(FAILED, "contentSharing")).toBe(false);
+		expect(allows(fetchWith(() => ({})).state, "contentSharing")).toBe(false);
+		expect(allows(fetchWith(() => ({ IsContentSharingAllowed: "true" })).state, "contentSharing")).toBe(false);
+		expect(allows(fetchWith(() => ({ IsContentSharingAllowed: false })).state, "contentSharing")).toBe(false);
+		expect(allows(fetchWith(() => ({ IsContentSharingAllowed: true })).state, "contentSharing")).toBe(true);
+		expect(allows(fetchWith(() => error("down")).state, "contentSharing")).toBe(false);
+	});
+	it("each field grants only its own capability", () => {
+		const share = fetchWith(() => ({ IsContentSharingAllowed: true })).state;
+		expect(allows(share, "contentSharing")).toBe(true);
+		expect(allows(share, "endlessFeed")).toBe(false);
+		const feed = fetchWith(() => ({ IsEndlessContentLoadAllowed: true })).state;
+		expect(allows(feed, "endlessFeed")).toBe(true);
+		expect(allows(feed, "contentSharing")).toBe(false);
 	});
 });

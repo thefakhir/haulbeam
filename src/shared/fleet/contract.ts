@@ -33,6 +33,8 @@ export const BOT_ATTR = {
 	source: "TemplateSource",
 	/** The bot's income on its pad in basis points of Scrap per second, for the evict dialog. */
 	rateBp: "RateBp",
+	/** True for a soulbound bot (an Echo bot): the evict dialog asks a second time. */
+	bound: "Bound",
 	/**
 	 * How many BaseParts the bot was built with. With streaming on, a bot's parts can reach the
 	 * client one by one; the client waits for this many before it reads the part list.

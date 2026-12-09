@@ -1,7 +1,8 @@
 // The guard for selling or scrapping a bot: assertOwnedAndFree, then the burn. KZ-4 fills and
 // Salvage use it now; Decommission, favourites and player listings use it when they ship, adding
 // their own refusals here (a favourited bot, a pending trade) so no seller can skip one. Evicting
-// a bot from its pad has its own checks in shared/fleet/evict, which refuse the same cases.
+// a bot from its pad has its own checks in shared/fleet/evict: it refuses a listed bot but, unlike
+// a sale, takes a soulbound one (destroyed for nothing, after a second confirm).
 // Pure: no Roblox services.
 import { burnBot } from "@haulbeam/ledger";
 import { Bot, ProfileV1 } from "shared/profile/schema";

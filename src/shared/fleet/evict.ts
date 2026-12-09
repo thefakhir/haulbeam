@@ -2,7 +2,9 @@
 // The bot is destroyed: it leaves the profile's bots and its pad, and the ledger counts a bot
 // burn under the "evict" sink, in the same step. No Scrap comes back (KZ-4 Salvage is the way to
 // turn a bot into Scrap). Anything kept about bots ever owned (the Registry) is not touched.
-// Pure: no Roblox services.
+// A soulbound bot (an Echo bot from the Derelict Signal) may be evicted too, after a second
+// confirm: it is never sold, listed or gifted, but without a way off its pad a daily player's
+// Echo bots would fill every pad for good. Pure: no Roblox services.
 import { burnBot } from "@haulbeam/ledger";
 import { Bot, ProfileV1 } from "shared/profile/schema";
 
@@ -14,10 +16,10 @@ export const EVICT_SINK = "evict";
  * - frozen: the ledger check froze this profile's economy;
  * - missing: no bot with this uid in the profile;
  * - not_docked: the bot is in storage, not on a pad (only pads are evicted from);
- * - listed: on a player stall (a listing owns it until it settles);
- * - bound: soulbound; it is never sold, listed, gifted or destroyed.
+ * - listed: on a player stall (a listing owns it until it settles).
+ * A soulbound bot is not refused: the dialog asks a second time for it (needsSecondConfirm).
  */
-export type EvictRefusal = "frozen" | "missing" | "not_docked" | "listed" | "bound";
+export type EvictRefusal = "frozen" | "missing" | "not_docked" | "listed";
 
 export type EvictResult =
 	| { readonly ok: true; readonly bot: Bot; readonly pad: number }
@@ -31,7 +33,6 @@ export function canEvict(data: ProfileV1, uid: string): EvictResult {
 	const pad = data.docked.indexOf(uid);
 	if (pad < 0) return { ok: false, reason: "not_docked" };
 	if (bot.state !== "owned") return { ok: false, reason: "listed" };
-	if (bot.bound) return { ok: false, reason: "bound" };
 	return { ok: true, bot, pad };
 }
 
@@ -56,9 +57,12 @@ export function evictBot(data: ProfileV1, uid: string): EvictResult {
 /** Rarity rank (shared/collection/catalog rarityRank) from which a second confirm is asked: Epic. */
 export const SECOND_CONFIRM_FROM_RANK = 3;
 
-/** True when evicting a bot of this rarity rank needs a second confirm (Epic or better). */
-export function needsSecondConfirm(rank: number): boolean {
-	return rank >= SECOND_CONFIRM_FROM_RANK;
+/**
+ * True when evicting a bot needs a second confirm: Epic or better, or soulbound (an Echo bot can
+ * never be caught again).
+ */
+export function needsSecondConfirm(rank: number, bound = false): boolean {
+	return bound || rank >= SECOND_CONFIRM_FROM_RANK;
 }
 
 /** What the confirm dialogs say. rateText is the bot's income, e.g. "+12 Scrap/s". */
@@ -76,10 +80,12 @@ export function evictConfirmWords(name: string, rarity: string, rateText: string
 	};
 }
 
-export function evictSecondWords(name: string, rarity: string): EvictWords {
+export function evictSecondWords(name: string, rarity: string, bound = false): EvictWords {
 	return {
 		title: "Are you sure?",
-		body: `${name} is ${rarity}. Once evicted it cannot be brought back.`,
+		body: bound
+			? `${name} is a soulbound Echo bot (${rarity}). Echo comes only from the daily Signal; once evicted this bot cannot be brought back.`
+			: `${name} is ${rarity}. Once evicted it cannot be brought back.`,
 		confirm: "EVICT FOR GOOD",
 	};
 }
@@ -90,8 +96,6 @@ export function evictResultText(ok: boolean, name: string, reason: string): stri
 	switch (reason) {
 		case "frozen":
 			return "Your account is being checked; evicting is paused.";
-		case "bound":
-			return `${name} is soulbound and cannot be evicted.`;
 		case "listed":
 			return `${name} is listed for sale and cannot be evicted.`;
 		default:

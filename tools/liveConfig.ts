@@ -8,12 +8,14 @@
 //   tsx tools/liveConfig.ts edit min-content-version <n> --now <unixSeconds> [--confirm-raise]
 //   tsx tools/liveConfig.ts edit unfreeze <userId> --now <unixSeconds>
 //   tsx tools/liveConfig.ts edit unfreeze-remove <userId> --now <unixSeconds>
+//   tsx tools/liveConfig.ts edit anticheat <key> <wholeNumber>|default --now <unixSeconds>
 //   tsx tools/liveConfig.ts show
 //
 // The game reads the same value through src/shared/liveconfig/config.ts. The game is tolerant
 // (it ignores what it does not know); this tool is strict, so nothing malformed is written.
 import { readFileSync } from "node:fs";
 import { CONTENT_VERSION } from "../src/shared/version";
+import { ANTI_CHEAT_LIVE_RANGES, type AntiCheatLiveKey } from "./schema/bolt9";
 import { FLAG_NAMES } from "./schema/content";
 
 export interface UnfreezeEntry {
@@ -36,7 +38,8 @@ export type Edit =
 	| { kind: "flag"; name: string; value: boolean | "default" }
 	| { kind: "minContentVersion"; value: number }
 	| { kind: "unfreeze"; userId: number }
-	| { kind: "unfreezeRemove"; userId: number };
+	| { kind: "unfreezeRemove"; userId: number }
+	| { kind: "antiCheat"; key: string; value: number | "default" };
 
 export interface EditOptions {
 	/** Unix seconds; unfreeze tickets are made from it. */
@@ -66,6 +69,15 @@ function isWhole(v: unknown): v is number {
 
 function isPlainObject(v: unknown): v is Record<string, unknown> {
 	return typeof v === "object" && v !== null && !Array.isArray(v);
+}
+
+function isAntiCheatKey(key: string): key is AntiCheatLiveKey {
+	return Object.prototype.hasOwnProperty.call(ANTI_CHEAT_LIVE_RANGES, key);
+}
+
+function antiCheatValueOk(key: AntiCheatLiveKey, v: unknown): boolean {
+	const r = ANTI_CHEAT_LIVE_RANGES[key];
+	return typeof v === "number" && Number.isSafeInteger(v) && v >= r.min && v <= r.max;
 }
 
 /** Problems that would make the game ignore part of the value, or that look like mistakes. */
@@ -102,6 +114,18 @@ export function validateStored(raw: unknown, opts: Pick<EditOptions, "flagNames"
 	}
 	const rev = raw["rev"];
 	if (rev !== undefined && !isWhole(rev)) errors.push("rev is not a whole number");
+	const antiCheat = raw["antiCheat"];
+	if (antiCheat !== undefined) {
+		if (!isPlainObject(antiCheat)) errors.push("antiCheat is not an object");
+		else
+			for (const [key, v] of Object.entries(antiCheat)) {
+				// A key this checkout does not know was written by another checkout: kept, like a flag.
+				if (isAntiCheatKey(key) && !antiCheatValueOk(key, v)) {
+					const r = ANTI_CHEAT_LIVE_RANGES[key];
+					errors.push(`antiCheat: "${key}" must be a whole number from ${r.min} to ${r.max}`);
+				}
+			}
+	}
 	return errors;
 }
 
@@ -165,6 +189,15 @@ export function applyEdit(current: unknown, edit: Edit, opts: EditOptions): Stor
 		case "unfreezeRemove":
 			next.unfreeze = next.unfreeze.filter((e) => e.userId !== edit.userId);
 			break;
+		case "antiCheat": {
+			if (!isAntiCheatKey(edit.key))
+				throw new Error(`unknown anti-cheat key "${edit.key}". Known keys: ${Object.keys(ANTI_CHEAT_LIVE_RANGES).join(", ")}`);
+			const table = isPlainObject(next["antiCheat"]) ? { ...(next["antiCheat"] as Record<string, number>) } : {};
+			if (edit.value === "default") delete table[edit.key];
+			else table[edit.key] = edit.value;
+			next["antiCheat"] = table;
+			break;
+		}
 	}
 	// Tickets the game would ignore anyway are dropped, so the list never keeps a stale entry armed.
 	const oldest = Math.floor(opts.now) - UNFREEZE_TICKET_MAX_AGE_SECONDS;
@@ -200,8 +233,11 @@ export function parseEditArgs(words: ReadonlyArray<string>): Edit {
 		case "unfreeze-remove":
 			if (words.length !== 2) throw new Error("unfreeze-remove takes one userId");
 			return { kind: "unfreezeRemove", userId: whole(a, "userId") };
+		case "anticheat":
+			if (words.length !== 3 || a === undefined) throw new Error("anticheat takes a key and a whole number or default");
+			return { kind: "antiCheat", key: a, value: b === "default" ? "default" : whole(b, "the value") };
 		default:
-			throw new Error(`unknown change "${op ?? ""}" (flag, min-content-version, unfreeze, unfreeze-remove)`);
+			throw new Error(`unknown change "${op ?? ""}" (flag, min-content-version, unfreeze, unfreeze-remove, anticheat)`);
 	}
 }
 
@@ -218,6 +254,9 @@ export function describeConfig(raw: unknown): string {
 	const list = Array.isArray(raw["unfreeze"]) ? (raw["unfreeze"] as Array<unknown>) : [];
 	lines.push(`unfreeze: ${list.length} entr${list.length === 1 ? "y" : "ies"}`);
 	for (const e of list) if (isPlainObject(e)) lines.push(`  user ${String(e["userId"])} ticket ${String(e["ticket"])}`);
+	const anti = isPlainObject(raw["antiCheat"]) ? Object.entries(raw["antiCheat"]) : [];
+	lines.push(anti.length === 0 ? "antiCheat: no overrides" : "antiCheat:");
+	for (const [key, v] of anti) lines.push(`  ${key} = ${String(v)}`);
 	return lines.join("\n");
 }
 

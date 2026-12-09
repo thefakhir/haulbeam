@@ -179,3 +179,28 @@ export function logDailyStage(player: Player, what: "start" | "complete" | "fail
 		else AnalyticsService.LogProgressionFailEvent(player, "daily_stage", stage, levelName);
 	});
 }
+
+/**
+ * A Daily Derelict anti-cheat refusal (slice 15): "too_fast" (a room under its floor), "wall" or
+ * "high" (samples off the runner's cells or above the floor), "speed_flag" (flagged only).
+ */
+export function logDailyReject(player: Player, reason: string): void {
+	safely("daily_reject", () => AnalyticsService.LogCustomEvent(player, "daily_reject", 1, { [FIELD_1]: reason }));
+}
+
+/** A room cleared just above its refusal floor but below the suspicious share (slice 15). */
+export function logTimeSuspicious(player: Player): void {
+	safely("time_suspicious", () => AnalyticsService.LogCustomEvent(player, "time_suspicious", 1));
+}
+
+/** A finished run against BOLT-9 (slice 15): who won, and the gap in a coarse bucket. */
+export function logBoltResult(player: Player, win: boolean, deltaBucket: string): void {
+	safely("bolt_result", () =>
+		AnalyticsService.LogCustomEvent(player, "bolt_result", 1, { [FIELD_1]: win ? "win" : "loss", [FIELD_2]: deltaBucket }),
+	);
+}
+
+/** A player joined through a Daily Derelict share link (slice 16b): source "time", "today" or "stale". */
+export function logShareJoin(player: Player, source: "time" | "today" | "stale"): void {
+	safely("share_join", () => AnalyticsService.LogCustomEvent(player, "share_join", 1, { [FIELD_1]: source }));
+}

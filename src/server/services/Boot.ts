@@ -26,6 +26,7 @@ import * as Shop from "./Shop";
 import { buildRegistryTerminal } from "./RegistryTerminal";
 import * as PolicyGate from "./PolicyGate";
 import * as RareFeed from "./RareFeed";
+import * as Share from "./Share";
 import { createRemotes } from "./RemoteGuard";
 import * as Spawn from "./Spawn";
 import * as Suit from "./Suit";
@@ -70,7 +71,8 @@ function onCharacter(player: Player, character: Model): void {
 		});
 	}
 	// Slice 8: beside the player's own dock, facing the bay (and the first wreck for a new player).
-	Tutorial.placeCharacter(player, character);
+	// Slice 16b: a share-link joiner's first character stands at the airlock instead.
+	Tutorial.placeCharacter(player, character, Share.takeArrivalPose(player));
 	if (player.GetAttribute(ATTR_READY) !== true) {
 		player.SetAttribute(ATTR_READY, true);
 	}
@@ -178,6 +180,7 @@ export function boot(): void {
 	Drive.start();
 	PolicyGate.start();
 	RareFeed.start();
+	Share.start();
 	PhotoStage.start();
 	buildAirlock();
 	Tutorial.start();

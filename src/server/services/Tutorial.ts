@@ -245,16 +245,20 @@ function spawnRare(player: Player, pose: Pose): void {
 }
 
 /**
- * A character spawned: it stands beside the player's own dock, facing the dock bay. A player
+ * A character spawned: it stands beside the player's own dock, facing the dock bay (or at `at`,
+ * when given: a share-link joiner's first character). A player
  * before their first dock gets the held first wreck in front of that spot (from the spawn
  * point, not the character, so it is right even before the character settles).
  */
-export function placeCharacter(player: Player, character: Model): void {
+export function placeCharacter(player: Player, character: Model, at?: Pose): void {
 	const plot = Fleet.plotOf(player);
 	if (plot === undefined) return;
 	const pose = spawnPose(plot);
-	const p = pose.position;
-	const target = CFrame.lookAt(new Vector3(p.x, p.y, p.z), new Vector3(p.x + pose.facing.x, p.y, p.z + pose.facing.z));
+	// Slice 16b: a share-link joiner's first character stands at the airlock instead (`at`); the
+	// first wreck still waits by their own dock, at the dock spawn point.
+	const stand = at ?? pose;
+	const p = stand.position;
+	const target = CFrame.lookAt(new Vector3(p.x, p.y, p.z), new Vector3(p.x + stand.facing.x, p.y, p.z + stand.facing.z));
 	// The first wreck goes in front of the spawn point before the wait below, so the upkeep never
 	// places it in front of the character while it still stands on the world SpawnLocation.
 	const data = dataOf(player);

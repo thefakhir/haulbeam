@@ -8,7 +8,7 @@
 // checked by photoStageAllowed (flag, TEST universe, owner, launch data). It starts only after the
 // player is Ready (profile loaded, character spawned), so the boot order holds. Nothing here
 // touches Scrap, bots in the fleet, rolls or the ledger; the staged bots are props.
-import { HttpService, Players, RunService, Workspace } from "@rbxts/services";
+import { Players, RunService, Workspace } from "@rbxts/services";
 import { DEBUG_UNIVERSE_IDS } from "shared/content/generated";
 import { isModelId } from "shared/collection/catalog";
 import { BOT_ATTR } from "shared/fleet/contract";
@@ -32,6 +32,7 @@ import { ATTR_READY } from "shared/tow/contract";
 import { spawnArt, waitReady } from "./AssetLoader";
 import { botGlowHex, cloneTemplate, setEyeColor } from "./BotBuilder";
 import { flag } from "./Flags";
+import { launchDataOf } from "../launchData";
 
 const GOLD = Color3.fromHex("#FFC23D");
 const CYAN = Color3.fromHex("#3FF0FF");
@@ -235,13 +236,6 @@ function holdPose(player: Player, character: Model): void {
 		return;
 	}
 	player.SetAttribute(PHOTO_ATTR, true);
-}
-
-function launchDataOf(player: Player): unknown {
-	const [ok, data] = pcall(() => player.GetJoinData().LaunchData);
-	if (!ok || !typeIs(data, "string") || data.size() === 0 || data.size() > 200) return undefined;
-	const [decoded, value] = pcall(() => HttpService.JSONDecode(data));
-	return decoded ? value : undefined;
 }
 
 function allowed(player: Player): boolean {
