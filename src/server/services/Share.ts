@@ -9,21 +9,28 @@
 //   (InvalidLaunchData), it sends the launch data to the client, which opens the friend-invite
 //   prompt with it instead. A refused request is told to the client ("shareRefused"), and the
 //   pressed button says why.
-// - Joiner: the launch data is read once at join. A link for today or an earlier date drops the
-//   first character at the airlock (once per session; respawns go home as usual) and logs
-//   share_join{source}. A link for today also shows the friend's time on this player's airlock
-//   sign, through SHARE_ATTR.challengeMs, only while their own contentSharing is allowed.
+// - Joiner: the launch data is read once, when the profile loads (share_join{source} for a link
+//   dated today or earlier). The first character spawns at the dock as usual. Once the player is
+//   Ready (profile and character), the server waits (bounded) for the policy check and then puts
+//   a joiner with today's link straight into today's run through Daily.enter, whatever their
+//   airlock says, a brand-new player too: that is what the link's button promises. The date is
+//   always the server's. A link for another day, daily.enabled off, contentSharing not allowed
+//   (or no answer), or an entry Daily refuses leaves them in the normal flow at their dock, and
+//   SHARE_ATTR.joinNotice tells the client why (a toast). Tried once per session. A link for
+//   today also shows the friend's time on this player's airlock sign, through
+//   SHARE_ATTR.challengeMs, only while their own contentSharing is allowed.
 // - ShareAllowed (and the challenge) follow the gate and the flag: unset while the policy check
 //   is pending or failed, refreshed when it resolves and every few seconds after.
 import { Players, SocialService } from "@rbxts/services";
 import { utcDateKey } from "shared/daily/date";
 import { DAILY_EVENT_REMOTE } from "shared/daily/contract";
 import {
+	PolicyAnswer,
 	SHARE_ATTR,
 	ShareArrival,
+	ShareEntryRefusal,
 	ShareKind,
 	ShareOffer,
-	airlockArrivalPose,
 	challengeOf,
 	encodeShareLaunch,
 	launchFor,
@@ -31,10 +38,10 @@ import {
 	parseShareLaunch,
 	shareAllowed,
 	shareArrival,
+	shareEntry,
 	sharePreview,
 } from "shared/daily/share";
 import { DailyShare } from "shared/net/remotes";
-import { Pose } from "shared/tutorial/layout";
 import { launchDataOf } from "../launchData";
 import { logShareJoin } from "./Analytics";
 import { flag } from "./Flags";
@@ -47,8 +54,21 @@ const REFRESH_SECONDS = 5;
 
 /** Player -> how they joined through a link, and the date the join was read on. */
 const arrivals = new Map<Player, { arrival: ShareArrival; joinedOn: string }>();
-/** Players whose first character should still be dropped at the airlock. */
-const toPlace = new Set<Player>();
+/** Longest wait, after Ready, for the policy check before a share joiner's entry is decided. */
+const POLICY_WAIT_SECONDS = 20;
+
+/** A share-link join, read once: arrival undefined when the link was dated after the join day. */
+interface ShareJoin {
+	readonly arrival: ShareArrival | undefined;
+	readonly joinedOn: string;
+	/** True once the entry has been tried (once per session). */
+	tried: boolean;
+}
+
+/** Player -> the share-link join read from their launch data (absent: no share link). */
+const joins = new Map<Player, ShareJoin>();
+/** Players whose launch data has been read (once per session). */
+const read = new Set<Player>();
 /** Players with a share sheet open now: one at a time. */
 const prompting = new Set<Player>();
 /** Player -> what their last finish may share (from Daily), until the run ends. */
@@ -60,6 +80,14 @@ let promptLink: (player: Player, options: object) => unknown = (player, options)
 /** Replaces the share-link call (smoke tests only). */
 export function setPromptForTests(prompt: (player: Player, options: object) => unknown): void {
 	promptLink = prompt;
+}
+
+/** Puts a player into today's run (Daily registers it: Daily imports this module). Returns why not. */
+let enterRun: ((player: Player) => string | undefined) | undefined;
+
+/** Registers the run entry (Daily.start). */
+export function setEnterRun(enter: (player: Player) => string | undefined): void {
+	enterRun = enter;
 }
 
 /** Where join launch data comes from. Replaceable so the smoke test can stand in a join. */
@@ -92,27 +120,86 @@ export function refresh(player: Player): void {
 
 /** Reads a joining player's launch data once; logs share_join for a share link. */
 export function readJoin(player: Player): ShareArrival | undefined {
-	if (arrivals.has(player)) return arrivals.get(player)!.arrival;
+	if (read.has(player)) return arrivals.get(player)?.arrival;
+	read.add(player);
 	const launch = parseShareLaunch(joinData(player));
 	if (launch === undefined) return undefined;
 	const joinedOn = today();
 	const arrival = shareArrival(launch, joinedOn);
+	// A link dated after today is not a share join, but its joiner is still told why (a toast).
+	joins.set(player, { arrival, joinedOn, tried: false });
 	if (arrival === undefined) return undefined;
 	arrivals.set(player, { arrival, joinedOn });
-	toPlace.add(player);
 	logShareJoin(player, arrival.source);
 	refresh(player);
 	return arrival;
 }
 
+/** PolicyGate's answer for contentSharing: "pending" until the player's check has finished. */
+function policyAnswer(player: Player): PolicyAnswer {
+	const state = PolicyGate.stateOf(player);
+	if (state === undefined || state.kind === "pending") return "pending";
+	return PolicyGate.can(player, "contentSharing") ? "allowed" : "denied";
+}
+
 /**
- * The pose for this character, once: the airlock for a share joiner's first character while
- * daily.enabled is on, else undefined (the dock spawn point).
+ * What a share joiner's entry would be now: "enter", why not (shared/daily/share shareEntry), or
+ * undefined for a player who did not join through a share link. Never yields.
  */
-export function takeArrivalPose(player: Player): Pose | undefined {
-	if (!toPlace.has(player)) return undefined;
-	toPlace.delete(player);
-	return flag("daily.enabled") ? airlockArrivalPose() : undefined;
+export function entryDecision(player: Player): "enter" | ShareEntryRefusal | undefined {
+	const join = joins.get(player);
+	if (join === undefined) return undefined;
+	return shareEntry({
+		arrival: join.arrival,
+		joinedOn: join.joinedOn,
+		today: today(),
+		dailyEnabled: flag("daily.enabled"),
+		policy: policyAnswer(player),
+	});
+}
+
+/** Tells the client why the share link did not go into the run (the toast). */
+function notice(player: Player, why: string): void {
+	print(`[Haulbeam] share join for ${player.UserId} stays in the normal flow: ${why}`);
+	if (typeIs(player, "Instance") && player.Parent === Players) player.SetAttribute(SHARE_ATTR.joinNotice, why);
+}
+
+/** The entry try, in its own thread: waits for the policy answer, decides, enters. Yields. */
+function tryEntry(player: Player): void {
+	const deadline = os.clock() + POLICY_WAIT_SECONDS;
+	while (player.Parent === Players && policyAnswer(player) === "pending" && os.clock() < deadline) task.wait(0.25);
+	if (player.Parent !== Players) return;
+	const decision = entryDecision(player);
+	if (decision === undefined) return;
+	if (decision !== "enter") {
+		notice(player, decision);
+		return;
+	}
+	const why = enterRun !== undefined ? enterRun(player) : "no_entry";
+	if (why === undefined) {
+		print(`[Haulbeam] share join for ${player.UserId}: straight into today's run`);
+		return;
+	}
+	notice(player, why);
+}
+
+/**
+ * Boot calls this once the player is Ready (profile loaded, first character placed): a share
+ * joiner's entry is tried once, in its own thread. Later characters (the run's suit, a respawn)
+ * never try again.
+ */
+export function onReady(player: Player): void {
+	readJoin(player); // read at profile load already; once per session
+	const join = joins.get(player);
+	if (join === undefined || join.tried) return;
+	join.tried = true;
+	task.spawn(() => {
+		const [ok, err] = pcall(() => tryEntry(player));
+		if (!ok) {
+			warn(`[Haulbeam] share join entry failed for ${player.UserId}: ${tostring(err)}`);
+			notice(player, "error");
+		}
+	});
 }
 
 /** Keeps what this player's finish may share (undefined: nothing). Daily calls it at a finish and when a run ends. */
@@ -160,7 +247,8 @@ export function share(player: Player, kind: ShareKind): string | undefined {
 
 function forget(player: Player): void {
 	arrivals.delete(player);
-	toPlace.delete(player);
+	joins.delete(player);
+	read.delete(player);
 	prompting.delete(player);
 	offers.delete(player);
 }

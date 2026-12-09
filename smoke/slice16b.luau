@@ -13,18 +13,18 @@
 --      and "today" opens the share sheet (a recorder stands in for SocialService, so no sheet
 --      opens) with launch data {"d":"<today>"} and a link that ends by the rollover. With the
 --      flag off, requests are refused.
---   4. Share joins (the launch data reader is stubbed): today's link with a time lands the first
---      character at the airlock (within the door prompt's 12 studs, over the deck) when
---      daily.enabled is on, and only once; with the flag off, it lands at the dock as usual. An
---      older link is a "stale" join; a future-dated link, a photo-stage link and junk are not
---      share joins.
+--   4. Share joins (the launch data reader is stubbed): today's link with a time is a "time"
+--      join, and its entry decision is "enter" for a player the gate allows while daily.enabled
+--      is on ("daily_off" while it is off), "policy" for one the gate denies. An older link is a
+--      "stale" join and stays in the normal flow (decision "stale"); a future-dated link is not a
+--      share join but is still told ("wrong_date"); a photo-stage link and junk are neither.
+--      The run entry itself needs a real player: it is on the play-test checklist.
 -- Prints "SMOKE PASS" or one "SMOKE FAIL: ..." line per failed check, and returns true only when
 -- every check passed.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
-local Workspace = game:GetService("Workspace")
 
 local BOOT_WAIT_SECONDS = 5
 -- The live config (Config_v1) is read after boot; until it answers, flags are the content defaults.
@@ -221,38 +221,47 @@ section("share joins", function()
 
 	local p1, a1 = join(-1611, { d = today, t = 185000 })
 	check(a1 ~= nil and a1.source == "time" and a1.timeMs == 185000, "today's link with a time is a 'time' join")
-	local pose = Share.takeArrivalPose(p1)
+	-- p1 is a plain table the gate has never seen: the policy answer is pending, so it is refused.
+	local d1 = Share.entryDecision(p1)
 	if dailyOn then
-		check(pose ~= nil, "the first character of a share join is placed at the airlock")
-		local airlock = Workspace:FindFirstChild("HaulbeamAirlock")
-		local door = airlock and airlock:FindFirstChild("Door")
-		check(door ~= nil and door:IsA("BasePart"), "the airlock door exists")
-		if pose and door and door:IsA("BasePart") then
-			local at = Vector3.new(pose.position.x, pose.position.y, pose.position.z)
-			local flat = Vector3.new(at.X - door.Position.X, 0, at.Z - door.Position.Z).Magnitude
-			check(flat < 12, string.format("the arrival is within the door prompt's reach (%.1f studs)", flat))
-			local params = RaycastParams.new()
-			params.FilterType = Enum.RaycastFilterType.Exclude
-			params.FilterDescendantsInstances = {}
-			local hit = Workspace:Raycast(at, Vector3.new(0, -20, 0), params)
-			check(hit ~= nil, "there is deck under the arrival")
-			local ahead = Vector3.new(pose.facing.x, 0, pose.facing.z)
-			local toDoor = Vector3.new(door.Position.X - at.X, 0, door.Position.Z - at.Z).Unit
-			check(ahead:Dot(toDoor) > 0.9, "the arrival faces the door")
-		end
+		check(d1 == "policy", "a join with no policy answer does not enter: " .. tostring(d1))
 	else
-		check(pose == nil, "with daily.enabled off, a share join spawns at the dock as usual")
+		check(d1 == "daily_off", "with daily.enabled off, a share join stays in the normal flow: " .. tostring(d1))
 	end
-	check(Share.takeArrivalPose(p1) == nil, "only the first character is placed at the airlock")
+	-- The gate's stubbed players from section 2, joining with today's link.
+	Share.setJoinDataForTests(function()
+		return { d = today }
+	end)
+	Share.readJoin(allowed)
+	Share.readJoin(denied)
+	local dAllowed = Share.entryDecision(allowed)
+	local dDenied = Share.entryDecision(denied)
+	if dailyOn then
+		check(
+			dAllowed == "enter",
+			"today's link goes straight into the run for an allowed player: " .. tostring(dAllowed)
+		)
+		check(dDenied == "policy", "the policy gate keeps a denied player in the normal flow: " .. tostring(dDenied))
+	else
+		check(
+			dAllowed == "daily_off",
+			"with daily.enabled off, today's link stays in the normal flow: " .. tostring(dAllowed)
+		)
+		check(dDenied == "daily_off", "with daily.enabled off, the flag is told first: " .. tostring(dDenied))
+	end
+	check(share.shareJoinText(dDenied) ~= nil, "a refused join has a toast line")
 
 	local yesterday = date.dateKeyOfDay(date.dayOfDateKey(today) - 1)
 	local tomorrow = date.dateKeyOfDay(date.dayOfDateKey(today) + 1)
-	local _, a2 = join(-1612, { d = yesterday, t = 185000 })
+	local p2, a2 = join(-1612, { d = yesterday, t = 185000 })
 	check(a2 ~= nil and a2.source == "stale" and a2.timeMs == nil, "yesterday's link is a stale join without the time")
-	local _, a3 = join(-1613, { d = tomorrow })
+	check(Share.entryDecision(p2) == "stale", "yesterday's link stays in the normal flow")
+	local p3, a3 = join(-1613, { d = tomorrow })
 	check(a3 == nil, "a future-dated link is not a share join")
-	local _, a4 = join(-1614, { photo = 1 })
+	check(Share.entryDecision(p3) == "wrong_date", "a future-dated link is told it is not for today")
+	local p4, a4 = join(-1614, { photo = 1 })
 	check(a4 == nil, "the photo-stage launch data is not a share join")
+	check(Share.entryDecision(p4) == nil, "the photo-stage launch data has no entry decision")
 	local _, a5 = join(-1615, nil)
 	check(a5 == nil, "no launch data is not a share join")
 	local _, a6 = join(-1616, { d = today, t = "fast" })

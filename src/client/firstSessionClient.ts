@@ -1,6 +1,7 @@
 // The first session's world UI (slice 8): the airlock's sign and status strip for this player,
-// and the Decommission threshold banner. Both draw what the server publishes in player
-// attributes (shared/tutorial/airlock); nothing here decides. Like the other clients, nothing
+// the Decommission threshold banner, and the toast for a share-link join that stayed in the
+// normal flow. All draw what the server publishes in player attributes (shared/tutorial/airlock,
+// shared/daily/share); nothing here decides. Like the other clients, nothing
 // shows before the server marks the player Ready. The guide itself is client/ui/TutorialGuide.
 import { Players, Workspace } from "@rbxts/services";
 import { ATTR_READY } from "shared/tow/contract";
@@ -14,13 +15,15 @@ import {
 	airlockSign,
 	isAirlockState,
 } from "shared/tutorial/airlock";
-import { SHARE_ATTR, challengeSign } from "shared/daily/share";
+import { SHARE_ATTR, challengeSign, shareJoinText } from "shared/daily/share";
 import { LiteMode } from "./controllers/LiteMode";
 import { onMenuChange } from "./ui/MenuRail";
-import { COLORS, MIN_TEXT_PX, TYPE_SIZE, glassPanel, uiFont } from "./ui/theme";
+import { COLORS, GLASS_TRANSPARENCY, MIN_TEXT_PX, RADIUS, TYPE_SIZE, glassPanel, uiFont } from "./ui/theme";
 
 /** Seconds between looks for the airlock parts (they can stream in and out). */
 const REFRESH_SECONDS = 1;
+/** Seconds the share-link join toast stays up. */
+const JOIN_TOAST_SECONDS = 6;
 /** Status strip colours: sealed is hazard amber; unsealed is the success green. */
 const SEALED_COLOR = COLORS.warn;
 const OPEN_COLOR = COLORS.success;
@@ -121,6 +124,39 @@ function startDecommissionBanner(gui: ScreenGui): void {
 	render();
 }
 
+/**
+ * A "Beat my time" join that stayed in the normal flow: one short toast with the server's reason
+ * (SHARE_ATTR.joinNotice, shared/daily/share shareJoinText), once per session.
+ */
+function startShareJoinToast(gui: ScreenGui): void {
+	const player = Players.LocalPlayer;
+	let shown = false;
+	const show = () => {
+		const message = shareJoinText(player.GetAttribute(SHARE_ATTR.joinNotice));
+		if (shown || message === undefined) return;
+		shown = true;
+		const f = new Instance("TextLabel");
+		f.Name = "ShareJoinToast";
+		f.AnchorPoint = new Vector2(0.5, 0);
+		f.Position = new UDim2(0.5, 0, 0, 72);
+		f.Size = UDim2.fromOffset(420, 44);
+		f.BackgroundColor3 = COLORS.glassTint;
+		f.BackgroundTransparency = GLASS_TRANSPARENCY;
+		f.TextColor3 = COLORS.warn;
+		f.FontFace = uiFont(Enum.FontWeight.Bold);
+		f.TextSize = 18;
+		f.TextWrapped = true;
+		f.Text = message;
+		const c = new Instance("UICorner");
+		c.CornerRadius = new UDim(0, RADIUS.chip);
+		c.Parent = f;
+		f.Parent = gui;
+		task.delay(JOIN_TOAST_SECONDS, () => f.Destroy());
+	};
+	player.GetAttributeChangedSignal(SHARE_ATTR.joinNotice).Connect(show);
+	show();
+}
+
 export function startFirstSessionClient(lite: LiteMode): void {
 	const player = Players.LocalPlayer;
 	task.spawn(() => {
@@ -132,5 +168,6 @@ export function startFirstSessionClient(lite: LiteMode): void {
 		gui.Parent = player.WaitForChild("PlayerGui");
 		startAirlockView(gui, lite);
 		startDecommissionBanner(gui);
+		startShareJoinToast(gui);
 	});
 }

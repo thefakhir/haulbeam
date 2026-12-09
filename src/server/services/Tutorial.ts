@@ -11,6 +11,9 @@
 //     price is saved in the profile (tutorialUpgradePrice), so a rejoin keeps it.
 //   - Every docked tow counts (towsDocked); the airlockTows-th unseals the airlock (funnel step
 //     daily_unsealed) for every player, guided or not.
+//   - During a Daily Derelict run (a share-link joiner can be in one before the guide's first
+//     step) nothing spawns on the course: the held wrecks wait at the dock, the step stays where
+//     it is, and the guide carries on once the player is home (heldWreckAction).
 // Each step change logs a tutorial_step custom event.
 import { Players } from "@rbxts/services";
 import { UPGRADES, UpgradeId } from "shared/content/generated";
@@ -29,6 +32,7 @@ import {
 	TutorialContext,
 	TutorialEvent,
 	TutorialStep,
+	heldWreckAction,
 	isBeforeFirstDock,
 	sessionTutorialStep,
 	settleTutorialStep,
@@ -245,20 +249,17 @@ function spawnRare(player: Player, pose: Pose): void {
 }
 
 /**
- * A character spawned: it stands beside the player's own dock, facing the dock bay (or at `at`,
- * when given: a share-link joiner's first character). A player
+ * A character spawned: it stands beside the player's own dock, facing the dock bay. A player
  * before their first dock gets the held first wreck in front of that spot (from the spawn
- * point, not the character, so it is right even before the character settles).
+ * point, not the character, so it is right even before the character settles). A share-link
+ * joiner's first character stands here too; Share then moves them into today's run.
  */
-export function placeCharacter(player: Player, character: Model, at?: Pose): void {
+export function placeCharacter(player: Player, character: Model): void {
 	const plot = Fleet.plotOf(player);
 	if (plot === undefined) return;
 	const pose = spawnPose(plot);
-	// Slice 16b: a share-link joiner's first character stands at the airlock instead (`at`); the
-	// first wreck still waits by their own dock, at the dock spawn point.
-	const stand = at ?? pose;
-	const p = stand.position;
-	const target = CFrame.lookAt(new Vector3(p.x, p.y, p.z), new Vector3(p.x + stand.facing.x, p.y, p.z + stand.facing.z));
+	const p = pose.position;
+	const target = CFrame.lookAt(new Vector3(p.x, p.y, p.z), new Vector3(p.x + pose.facing.x, p.y, p.z + pose.facing.z));
 	// The first wreck goes in front of the spawn point before the wait below, so the upkeep never
 	// places it in front of the character while it still stands on the world SpawnLocation.
 	const data = dataOf(player);
@@ -308,15 +309,20 @@ function upkeep(player: Player): void {
 	const plot = Fleet.plotOf(player);
 	// Before placeCharacter is done with this character, it may still stand on the world spawn.
 	const pose = root && (s.placed === player.Character || plot === undefined) ? poseOf(root) : plot !== undefined ? spawnPose(plot) : undefined;
-	if (isBeforeFirstDock(step)) {
+	// In a Daily Derelict run the character stands on the course: nothing spawns there, and the
+	// guide waits at the dock for the player to come back (heldWreckAction).
+	const inRun = player.GetAttribute(DAILY_ATTR.running) === true;
+	const first = heldWreckAction(isBeforeFirstDock(step), inRun);
+	if (first === "spawn") {
 		if (pose && root && (s.firstWreck === undefined || !Spawn.exists(s.firstWreck))) spawnFirst(player, pose);
-	} else if (s.firstWreck !== undefined) {
+	} else if (first === "clear" && s.firstWreck !== undefined) {
 		clearWreck(s.firstWreck);
 		s.firstWreck = undefined;
 	}
-	if (wantsRare(step)) {
+	const rare = heldWreckAction(wantsRare(step), inRun);
+	if (rare === "spawn") {
 		if (pose && root && (s.rareWreck === undefined || !Spawn.exists(s.rareWreck))) spawnRare(player, pose);
-	} else if (s.rareWreck !== undefined) {
+	} else if (rare === "clear" && s.rareWreck !== undefined) {
 		clearWreck(s.rareWreck);
 		s.rareWreck = undefined;
 	}

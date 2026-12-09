@@ -33,7 +33,8 @@
 //   speed was flagged, or when a room was noted time_suspicious. The results stay up for FINISH_HOLD_SECONDS (Leave goes home sooner).
 // - Share (slice 16b): the finish result carries what the run may share (shared/daily/share
 //   shareOffer, kept in Share until the run ends): only today's course, never a Practice Day,
-//   and a time only for a run the board would take, read from the profile as saved.
+//   and a time only for a run the board would take, read from the profile as saved. A joiner
+//   through a share link for today enters through Share with the same enter() checks.
 import { BadgeService, DataStoreService, HttpService, Players, RunService, TextChatService, Workspace } from "@rbxts/services";
 import { CourseSpec, DecodeResult, decodeCourseSpec, COURSE_WIDTH, STEP_SECONDS } from "@haulbeam/seeded-chunk-grid";
 import { DEBUG_UNIVERSE_IDS } from "shared/content/generated";
@@ -456,8 +457,8 @@ function debugOk(player: Player): boolean {
 }
 
 /**
- * Puts the player into today's run. The airlock (slice 8) calls this with viaDebug false; the
- * /daily command with viaDebug true. Yields (spec read, build, character load). Returns why not.
+ * Puts the player into today's run. The airlock (slice 8) and a share-link join (Share, which
+ * skips the airlock's seal) call this with viaDebug false; the /daily command with viaDebug true. Yields (spec read, build, character load). Returns why not.
  */
 export function enter(player: Player, viaDebug: boolean): string | undefined {
 	if (runners.has(player) || entering.has(player)) return "already_running";
@@ -896,6 +897,8 @@ export function start(): void {
 	});
 	debugCommand();
 	airlockPrompt();
+	// A share-link joiner (Share) enters like the airlock does: same checks, same run, same rewards.
+	Share.setEnterRun((player) => enter(player, false));
 	Profile.onLoad(publishTrail);
 	task.spawn(boltTimeLoop);
 }
