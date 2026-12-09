@@ -27,6 +27,8 @@ local ServerScriptService = game:GetService("ServerScriptService")
 local Workspace = game:GetService("Workspace")
 
 local BOOT_WAIT_SECONDS = 5
+-- The live config (Config_v1) is read after boot; until it answers, flags are the content defaults.
+local CONFIG_WAIT_SECONDS = 15
 -- PolicyGate's retry delays are 1, 2 and 4 s: a throwing stub fails after about 7 s.
 local POLICY_FAIL_WAIT_SECONDS = 12
 local PROMPT_WAIT_SECONDS = 3
@@ -116,6 +118,12 @@ local date = load(shared, { "daily", "date" })
 local PolicyGate = load(serverTs, { "services", "PolicyGate" })
 local Flags = load(serverTs, { "services", "Flags" })
 local Share = load(serverTs, { "services", "Share" })
+-- Read the flag only once the live config has answered, or the checks below would compare the
+-- content default with a flag that a TEST override turns on a moment later.
+local configLoaded = Flags ~= nil and waitFor(CONFIG_WAIT_SECONDS, function()
+	return Flags.loaded()
+end)
+print("info: live config " .. (if configLoaded then "loaded" else "not loaded; flags are the content defaults"))
 local dailyOn = Flags ~= nil and Flags.flag("daily.enabled") == true
 print("info: daily.enabled is " .. tostring(dailyOn) .. " on this server")
 local today = date and date.utcDateKey(os.time()) or ""
