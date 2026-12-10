@@ -3,15 +3,18 @@
 // plates in the rim orange, sockets in the accent cyan, checkpoint strips in the Glow slot, and
 // the Colossus ribcage landmark (env_ribcage_module) arching over the set-piece rooms.
 // Per-runner pieces (crates, batteries, gates, bridges, lasers) are drawn by the client
-// (DailyLocalWorld). Every piece has a fallback: the Parts are the course, the ribcage is
+// (DailyLocalWorld), and so are the lit strips along the wall tops and the room light. Every piece has a fallback: the Parts are the course, the ribcage is
 // decoration and is skipped when its template is missing.
 import { CourseSpec } from "@haulbeam/seeded-chunk-grid";
 import { CourseGrid } from "shared/daily/layout";
 import { spawnArt, template } from "./AssetLoader";
 
+// The visibility pass lifted the wall and floor (once #2B3644 and #3B4859, which read as
+// navy-black on a phone) toward the Derelict Hull key, the floor lighter than the walls so the
+// walkable cells read first. The walls cast no shadow: 12-stud walls shaded most of the floor.
 const HULL = {
-	wall: Color3.fromHex("#2B3644"),
-	floor: Color3.fromHex("#3B4859"),
+	wall: Color3.fromHex("#4E5D72"),
+	floor: Color3.fromHex("#73849C"),
 	plate: Color3.fromHex("#FF6B3D"),
 	socket: Color3.fromHex("#3FF0FF"),
 	checkpoint: Color3.fromHex("#9FB4C8"),
@@ -25,6 +28,7 @@ function style(part: BasePart): void {
 		case "Wall":
 			part.Material = Enum.Material.Metal;
 			part.Color = HULL.wall;
+			part.CastShadow = false;
 			break;
 		case "Floor":
 			part.Material = Enum.Material.DiamondPlate;

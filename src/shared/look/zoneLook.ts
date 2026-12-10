@@ -9,9 +9,12 @@
 //            ColorShift_Top, which colours surfaces facing the sun;
 //   rim      ColorShift_Bottom, which colours surfaces facing away from the sun (the bible puts
 //            the rim behind and to the right), plus coloured lights near neon (in the models);
-//   ambient  Ambient and OutdoorAmbient at about 0.25x the key, never black.
-// The values below are starting points from the bible; the final tuning happens by eye in the
-// Windows play test against the mockup (bible 5.2 says the same).
+//   ambient  Ambient and OutdoorAmbient: the zone ambient lifted toward the key (READABILITY), so
+//            shadows stay coloured and readable on a small, dim phone screen, never black.
+// The visibility pass measured the game too dark to read (average frame luma 26-79 of 255) and
+// lifted ambient and exposure, thinned the fog and firmed up the grade so it does not look washed
+// out; READABILITY holds those numbers, tuned against Studio captures from fixed cameras (mean
+// luma 34-43 before, 67-87 after, under 1% of pixels at 250 or above).
 
 import type { ZoneLookId } from "shared/content/generatedZones";
 import type { ArtImageKey } from "shared/generated/art";
@@ -83,6 +86,8 @@ export interface ZoneLookValues {
 		readonly colorShiftTopHex: string;
 		readonly colorShiftBottomHex: string;
 		readonly brightness: number;
+		/** Lighting.ExposureCompensation (stops). */
+		readonly exposureCompensation: number;
 		readonly clockTime: number;
 		readonly geographicLatitude: number;
 		readonly environmentDiffuseScale: number;
@@ -133,23 +138,52 @@ export function mixHex(a: string, b: string, t: number): string {
 	return "#" + out.join("");
 }
 
+/**
+ * The readability lift of the visibility pass (bible 5.1 and 5.2). `ambientLift` moves the
+ * ambient toward the key colour (0 = the zone ambient as painted); the rest are Lighting,
+ * Atmosphere and ColorCorrection values. Bloom keeps its threshold, so painted surfaces still
+ * never bloom.
+ */
+export const READABILITY = {
+	ambientLift: 0.6,
+	// The key (Lighting.Brightness) went down a little from 2: near-white hull facing the key
+	// clipped once exposure rose. The lift comes from ambient and exposure instead.
+	brightness: 1.8,
+	exposureCompensation: 0.7,
+	environmentDiffuseScale: 0.6,
+	fogDensity: 0.24,
+	haze: 0.8,
+	gradeBrightness: 0.02,
+	gradeContrast: 0.16,
+	gradeSaturation: 0.16,
+} as const;
+
+/** The zone ambient after the readability lift. */
+export function liftedAmbient(zone: ZoneId): string {
+	const c = ZONE_COLOURS[zone];
+	return mixHex(c.ambient, c.key, READABILITY.ambientLift);
+}
+
 /** Bloom threshold just under 1, so painted surfaces never bloom and Glow and the beam do (bible 5.2). */
 export const BLOOM_THRESHOLD = 0.95;
 
 export function zoneLook(zone: ZoneId, lite: boolean): ZoneLookValues {
 	const c = ZONE_COLOURS[zone];
+	const ambient = liftedAmbient(zone);
+	const r = READABILITY;
 	return {
 		lighting: {
-			// Ambient never black: the zone ambient itself, and outdoor ambient leaning to the rim.
-			ambientHex: c.ambient,
-			outdoorAmbientHex: mixHex(c.ambient, c.rim, 0.15),
+			// Ambient never black: the lifted zone ambient, and outdoor ambient leaning to the rim.
+			ambientHex: ambient,
+			outdoorAmbientHex: mixHex(ambient, c.rim, 0.15),
 			colorShiftTopHex: c.key,
 			colorShiftBottomHex: c.rim,
-			brightness: 2,
+			brightness: r.brightness,
+			exposureCompensation: r.exposureCompensation,
 			// Permanent night with the sun (the key) up front-left at about 45 degrees.
 			clockTime: 14.5,
 			geographicLatitude: 40,
-			environmentDiffuseScale: 0.4,
+			environmentDiffuseScale: r.environmentDiffuseScale,
 			environmentSpecularScale: 0.6,
 			// Lite drops the costliest light work; shadows also switch off below quality 4 anyway.
 			globalShadows: !lite,
@@ -157,15 +191,43 @@ export function zoneLook(zone: ZoneId, lite: boolean): ZoneLookValues {
 		atmosphere: {
 			colorHex: c.fog,
 			decayHex: c.skyHorizon,
-			// Bible 5.2: about 0.3, so things 300 studs away are well fogged. Tune in engine.
-			density: 0.3,
+			// Bible 5.2 started at 0.3; thinned so the dark fog does not swallow the mid distance.
+			density: r.fogDensity,
 			offset: 0.1,
 			glare: lite ? 0 : 0.2,
-			haze: 1.2,
+			haze: r.haze,
 		},
 		bloom: { enabled: !lite, intensity: 0.6, size: 24, threshold: BLOOM_THRESHOLD },
-		colorCorrection: { enabled: true, brightness: 0, contrast: 0.06, saturation: 0.1, tintHex: "#FFFFFF" },
+		colorCorrection: { enabled: true, brightness: r.gradeBrightness, contrast: r.gradeContrast, saturation: r.gradeSaturation, tintHex: "#FFFFFF" },
 		sky: { starCount: 3000, celestialBodiesShown: false },
 		liteGlassHex: "#0E0824",
+	};
+}
+
+/**
+ * The Daily Derelict course is an open-topped hull interior far from the zones, with 12-stud
+ * walls that put most of the floor in shade. While a run is on, this client lifts the look:
+ * ambient toward the Derelict Hull key (bible 2.5, #9FB4C8), a little more exposure, and almost
+ * no fog, so every room reads on a phone. Bloom and its threshold do not change.
+ */
+export const INTERIOR = {
+	keyHex: "#9FB4C8",
+	ambientMix: 0.35,
+	exposureAdd: 0.25,
+	fogDensity: 0.05,
+} as const;
+
+/** A zone look with the Daily Derelict interior lift on top. */
+export function withInterior(values: ZoneLookValues): ZoneLookValues {
+	const l = values.lighting;
+	return {
+		...values,
+		lighting: {
+			...l,
+			ambientHex: mixHex(l.ambientHex, INTERIOR.keyHex, INTERIOR.ambientMix),
+			outdoorAmbientHex: mixHex(l.outdoorAmbientHex, INTERIOR.keyHex, INTERIOR.ambientMix),
+			exposureCompensation: l.exposureCompensation + INTERIOR.exposureAdd,
+		},
+		atmosphere: { ...values.atmosphere, density: math.min(values.atmosphere.density, INTERIOR.fogDensity) },
 	};
 }

@@ -1,7 +1,7 @@
 // The zone look values and the Lite form (shared/look/zoneLook.ts), checked against the bible.
 import { ZONE_IDS, ZONES } from "shared/content/generatedZones";
 import { ART_IMAGES } from "shared/generated/art";
-import { BLOOM_THRESHOLD, mixHex, scaleHex, SKY_FACES, skyFaceKeys, ZONE_COLOURS, zoneLook } from "shared/look/zoneLook";
+import { BLOOM_THRESHOLD, INTERIOR, liftedAmbient, mixHex, READABILITY, scaleHex, SKY_FACES, skyFaceKeys, withInterior, ZONE_COLOURS, zoneLook } from "shared/look/zoneLook";
 import { lookForZoneAttribute, zoneAttributeAt } from "shared/zones/contract";
 import { arrivalPoint, canEnter } from "shared/zones/layout";
 import { describe, expect } from "./harness";
@@ -46,11 +46,14 @@ describe("zone looks per zone (slice 5)", (it) => {
 		expect(c.atmosphere.colorHex).toBe("#3A1A14");
 		expect(b.lighting.colorShiftBottomHex).toBe("#8FD8FF");
 	});
-	it("keeps the Dock Ring values of slice 1b", () => {
+	it("keeps the Dock Ring rig of slice 1b with the visibility pass lift", () => {
 		const a = zoneLook("dockRing", false);
-		expect(a.lighting.outdoorAmbientHex).toBe(mixHex("#2A1D5E", "#3FF0FF", 0.15));
+		const ambient = mixHex("#2A1D5E", "#C9B8FF", READABILITY.ambientLift);
+		expect(a.lighting.ambientHex).toBe(ambient);
+		expect(a.lighting.outdoorAmbientHex).toBe(mixHex(ambient, "#3FF0FF", 0.15));
 		expect(a.atmosphere.decayHex).toBe("#34186B");
-		expect(a.lighting.brightness).toBe(2);
+		expect(a.lighting.brightness).toBe(READABILITY.brightness);
+		expect(a.lighting.exposureCompensation).toBe(READABILITY.exposureCompensation);
 		expect(a.lighting.clockTime).toBe(14.5);
 	});
 	it("names six uploaded sky faces for every zone", () => {
@@ -72,17 +75,33 @@ describe("zoneLook", (it) => {
 		expect(full.lighting.ambientHex !== "#000000").toBe(true);
 		expect(full.lighting.outdoorAmbientHex !== "#000000").toBe(true);
 	});
-	it("fogs with the zone fog colour at about 0.3 density", () => {
+	it("fogs with the zone fog colour, thinner than the bible's 0.3 start but still there", () => {
 		expect(full.atmosphere.colorHex).toBe("#1C1045");
-		expect(math.abs(full.atmosphere.density - 0.3) < 1e-9).toBe(true);
+		expect(full.atmosphere.density).toBe(READABILITY.fogDensity);
+		expect(full.atmosphere.density > 0.1 && full.atmosphere.density <= 0.3).toBe(true);
+	});
+	it("lifts the ambient toward the key in every zone, brighter than painted but still the zone's hue", () => {
+		const luma = (hex: string) => {
+			const c = [0, 1, 2].map((i) => tonumber(hex.sub(2 + i * 2, 3 + i * 2), 16) ?? 0);
+			return 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2];
+		};
+		for (const zone of ["dockRing", "iceBelt", "rustMoon"] as const) {
+			const c = ZONE_COLOURS[zone];
+			const lifted = liftedAmbient(zone);
+			expect(luma(lifted) > luma(c.ambient)).toBe(true);
+			expect(luma(lifted) < luma(c.key) * 0.75).toBe(true);
+			expect(zoneLook(zone, false).lighting.ambientHex).toBe(lifted);
+		}
+		expect(READABILITY.exposureCompensation >= 0 && READABILITY.exposureCompensation <= 1).toBe(true);
 	});
 	it("blooms only above a threshold just under 1", () => {
 		expect(full.bloom.enabled).toBe(true);
 		expect(full.bloom.threshold).toBe(BLOOM_THRESHOLD);
 		expect(BLOOM_THRESHOLD >= 0.9 && BLOOM_THRESHOLD < 1).toBe(true);
 	});
-	it("lifts saturation by 10% and contrast slightly (bible 5.2)", () => {
-		expect(math.abs(full.colorCorrection.saturation - 0.1) < 1e-9).toBe(true);
+	it("lifts saturation (bible 5.2's +10%, raised to 16% so the brighter look keeps its colour) and contrast", () => {
+		expect(full.colorCorrection.saturation).toBe(READABILITY.gradeSaturation);
+		expect(full.colorCorrection.saturation >= 0.1 && full.colorCorrection.saturation <= 0.2).toBe(true);
 		expect(full.colorCorrection.contrast > 0).toBe(true);
 	});
 	it("hides the sun and moon: the planet is the visual sun", () => {
@@ -95,6 +114,20 @@ describe("zoneLook", (it) => {
 	});
 	it("gives Lite a flat dark glass colour", () => {
 		expect(lite.liteGlassHex).toBe("#0E0824");
+	});
+});
+
+describe("Daily Derelict interior lift", (it) => {
+	const base = zoneLook("dockRing", false);
+	const inside = withInterior(base);
+	it("lifts ambient and exposure and thins the fog, and leaves key, rim and bloom alone", () => {
+		expect(inside.lighting.ambientHex).toBe(mixHex(base.lighting.ambientHex, INTERIOR.keyHex, INTERIOR.ambientMix));
+		expect(inside.lighting.exposureCompensation).toBe(base.lighting.exposureCompensation + INTERIOR.exposureAdd);
+		expect(inside.atmosphere.density).toBe(INTERIOR.fogDensity);
+		expect(inside.lighting.colorShiftTopHex).toBe(base.lighting.colorShiftTopHex);
+		expect(inside.lighting.colorShiftBottomHex).toBe(base.lighting.colorShiftBottomHex);
+		expect(inside.bloom.threshold).toBe(BLOOM_THRESHOLD);
+		expect(inside.bloom.intensity).toBe(base.bloom.intensity);
 	});
 });
 
