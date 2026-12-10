@@ -45,7 +45,9 @@ const TINTS: { readonly [K in WeatherId]: WeatherTint } = {
 	ion_storm: { rimMix: 0.45, fogMix: 0.15, fogScale: 1, keyScale: 1 },
 	meteor_shower: { rimMix: 0.35, fogMix: 0.12, fogScale: 1, keyScale: 1 },
 	// The flare is a warm wash over the whole view: a slight warm grade, a lift and more bloom.
-	solar_flare: { rimMix: 0.5, fogMix: 0.2, fogScale: 1.05, keyScale: 1, gradeMix: 0.1, gradeLift: 0.04, bloomScale: 1.6 },
+	// The grade is split: 0.06 here, held, and up to 0.06 more pulsing on the camera (WeatherFx,
+	// FLARE_WASH), so the two together stay within MAX_GRADE_MIX.
+	solar_flare: { rimMix: 0.5, fogMix: 0.2, fogScale: 1.05, keyScale: 1, gradeMix: 0.06, gradeLift: 0.04, bloomScale: 1.6 },
 	void_eclipse: { rimMix: 0.6, fogMix: 0.3, fogScale: 0.9, keyScale: 1 - MAX_KEY_CHANGE },
 };
 

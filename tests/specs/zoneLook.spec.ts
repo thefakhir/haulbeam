@@ -89,10 +89,22 @@ describe("zoneLook", (it) => {
 			const c = ZONE_COLOURS[zone];
 			const lifted = liftedAmbient(zone);
 			expect(luma(lifted) > luma(c.ambient)).toBe(true);
-			expect(luma(lifted) < luma(c.key) * 0.75).toBe(true);
+			// Below the key, so faces turned to the key still read lighter (the visibility polish
+			// moved light from the key to the ambient: 0.75 of the way, under 0.85 of the key's luma).
+			expect(luma(lifted) < luma(c.key) * 0.85).toBe(true);
 			expect(zoneLook(zone, false).lighting.ambientHex).toBe(lifted);
 		}
 		expect(READABILITY.exposureCompensation >= 0 && READABILITY.exposureCompensation <= 1).toBe(true);
+	});
+	it("keeps the key soft, the grade contrast low and exposure under 1, so lit near-white faces do not clip", () => {
+		// The visibility polish measured 1-3% clipped pixels at key 1.8 and contrast 0.16 (home dock
+		// rim, helmets); these bounds hold the values it shipped.
+		expect(READABILITY.brightness <= 1.6).toBe(true);
+		expect(READABILITY.gradeContrast <= 0.1).toBe(true);
+		expect(READABILITY.exposureCompensation <= 1).toBe(true);
+		expect(full.lighting.brightness).toBe(READABILITY.brightness);
+		expect(full.lighting.environmentDiffuseScale).toBe(READABILITY.environmentDiffuseScale);
+		expect(full.colorCorrection.contrast).toBe(READABILITY.gradeContrast);
 	});
 	it("blooms only above a threshold just under 1", () => {
 		expect(full.bloom.enabled).toBe(true);
@@ -128,6 +140,11 @@ describe("Daily Derelict interior lift", (it) => {
 		expect(inside.lighting.colorShiftBottomHex).toBe(base.lighting.colorShiftBottomHex);
 		expect(inside.bloom.threshold).toBe(BLOOM_THRESHOLD);
 		expect(inside.bloom.intensity).toBe(base.bloom.intensity);
+	});
+	it("leans on ambient more than exposure (+0.25 exposure clipped the crate and helmet)", () => {
+		expect(INTERIOR.exposureAdd <= 0.15).toBe(true);
+		expect(INTERIOR.ambientMix >= 0.5).toBe(true);
+		expect(inside.lighting.exposureCompensation <= 1).toBe(true);
 	});
 });
 

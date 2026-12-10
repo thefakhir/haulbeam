@@ -7,6 +7,7 @@
 // decoration and is skipped when its template is missing.
 import { CourseSpec } from "@haulbeam/seeded-chunk-grid";
 import { CourseGrid } from "shared/daily/layout";
+import { DERELICT_PAINT } from "shared/daily/lighting";
 import { spawnArt, template } from "./AssetLoader";
 
 // The visibility pass lifted the wall and floor (once #2B3644 and #3B4859, which read as
@@ -17,7 +18,8 @@ const HULL = {
 	floor: Color3.fromHex("#73849C"),
 	plate: Color3.fromHex("#FF6B3D"),
 	socket: Color3.fromHex("#3FF0FF"),
-	checkpoint: Color3.fromHex("#9FB4C8"),
+	// Steel blue: the pale hull key as Neon read as a white blob (shared/daily/lighting).
+	checkpoint: Color3.fromHex(DERELICT_PAINT.checkpointHex),
 };
 
 /** Studs between ribcage modules (the module repeats every 16 studs). */

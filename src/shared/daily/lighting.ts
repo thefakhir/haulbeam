@@ -15,13 +15,29 @@ export const WALL_STRIP = {
 	transparency: 0.35,
 } as const;
 
-/** The light over the current room: cool white, no shadows, hung above the wall tops. */
+/**
+ * The light over the current room: cool white, no shadows, hung above the wall tops. Soft and
+ * high: at brightness 1.6, 6 studs up, it left white hot spots on the wall tops and tipped the
+ * crate's top and the runner's helmet over into pure white; the interior ambient does the lifting.
+ */
 export const ROOM_LIGHT = {
 	colorHex: "#E4ECFF",
-	brightness: 1.6,
+	brightness: 0.5,
 	range: 40,
 	/** Studs above the wall tops. */
-	lift: 6,
+	lift: 14,
+} as const;
+
+/**
+ * Derelict colours that must keep their hue under the interior lift:
+ * - checkpoint: the Neon checkpoint pad, a steel blue (the pale hull key #9FB4C8 as Neon rendered
+ *   as a white blob under the runner's feet);
+ * - crate: the paint on the crate's body, the cargo tan of the primitive crate (the art crate's
+ *   near-white body clipped to white on its lit top).
+ */
+export const DERELICT_PAINT = {
+	checkpointHex: "#4A8FB0",
+	crateHex: "#C9A36B",
 } as const;
 
 /**

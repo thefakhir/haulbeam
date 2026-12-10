@@ -3,19 +3,24 @@
 //   meteors   a small pool of glowing heads with trails, each flying a path inside the current
 //             view (meteorPath), so they cross the sky the player is looking at
 //   motes     a particle box in front of the camera
-//   arcs      thin blue beams between points in view, with a quick screen flash
-//   overlay   one ScreenGui under the HUD: the Solar Flare wash and lens ghosts, a frost or
-//             purple glow at the screen edges, a gold glow at the top
+//   arcs      thin blue beams between points in view, held about 0.6 s and faded out, with a
+//             quick screen flash
+//   overlay   one ScreenGui under the HUD: the Solar Flare wash (over the whole view) and lens
+//             ghosts, a frost or purple glow at the screen edges, a gold glow at the top; the
+//             flare also pulses a warm ColorCorrection under the camera (not in Lighting, where
+//             ZoneLook owns the grade)
 // The rim, fog, grade and bloom tint is ZoneLook's (shared/weather/weatherLook.ts), so it
 // survives zone changes. Everything is made when a weather starts and destroyed when it ends:
 // no Visible toggling. Built-in materials and particle textures only: no uploaded images.
-import { Players, RunService, Workspace } from "@rbxts/services";
+import { GuiService, Players, RunService, UserInputService, Workspace } from "@rbxts/services";
 import type { WeatherId } from "shared/content/generatedWeather";
 import { weatherOf } from "shared/weather/schedule";
-import { FxTier, OverlayKind, WeatherFxPlan, fxTier, meteorPath, weatherFxPlan } from "shared/weather/weatherFx";
+import { deviceClass } from "shared/fleet/perf";
+import { ARC_TIMING, FxTier, OverlayKind, WeatherFxPlan, flarePulse, flareWashKeypoints, fxTier, meteorPath, weatherFxPlan } from "shared/weather/weatherFx";
 
 const FOLDER_NAME = "HaulbeamWeatherFx";
 const GUI_NAME = "HaulbeamWeatherWash";
+const FLARE_GRADE_NAME = "HaulbeamFlareGrade";
 /** A meteor head's size in studs (also its trail's width): about 2% of the view's height at 120 studs. */
 const METEOR_HEAD = 4.5;
 
@@ -204,17 +209,24 @@ function arcs(hex: string, plan: NonNullable<WeatherFxPlan["arcs"]>, flash: Fram
 				b.beam.CurveSize1 = rng.NextNumber(-4, 4);
 				b.beam.Enabled = true;
 			}
+			for (const b of beams) b.beam.Transparency = new NumberSequence(0);
 			if (flash) flash.BackgroundTransparency = 1 - flashPeak;
-			task.wait(0.08);
+			task.wait(ARC_TIMING.flicker);
 			for (const b of beams) {
 				b.beam.CurveSize0 = -b.beam.CurveSize0;
 				b.beam.CurveSize1 = rng.NextNumber(-4, 4);
 			}
 			if (flash) flash.BackgroundTransparency = 1 - flashPeak * 0.4;
-			task.wait(0.12);
+			task.wait(ARC_TIMING.settle);
 			for (const b of beams) b.beam.CurveSize0 = rng.NextNumber(-4, 4);
 			if (flash) flash.BackgroundTransparency = 1;
-			task.wait(0.15);
+			task.wait(ARC_TIMING.hold);
+			// Fade out rather than vanish, so the arc lingers long enough to read.
+			const steps = 5;
+			for (let i = 1; i <= steps && alive; i++) {
+				for (const b of beams) b.beam.Transparency = new NumberSequence(i / (steps + 1));
+				task.wait(ARC_TIMING.fade / steps);
+			}
 			for (const b of beams) b.beam.Enabled = false;
 			if (flash) flash.BackgroundTransparency = 1;
 		}
@@ -287,25 +299,37 @@ function overlay(kind: OverlayKind, hex: string, strength: number, gui: ScreenGu
 	if (kind !== "flare") return { stop: () => undefined };
 	// Solar Flare: a warm wash from the upper left (where the key light comes from), a hot core
 	// in that corner, and lens ghosts along the diagonal. The wash breathes slowly.
+	// The wash keeps a floor across the far corner, so the whole view reads warm (FLARE_WASH).
 	const wash = frame("Wash", gui, color, 0);
 	wash.Size = UDim2.fromScale(1, 1);
-	const washGradient = gradient(wash, 35, [
-		[0, 1 - strength],
-		[0.45, 1 - strength * 0.35],
-		[0.8, 1],
-		[1, 1],
-	]);
+	const washGradient = gradient(wash, 35, flareWashKeypoints(strength));
 	const warm = Color3.fromHex("#FFD9A6");
 	disc("Glow", gui, color, 1 - strength * 0.55, 0.95, 0.04, 0.02);
 	disc("Core", gui, warm, 1 - strength * 1.2, 0.36, 0.04, 0.02);
 	disc("Ghost1", gui, warm, 0.8, 0.12, 0.42, 0.4);
 	disc("Ghost2", gui, color, 0.84, 0.22, 0.58, 0.56);
 	disc("Ghost3", gui, warm, 0.86, 0.07, 0.72, 0.7);
+	// A warm grade pulse under the camera (ZoneLook owns the Lighting grade, and finds its
+	// ColorCorrection there by class, so this one must not live in Lighting).
+	const grade = new Instance("ColorCorrectionEffect");
+	grade.Name = FLARE_GRADE_NAME;
+	grade.Parent = Workspace.CurrentCamera;
+	const white = new Color3(1, 1, 1);
 	const started = os.clock();
 	const conn = RunService.RenderStepped.Connect(() => {
-		washGradient.Offset = new Vector2(math.sin((os.clock() - started) * 0.9) * 0.06, 0);
+		const t = os.clock() - started;
+		washGradient.Offset = new Vector2(math.sin(t * 0.9) * 0.06, 0);
+		const pulse = flarePulse(t);
+		grade.TintColor = white.Lerp(color, pulse.tint);
+		grade.Brightness = pulse.brightness;
+		if (grade.Parent !== Workspace.CurrentCamera) grade.Parent = Workspace.CurrentCamera;
 	});
-	return { stop: () => conn.Disconnect() };
+	return {
+		stop: () => {
+			conn.Disconnect();
+			grade.Destroy();
+		},
+	};
 }
 
 // ---- Start and stop ------------------------------------------------------------------------
@@ -313,6 +337,12 @@ function overlay(kind: OverlayKind, hex: string, strength: number, gui: ScreenGu
 function savedQuality(): number {
 	const [ok, level] = pcall(() => UserSettings().GetService("UserGameSettings").SavedQualityLevel.Value);
 	return ok && typeIs(level, "number") ? level : 0;
+}
+
+/** Whether this client is a phone (the same rule as the perf report: shared/fleet/perf deviceClass). */
+function isPhone(): boolean {
+	const size = Workspace.CurrentCamera?.ViewportSize ?? new Vector2(1920, 1080);
+	return deviceClass(UserInputService.TouchEnabled, GuiService.IsTenFootInterface(), math.min(size.X, size.Y)) === "phone";
 }
 
 /** Starts the effects of one weather at a tier (Clear has none). */
@@ -380,7 +410,7 @@ export function createWeatherFx(): WeatherFx {
 	let shownTier: FxTier | undefined;
 	return {
 		set: (weather, lite) => {
-			const tier = fxTier(lite, savedQuality());
+			const tier = fxTier(lite, savedQuality(), isPhone());
 			if (weather === shown && tier === shownTier) return;
 			shown = weather;
 			shownTier = tier;

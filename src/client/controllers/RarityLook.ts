@@ -4,6 +4,7 @@
 // (what to add, and the numbers) is pure and lives in shared/collection/looks.
 import { TweenService } from "@rbxts/services";
 import { isRarityId } from "shared/collection/catalog";
+import { glowSafeHex } from "shared/art/style";
 import { PulseBudget, rarityLookPlan } from "shared/collection/looks";
 import { BOT_ATTR, PART_SLOT_ATTR } from "shared/fleet/contract";
 
@@ -88,7 +89,8 @@ export function applyRarityLook(model: Model, parts: ReadonlyArray<BasePart>, li
 
 	// The pulse only runs on glow parts still in the tier colour (the Prototype variant's white
 	// glow wins over the tier and does not pulse).
-	const tierGlow = Color3.fromHex(plan.glowHex);
+	// The server caps pale tier glow (BotBuilder botGlowHex), so compare against the capped colour.
+	const tierGlow = Color3.fromHex(glowSafeHex(plan.glowHex));
 	const glows = parts.filter(
 		(p) => p.GetAttribute(PART_SLOT_ATTR) === "glow" && p.Color.ToHex().upper() === tierGlow.ToHex().upper(),
 	);

@@ -4,6 +4,7 @@
 // non-queryable and casts no shadow (constraints 5); the dock deck is the floor.
 import { isModelId, isRarityId, isVariantId, modelOf, variantOf } from "shared/collection/catalog";
 import { rarityLookPlan } from "shared/collection/looks";
+import { glowSafeHex, paintSafeHex } from "shared/art/style";
 import { botDisplayScale } from "shared/collection/padFit";
 import { resolvePaint } from "shared/collection/reveal";
 import type { ModelId } from "shared/content/generatedCollection";
@@ -59,7 +60,7 @@ function partFor(spec: PartSpec): BasePart {
 	p.CFrame = new CFrame(spec.offset.x, spec.offset.y, spec.offset.z).mul(
 		CFrame.Angles(math.rad(spec.rotationDeg.x), math.rad(spec.rotationDeg.y), math.rad(spec.rotationDeg.z)),
 	);
-	p.Color = Color3.fromHex(spec.colorHex);
+	p.Color = Color3.fromHex(spec.slot === "glow" ? glowSafeHex(spec.colorHex) : spec.slot === "glass" ? spec.colorHex : paintSafeHex(spec.colorHex));
 	p.Material = SLOT_MATERIAL[spec.slot];
 	if (spec.slot === "glass") p.Transparency = 0.45;
 	p.Anchored = true;
@@ -166,7 +167,9 @@ export function setEyeColor(model: Model, color: Color3): void {
 function paintSlot(model: Model, slot: Slot, color: Color3, material?: Enum.Material): void {
 	for (const d of model.GetDescendants()) {
 		if (d.IsA("BasePart") && d.GetAttribute(PART_SLOT_ATTR) === slot) {
-			d.Color = color;
+			// Painted slots keep under the paint ceiling (shared/art/style), so near-white paint
+			// does not clip to white under the lifted light.
+			d.Color = Color3.fromHex(paintSafeHex("#" + color.ToHex()));
 			if (material !== undefined) d.Material = material;
 		}
 	}
@@ -197,8 +200,9 @@ export function paintVariant(model: Model, modelId: ModelId, variant: string): s
 export function botGlowHex(rarity: string, variantGlowHex?: string): string {
 	if (variantGlowHex !== undefined) return variantGlowHex;
 	// A save from a later build (or a bad edit) may name a rarity this build does not know: show
-	// it as Common rather than throw while the player's dock is built.
-	return rarityLookPlan(isRarityId(rarity) ? rarity : "C", false).glowHex;
+	// it as Common rather than throw while the player's dock is built. Pale tier glow (Common) is
+	// capped (shared/art/style glowSafeHex) so the eyes keep their tint instead of a white blob.
+	return glowSafeHex(rarityLookPlan(isRarityId(rarity) ? rarity : "C", false).glowHex);
 }
 
 /**

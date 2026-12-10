@@ -1,10 +1,15 @@
 // Art part styling per bible slot (shared/art/style.ts), with the Lite form.
-import { findPart, findPartForMesh, LITE_GLASS_HEX, styleForPart } from "shared/art/style";
+import { findPart, findPartForMesh, glowSafeHex, LITE_GLASS_HEX, PAINT_CEILING, PALE_GLOW_CEILING, paintSafeHex, styleForPart } from "shared/art/style";
 import { ArtPart, SlotName } from "shared/generated/art";
 import { describe, expect } from "./harness";
 
-function part(slot: SlotName, alpha = 1): ArtPart {
-	return { name: `${slot}_x`, slot, colorHex: "#123456", alpha };
+function part(slot: SlotName, alpha = 1, colorHex = "#123456"): ArtPart {
+	return { name: `${slot}_x`, slot, colorHex, alpha };
+}
+
+function rgb(hex: string): [number, number, number] {
+	const v = (i: number) => tonumber(hex.sub(2 + i * 2, 3 + i * 2), 16) ?? 0;
+	return [v(0), v(1), v(2)];
 }
 
 describe("styleForPart", (it) => {
@@ -70,5 +75,35 @@ describe("findPartForMesh", (it) => {
 		expect(findPartForMesh(parts, "glow_x_mesh", "pad_dock.glb")).toBe(undefined);
 		expect(findPartForMesh(parts, "glow_x_mesh", undefined)).toBe(undefined);
 		expect(findPartForMesh(parts, "glow_x_mesh", "_Node")).toBe(undefined);
+	});
+});
+
+describe("paint and glow ceilings", (it) => {
+	it("caps near-white paint at the ceiling and keeps its tint", () => {
+		const capped = paintSafeHex("#E6E2D6");
+		const c = rgb(capped);
+		expect(math.max(c[0], c[1], c[2]) <= math.floor(PAINT_CEILING * 255 + 0.5)).toBe(true);
+		// Same order of channels (warm white stays warm): R >= G >= B, as in #E6E2D6.
+		expect(c[0] >= c[1] && c[1] >= c[2]).toBe(true);
+		expect(c[0] > c[2]).toBe(true);
+	});
+	it("leaves paint under the ceiling alone", () => {
+		expect(paintSafeHex("#5C6680")).toBe("#5C6680");
+		expect(paintSafeHex("#343a4e")).toBe("#343A4E");
+	});
+	it("caps pale glow, and leaves saturated glow (the beam cyan, gold, green) alone", () => {
+		const pale = rgb(glowSafeHex("#B8C0CC"));
+		expect(math.max(pale[0], pale[1], pale[2]) <= math.floor(PALE_GLOW_CEILING * 255 + 0.5)).toBe(true);
+		expect(pale[2] > pale[0]).toBe(true);
+		expect(glowSafeHex("#3FF0FF")).toBe("#3FF0FF");
+		expect(glowSafeHex("#FFC23D")).toBe("#FFC23D");
+		expect(glowSafeHex("#4ADE80")).toBe("#4ADE80");
+	});
+	it("applies the ceilings in styleForPart: paint capped, pale glow capped, glass untouched", () => {
+		expect(styleForPart(part("primary", 1, "#E6E2D6"), false).colorHex).toBe(paintSafeHex("#E6E2D6"));
+		expect(styleForPart(part("secondary", 1, "#F2ECFF"), false).colorHex).toBe(paintSafeHex("#F2ECFF"));
+		expect(styleForPart(part("glow", 1, "#B8C0CC"), false).colorHex).toBe(glowSafeHex("#B8C0CC"));
+		expect(styleForPart(part("glow", 1, "#3FF0FF"), false).colorHex).toBe("#3FF0FF");
+		expect(styleForPart(part("glass", 0.5, "#EEEEEE"), false).colorHex).toBe("#EEEEEE");
 	});
 });

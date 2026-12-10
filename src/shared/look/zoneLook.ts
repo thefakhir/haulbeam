@@ -12,9 +12,13 @@
 //   ambient  Ambient and OutdoorAmbient: the zone ambient lifted toward the key (READABILITY), so
 //            shadows stay coloured and readable on a small, dim phone screen, never black.
 // The visibility pass measured the game too dark to read (average frame luma 26-79 of 255) and
-// lifted ambient and exposure, thinned the fog and firmed up the grade so it does not look washed
-// out; READABILITY holds those numbers, tuned against Studio captures from fixed cameras (mean
-// luma 34-43 before, 67-87 after, under 1% of pixels at 250 or above).
+// lifted ambient and exposure, thinned the fog and firmed up the grade. The visibility polish then
+// moved light from the key to the ambient (key 1.8 -> 1.5, ambient lift 0.6 -> 0.75, diffuse
+// 0.6 -> 0.8, exposure 0.7 -> 0.85) and softened the grade contrast (0.16 -> 0.08): the mean
+// rises while faces turned to the key no longer clip. With the paint ceiling (shared/art/style
+// PAINT_CEILING) the normal Studio views measure about 80-100 mean luma at full quality, with
+// under 0.3% of pixels at 250 or above (the home dock rim and helmets clipped 1-3% before).
+// READABILITY holds the numbers; the PR that changed them has the before/after table.
 
 import type { ZoneLookId } from "shared/content/generatedZones";
 import type { ArtImageKey } from "shared/generated/art";
@@ -145,16 +149,17 @@ export function mixHex(a: string, b: string, t: number): string {
  * never bloom.
  */
 export const READABILITY = {
-	ambientLift: 0.6,
-	// The key (Lighting.Brightness) went down a little from 2: near-white hull facing the key
-	// clipped once exposure rose. The lift comes from ambient and exposure instead.
-	brightness: 1.8,
-	exposureCompensation: 0.7,
-	environmentDiffuseScale: 0.6,
+	ambientLift: 0.75,
+	// The key (Lighting.Brightness) is kept low: near-white hull facing the key clipped once
+	// exposure rose. The lift comes from ambient, environment diffuse and exposure instead.
+	brightness: 1.5,
+	exposureCompensation: 0.85,
+	environmentDiffuseScale: 0.8,
 	fogDensity: 0.24,
 	haze: 0.8,
 	gradeBrightness: 0.02,
-	gradeContrast: 0.16,
+	// Soft: a firmer contrast pushed lit near-white faces over the top.
+	gradeContrast: 0.08,
 	gradeSaturation: 0.16,
 } as const;
 
@@ -208,12 +213,13 @@ export function zoneLook(zone: ZoneId, lite: boolean): ZoneLookValues {
  * The Daily Derelict course is an open-topped hull interior far from the zones, with 12-stud
  * walls that put most of the floor in shade. While a run is on, this client lifts the look:
  * ambient toward the Derelict Hull key (bible 2.5, #9FB4C8), a little more exposure, and almost
- * no fog, so every room reads on a phone. Bloom and its threshold do not change.
+ * no fog, so every room reads on a phone. Bloom and its threshold do not change. The lift leans on
+ * ambient rather than exposure: +0.25 exposure clipped the crate's top and the runner's helmet.
  */
 export const INTERIOR = {
 	keyHex: "#9FB4C8",
-	ambientMix: 0.35,
-	exposureAdd: 0.25,
+	ambientMix: 0.6,
+	exposureAdd: 0.1,
 	fogDensity: 0.05,
 } as const;
 
