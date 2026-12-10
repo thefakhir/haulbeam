@@ -8,15 +8,17 @@
 // The visibility pass: while a run is on, this client lifts the light (ZoneLook setInterior),
 // draws a lit strip along the top of every wall (the maze reads at a glance from the camera
 // above) and hangs one light over the current room. Lite keeps the lift and drops the strips
-// and the light. The strip and light maths are in shared/daily/lighting.ts.
+// and the light, also when Lite switches on (or off) in the middle of a run. The strip and light
+// maths are in shared/daily/lighting.ts. The art crate's body is painted the cargo tan
+// (DERELICT_PAINT): its near-white paint clipped to white on the lit top.
 // A resting towable gets an invisible cell-sized collider, so the character is stopped where the
 // rules stop it (a held one collides with nothing).
 import { Players, ReplicatedStorage, RunService, Workspace } from "@rbxts/services";
 import { Board, COURSE_WIDTH, CourseSpec, HELD, RuleOptions, STEP_SECONDS, channelOpen, chunkGrid, laserOn, makeBoard } from "@haulbeam/seeded-chunk-grid";
 import { BARRIER_HEIGHT, RunSnapshot, WALL_HEIGHT, cellCentre } from "shared/daily/contract";
 import { courseGrid, staticBlocks } from "shared/daily/layout";
-import { ROOM_LIGHT, WALL_STRIP, roomLightAt, wallStrip } from "shared/daily/lighting";
-import { isLite } from "client/settings/lite";
+import { DERELICT_PAINT, ROOM_LIGHT, WALL_STRIP, roomLightAt, wallStrip } from "shared/daily/lighting";
+import { isLite, onLiteChanged } from "client/settings/lite";
 import { setInterior } from "./ZoneLook";
 
 const ART_FOLDER = "HaulbeamArt";
@@ -24,7 +26,7 @@ const COLORS = {
 	gate: Color3.fromHex("#3FF0FF"),
 	laser: Color3.fromHex("#FF4A5C"),
 	bridge: Color3.fromHex("#9FB4C8"),
-	crate: Color3.fromHex("#C9A36B"),
+	crate: Color3.fromHex(DERELICT_PAINT.crateHex),
 	battery: Color3.fromHex("#7DFF6A"),
 };
 const RULES: RuleOptions = { laserMargin: false };
@@ -58,6 +60,11 @@ function towable(kind: string, parent: Instance): Model {
 	const t = ReplicatedStorage.FindFirstChild(ART_FOLDER)?.FindFirstChild(key);
 	if (!isLite() && t !== undefined && t.IsA("Model") && t.GetAttribute("Fallback") !== true) {
 		const m = t.Clone();
+		if (kind === "crate") {
+			for (const d of m.GetDescendants()) {
+				if (d.IsA("BasePart") && d.GetAttribute("Slot") === "primary") d.Color = COLORS.crate;
+			}
+		}
 		m.Parent = parent;
 		return m;
 	}
@@ -123,6 +130,35 @@ export function createDailyLocalWorld(): DailyLocalWorld {
 		}
 		strips.Parent = parent;
 	}
+
+	/** One light over the current room, above the walls so it never blinds the camera. */
+	function drawRoomLight(c: CourseSpec["chunks"][number], parent: Instance) {
+		const at = roomLightAt(c.x0, c.y0, c.w, c.h, (x, y) => cellCentre(slot, x, y), WALL_HEIGHT);
+		const holder = part("RoomLight", new Vector3(1, 1, 1), new Vector3(at.x, at.y, at.z), COLORS.bridge, parent);
+		holder.Transparency = 1;
+		holder.CanCollide = false;
+		holder.CanQuery = false;
+		holder.CanTouch = false;
+		holder.CastShadow = false;
+		const light = new Instance("PointLight");
+		light.Color = Color3.fromHex(ROOM_LIGHT.colorHex);
+		light.Brightness = ROOM_LIGHT.brightness;
+		light.Range = ROOM_LIGHT.range;
+		light.Shadows = false;
+		light.Parent = holder;
+	}
+
+	// Lite switching mid-run (the automatic switch trips on a low frame rate): drop the strips and
+	// the room light at once, or draw them again when Lite goes off. One connection for the
+	// world's lifetime; it does nothing between runs.
+	onLiteChanged((lite) => {
+		if (!spec || !folder) return;
+		folder.FindFirstChild("WallStrips")?.Destroy();
+		roomFolder?.FindFirstChild("RoomLight")?.Destroy();
+		if (lite) return;
+		drawWallStrips(spec, folder);
+		if (snapshot && roomFolder) drawRoomLight(spec.chunks[snapshot.chunk], roomFolder);
+	});
 
 	function load(s: CourseSpec, courseSlot: number) {
 		clear();
@@ -198,22 +234,7 @@ export function createDailyLocalWorld(): DailyLocalWorld {
 		roomFolder.Name = "Room";
 		roomFolder.Parent = folder;
 		heldModel = undefined;
-		if (!isLite()) {
-			// One light over the current room, above the walls so it never blinds the camera.
-			const at = roomLightAt(c.x0, c.y0, c.w, c.h, (x, y) => cellCentre(slot, x, y), WALL_HEIGHT);
-			const holder = part("RoomLight", new Vector3(1, 1, 1), new Vector3(at.x, at.y, at.z), COLORS.bridge, roomFolder);
-			holder.Transparency = 1;
-			holder.CanCollide = false;
-			holder.CanQuery = false;
-			holder.CanTouch = false;
-			holder.CastShadow = false;
-			const light = new Instance("PointLight");
-			light.Color = Color3.fromHex(ROOM_LIGHT.colorHex);
-			light.Brightness = ROOM_LIGHT.brightness;
-			light.Range = ROOM_LIGHT.range;
-			light.Shadows = false;
-			light.Parent = holder;
-		}
+		if (!isLite()) drawRoomLight(c, roomFolder);
 		// Gates and gap barriers of this room follow the snapshot; other rooms stay closed.
 		spec.chunks.forEach((ch, k) => {
 			const b = boards[k];

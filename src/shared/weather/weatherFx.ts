@@ -3,12 +3,15 @@
 // play (meteors 160 studs above the camera, a faint tint on one edge), so every weather now has
 // a signature that reads on a small phone screen:
 //   Cryo Drift     ice motes in front of the camera and a frost glow at the top and bottom edges
-//   Ion Storm      blue arcs in view every 1-2.5 s, each with a quick blue screen flash
+//   Ion Storm      blue arcs in view every 1-2.5 s, each held about 0.6 s and fading out (so a
+//                  still frame catches them), with a quick blue screen flash
 //   Meteor Shower  gold meteors with trails crossing the view at 30 degrees, a faint gold glow up top
-//   Solar Flare    a warm wash and flare from the upper left (where the key light comes from),
-//                  lens ghosts across the screen, a warm grade and stronger bloom
+//   Solar Flare    a warm wash over the whole view, strongest from the upper left (where the key
+//                  light comes from), a flare and lens ghosts, a warm grade that pulses slowly
+//                  and stronger bloom
 //   Void Eclipse   purple motes and a purple glow at the screen edges
-// Tiers: "full", "low" (the player's saved graphics quality is 1-3: fewer meteors and motes), and
+// Tiers: "full", "low" (the player's saved graphics quality is 1-3, or a phone on Automatic
+// quality: fewer meteors and motes), and
 // "lite" (Lite mode: no particles, no arcs; the screen overlays and at most two meteors remain,
 // since they cost one frame and a few anchored parts). Nothing here changes gameplay.
 // Pure: no Roblox services.
@@ -19,10 +22,16 @@ export type FxTier = "full" | "low" | "lite";
 /** Saved graphics quality at or below this (1..10; 0 is Automatic) counts as low. */
 export const LOW_QUALITY_MAX = 3;
 
-/** Picks the tier: Lite wins, then a low saved graphics quality. Automatic (0) counts as full. */
-export function fxTier(lite: boolean, savedQuality: number): FxTier {
+/**
+ * Picks the tier: Lite wins, then a low saved graphics quality. Automatic (0) counts as full, except
+ * on a phone: Roblox does not tell a script the level Automatic picked, and phones run it low, so a
+ * phone on Automatic gets the low tier (before this it only scaled down through Lite's automatic
+ * switch). A phone with a saved quality above LOW_QUALITY_MAX keeps the full tier.
+ */
+export function fxTier(lite: boolean, savedQuality: number, phone = false): FxTier {
 	if (lite) return "lite";
 	if (savedQuality >= 1 && savedQuality <= LOW_QUALITY_MAX) return "low";
+	if (savedQuality === 0 && phone) return "low";
 	return "full";
 }
 
@@ -57,8 +66,8 @@ const PLANS: { readonly [W in WeatherId]: { readonly [T in FxTier]: WeatherFxPla
 		lite: { overlay: { kind: "frost", strength: 0.45 } },
 	},
 	ion_storm: {
-		full: { arcs: { perBurst: 2, gapMin: 1, gapMax: 2.5, width: 1.2 }, flash: 0.22, overlay: { kind: "vignette", strength: 0.25 } },
-		low: { arcs: { perBurst: 1, gapMin: 1.5, gapMax: 3, width: 1.2 }, flash: 0.22, overlay: { kind: "vignette", strength: 0.25 } },
+		full: { arcs: { perBurst: 2, gapMin: 1, gapMax: 2.5, width: 1.6 }, flash: 0.22, overlay: { kind: "vignette", strength: 0.25 } },
+		low: { arcs: { perBurst: 1, gapMin: 1.5, gapMax: 3, width: 1.6 }, flash: 0.22, overlay: { kind: "vignette", strength: 0.25 } },
 		lite: { flash: 0.18, overlay: { kind: "vignette", strength: 0.25 } },
 	},
 	meteor_shower: {
@@ -81,6 +90,49 @@ const PLANS: { readonly [W in WeatherId]: { readonly [T in FxTier]: WeatherFxPla
 export function weatherFxPlan(weather: WeatherId, tier: FxTier): WeatherFxPlan {
 	return PLANS[weather][tier];
 }
+
+// ---- Solar Flare wash -----------------------------------------------------------------------
+
+/**
+ * The Solar Flare's screen wash and grade pulse. The wash is a gradient from the upper left (the
+ * key side) that keeps a floor across the far corner, so the whole view reads warm, not only one
+ * corner. Opacity at each stop is a share of the overlay strength. The grade pulse is a warm tint
+ * on a camera ColorCorrection, between tintMin and tintMax of the way from white to the flare
+ * colour, once per periodSeconds; with the static grade of weatherLook (gradeMix) it stays within
+ * MAX_GRADE_MIX (a spec checks), so bot colours stay readable.
+ */
+export const FLARE_WASH = {
+	/** [position 0..1 along the gradient, share of the strength] */
+	stops: [
+		[0, 1],
+		[0.45, 0.5],
+		[1, 0.25],
+	] as ReadonlyArray<readonly [number, number]>,
+	tintMin: 0,
+	tintMax: 0.06,
+	brightnessMax: 0.02,
+	periodSeconds: 3,
+} as const;
+
+/** The wash gradient's transparency keypoints for an overlay strength (0 opaque, 1 clear). */
+export function flareWashKeypoints(strength: number): Array<[number, number]> {
+	return FLARE_WASH.stops.map(([t, share]) => [t, 1 - strength * share] as [number, number]);
+}
+
+/** The grade pulse at a time: tint share (0..1 from white to the flare colour) and brightness. */
+export function flarePulse(seconds: number): { tint: number; brightness: number } {
+	const k = 0.5 + 0.5 * math.sin((seconds * 2 * math.pi) / FLARE_WASH.periodSeconds);
+	return { tint: FLARE_WASH.tintMin + (FLARE_WASH.tintMax - FLARE_WASH.tintMin) * k, brightness: FLARE_WASH.brightnessMax * k };
+}
+
+// ---- Ion Storm arcs -------------------------------------------------------------------------
+
+/**
+ * How an arc burst plays (seconds): it flickers in two shapes, holds, then fades out. About 0.6 s
+ * on screen in all, so a still frame or a phone glance catches it (0.35 s with no fade read as
+ * nothing in stills).
+ */
+export const ARC_TIMING = { flicker: 0.08, settle: 0.12, hold: 0.15, fade: 0.25 } as const;
 
 // ---- Meteor paths ---------------------------------------------------------------------------
 

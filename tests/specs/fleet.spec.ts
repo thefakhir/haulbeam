@@ -151,6 +151,12 @@ describe("debug gate", (it) => {
 		expect(debugAllowed({ ...base, userId: 43 })).toBe(false);
 		expect(debugAllowed({ ...base, creatorIsUser: false })).toBe(false);
 	});
+	it("never shows debug tools (the Derelict debug overlay included) on an unlisted universe outside Studio", () => {
+		// PROD's universe is not in the list: even its owner gets nothing there.
+		expect(debugAllowed({ ...base, universeId: 999, allowedUniverseIds: [10782075511], isStudio: false })).toBe(false);
+		// A real player on TEST who is not the owner gets nothing either.
+		expect(debugAllowed({ ...base, userId: base.userId + 1 })).toBe(false);
+	});
 	it("allows the owner in Studio without a listed universe", () => {
 		expect(debugAllowed({ ...base, isStudio: true, allowedUniverseIds: [] })).toBe(true);
 	});

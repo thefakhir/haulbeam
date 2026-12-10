@@ -2,7 +2,8 @@
 // weather but Clear has a visible signature in every tier, the plans keep to the budget, and a
 // meteor's path stays inside the view, in its upper half, at 30 degrees.
 import { WEATHERS } from "shared/content/generatedWeather";
-import { FX_BUDGET, FxTier, LOW_QUALITY_MAX, METEOR_ANGLE_DEG, fxTier, inView, meteorPath, weatherFxPlan } from "shared/weather/weatherFx";
+import { ARC_TIMING, FLARE_WASH, FX_BUDGET, FxTier, LOW_QUALITY_MAX, METEOR_ANGLE_DEG, flarePulse, flareWashKeypoints, fxTier, inView, meteorPath, weatherFxPlan } from "shared/weather/weatherFx";
+import { MAX_GRADE_MIX, weatherTint } from "shared/weather/weatherLook";
 import { describe, expect } from "./harness";
 
 const TIERS: ReadonlyArray<FxTier> = ["full", "low", "lite"];
@@ -15,6 +16,49 @@ describe("fxTier", (it) => {
 		expect(fxTier(false, 1)).toBe("low");
 		expect(fxTier(false, LOW_QUALITY_MAX)).toBe("low");
 		expect(fxTier(false, LOW_QUALITY_MAX + 1)).toBe("full");
+	});
+	it("gives a phone on Automatic quality the low tier; a phone's own saved quality and Lite still win", () => {
+		expect(fxTier(false, 0, true)).toBe("low");
+		expect(fxTier(false, 0, false)).toBe("full");
+		expect(fxTier(false, LOW_QUALITY_MAX + 1, true)).toBe("full");
+		expect(fxTier(false, 2, true)).toBe("low");
+		expect(fxTier(true, 0, true)).toBe("lite");
+	});
+});
+
+describe("Solar Flare wash", (it) => {
+	it("covers the whole view: strongest at the key corner, still there at the far corner", () => {
+		const k = flareWashKeypoints(0.6);
+		expect(k[0][0]).toBe(0);
+		expect(k[k.size() - 1][0]).toBe(1);
+		// Opacity = 1 - transparency: falls off along the gradient but never reaches zero.
+		for (let i = 1; i < k.size(); i++) expect(k[i][1] >= k[i - 1][1]).toBe(true);
+		expect(1 - k[k.size() - 1][1] >= 0.1).toBe(true);
+		expect(1 - k[0][1] <= FX_BUDGET.overlayStrength + 1e-9).toBe(true);
+	});
+	it("pulses its warm grade within MAX_GRADE_MIX together with the held grade", () => {
+		const held = weatherTint("solar_flare").gradeMix ?? 0;
+		let lo = 1;
+		let hi = 0;
+		for (let t = 0; t <= FLARE_WASH.periodSeconds; t += 0.05) {
+			const p = flarePulse(t);
+			lo = math.min(lo, p.tint);
+			hi = math.max(hi, p.tint);
+			expect(p.brightness >= 0 && p.brightness <= FLARE_WASH.brightnessMax + 1e-9).toBe(true);
+		}
+		expect(hi - lo > 0.04).toBe(true);
+		// Two tints toward the same colour multiply: 1 - (1 - a)(1 - b) of the way.
+		expect(1 - (1 - held) * (1 - hi) <= MAX_GRADE_MIX + 1e-9).toBe(true);
+	});
+});
+
+describe("Ion Storm arcs", (it) => {
+	it("stay on screen about 0.6 s and fade out", () => {
+		const total = ARC_TIMING.flicker + ARC_TIMING.settle + ARC_TIMING.hold + ARC_TIMING.fade;
+		expect(total >= 0.5 && total <= 0.8).toBe(true);
+		expect(ARC_TIMING.fade > 0).toBe(true);
+		// The next burst comes no sooner than this one ends.
+		expect(weatherFxPlan("ion_storm", "full").arcs!.gapMin >= total).toBe(true);
 	});
 });
 

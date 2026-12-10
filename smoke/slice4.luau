@@ -105,6 +105,8 @@ end)
 local collection = load(shared, { "content", "generatedCollection" })
 local catalog = load(shared, { "collection", "catalog" })
 local looks = load(shared, { "collection", "looks" })
+-- Pale tier glow is capped (shared/art/style glowSafeHex) so a Common bot's eyes keep their tint.
+local artStyle = load(shared, { "art", "style" })
 local padFit = load(shared, { "collection", "padFit" })
 local reveal = load(shared, { "collection", "reveal" })
 local botFields = load(shared, { "collection", "bot" })
@@ -226,7 +228,7 @@ section("bot builder", function()
 			check(primaries >= 1, tag .. " has a Primary-slot part for the Epic shell")
 			local glow = slotParts(model, "glow")
 			check(#glow >= 1, tag .. " has eyes in the glow slot")
-			local want = Color3.fromHex(looks.rarityLookPlan(row.rarity, false).glowHex):ToHex()
+			local want = Color3.fromHex(artStyle.glowSafeHex(looks.rarityLookPlan(row.rarity, false).glowHex)):ToHex()
 			local tinted = #glow > 0
 			for _, g in glow do
 				if g.Color:ToHex() ~= want then
