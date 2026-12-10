@@ -57,7 +57,7 @@ describe("Derelict lit accents", (it) => {
 		expect(ROOM_LIGHT.range <= 60).toBe(true);
 	});
 	it("keeps the room light soft and high (1.6 at 6 studs left white hot spots)", () => {
-		expect(ROOM_LIGHT.brightness <= 0.8).toBe(true);
+		expect(ROOM_LIGHT.brightness <= 0.5).toBe(true);
 		expect(ROOM_LIGHT.lift >= 10).toBe(true);
 	});
 	it("paints the checkpoint and the crate in colours that keep their hue under the lift", () => {

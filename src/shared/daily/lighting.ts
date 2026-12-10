@@ -22,7 +22,7 @@ export const WALL_STRIP = {
  */
 export const ROOM_LIGHT = {
 	colorHex: "#E4ECFF",
-	brightness: 0.5,
+	brightness: 0.3,
 	range: 40,
 	/** Studs above the wall tops. */
 	lift: 14,
@@ -37,7 +37,8 @@ export const ROOM_LIGHT = {
  */
 export const DERELICT_PAINT = {
 	checkpointHex: "#4A8FB0",
-	crateHex: "#C9A36B",
+	// Cargo tan (the primitive crate's #C9A36B) at the paint ceiling.
+	crateHex: "#B7945E",
 } as const;
 
 /**

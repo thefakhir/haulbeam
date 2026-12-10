@@ -33,9 +33,10 @@ export const LITE_GLASS_HEX = "#0E0824";
  * The brightest a painted colour (Primary, Secondary, Trim) may be, as HSV value (0..1). The
  * palette's near-white hull paint (#E6E2D6) clipped to pure white facing the key light once the
  * visibility pass lifted the light (crates, helmets, dock rims); capped here it keeps its tint and
- * shading. Scaling keeps the hue and saturation.
+ * shading. Scaling keeps the hue and saturation. 0.8 still clipped a helmet's top seen from above
+ * under the Derelict room light; 0.72 holds it under 0.5% in that view.
  */
-export const PAINT_CEILING = 0.8;
+export const PAINT_CEILING = 0.72;
 
 /**
  * Pale glow (low saturation) is capped at this value: a near-white Neon part renders as a white

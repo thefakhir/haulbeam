@@ -141,7 +141,7 @@ describe("Daily Derelict interior lift", (it) => {
 		expect(inside.bloom.threshold).toBe(BLOOM_THRESHOLD);
 		expect(inside.bloom.intensity).toBe(base.bloom.intensity);
 	});
-	it("leans on ambient more than exposure (+0.25 exposure clipped the crate and helmet)", () => {
+	it("leans on ambient, not exposure (+0.25 exposure clipped the crate and helmet)", () => {
 		expect(INTERIOR.exposureAdd <= 0.15).toBe(true);
 		expect(INTERIOR.ambientMix >= 0.5).toBe(true);
 		expect(inside.lighting.exposureCompensation <= 1).toBe(true);

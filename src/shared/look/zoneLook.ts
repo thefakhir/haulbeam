@@ -16,8 +16,8 @@
 // moved light from the key to the ambient (key 1.8 -> 1.5, ambient lift 0.6 -> 0.75, diffuse
 // 0.6 -> 0.8, exposure 0.7 -> 0.85) and softened the grade contrast (0.16 -> 0.08): the mean
 // rises while faces turned to the key no longer clip. With the paint ceiling (shared/art/style
-// PAINT_CEILING) the normal Studio views measure about 80-100 mean luma at full quality, with
-// under 0.3% of pixels at 250 or above (the home dock rim and helmets clipped 1-3% before).
+// PAINT_CEILING) the normal Studio views measure about 75-105 mean luma at full quality, with
+// under 0.5% of pixels at 250 or above (the home dock rim and helmets clipped 1-3% before).
 // READABILITY holds the numbers; the PR that changed them has the before/after table.
 
 import type { ZoneLookId } from "shared/content/generatedZones";
@@ -214,12 +214,12 @@ export function zoneLook(zone: ZoneId, lite: boolean): ZoneLookValues {
  * walls that put most of the floor in shade. While a run is on, this client lifts the look:
  * ambient toward the Derelict Hull key (bible 2.5, #9FB4C8), a little more exposure, and almost
  * no fog, so every room reads on a phone. Bloom and its threshold do not change. The lift leans on
- * ambient rather than exposure: +0.25 exposure clipped the crate's top and the runner's helmet.
+ * ambient alone: +0.25 exposure clipped the crate's top and the runner's helmet seen from above.
  */
 export const INTERIOR = {
 	keyHex: "#9FB4C8",
 	ambientMix: 0.6,
-	exposureAdd: 0.1,
+	exposureAdd: 0,
 	fogDensity: 0.05,
 } as const;
 
