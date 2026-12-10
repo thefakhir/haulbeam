@@ -2,13 +2,17 @@
 // strip along the top of every wall block, so the maze reads at a glance from the camera above,
 // and one light over the current room. Both are skipped in Lite. Pure: no Roblox services.
 
-/** The strip on a wall top: soft cyan (the hull accent, bible 2.5), thin, a little see-through. */
+/**
+ * The strip on a wall top: a deep cyan (the hull accent, bible 2.5), thin and part see-through, so
+ * it reads as a line under bloom rather than a white glare (a pale #8FEFF7 at 0.6 studs and 0.15
+ * transparency bloomed to white in the play test).
+ */
 export const WALL_STRIP = {
-	colorHex: "#8FEFF7",
+	colorHex: "#2FA9B8",
 	/** Strip width across the wall, in studs (walls are 4 studs a cell). */
-	width: 0.6,
+	width: 0.4,
 	thickness: 0.2,
-	transparency: 0.15,
+	transparency: 0.35,
 } as const;
 
 /** The light over the current room: cool white, no shadows, hung above the wall tops. */
