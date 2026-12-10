@@ -26,7 +26,7 @@ import {
 } from "shared/weather/bar";
 import { mutationTableFor } from "shared/weather/mutations";
 import { CLEAR, activeWeatherAt, nextWeathers, weatherAt, windowKey } from "shared/weather/schedule";
-import { MAX_KEY_CHANGE, withWeather } from "shared/weather/weatherLook";
+import { MAX_GRADE_MIX, MAX_KEY_CHANGE, withWeather } from "shared/weather/weatherLook";
 import { describe, expect } from "./harness";
 import { WEATHER_GOLDEN } from "./weather-golden";
 
@@ -292,7 +292,13 @@ describe("weather look", (it) => {
 					}
 					expect(look.lighting.ambientHex).toBe(base.lighting.ambientHex);
 					expect(look.lighting.brightness).toBe(base.lighting.brightness);
-					expect(look.bloom.intensity).toBe(base.bloom.intensity);
+					// Bloom may grow (Solar Flare) but its threshold never moves, so painted
+					// surfaces still never bloom; the grade tint stays within MAX_GRADE_MIX of white.
+					expect(look.bloom.threshold).toBe(base.bloom.threshold);
+					expect(look.bloom.intensity >= base.bloom.intensity).toBe(true);
+					if (w.id !== "solar_flare") expect(look.bloom.intensity).toBe(base.bloom.intensity);
+					const tint = channels(look.colorCorrection.tintHex);
+					for (let i = 0; i < 3; i++) expect(tint[i] >= math.floor(255 * (1 - MAX_GRADE_MIX))).toBe(true);
 					// A weather shows in the rim or the fog (the Rust Moon rim is already Solar Flare
 					// orange, so there only the fog moves).
 					if (w.boost !== undefined) {

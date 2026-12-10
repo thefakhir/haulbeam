@@ -19,7 +19,7 @@ import { GuiService, Players, RunService, Workspace } from "@rbxts/services";
 import { CourseSpec } from "@haulbeam/seeded-chunk-grid";
 import { DAILY_ATTR, REFUSAL_TEXT, RunResult, RunSnapshot } from "shared/daily/contract";
 import { formatRunTime } from "shared/daily/format";
-import { resultLines } from "shared/daily/results";
+import { resultDetailLines, resultHeadline } from "shared/daily/results";
 import { BoardPayload, boardHeadLines, boardRowText } from "shared/daily/board";
 import { ShareButton, ShareKind } from "shared/daily/share";
 import { onMenuChange } from "./MenuRail";
@@ -49,6 +49,9 @@ export interface DailyHud {
 const LINE_SECONDS = 5;
 /** The results card's width: narrow enough to clear the menu rail on a small screen. */
 const RESULTS_W = 400;
+/** Where the results card's lines start (under the title, the large time and BOLT-9's time), and their step. */
+const CARD_LINES_TOP = 154;
+const CARD_LINE_STEP = 28;
 
 /** Long lines shrink to fit the card instead of spilling over its edge, never above their size. */
 function fitText(l: TextLabel, maxSize: number) {
@@ -320,31 +323,50 @@ export function createDailyHud(onReset: () => void, onLeave: () => void, onShare
 		finish(result, shareButtons) {
 			finishedMs = result.timeMs;
 			if (!gui) return;
-			const lines = resultLines(result);
+			// Readable at phone size (the visibility pass): the time in large type on its own row,
+			// BOLT-9's time and the gap under it, then the other lines at 20 px in the primary text
+			// colour, on an opaque card with an accent edge.
+			const head = resultHeadline(result);
+			const lines = resultDetailLines(result);
 			card?.Destroy();
 			const c = new Instance("Frame");
 			card = c;
 			c.Name = "Results";
 			c.AnchorPoint = new Vector2(0.5, 0);
 			c.Position = new UDim2(0.5, 0, 0, CARD_TOP);
-			c.Size = UDim2.fromOffset(RESULTS_W, 70 + lines.size() * 26);
-			c.BackgroundColor3 = COLORS.surface2;
-			c.BackgroundTransparency = 0.1;
+			c.Size = UDim2.fromOffset(RESULTS_W, CARD_LINES_TOP + lines.size() * CARD_LINE_STEP + 10);
+			c.BackgroundColor3 = COLORS.surface1;
+			c.BackgroundTransparency = 0.02;
 			const corner = new Instance("UICorner");
 			corner.CornerRadius = new UDim(0, 14);
 			corner.Parent = c;
+			const edge = new Instance("UIStroke");
+			edge.Color = result.beatBolt ? COLORS.success : COLORS.accent;
+			edge.Thickness = 2;
+			edge.Transparency = 0.2;
+			edge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border;
+			edge.Parent = c;
 			c.Parent = gui;
-			const title = label("Title", c, new UDim2(1, -24, 0, 44), UDim2.fromOffset(12, 8), 26);
+			const title = label("Title", c, new UDim2(1, -24, 0, 40), UDim2.fromOffset(12, 8), 28);
 			title.TextScaled = true;
-			fitText(title, 26);
+			fitText(title, 28);
 			title.Text = result.beatBolt ? "YOU OUTCALCULATED BOLT-9" : "BOLT-9 WINS THIS ONE";
-			title.TextColor3 = result.beatBolt ? COLORS.success : Color3.fromHex("#FF6B2C");
+			title.TextColor3 = result.beatBolt ? COLORS.success : Color3.fromHex("#FF8A4C");
+			const time = label("Time", c, new UDim2(1, -24, 0, 64), UDim2.fromOffset(12, 50), 60);
+			time.FontFace = uiFont(Enum.FontWeight.Heavy);
+			time.Text = head.time;
+			time.TextColor3 = COLORS.accent;
+			const versus = label("Versus", c, new UDim2(1, -24, 0, 30), UDim2.fromOffset(12, 116), 24);
+			versus.TextScaled = true;
+			fitText(versus, 24);
+			versus.Text = head.versus;
+			versus.TextColor3 = head.ahead ? COLORS.success : Color3.fromHex("#FFB088");
 			lines.forEach((text, i) => {
-				const l = label(`Line${i}`, c, new UDim2(1, -24, 0, 24), UDim2.fromOffset(12, 56 + i * 26), 18);
+				const l = label(`Line${i}`, c, new UDim2(1, -24, 0, CARD_LINE_STEP - 2), UDim2.fromOffset(12, CARD_LINES_TOP + i * CARD_LINE_STEP), 20);
 				l.Text = text;
 				l.TextScaled = true;
-				fitText(l, 18);
-				l.TextColor3 = i === 0 ? COLORS.textPrimary : COLORS.textSecondary;
+				fitText(l, 20);
+				l.TextColor3 = COLORS.textPrimary;
 			});
 			// The share row sits under the lines, before the board (which goes under the card's
 			// current height). It is made only when there are buttons at the finish; the gate is

@@ -8,11 +8,13 @@
 // attribute, attribute to look) are in shared/zones/contract.ts, covered by zoneLook.spec.ts.
 // Slice 6: the weather in force tints the rim and fog of whatever zone look is applied
 // (shared/weather/weatherLook.ts); setWeather re-applies it when the weather changes.
+// The visibility pass: Lighting.ExposureCompensation is part of the look, and setInterior lifts
+// the look while a Daily Derelict run is on (shared/look/zoneLook.ts withInterior).
 // Client-side only: Lighting changes made here are not seen by other players.
 import { Lighting, Players, ReplicatedStorage, Workspace } from "@rbxts/services";
 import { imageUri } from "shared/art/loadPlan";
 import { ART_IMAGES } from "shared/generated/art";
-import { SKY_FACES, ZoneId, skyFaceKeys, zoneLook } from "shared/look/zoneLook";
+import { SKY_FACES, ZoneId, skyFaceKeys, withInterior, zoneLook } from "shared/look/zoneLook";
 import { ZONE_ATTR, lookForZoneAttribute } from "shared/zones/contract";
 import { isLite, onLiteChanged } from "client/settings/lite";
 import type { WeatherId } from "shared/content/generatedWeather";
@@ -31,15 +33,19 @@ function child<T extends keyof CreatableInstances>(className: T, name: string): 
 }
 
 let weather: WeatherId = "clear";
+/** Whether this client is in a Daily Derelict run (the interior lift is on). */
+let interior = false;
 
 function apply(zone: ZoneId, lite: boolean): void {
-	const v = withWeather(zoneLook(zone, lite), weather);
+	const zoned = withWeather(zoneLook(zone, lite), weather);
+	const v = interior ? withInterior(zoned) : zoned;
 	const l = v.lighting;
 	Lighting.Ambient = Color3.fromHex(l.ambientHex);
 	Lighting.OutdoorAmbient = Color3.fromHex(l.outdoorAmbientHex);
 	Lighting.ColorShift_Top = Color3.fromHex(l.colorShiftTopHex);
 	Lighting.ColorShift_Bottom = Color3.fromHex(l.colorShiftBottomHex);
 	Lighting.Brightness = l.brightness;
+	Lighting.ExposureCompensation = l.exposureCompensation;
 	Lighting.ClockTime = l.clockTime;
 	Lighting.GeographicLatitude = l.geographicLatitude;
 	Lighting.EnvironmentDiffuseScale = l.environmentDiffuseScale;
@@ -141,6 +147,13 @@ let current: ZoneId = "dockRing";
 export function setWeather(id: WeatherId): void {
 	if (id === weather) return;
 	weather = id;
+	apply(current, isLite());
+}
+
+/** Turns the Daily Derelict interior lift on or off (DailyLocalWorld calls it as a run starts and ends). */
+export function setInterior(on: boolean): void {
+	if (on === interior) return;
+	interior = on;
 	apply(current, isLite());
 }
 

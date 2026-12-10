@@ -5,12 +5,19 @@
 // from the room's start time on the shared server clock, the same timing the server checks.
 // Lite mode (Settings): gates and lasers use plain materials (no ForceField or Neon), towables are
 // primitive boxes, the rooms ahead show no towables, and the shared ribcage is hidden locally.
+// The visibility pass: while a run is on, this client lifts the light (ZoneLook setInterior),
+// draws a lit strip along the top of every wall (the maze reads at a glance from the camera
+// above) and hangs one light over the current room. Lite keeps the lift and drops the strips
+// and the light. The strip and light maths are in shared/daily/lighting.ts.
 // A resting towable gets an invisible cell-sized collider, so the character is stopped where the
 // rules stop it (a held one collides with nothing).
 import { Players, ReplicatedStorage, RunService, Workspace } from "@rbxts/services";
-import { Board, CourseSpec, HELD, RuleOptions, STEP_SECONDS, channelOpen, chunkGrid, laserOn, makeBoard } from "@haulbeam/seeded-chunk-grid";
+import { Board, COURSE_WIDTH, CourseSpec, HELD, RuleOptions, STEP_SECONDS, channelOpen, chunkGrid, laserOn, makeBoard } from "@haulbeam/seeded-chunk-grid";
 import { BARRIER_HEIGHT, RunSnapshot, WALL_HEIGHT, cellCentre } from "shared/daily/contract";
+import { courseGrid, staticBlocks } from "shared/daily/layout";
+import { ROOM_LIGHT, WALL_STRIP, roomLightAt, wallStrip } from "shared/daily/lighting";
 import { isLite } from "client/settings/lite";
+import { setInterior } from "./ZoneLook";
 
 const ART_FOLDER = "HaulbeamArt";
 const COLORS = {
@@ -94,6 +101,27 @@ export function createDailyLocalWorld(): DailyLocalWorld {
 		lasers = [];
 		snapshot = undefined;
 		heldModel = undefined;
+		setInterior(false);
+	}
+
+	/** Lit strips along the wall tops, from the same layout the server builds the walls from. */
+	function drawWallStrips(s: CourseSpec, parent: Instance) {
+		const strips = new Instance("Folder");
+		strips.Name = "WallStrips";
+		const color = Color3.fromHex(WALL_STRIP.colorHex);
+		for (const r of staticBlocks(courseGrid(s, COURSE_WIDTH)).wall) {
+			const a = cellCentre(slot, r.x, r.y);
+			const b = cellCentre(slot, r.x + r.w - 1, r.y + r.h - 1);
+			const strip = wallStrip(r.w, r.h);
+			const p = part("WallStrip", new Vector3(strip.sizeX, WALL_STRIP.thickness, strip.sizeZ), new Vector3((a.x + b.x) / 2, a.y + WALL_HEIGHT + WALL_STRIP.thickness / 2, (a.z + b.z) / 2), color, strips);
+			p.Material = Enum.Material.Neon;
+			p.Transparency = WALL_STRIP.transparency;
+			p.CanCollide = false;
+			p.CanQuery = false;
+			p.CanTouch = false;
+			p.CastShadow = false;
+		}
+		strips.Parent = parent;
 	}
 
 	function load(s: CourseSpec, courseSlot: number) {
@@ -103,6 +131,8 @@ export function createDailyLocalWorld(): DailyLocalWorld {
 		folder = new Instance("Folder");
 		folder.Name = "DailyLocalWorld";
 		folder.Parent = Workspace;
+		setInterior(true);
+		if (!isLite()) drawWallStrips(s, folder);
 		boards = s.chunks.map((c) => makeBoard(chunkGrid(c)));
 		s.chunks.forEach((c, k) => {
 			const b = boards[k];
@@ -168,6 +198,22 @@ export function createDailyLocalWorld(): DailyLocalWorld {
 		roomFolder.Name = "Room";
 		roomFolder.Parent = folder;
 		heldModel = undefined;
+		if (!isLite()) {
+			// One light over the current room, above the walls so it never blinds the camera.
+			const at = roomLightAt(c.x0, c.y0, c.w, c.h, (x, y) => cellCentre(slot, x, y), WALL_HEIGHT);
+			const holder = part("RoomLight", new Vector3(1, 1, 1), new Vector3(at.x, at.y, at.z), COLORS.bridge, roomFolder);
+			holder.Transparency = 1;
+			holder.CanCollide = false;
+			holder.CanQuery = false;
+			holder.CanTouch = false;
+			holder.CastShadow = false;
+			const light = new Instance("PointLight");
+			light.Color = Color3.fromHex(ROOM_LIGHT.colorHex);
+			light.Brightness = ROOM_LIGHT.brightness;
+			light.Range = ROOM_LIGHT.range;
+			light.Shadows = false;
+			light.Parent = holder;
+		}
 		// Gates and gap barriers of this room follow the snapshot; other rooms stay closed.
 		spec.chunks.forEach((ch, k) => {
 			const b = boards[k];

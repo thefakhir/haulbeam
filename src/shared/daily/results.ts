@@ -41,3 +41,24 @@ export function resultLines(r: RunResult): Array<string> {
 	}
 	return out;
 }
+
+/** The results card's headline: the time in large type, and BOLT-9's time with the gap under it. */
+export interface ResultHeadline {
+	readonly time: string;
+	readonly versus: string;
+	readonly ahead: boolean;
+}
+
+export function resultHeadline(r: RunResult): ResultHeadline {
+	const gap = math.abs(r.timeMs - r.boltMs);
+	return {
+		time: formatRunTime(r.timeMs),
+		versus: `BOLT-9 ${formatRunTime(r.boltMs)}  (${r.beatBolt ? "-" : "+"}${formatRunTime(gap)})`,
+		ahead: r.beatBolt,
+	};
+}
+
+/** The lines under the headline: resultLines without its first line, which the headline shows. */
+export function resultDetailLines(r: RunResult): Array<string> {
+	return resultLines(r).filter((_, i) => i > 0);
+}
