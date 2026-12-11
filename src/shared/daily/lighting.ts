@@ -1,9 +1,8 @@
 // The Daily Derelict's lit accents, drawn by the runner's client (DailyLocalWorld): a thin glowing
 // strip along the top of every wall block, so the maze reads at a glance from the camera above,
 // and one light over the current room (both skipped in Lite). Every room has its own accent
-// colour (ROOM_ACCENTS): its wall strips glow in it, its wall tops are tinted toward it and a
-// painted band runs round its walls just under the top, so the hull is not one blue and each room
-// reads apart at small size. Pure: no Roblox services.
+// colour (ROOM_ACCENTS): its wall strips glow in it and a painted band runs round its walls just
+// under the top, so the hull is not one blue and each room reads apart at small size. Pure: no Roblox services.
 import type { CellRect } from "./layout";
 
 /**
@@ -79,8 +78,8 @@ export function roomLightAt(
 
 /**
  * One room's accent: `glowHex` for the Neon wall strips (deep, so bloom keeps the hue; saturated,
- * so the pale-glow cap leaves it as it is) and `paintHex` for the painted band and the wall-top
- * tint (under the paint ceiling). From the bible's warm counterweights and guests: hazard amber,
+ * so the pale-glow cap leaves it as it is) and `paintHex` for the painted band (under the paint
+ * ceiling). From the bible's warm counterweights and guests: hazard amber,
  * Core Shard magenta, the hull's rim orange, and the hull accent cyan. Neighbours in the cycle
  * differ by ΔE76 well over 20; amber and rust (the closest pair) are never next to each other.
  */
@@ -104,18 +103,13 @@ export function accentForRoom(room: number): RoomAccent {
 	return ROOM_ACCENTS[i];
 }
 
-/**
- * The band painted round a room's walls just under their top (studs), and how far the wall-top
- * tint moves from the wall paint toward the accent paint.
- */
+/** The band painted round a room's walls just under their top (studs). */
 export const WALL_BAND = {
 	height: 1.2,
 	/** Studs from the wall top down to the band's top edge. */
 	fromTop: 0.8,
 	/** The band stands this far out from each wall face, so it never z-fights. */
 	inset: 0.08,
-	capThickness: 0.1,
-	capTint: 0.4,
 } as const;
 
 /** The room light leans this far from cool white toward the room's accent glow. */

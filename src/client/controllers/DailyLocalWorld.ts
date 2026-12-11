@@ -9,9 +9,8 @@
 // draws a lit strip along the top of every wall (the maze reads at a glance from the camera
 // above) and hangs one light over the current room. Lite keeps the lift and drops the strips
 // and the light, also when Lite switches on (or off) in the middle of a run. Each room has its
-// own accent colour: its wall strips glow in it, its light leans toward it, and (in Lite too:
-// plain painted parts, no Neon) its wall tops are tinted toward it and a band of it runs round its
-// walls under the top. The strip, accent and light maths are in shared/daily/lighting.ts. The art crate's body is painted the cargo tan
+// own accent colour: its wall strips glow in it, its light leans toward it, and (in Lite too: a
+// plain painted part, no Neon) a band of it runs round its walls under the top. The strip, accent and light maths are in shared/daily/lighting.ts. The art crate's body is painted the cargo tan
 // (DERELICT_PAINT): its near-white paint clipped to white on the lit top.
 // A resting towable gets an invisible cell-sized collider, so the character is stopped where the
 // rules stop it (a held one collides with nothing).
@@ -150,8 +149,9 @@ export function createDailyLocalWorld(): DailyLocalWorld {
 	}
 
 	/**
-	 * Each room's painted accents (in Lite too): its wall tops tinted toward the accent and a band
-	 * round its walls just under the top. Plain painted parts, no Neon, no shadows.
+	 * Each room's painted accent (in Lite too): a band round its walls just under the top. Plain
+	 * painted parts, no Neon, no shadows. The wall tops keep the dark hull paint: tinting them (40%
+	 * toward the accent) lit the big outer wall blocks into wide slabs of colour.
 	 */
 	function drawWallAccents(s: CourseSpec, parent: Instance) {
 		const accents = new Instance("Folder");
@@ -165,15 +165,12 @@ export function createDailyLocalWorld(): DailyLocalWorld {
 			const cz = (a.z + b.z) / 2;
 			const sx = r.w * 4;
 			const sz = r.h * 4;
-			const cap = part("WallCap", new Vector3(sx, wb.capThickness, sz), new Vector3(cx, a.y + WALL_HEIGHT + wb.capThickness / 2, cz), Color3.fromHex(mixHex(DERELICT_PAINT.wallHex, accent.paintHex, wb.capTint)), accents);
 			const band = part("WallBand", new Vector3(sx + wb.inset * 2, wb.height, sz + wb.inset * 2), new Vector3(cx, a.y + WALL_HEIGHT - wb.fromTop - wb.height / 2, cz), Color3.fromHex(accent.paintHex), accents);
-			for (const p of [cap, band]) {
-				p.Material = Enum.Material.SmoothPlastic;
-				p.CanCollide = false;
-				p.CanQuery = false;
-				p.CanTouch = false;
-				p.CastShadow = false;
-			}
+			band.Material = Enum.Material.SmoothPlastic;
+			band.CanCollide = false;
+			band.CanQuery = false;
+			band.CanTouch = false;
+			band.CastShadow = false;
 		}
 		accents.Parent = parent;
 	}
