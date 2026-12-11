@@ -4,7 +4,7 @@
 import { audit } from "@haulbeam/ledger";
 import { DOCK } from "shared/content/generated";
 import { PLACEHOLDER_ROLLS } from "shared/content/generatedCollection";
-import { debugAllowed, parseGrant } from "shared/fleet/debugGate";
+import { debugAllowed, debugUniverseAllowed, parseGrant } from "shared/fleet/debugGate";
 import { BEAM_POWER_PER_TOW, canReboot, dockedBots, placeholderBot, pruneDocked, rebootBot } from "shared/fleet/fleet";
 import { freePlot, padOffset, plotOrigin, plotSize } from "shared/fleet/layout";
 import { maxPadCount } from "shared/training/upgrades";
@@ -157,8 +157,24 @@ describe("debug gate", (it) => {
 		// A real player on TEST who is not the owner gets nothing either.
 		expect(debugAllowed({ ...base, userId: base.userId + 1 })).toBe(false);
 	});
-	it("allows the owner in Studio without a listed universe", () => {
-		expect(debugAllowed({ ...base, isStudio: true, allowedUniverseIds: [] })).toBe(true);
+	it("refuses the owner in Studio on a published place whose universe is not listed (PROD)", () => {
+		// Studio opened on the PROD place: /resetme and /grant there would change real saves.
+		expect(debugAllowed({ ...base, isStudio: true, universeId: 999, allowedUniverseIds: [555] })).toBe(false);
+		expect(debugAllowed({ ...base, isStudio: true, allowedUniverseIds: [] })).toBe(false);
+		expect(debugUniverseAllowed(true, 999, [555])).toBe(false);
+	});
+	it("allows the owner in Studio on an unpublished place (universe id 0)", () => {
+		expect(debugAllowed({ ...base, isStudio: true, universeId: 0, allowedUniverseIds: [555] })).toBe(true);
+		expect(debugUniverseAllowed(true, 0, [])).toBe(true);
+	});
+	it("allows the owner on TEST, in Studio and in a live server", () => {
+		const test = { ...base, universeId: 10782075511, allowedUniverseIds: [10782075511] };
+		expect(debugAllowed({ ...test, isStudio: true })).toBe(true);
+		expect(debugAllowed({ ...test, isStudio: false })).toBe(true);
+	});
+	it("never treats universe id 0 as allowed outside Studio", () => {
+		expect(debugUniverseAllowed(false, 0, [555])).toBe(false);
+		expect(debugAllowed({ ...base, isStudio: false, universeId: 0 })).toBe(false);
 	});
 	it("reads /grant amounts within the limit", () => {
 		expect(parseGrant("/grant 500", 1000)).toBe(500);

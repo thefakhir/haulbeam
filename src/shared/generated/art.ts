@@ -985,29 +985,32 @@ export const WRECK_LOOKS: { readonly [wreckType: string]: ReadonlyArray<ArtModel
 	hull_fragment: ["hull_fragment_window", "hull_fragment_rib", "debris_dish_broken"],
 };
 
-/** Settings -> Credits (generated from art/assets.json by art/src/assets_manifest.py). */
+/**
+ * Settings -> Credits (generated from art/assets.json by art/src/assets_manifest.py), without web
+ * addresses; the full lines with links are in CREDITS.md.
+ */
 export const CREDITS: ReadonlyArray<{ readonly title: string; readonly lines: ReadonlyArray<string> }> = [
 	{
 		title: "Attribution (CC BY)",
 		lines: [
-			"\"Anti-Gravity Drone\" by Adam Marc Williams, https://poly.pizza/m/fiYuC73Xlwp, licensed under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/). Modified: restyled, recoloured, decimated and combined with new parts for Haulbeam.",
-			"\"Drobo\" by The Dive VR Arcade, https://poly.pizza/m/cUj6rDSUIhT, licensed under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/). Modified: restyled, recoloured, decimated and combined with new parts for Haulbeam.",
-			"\"Drone with Orb\" by Adam Marc Williams, https://poly.pizza/m/b3PED-Q3avi, licensed under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/). Modified: restyled, recoloured, decimated and combined with new parts for Haulbeam.",
+			"\"Anti-Gravity Drone\" by Adam Marc Williams, poly.pizza, licensed under CC BY 3.0. Modified: restyled, recoloured, decimated and combined with new parts for Haulbeam.",
+			"\"Drobo\" by The Dive VR Arcade, poly.pizza, licensed under CC BY 3.0. Modified: restyled, recoloured, decimated and combined with new parts for Haulbeam.",
+			"\"Drone with Orb\" by Adam Marc Williams, poly.pizza, licensed under CC BY 3.0. Modified: restyled, recoloured, decimated and combined with new parts for Haulbeam.",
 		],
 	},
 	{
 		title: "Also built from (CC0 and other open licences)",
 		lines: [
-			"KayKit Space Base Bits 1.0 by Kay Lousberg (www.kaylousberg.com) (CC0-1.0)",
-			"Kenney Space Station Kit 1.0 by Kenney (www.kenney.nl) (CC0-1.0)",
-			"Quaternius Animated LowPoly Robot (Oct 2018) by Quaternius (quaternius.com) (CC0-1.0)",
-			"Quaternius Animated Mech Pack (March 2021) by Quaternius (quaternius.com) (CC0-1.0)",
-			"Quaternius Sci-Fi Essentials Kit (standard version) by Quaternius (quaternius.com) (CC0-1.0)",
-			"Quaternius Ultimate Space Kit by Quaternius (quaternius.com) (CC0-1.0)",
-			"Robot Enemy by Quaternius (quaternius.com) (CC0-1.0)",
-			"Robot Enemy Large by Quaternius (quaternius.com) (CC0-1.0)",
-			"Kenney Blocky Characters 2.0 by Kenney (www.kenney.nl) (CC0-1.0)",
-			"Kenney Space Kit 1.0 by Kenney (www.kenney.nl) (CC0-1.0)",
+			"KayKit Space Base Bits 1.0 by Kay Lousberg (CC0-1.0)",
+			"Kenney Space Station Kit 1.0 by Kenney (CC0-1.0)",
+			"Quaternius Animated LowPoly Robot (Oct 2018) by Quaternius (CC0-1.0)",
+			"Quaternius Animated Mech Pack (March 2021) by Quaternius (CC0-1.0)",
+			"Quaternius Sci-Fi Essentials Kit (standard version) by Quaternius (CC0-1.0)",
+			"Quaternius Ultimate Space Kit by Quaternius (CC0-1.0)",
+			"Robot Enemy by Quaternius (CC0-1.0)",
+			"Robot Enemy Large by Quaternius (CC0-1.0)",
+			"Kenney Blocky Characters 2.0 by Kenney (CC0-1.0)",
+			"Kenney Space Kit 1.0 by Kenney (CC0-1.0)",
 			"ambientCG DiamondPlate008A by ambientCG (Lennart Demes) (CC0-1.0)",
 			"ambientCG MetalPlates005 by ambientCG (Lennart Demes) (CC0-1.0)",
 			"ambientCG MetalPlates015A by ambientCG (Lennart Demes) (CC0-1.0)",

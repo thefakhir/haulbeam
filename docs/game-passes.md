@@ -11,7 +11,23 @@ The passes are listed in `content/shop.json5`. Each one has a `passId`:
 - `0` means the pass has not been created yet. The shop shows COMING SOON, the client never
   shows a purchase prompt for it, and the server never checks or grants it.
 - Any other number is the game pass id from the Creator Dashboard. The shop reads the live
-  price from Roblox, so prices are set on the dashboard, not in content.
+  price from Roblox, so prices are set on the dashboard, not in content. A price read that fails
+  is tried again (after 2, 5, 15, 30 and 60 seconds, and whenever the shop opens); until one
+  succeeds the button shows `...`. `OFF SALE` appears only when Roblox says the pass is not for
+  sale.
+
+## How a purchase is granted
+
+The client shows Roblox's own purchase prompt. When Roblox reports the purchase, the server does
+not take that event alone as proof: it asks `UserOwnsGamePassAsync` first and grants the pass
+only when Roblox says the player owns it. If Roblox says no or does not answer, it asks again
+after 5, 15, 30 and 60 seconds and grants as soon as Roblox confirms. If it never confirms during
+the session, the next join's ownership check grants it. A grant is never taken back. The player
+sees "Thanks! ... unlocks in a moment." at once and "... unlocked" when the grant arrives.
+
+How soon `UserOwnsGamePassAsync` turns true after an in-game purchase has not been measured: the
+TEST passes do not exist (id 0). Time it on the first real purchase in PROD
+(`docs/launch-runbook.md`, step 7.6).
 
 ## Creating the passes (experience owner, Creator Dashboard)
 
@@ -69,7 +85,7 @@ Validation refuses a negative or fractional id, and two passes with the same non
 
 ## Testing before the passes exist
 
-In TEST (or Studio), the experience owner can type `/passgrant beam_pack` or
+In TEST (or Studio on TEST or on an unpublished place, never on the PROD place), the experience owner can type `/passgrant beam_pack` or
 `/passgrant dock_pack` in chat. It grants the pass's cosmetics as a purchase would, behind the same
 owner-and-universe gate as `/grant`. The grant is saved like any other; `/resetme` clears it (a
 debug grant is not remembered for the session, so the reset does not put it back).

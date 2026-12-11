@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { describe, it } from "node:test";
-import { readAsphaltIds, readGlb, renderAll } from "../../tools/artgen";
+import { inGameCreditLine, readAsphaltIds, readGlb, renderAll } from "../../tools/artgen";
 
 const root = resolve(__dirname, "../..");
 
@@ -65,5 +65,24 @@ describe("generated files", () => {
 		assert.doesNotMatch(toml, /equirect/);
 		const sync = readFileSync(join(root, "scripts/assets-sync.sh"), "utf8");
 		assert.match(sync, /--expected-price 0 cloud/);
+	});
+});
+
+describe("inGameCreditLine", () => {
+	it("keeps title, author, site, licence and note, and drops the URLs", () => {
+		assert.equal(
+			inGameCreditLine(
+				'"M" by Someone, https://poly.pizza/m/abc, licensed under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/). Modified: restyled.',
+			),
+			'"M" by Someone, poly.pizza, licensed under CC BY 3.0. Modified: restyled.',
+		);
+	});
+	it("drops a website in brackets after an author and keeps the licence", () => {
+		assert.equal(inGameCreditLine("Kit by Kenney (www.kenney.nl) (CC0-1.0)"), "Kit by Kenney (CC0-1.0)");
+		assert.equal(inGameCreditLine("Bot by Quaternius (quaternius.com) (CC0-1.0)"), "Bot by Quaternius (CC0-1.0)");
+		assert.equal(inGameCreditLine("Font by Authors (OFL-1.1)"), "Font by Authors (OFL-1.1)");
+	});
+	it("refuses a line that would still show a web address", () => {
+		assert.throws(() => inGameCreditLine("Kit by Someone, see www.example.org/kit"), /web address/);
 	});
 });

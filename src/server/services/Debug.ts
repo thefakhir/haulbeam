@@ -1,13 +1,13 @@
 // Debug chat commands for testing (flag debug.*): /resetme starts the player's profile over
 // (the first-time guide too: a new profile starts at its first step),
-// /grant N adds N Scrap through the ledger (source "debug_grant"). They run only in Studio or a
-// universe listed in content/flags.json5 (the TEST experience), and only for the experience's
-// owner; see shared/fleet/debugGate. Slice 11a: /passgrant <pass key> grants a shop pass as a
+// /grant N adds N Scrap through the ledger (source "debug_grant"). They run only in a universe
+// listed in content/flags.json5 (the TEST experience) or in Studio on an unpublished place, never
+// in Studio on the PROD place, and only for the experience's owner; see shared/fleet/debugGate. Slice 11a: /passgrant <pass key> grants a shop pass as a
 // purchase would, even while its id is 0, behind the debug.grant flag and the same gate.
 import { Players, RunService, TextChatService } from "@rbxts/services";
 import { mintScrap } from "@haulbeam/ledger";
 import { DEBUG_GRANT_MAX, DEBUG_UNIVERSE_IDS, FlagName } from "shared/content/generated";
-import { debugAllowed, parseGrant } from "shared/fleet/debugGate";
+import { debugAllowed, debugUniverseAllowed, parseGrant } from "shared/fleet/debugGate";
 import { SOURCE_DEBUG } from "shared/economy/income";
 import { newProfile } from "shared/profile/schema";
 import { parsePassGrant } from "shared/shop/passes";
@@ -73,7 +73,7 @@ function command(name: string, alias: string, run: (player: Player, text: string
 
 /** Whether this server could ever allow debug commands (saves creating them in PROD). */
 function anyUniverseAllowed(): boolean {
-	return RunService.IsStudio() || DEBUG_UNIVERSE_IDS.includes(game.GameId);
+	return debugUniverseAllowed(RunService.IsStudio(), game.GameId, DEBUG_UNIVERSE_IDS);
 }
 
 export function start(): void {

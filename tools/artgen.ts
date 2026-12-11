@@ -172,6 +172,24 @@ function fmt(n: number): string {
 	return String(Math.round(n * 1000) / 1000);
 }
 
+/**
+ * A credit line as the game shows it: the same line without web addresses, because the game must
+ * not show off-platform links. A bare URL becomes its site name ("https://poly.pizza/m/x" ->
+ * "poly.pizza"), a URL in brackets is dropped ("CC BY 3.0 (https://...)" -> "CC BY 3.0"), and so
+ * is a website in brackets after an author ("Kenney (www.kenney.nl)" -> "Kenney"). Title, author,
+ * licence and modification note stay. The full lines with URLs stay in CREDITS.md and
+ * content/generated/credits.json. Throws when a web address would still be left.
+ */
+export function inGameCreditLine(line: string): string {
+	const out = line
+		.replace(/\s*\(https?:\/\/[^)\s]*\)/g, "")
+		.replace(/https?:\/\/(?:www\.)?([^/\s,)]+)[^\s,)]*/g, "$1")
+		.replace(/\s*\((?:www\.)?[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}\)/g, "")
+		.replace(/\s+([.,])/g, "$1");
+	if (/:\/\/|www\./.test(out)) throw new Error(`credit line still has a web address: ${out}`);
+	return out;
+}
+
 /** src/shared/generated/art.ts. */
 export function renderArtTs(
 	art: ArtContent,
@@ -247,11 +265,18 @@ export function renderArtTs(
 	for (const [wreck, looks] of Object.entries(art.wreckLooks).sort(([a], [b]) => (a < b ? -1 : 1))) {
 		out.push(`\t${wreck}: [${looks.map((k) => q(k)).join(", ")}],`);
 	}
-	out.push("};", "", "/** Settings -> Credits (generated from art/assets.json by art/src/assets_manifest.py). */");
+	out.push(
+		"};",
+		"",
+		"/**",
+		" * Settings -> Credits (generated from art/assets.json by art/src/assets_manifest.py), without web",
+		" * addresses; the full lines with links are in CREDITS.md.",
+		" */",
+	);
 	out.push("export const CREDITS: ReadonlyArray<{ readonly title: string; readonly lines: ReadonlyArray<string> }> = [");
 	for (const s of credits.sections) {
 		out.push("\t{", `\t\ttitle: ${q(s.title)},`, "\t\tlines: [");
-		for (const line of s.lines) out.push(`\t\t\t${q(line)},`);
+		for (const line of s.lines) out.push(`\t\t\t${q(inGameCreditLine(line))},`);
 		out.push("\t\t],", "\t},");
 	}
 	out.push("];", "");

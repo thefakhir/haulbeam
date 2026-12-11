@@ -9,13 +9,15 @@
 //   whose check failed is asked about again later in the session (after 1, 3, 5 and 10 minutes)
 //   while the player is still in the game.
 // - Purchase in game: the client prompts the purchase itself (MarketplaceService, no remote of
-//   ours). Roblox fires PromptGamePassPurchaseFinished on the server; when it reports a purchase
-//   of a pass in content (never id 0), the pass is cached and granted, and its first cosmetic is
-//   worn. Decision: the server's copy of this event is taken as proof of purchase, on the
-//   assumption that Roblox raises it on the server from its own purchase flow and a client cannot
-//   forge it (not verified here; check it in the play test). UserOwnsGamePassAsync is not asked
-//   again because it can stay false for a while after a purchase. If the assumption were wrong, a
-//   forged event would grant the pack for good, since grants are never taken back.
+//   ours). Roblox fires PromptGamePassPurchaseFinished on the server; the event alone is not
+//   taken as proof. When it reports a purchase of a pass in content (never id 0), a separate
+//   thread asks UserOwnsGamePassAsync first (shared/shop/retry confirmPurchase): on true the pass
+//   is cached and granted, and its first cosmetic is worn; on false or no answer it asks again
+//   after 5, 15, 30 and 60 seconds and grants once Roblox confirms. If it never confirms in the
+//   session, nothing is granted and the next join's ownership check grants it. Nothing is ever
+//   taken back. How soon UserOwnsGamePassAsync turns true after an in-game purchase is not
+//   verified yet (the TEST passes have id 0): check it in the first PROD purchase test.
+//   One confirmation runs per player and pass at a time, so repeated events add no work.
 // - The cache is re-applied after a ledger freeze (which may put back data from before the grant)
 //   and after the TEST /resetme.
 // - Passes only ever touch the profile's cosmetics. Nothing here reads or writes Scrap, the
@@ -28,6 +30,7 @@
 import { MarketplaceService, Players } from "@rbxts/services";
 import { GamePass, PassKey } from "shared/content/generatedShop";
 import { GrantMode, grantPass, isPassLive, livePasses, passById } from "shared/shop/passes";
+import { confirmPurchase } from "shared/shop/retry";
 import * as Profile from "./Profile";
 import * as Registry from "./Registry";
 
@@ -44,6 +47,8 @@ const LATER_RETRIES = [60, 120, 120, 300];
 const confirmed = new Map<number, Set<PassKey>>();
 /** Players whose join check has started, so it runs once per session. */
 const checking = new Set<number>();
+/** "userId:passKey" of the purchase confirmations running now, so one runs per player and pass. */
+const confirming = new Set<string>();
 
 /**
  * Asks Roblox whether a user owns a pass. True or false when Roblox answered; undefined when every
@@ -138,13 +143,34 @@ export function attach(player: Player): void {
 	});
 }
 
-/** Roblox's purchase result. Ignores id 0, unknown ids and prompts that ended without a purchase. */
+/**
+ * Roblox's purchase result. Ignores id 0, unknown ids and prompts that ended without a purchase.
+ * Grants only after UserOwnsGamePassAsync confirms the purchase (see the top of this file).
+ */
 function onPurchaseFinished(player: Player, passId: number, purchased: boolean): void {
 	if (!purchased) return;
 	const pass = passById(passId);
 	if (pass === undefined || !isPassLive(pass)) return;
-	remember(player, pass.key);
-	apply(player, pass.key, "purchase");
+	const userId = player.UserId;
+	const job = `${userId}:${pass.key}`;
+	if (confirming.has(job) || confirmed.get(userId)?.has(pass.key)) return;
+	confirming.add(job);
+	task.spawn(() => {
+		const outcome = confirmPurchase({
+			owns: () => ownsPassAsync(userId, pass.passId),
+			wait: (seconds) => task.wait(seconds),
+			present: () => player.Parent === Players,
+			alreadyConfirmed: () => confirmed.get(userId)?.has(pass.key) === true,
+			grant: () => {
+				remember(player, pass.key);
+				apply(player, pass.key, "purchase");
+			},
+		});
+		confirming.delete(job);
+		if (outcome === "unconfirmed") {
+			warn(`[Haulbeam] purchase of ${pass.key} by ${userId} not confirmed by Roblox yet; the next join checks again`);
+		}
+	});
 }
 
 /**
