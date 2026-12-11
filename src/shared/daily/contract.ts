@@ -38,8 +38,12 @@ export const MAX_COURSE_COORD = 1023;
  *   opens the friend-invite prompt with this launch data instead (slice 16b).
  * - "shareRefused": (reason: string) the server refused a DailyShare request; the pressed share
  *   button says why (shared/daily/share shareRefusalText).
+ * - "entering": () the airlock took the player's press and the server is putting them into the
+ *   run (it yields); the client shows "Opening the airlock..." until "start" or "refused".
+ * - "refused": (reason: string) the airlock entry was refused (Daily.enter's reason); the client
+ *   shows a toast (shared/daily/controlsHint airlockRefusalText).
  */
-export type DailyEventKind = "start" | "state" | "finish" | "board" | "ended" | "share" | "shareRefused";
+export type DailyEventKind = "start" | "state" | "finish" | "board" | "ended" | "share" | "shareRefused" | "entering" | "refused";
 
 /** Player attributes. */
 export const DAILY_ATTR = {

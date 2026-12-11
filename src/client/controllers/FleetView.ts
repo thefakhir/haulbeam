@@ -40,6 +40,8 @@ const NEAR_CHECK_SECONDS = 0.5;
 
 interface IdleBot {
 	readonly model: Model;
+	/** The plot the bot stands on (its looks are dropped when the plot streams out). */
+	readonly plot: Model;
 	/** The bot's own parts first (ownParts of them), then any rarity shell copies. */
 	readonly parts: Array<BasePart>;
 	readonly base: Array<CFrame>;
@@ -266,19 +268,22 @@ function reveal(bot: IdleBot, at: number, lite: boolean, onDone: () => void): vo
 export function startFleetView(lite: LiteMode): void {
 	const bots = new Map<Model, IdleBot>();
 	const plots = new Set<Model>();
+	// Near docks breathe and wear their rarity extras; far docks keep their bots, still and plain.
+	const near = new Set<Model>();
 	const budget = new PulseBudget();
 	lite.onChange((isLite) => {
 		// A bot mid-reveal gets its look when the reveal ends (with the Lite mode of that moment).
 		for (const [, bot] of bots) if (!bot.revealing) redoLook(bot, isLite, budget);
 	});
 
-	const track = (model: Model) => {
-		if (bots.has(model)) return;
+	const track = (model: Model, plot: Model) => {
+		if (bots.has(model) || !plots.has(plot)) return;
 		const parts = botParts(model);
 		const uid = model.GetAttribute(BOT_ATTR.uid);
 		const h = unitHash(typeIs(uid, "string") ? uid : model.Name);
 		const bot: IdleBot = {
 			model,
+			plot,
 			parts,
 			base: parts.map((p) => p.CFrame),
 			ownParts: parts.size(),
@@ -302,11 +307,38 @@ export function startFleetView(lite: LiteMode): void {
 		}
 	};
 
+	/** Each watched plot's connections, disconnected when the plot goes. */
+	const plotConns = new Map<Model, Array<RBXScriptConnection>>();
+
+	/**
+	 * A plot that streamed out (an Atomic model leaves as one piece, so its bots folder never sees
+	 * a ChildRemoved) or was destroyed: its bots' looks come off once each (giving back their pulse
+	 * budget slots), they and the plot are forgotten, and its connections are cut. When the plot
+	 * streams back in it is watched again from scratch.
+	 */
+	const forgetPlot = (plot: Model) => {
+		if (!plots.has(plot)) return;
+		plots.delete(plot);
+		near.delete(plot);
+		for (const c of plotConns.get(plot) ?? []) c.Disconnect();
+		plotConns.delete(plot);
+		const gone = new Array<IdleBot>();
+		for (const [, bot] of bots) if (bot.plot === plot) gone.push(bot);
+		for (const bot of gone) {
+			bots.delete(bot.model);
+			dropLook(bot);
+		}
+	};
+
 	const watchPlot = (plot: Instance) => {
 		if (!plot.IsA("Model") || plots.has(plot)) return;
 		plots.add(plot);
+		const conns = new Array<RBXScriptConnection>();
+		plotConns.set(plot, conns);
+		conns.push(plot.Destroying.Connect(() => forgetPlot(plot)));
 		const folder = plot.WaitForChild(PLOT_BOTS_FOLDER, 10);
-		if (!folder) return;
+		// The plot may have streamed out while this waited.
+		if (!folder || !plots.has(plot)) return;
 		const add = (child: Instance) => {
 			if (!child.IsA("Model")) return;
 			// Parts stream in with the model; wait for the first one, then for all of them (the
@@ -324,26 +356,31 @@ export function startFleetView(lite: LiteMode): void {
 				if (child.PrimaryPart === undefined) child.GetPropertyChangedSignal("PrimaryPart").Wait();
 				waitForParts(child);
 				hide?.Disconnect();
-				if (child.Parent === folder) track(child);
+				if (child.Parent === folder && plot.Parent !== undefined) track(child, plot);
 			});
 		};
 		folder.GetChildren().forEach(add);
-		folder.ChildAdded.Connect(add);
-		folder.ChildRemoved.Connect((child) => {
-			if (!child.IsA("Model")) return;
-			bots.get(child)?.look.remove();
-			bots.delete(child);
-		});
+		conns.push(folder.ChildAdded.Connect(add));
+		conns.push(
+			folder.ChildRemoved.Connect((child) => {
+				if (!child.IsA("Model")) return;
+				const bot = bots.get(child);
+				if (!bot) return;
+				bots.delete(child);
+				dropLook(bot);
+			}),
+		);
 	};
 
 	task.spawn(() => {
 		const root = Workspace.WaitForChild(DOCKS_FOLDER);
 		root.GetChildren().forEach((p) => task.spawn(watchPlot, p));
 		root.ChildAdded.Connect((p) => task.spawn(watchPlot, p));
+		root.ChildRemoved.Connect((p) => {
+			if (p.IsA("Model")) forgetPlot(p);
+		});
 	});
-
-	// Near docks breathe and wear their rarity extras; far docks keep their bots, still and plain.
-	const near = new Set<Model>();
+	const studio = RunService.IsStudio();
 	task.spawn(() => {
 		for (;;) {
 			const camera = Workspace.CurrentCamera;
@@ -370,6 +407,13 @@ export function startFleetView(lite: LiteMode): void {
 						}
 					}
 				}
+			}
+			if (studio) {
+				// Play tests read these (local only, never replicated): the pulse slots in use and the
+				// plots and bots tracked, which must not grow as plots stream out and back in.
+				Players.LocalPlayer.SetAttribute("FleetPulseInUse", budget.inUse());
+				Players.LocalPlayer.SetAttribute("FleetPlotsTracked", plots.size());
+				Players.LocalPlayer.SetAttribute("FleetBotsTracked", bots.size());
 			}
 			task.wait(NEAR_CHECK_SECONDS);
 		}

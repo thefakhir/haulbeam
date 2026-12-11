@@ -12,7 +12,7 @@ export interface DailyNet {
 	readonly share: (kind: ShareKind) => void;
 }
 
-const EVENT_KINDS = new Set<string>(["start", "state", "finish", "board", "ended", "share", "shareRefused"]);
+const EVENT_KINDS = new Set<string>(["start", "state", "finish", "board", "ended", "share", "shareRefused", "entering", "refused"]);
 
 const WAIT_SECONDS = 30;
 

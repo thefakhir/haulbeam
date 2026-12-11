@@ -344,3 +344,7 @@ export function dockPartCount(): number {
 export function docksRoot(): Folder {
 	return folder();
 }
+
+// The docks folder exists from server start (this module loads with Boot), before any plot is
+// built, so a client's WaitForChild for it never waits long enough to warn of an infinite yield.
+folder();

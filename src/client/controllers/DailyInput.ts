@@ -1,6 +1,6 @@
 // Daily Derelict input: reports the runner's cell changes as move intents (orthogonal steps
-// only), and E / the touch button grabs the object in front or places the held one there. R
-// resets the room; the HUD has Leave. Only runs while the DailyRunning attribute is set.
+// only), and E / X / the touch Grab button grabs the object in front or places the held one
+// there. R / Y resets the room (on touch, the HUD's Reset room button); the HUD has Leave. Only runs while the DailyRunning attribute is set.
 import { ContextActionService, Players, RunService } from "@rbxts/services";
 import { HELD, walkable } from "@haulbeam/seeded-chunk-grid";
 import { DAILY_ATTR, RunSnapshot, worldToCell } from "shared/daily/contract";
@@ -108,7 +108,9 @@ export function startDailyInput(net: DailyNet, world: DailyLocalWorld): DailyInp
 				if (state === Enum.UserInputState.Begin) net.send("reset", 0, 0);
 				return Enum.ContextActionResult.Sink;
 			},
-			true,
+			// No touch button: the HUD's Reset room button is the touch way (a second, small one
+			// beside Grab showed only "Rese").
+			false,
 			3000,
 			Enum.KeyCode.R,
 			Enum.KeyCode.ButtonY,

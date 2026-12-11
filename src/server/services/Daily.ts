@@ -30,7 +30,9 @@
 //   shared/daily/board) and the top 50 with the runner's rank band follows as a "board" event.
 //   None on a Practice Day; a run sees the board but is not posted when the profile is frozen or
 //   not loaded (read at post time, so a payout that did not run cannot let it through), when its
-//   speed was flagged, or when a room was noted time_suspicious. The results stay up for FINISH_HOLD_SECONDS (Leave goes home sooner).
+//   speed was flagged, or when a room was noted time_suspicious. The results stay up until the board
+//   has arrived and had a moment on screen, 15 to 30 s (shared/daily/controlsHint resultsHoldOver;
+//   Leave goes home sooner).
 // - Share (slice 16b): the finish result carries what the run may share (shared/daily/share
 //   shareOffer, kept in Share until the run ends): only today's course, never a Practice Day,
 //   and a time only for a run the board would take, read from the profile as saved. A joiner
@@ -59,6 +61,7 @@ import { SampleTracker, resolveThresholds, sampleVerdict } from "shared/daily/an
 import { boltResult, boltTimeMs } from "shared/daily/bolt9";
 import { FinishSettlement, SOURCE_DAILY, normalizeDailyState, settleFinish, wornTrail } from "shared/daily/rewards";
 import { shareOffer } from "shared/daily/share";
+import { resultsHoldOver } from "shared/daily/controlsHint";
 import { BOLT9 } from "shared/content/generatedBolt9";
 import { PLAYER_ATTR } from "shared/fleet/contract";
 import { CellRect, CourseGrid, courseGrid, staticBlocks } from "shared/daily/layout";
@@ -103,8 +106,8 @@ const RETIRED_SUFFIX = ":practice";
 /** How far (in cells) the character may stray from its logical cell before it is put back. */
 const DRIFT_CELLS = 2.5;
 const DRIFT_GRACE_SECONDS = 1;
-/** Seconds the results (and today's board) show before the runner goes home. */
-const FINISH_HOLD_SECONDS = 15;
+/** How often the results hold checks whether it is over (shared/daily/controlsHint resultsHoldOver). */
+const HOLD_CHECK_SECONDS = 0.25;
 const SAMPLE_SECONDS = 0.1;
 
 interface Course {
@@ -666,6 +669,12 @@ function onFinished(player: Player, r: Runner): void {
 		share,
 	};
 	fire(player, "finish", result);
+	// The results stay up until today's board has arrived and had a moment on screen (the
+	// MemoryStore round trip has taken close to 10 s), at least RESULTS_HOLD.min and at most
+	// RESULTS_HOLD.max seconds; Leave goes home sooner. No board comes on a Practice Day.
+	const finishedAt = os.clock();
+	let boardExpected = !r.course.practice;
+	let boardAt: number | undefined;
 	// Today's board: MemoryStore calls yield, so after the result and off this thread.
 	task.spawn(() => {
 		// The profile is read here, not from the payout: a busy lock, an error or a player who left
@@ -681,11 +690,15 @@ function onFinished(player: Player, r: Runner): void {
 			},
 			{ date: r.course.date, courseHash: r.course.spec.courseHash, userId: player.UserId, name: player.DisplayName, timeMs },
 		);
-		// Only to this run's results screen; it is gone once the runner is home.
+		// Only to this run's results screen; it is gone once the runner is home (the hold keeps it
+		// up until the board has come, so a slow round trip still lands on it).
 		if (view !== undefined && runners.get(player) === r && player.Parent === Players) fire(player, "board", view);
+		if (view === undefined) boardExpected = false;
+		else boardAt = os.clock() - finishedAt;
 	});
 	// Only this run: the player may leave and start another one before the hold ends.
-	task.delay(FINISH_HOLD_SECONDS, () => {
+	task.spawn(() => {
+		while (runners.get(player) === r && !resultsHoldOver(os.clock() - finishedAt, boardExpected, boardAt)) task.wait(HOLD_CHECK_SECONDS);
 		if (runners.get(player) === r) endRun(player, false);
 	});
 }
@@ -796,8 +809,17 @@ function debugCommand(): void {
 		const player = Players.GetPlayerByUserId(source.UserId);
 		if (!player || !debugOk(player)) return;
 		task.spawn(() => {
-			const why = runners.has(player) ? (endRun(player, true), undefined) : enter(player, true);
-			if (why !== undefined) warn(`[Haulbeam] /daily refused for ${player.UserId}: ${why}`);
+			if (runners.has(player)) {
+				endRun(player, true);
+				return;
+			}
+			// The same feedback as the airlock: the opening line, and a toast when refused.
+			fire(player, "entering");
+			const why = enter(player, true);
+			if (why !== undefined) {
+				warn(`[Haulbeam] /daily refused for ${player.UserId}: ${why}`);
+				if (player.Parent === Players) fire(player, "refused", why);
+			}
 		});
 	});
 	cmd.Parent = TextChatService;
@@ -829,8 +851,14 @@ function airlockPrompt(): void {
 		if (player.GetAttribute(FIRST_SESSION_ATTR.airlock) !== "open") return;
 		if (runners.has(player)) return;
 		task.spawn(() => {
+			// The client shows "Opening the airlock..." while enter() yields, and a toast if it refuses.
+			// Only here: a share-link join's refusal already has its own toast (Share's joinNotice).
+			fire(player, "entering");
 			const why = enter(player, false);
-			if (why !== undefined) warn(`[Haulbeam] airlock entry refused for ${player.UserId}: ${why}`);
+			if (why !== undefined) {
+				warn(`[Haulbeam] airlock entry refused for ${player.UserId}: ${why}`);
+				if (player.Parent === Players) fire(player, "refused", why);
+			}
 		});
 	});
 	prompt.Parent = door;
