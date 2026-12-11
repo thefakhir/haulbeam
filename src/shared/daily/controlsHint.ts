@@ -115,11 +115,15 @@ export interface RunButtons {
 
 export const RUN_BUTTON = { w: 120, h: 44, gap: 6, edge: 12 } as const;
 
+/** The small-screen touch jump button's left edge, from the right edge of the HUD. */
+const SMALL_JUMP_LEFT = 95;
+
 /**
  * Where Reset and Leave go in a HUD of viewW x viewH. Keyboard and gamepad: side by side at the
  * bottom right. Touch: clear of the touch controls (stacked above them on a small screen, in a
  * row to their left on a larger one). On the results card Leave goes to the bottom-right corner
- * the card keeps free (shared/daily/resultsLayout leaveW x leaveH).
+ * the card keeps free (shared/daily/resultsLayout leaveW x leaveH), or on a small touch screen,
+ * where that corner is the jump button's, along the bottom edge just left of it.
  */
 export function runButtons(viewW: number, viewH: number, touch: boolean): RunButtons {
 	const B = RUN_BUTTON;
@@ -131,7 +135,10 @@ export function runButtons(viewW: number, viewH: number, touch: boolean): RunBut
 	if (math.min(viewW, viewH) <= SMALL_TOUCH_MAX) {
 		const leave: Rect = { x: corner.x, y: area.y - B.gap - B.h, w: B.w, h: B.h };
 		const reset: Rect = { x: corner.x, y: leave.y - B.gap - B.h, w: B.w, h: B.h };
-		return { reset, leave, leaveResults: corner };
+		// The corner is the jump button's here: Leave goes along the bottom edge just left of it,
+		// below the line the results card keeps clear of (DailyHud draws it above the card).
+		const results: Rect = { x: viewW - SMALL_JUMP_LEFT - B.gap - B.w, y: corner.y, w: B.w, h: B.h };
+		return { reset, leave, leaveResults: results };
 	}
 	const leave: Rect = { x: area.x - B.gap - B.w, y: corner.y, w: B.w, h: B.h };
 	const reset: Rect = { x: leave.x - B.gap - B.w, y: corner.y, w: B.w, h: B.h };

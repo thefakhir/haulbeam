@@ -132,14 +132,22 @@ describe("Reset and Leave", (it) => {
 		expect(overlaps(b.leave, { x: 496, y: 218, w: 35, h: 35 })).toBe(false);
 		expect(overlaps(b.reset, { x: 496, y: 218, w: 35, h: 35 })).toBe(false);
 	});
-	it("put Leave in the corner the results card keeps free", () => {
+	it("put Leave on the results card in the bottom band the card keeps free, clear of the jump button", () => {
 		for (const [w, h] of [...touchViews, [1280, 684] as [number, number]]) {
 			for (const touch of [true, false]) {
 				const l = runButtons(w, h, touch).leaveResults;
-				expect(l.x >= w - RESULTS_LAYOUT.leaveW && l.y >= h - RESULTS_LAYOUT.leaveH).toBe(true);
+				expect(l.y >= h - RESULTS_LAYOUT.leaveH).toBe(true);
 				expect(inside(l, w, h)).toBe(true);
+				if (touch) expect(overlaps(l, jumpButton(w, h))).toBe(false);
+				// In the corner column unless that is the jump button's (a small touch screen).
+				if (!touch || math.min(w, h) > 500) expect(l.x >= w - RESULTS_LAYOUT.leaveW).toBe(true);
 			}
 		}
+	});
+	it("on an iPhone 7 sideways keep the results Leave off the jump button (the probe saw them overlap)", () => {
+		const l = runButtons(666, 316, true).leaveResults;
+		expect(overlaps(l, { x: 571, y: 226, w: 70, h: 70 })).toBe(false);
+		expect(l.h >= 44).toBe(true);
 	});
 	it("sit side by side at the bottom right for keyboard and gamepad", () => {
 		const b = runButtons(1280, 684, false);

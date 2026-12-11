@@ -499,7 +499,8 @@ export function createDailyHud(onReset: () => void, onLeave: () => void, onShare
 			if (message) message.Text = "";
 			resetButton?.Destroy();
 			resetButton = undefined;
-			// Leave goes to the corner the results card keeps free.
+			// Leave goes to the bottom band the results card keeps free, drawn above the card.
+			if (leaveButton) leaveButton.ZIndex = 3;
 			placeButtons();
 			if (!gui.FindFirstChild("ResultsScrim")) scrim(gui);
 			const camera = Workspace.CurrentCamera;
