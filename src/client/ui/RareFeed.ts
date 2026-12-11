@@ -7,20 +7,28 @@
 // most screens, so the feed steps aside while a menu is open or the guide shows, like the Drive
 // meter does. It also steps aside while the Daily Derelict results card is up (its dim,
 // ResultsScrim in ui/DailyHud), where it would cover today's board.
-import { Players, RunService } from "@rbxts/services";
+// On touch it stops above the BEAM button (shared/ui/touchLayout): lines are one row each there,
+// cut with "...", and only as many as fit show (none on a screen with no room). On short screens it
+// also steps aside while the reveal card is up, which reaches the top right there.
+import { Players, RunService, UserInputService } from "@rbxts/services";
 import { FeedLine } from "shared/feed/feed";
 import { rarityOf } from "shared/collection/catalog";
+import { FEED, feedLineCap, feedMaxHeight, isShort } from "shared/ui/touchLayout";
+import { touchScreen } from "./BeamButton";
 import { onMenuChange } from "./MenuRail";
 import { COLORS, GLASS_TRANSPARENCY, TYPE_SIZE, uiFont } from "./theme";
 
-const WIDTH = 320;
-const LINE_HEIGHT = 22;
-const PAD = 8;
+const WIDTH = FEED.widthPx;
+const LINE_HEIGHT = FEED.linePx;
+const PAD = FEED.padPx;
 /** Name of the first-time guide's panel (ui/TutorialGuide), in another ScreenGui. */
 const GUIDE_PANEL_NAME = "TutorialGuide";
 /** The dim under the Daily Derelict results card (ui/DailyHud), in another ScreenGui. */
 const RESULTS_GUI_NAME = "DailyHud";
 const RESULTS_DIM_NAME = "ResultsScrim";
+/** The reveal card (ui/RevealCard), in the collection HUD's ScreenGui. */
+const REVEAL_GUI_NAME = "HaulbeamCollectionHud";
+const REVEAL_CARD_NAME = "RevealCard";
 
 export interface RareFeedPanel {
 	set(allowed: boolean, lines: ReadonlyArray<FeedLine>): void;
@@ -33,7 +41,7 @@ export function createRareFeedPanel(gui: ScreenGui, onClick: () => void): RareFe
 	panel.AutoButtonColor = false;
 	panel.AnchorPoint = new Vector2(1, 0);
 	// Top right, clear of the Scrap counter (top centre).
-	panel.Position = new UDim2(1, -16, 0, 76);
+	panel.Position = new UDim2(1, -FEED.rightPx, 0, FEED.topPx);
 	panel.Size = UDim2.fromOffset(WIDTH, 0);
 	panel.AutomaticSize = Enum.AutomaticSize.Y;
 	panel.BackgroundColor3 = COLORS.glassTint;
@@ -55,7 +63,7 @@ export function createRareFeedPanel(gui: ScreenGui, onClick: () => void): RareFe
 	padding.Parent = panel;
 	const layout = new Instance("UIListLayout");
 	layout.SortOrder = Enum.SortOrder.LayoutOrder;
-	layout.Padding = new UDim(0, 2);
+	layout.Padding = new UDim(0, FEED.lineGapPx);
 	layout.Parent = panel;
 	panel.Parent = gui;
 
@@ -63,6 +71,8 @@ export function createRareFeedPanel(gui: ScreenGui, onClick: () => void): RareFe
 	let current: ReadonlyArray<FeedLine> = [];
 	let shown = false;
 	let menuOpen = false;
+	let drawn = 0;
+	const touch = UserInputService.TouchEnabled;
 
 	// The guide panel lives in another ScreenGui; look it up by name and keep it once found.
 	let guide: GuiObject | undefined;
@@ -78,15 +88,23 @@ export function createRareFeedPanel(gui: ScreenGui, onClick: () => void): RareFe
 		const playerGui = Players.LocalPlayer.FindFirstChildOfClass("PlayerGui");
 		return playerGui?.FindFirstChild(RESULTS_GUI_NAME)?.FindFirstChild(RESULTS_DIM_NAME) !== undefined;
 	};
+	const revealUp = (): boolean => {
+		if (!isShort(touchScreen(gui, touch))) return false;
+		const playerGui = Players.LocalPlayer.FindFirstChildOfClass("PlayerGui");
+		return playerGui?.FindFirstChild(REVEAL_GUI_NAME)?.FindFirstChild(REVEAL_CARD_NAME) !== undefined;
+	};
 	const updateVisible = () => {
-		panel.Visible = shown && current.size() > 0 && !menuOpen && !guideShowing() && !resultsUp();
+		panel.Visible = shown && drawn > 0 && !menuOpen && !guideShowing() && !resultsUp() && !revealUp();
 	};
 
 	function draw(): void {
 		for (const child of panel.GetChildren()) {
 			if (child.IsA("TextLabel")) child.Destroy();
 		}
-		const count = folded ? math.min(1, current.size()) : current.size();
+		// On touch, only the lines that fit above BEAM, one row each.
+		const max = feedMaxHeight(touchScreen(gui, touch));
+		const count = feedLineCap(max, folded ? math.min(1, current.size()) : current.size());
+		drawn = count;
 		for (let i = 0; i < count; i++) {
 			const line = current[i];
 			const label = new Instance("TextLabel");
@@ -99,9 +117,13 @@ export function createRareFeedPanel(gui: ScreenGui, onClick: () => void): RareFe
 			label.FontFace = uiFont(i === 0 ? Enum.FontWeight.Bold : Enum.FontWeight.Regular);
 			label.TextColor3 = i === 0 ? COLORS.textPrimary : COLORS.textSecondary;
 			label.TextXAlignment = Enum.TextXAlignment.Left;
-			label.TextWrapped = true;
 			label.Size = new UDim2(1, 0, 0, LINE_HEIGHT);
-			label.AutomaticSize = Enum.AutomaticSize.Y;
+			if (max === undefined) {
+				label.TextWrapped = true;
+				label.AutomaticSize = Enum.AutomaticSize.Y;
+			} else {
+				label.TextTruncate = Enum.TextTruncate.AtEnd;
+			}
 			// The rarity colour as a left bar.
 			const bar = new Instance("Frame");
 			bar.Name = "Rarity";
@@ -124,11 +146,13 @@ export function createRareFeedPanel(gui: ScreenGui, onClick: () => void): RareFe
 	const playerGui = Players.LocalPlayer.FindFirstChildOfClass("PlayerGui");
 	if (playerGui) {
 		const onDim = (d: Instance) => {
-			if (d.Name === RESULTS_DIM_NAME) task.defer(updateVisible);
+			if (d.Name === RESULTS_DIM_NAME || d.Name === REVEAL_CARD_NAME) task.defer(updateVisible);
 		};
 		playerGui.DescendantAdded.Connect(onDim);
 		playerGui.DescendantRemoving.Connect(onDim);
 	}
+	// A turned or resized screen changes how many lines fit above BEAM.
+	gui.GetPropertyChangedSignal("AbsoluteSize").Connect(draw);
 	// The guide shows and hides on its own; check it a few times a second.
 	let acc = 0;
 	RunService.Heartbeat.Connect((dt) => {

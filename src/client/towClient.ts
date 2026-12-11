@@ -6,6 +6,7 @@
 
 import { Players, UserInputService } from "@rbxts/services";
 import { TOW } from "shared/content/generated";
+import { DAILY_ATTR } from "shared/daily/contract";
 import { ATTR_READY, TOW_ATTR } from "shared/tow/contract";
 import { OverloadLatch, ReelRope, shownTension, tensionOf } from "shared/tow/tension";
 import { createBeamFx } from "./controllers/BeamFx";
@@ -45,6 +46,9 @@ export function startTowClient(hooks?: TowHooks): void {
 		gui.ResetOnSpawn = false;
 		gui.IgnoreGuiInset = false;
 		gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling;
+		// Above the rare-catch feed (HaulbeamFeed, 0), so BEAM draws and takes taps over it; below
+		// the menu panels (5).
+		gui.DisplayOrder = 1;
 		gui.Parent = player.WaitForChild("PlayerGui");
 
 		const toast = createDockToast(gui);
@@ -89,9 +93,20 @@ export function startTowClient(hooks?: TowHooks): void {
 			},
 		});
 
-		if (UserInputService.TouchEnabled) {
-			button = createBeamButton(gui, input.press);
-		}
+		// BEAM is off during a Daily Derelict run (no wrecks there, and its Reset and Leave buttons
+		// sit bottom right). It comes back, showing the current tow state, when the run ends.
+		const syncButton = () => {
+			const want = UserInputService.TouchEnabled && player.GetAttribute(DAILY_ATTR.running) !== true;
+			if (want && button === undefined) {
+				button = createBeamButton(gui, input.press);
+				button.setTowing(towing);
+			} else if (!want && button !== undefined) {
+				button.destroy();
+				button = undefined;
+			}
+		};
+		syncButton();
+		player.GetAttributeChangedSignal(DAILY_ATTR.running).Connect(syncButton);
 		startTutorialGuide(gui, {
 			target: input.target,
 			localPart: (id) => drift.getLocalPart(id),

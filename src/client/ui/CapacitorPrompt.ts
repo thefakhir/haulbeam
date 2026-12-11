@@ -3,12 +3,18 @@
 // the bar fill and let go inside the zone. The bar is only a guide: the server times the hold
 // from when the press and the release reach it, and its answer (PERFECT +5, GOOD +2, MISS,
 // CAPPED) shows under the bar. The rig's ring pulses on the charge rhythm (off in Lite).
+// A hold always ends (shared/ui/touchLayout ChargeHold): when the key, mouse button or finger that
+// started it lets go, wherever the finger has slid to; when the player walks out of range; or a
+// second after the bar is full. Where the panel sits comes from the touch layout too: bottom centre
+// on tall screens, at the bottom and left of BEAM on short ones.
 import { Players, RunService, TweenService, UserInputService, Workspace } from "@rbxts/services";
 import { CAPACITOR } from "shared/content/generated";
 import { ChargeGrade } from "shared/training/capacitor";
 import { CAPACITOR_RIG } from "shared/training/contract";
 import { LiteMode } from "../controllers/LiteMode";
 import { TrainingNet } from "../net/trainingNet";
+import { CAPACITOR_PANEL, ChargeHold, capacitorRect } from "shared/ui/touchLayout";
+import { touchScreen } from "./BeamButton";
 import { COLORS, GLASS_TRANSPARENCY, uiFont } from "./theme";
 
 const GOOD_COLOR = Color3.fromHex("#FFB02E");
@@ -47,9 +53,13 @@ export function createCapacitorPrompt(gui: ScreenGui, net: TrainingNet, lite: Li
 
 	const panel = new Instance("Frame");
 	panel.Name = "CapacitorPrompt";
-	panel.AnchorPoint = new Vector2(0.5, 1);
-	panel.Position = new UDim2(0.5, 0, 1, -150);
-	panel.Size = UDim2.fromOffset(340, 104);
+	const place = () => {
+		const r = capacitorRect(touchScreen(gui, UserInputService.TouchEnabled));
+		panel.Position = UDim2.fromOffset(r.x, r.y);
+		panel.Size = UDim2.fromOffset(r.w, r.h);
+	};
+	place();
+	gui.GetPropertyChangedSignal("AbsoluteSize").Connect(place);
 	panel.BackgroundColor3 = COLORS.glassTint;
 	panel.BackgroundTransparency = GLASS_TRANSPARENCY;
 	panel.Visible = false;
@@ -65,6 +75,11 @@ export function createCapacitorPrompt(gui: ScreenGui, net: TrainingNet, lite: Li
 	title.TextXAlignment = Enum.TextXAlignment.Left;
 	title.FontFace = uiFont(Enum.FontWeight.Bold);
 	title.TextSize = 16;
+	title.TextScaled = true;
+	const titleLimit = new Instance("UITextSizeConstraint");
+	titleLimit.MaxTextSize = 16;
+	titleLimit.MinTextSize = 12;
+	titleLimit.Parent = title;
 	title.TextColor3 = COLORS.textPrimary;
 	title.Text = UserInputService.TouchEnabled
 		? "CAPACITOR: hold CHARGE, let go in the zone"
@@ -93,11 +108,16 @@ export function createCapacitorPrompt(gui: ScreenGui, net: TrainingNet, lite: Li
 	result.Name = "Result";
 	result.BackgroundTransparency = 1;
 	result.Position = UDim2.fromOffset(12, 56);
-	result.Size = new UDim2(1, -140, 0, 40);
+	result.Size = new UDim2(1, -140, 0, CAPACITOR_PANEL.chargeHeightPx);
 	result.TextXAlignment = Enum.TextXAlignment.Left;
 	result.TextWrapped = true;
 	result.FontFace = uiFont(Enum.FontWeight.Heavy);
 	result.TextSize = 18;
+	result.TextScaled = true;
+	const resultLimit = new Instance("UITextSizeConstraint");
+	resultLimit.MaxTextSize = 18;
+	resultLimit.MinTextSize = 12;
+	resultLimit.Parent = result;
 	result.TextColor3 = COLORS.textPrimary;
 	result.Text = "";
 	result.Parent = panel;
@@ -106,7 +126,7 @@ export function createCapacitorPrompt(gui: ScreenGui, net: TrainingNet, lite: Li
 	button.Name = "ChargeButton";
 	button.AnchorPoint = new Vector2(1, 0);
 	button.Position = new UDim2(1, -12, 0, 58);
-	button.Size = UDim2.fromOffset(110, 38);
+	button.Size = UDim2.fromOffset(110, CAPACITOR_PANEL.chargeHeightPx);
 	button.BackgroundColor3 = COLORS.accent;
 	button.AutoButtonColor = false;
 	button.Text = "CHARGE";
@@ -119,45 +139,44 @@ export function createCapacitorPrompt(gui: ScreenGui, net: TrainingNet, lite: Li
 	button.Parent = panel;
 
 	let near = false;
-	let heldSince: number | undefined;
+	// What holds CHARGE: "key" (F), "mouse" (the left button), or the touch's own InputObject,
+	// which stays the same object from the touch's start to its end.
+	type Source = "key" | "mouse" | InputObject;
+	const hold = new ChargeHold<Source>(BAR_SECONDS);
+	/** The source an input belongs to, or undefined for inputs that never charge. */
+	const sourceOf = (input: InputObject): Source | undefined => {
+		if (input.KeyCode === Enum.KeyCode.F) return "key";
+		if (input.UserInputType === Enum.UserInputType.MouseButton1) return "mouse";
+		if (input.UserInputType === Enum.UserInputType.Touch) return input;
+		return undefined;
+	};
 
-	const press = () => {
-		if (!near || heldSince !== undefined) return;
-		heldSince = os.clock();
+	const press = (source: Source) => {
+		if (!hold.press(source, near, os.clock())) return;
 		result.Text = "";
 		net.capacitor("press");
 	};
-	const release = () => {
-		if (heldSince === undefined) return;
-		heldSince = undefined;
-		net.capacitor("release");
-	};
+	const sendRelease = () => net.capacitor("release");
 
 	UserInputService.InputBegan.Connect((input, processed) => {
-		if (!processed && input.KeyCode === Enum.KeyCode.F) press();
+		if (!processed && input.KeyCode === Enum.KeyCode.F) press("key");
 	});
+	// Every input end is checked, also ones a GUI took (a finger lifted over another button).
 	UserInputService.InputEnded.Connect((input) => {
-		if (input.KeyCode === Enum.KeyCode.F) release();
+		const source = sourceOf(input);
+		if (source !== undefined && hold.end(source)) sendRelease();
 	});
 	button.InputBegan.Connect((input) => {
-		if (
-			input.UserInputType === Enum.UserInputType.MouseButton1 ||
-			input.UserInputType === Enum.UserInputType.Touch
-		) {
-			press();
-		}
+		const source = sourceOf(input);
+		if (source !== undefined && source !== "key") press(source);
 	});
-	button.InputEnded.Connect((input) => {
-		if (
-			input.UserInputType === Enum.UserInputType.MouseButton1 ||
-			input.UserInputType === Enum.UserInputType.Touch
-		) {
-			release();
-		}
+	UserInputService.WindowFocusReleased.Connect(() => {
+		if (hold.cancel()) sendRelease();
 	});
-	UserInputService.WindowFocusReleased.Connect(release);
 
 	net.onCapacitorResult((grade, gain) => {
+		// A result that lands after the player walked away is not shown on the next visit.
+		if (!near) return;
 		result.Text = gain > 0 ? `${GRADE_TEXT[grade]} +${gain}` : GRADE_TEXT[grade];
 		result.TextColor3 = grade === "perfect" ? PERFECT_COLOR : grade === "good" ? GOOD_COLOR : COLORS.textPrimary;
 		const ring = rig()?.FindFirstChild("Ring");
@@ -195,13 +214,16 @@ export function createCapacitorPrompt(gui: ScreenGui, net: TrainingNet, lite: Li
 			const flat = new Vector3(root.Position.X - p.X, 0, root.Position.Z - p.Z);
 			nowNear = flat.Magnitude <= c.rangeStuds - RANGE_MARGIN;
 		}
+		const now = os.clock();
 		if (nowNear !== near) {
 			near = nowNear;
+			// Walking out of range ends a hold; each visit starts with an empty bar and no result.
+			if (!near && hold.cancel()) sendRelease();
+			result.Text = "";
 			panel.Visible = near;
 			setPulse(near && !lite.isLite());
 		}
-		const since = heldSince;
-		const held = since !== undefined ? os.clock() - since : 0;
-		fill.Size = new UDim2(math.clamp(held / BAR_SECONDS, 0, 1), 0, 1, 0);
+		if (hold.expire(now)) sendRelease();
+		fill.Size = new UDim2(math.clamp(hold.heldFor(now) / BAR_SECONDS, 0, 1), 0, 1, 0);
 	});
 }

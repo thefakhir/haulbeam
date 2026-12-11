@@ -1,17 +1,20 @@
 // On-screen BEAM button for touch devices. A toggle: tap to grab the nearest wreck, tap again
 // to let go. The label and rim follow the tow state (setTowing), not the finger, so a tow the
 // server ends (dock, overload, drop) resets the button too.
-// Bible look, reduced: a 120 px cyan circle with a dark label and a deeper cyan rim, a slow
-// 2 s glow pulse at rest, and a brighter rim while towing. It sits above Roblox's jump button
-// (also bottom-right) so the two never overlap.
+// Bible look, reduced: a cyan circle with a dark label and a deeper cyan rim, a slow 2 s glow
+// pulse at rest, and a brighter rim while towing. Where it sits comes from shared/ui/touchLayout:
+// beside Roblox's jump button on short screens (so it is always fully on screen), above it on
+// tall ones, never under it; it follows the HUD's size when the screen turns or resizes.
 
-import { TweenService } from "@rbxts/services";
+import { TweenService, Workspace } from "@rbxts/services";
+import { Screen, beamRect } from "shared/ui/touchLayout";
 import { COLORS, uiFont } from "./theme";
 
-const SIZE = 120;
-/** Roblox's touch jump button occupies roughly the bottom-right 180 x 180 px. */
-const OFFSET_RIGHT = 24;
-const OFFSET_BOTTOM = 200;
+/** The HUD's size and the viewport's short side, for the touch layout. */
+export function touchScreen(gui: ScreenGui, touch: boolean): Screen {
+	const viewport = Workspace.CurrentCamera?.ViewportSize ?? gui.AbsoluteSize;
+	return { w: gui.AbsoluteSize.X, h: gui.AbsoluteSize.Y, viewportMinPx: math.min(viewport.X, viewport.Y), touch };
+}
 
 /** Labels: idle, and while locking or towing. */
 export const BEAM_LABEL = "BEAM";
@@ -26,9 +29,13 @@ export interface BeamButton {
 export function createBeamButton(parent: ScreenGui, onPress: () => void): BeamButton {
 	const button = new Instance("TextButton");
 	button.Name = "BeamButton";
-	button.AnchorPoint = new Vector2(1, 1);
-	button.Position = new UDim2(1, -OFFSET_RIGHT, 1, -OFFSET_BOTTOM);
-	button.Size = UDim2.fromOffset(SIZE, SIZE);
+	const place = () => {
+		const r = beamRect(touchScreen(parent, true));
+		button.Position = UDim2.fromOffset(r.x, r.y);
+		button.Size = UDim2.fromOffset(r.w, r.h);
+	};
+	place();
+	const resized = parent.GetPropertyChangedSignal("AbsoluteSize").Connect(place);
 	button.BackgroundColor3 = COLORS.accent;
 	button.AutoButtonColor = false;
 	button.Text = BEAM_LABEL;
@@ -70,6 +77,7 @@ export function createBeamButton(parent: ScreenGui, onPress: () => void): BeamBu
 		},
 		destroy() {
 			activated.Disconnect();
+			resized.Disconnect();
 			pulse.Cancel();
 			button.Destroy();
 		},

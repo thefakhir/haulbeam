@@ -251,7 +251,7 @@ export function tutorialPrompt(step: TutorialStep, input: InputKind, view: Tutor
 		case "rare":
 			return view.towing
 				? { title: "Heavy! Walk slowly", hint: "Watch the beam: amber means it strains, red means it will drop." }
-				: { title: "A Rare drifts in! Grab it", hint: `${press} near the purple wreck. Rare bots earn more.` };
+				: { title: "A Rare drifts in! Grab it", hint: `${press} near the glowing wreck. Rare bots earn more.` };
 		case "capacitor":
 			return {
 				title: "Too heavy: charge your beam at the Capacitor",
@@ -260,7 +260,7 @@ export function tutorialPrompt(step: TutorialStep, input: InputKind, view: Tutor
 		case "rare_tow":
 			return view.towing
 				? { title: "Bring the Rare to your dock", hint: "Follow the beacon. Stop if the beam turns red." }
-				: { title: `Beam Power ${view.beamPower}! Grab the Rare again`, hint: `${press} near the purple wreck.` };
+				: { title: `Beam Power ${view.beamPower}! Grab the Rare again`, hint: `${press} near the glowing wreck.` };
 		case "upgrade":
 			return {
 				title: "Buy your first upgrade",

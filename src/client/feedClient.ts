@@ -16,6 +16,8 @@ export function startFeedClient(): void {
 		gui.Name = "HaulbeamFeed";
 		gui.ResetOnSpawn = false;
 		gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling;
+		// Below the main HUD (HaulbeamHud, 1), so the BEAM button draws and takes taps over the feed.
+		gui.DisplayOrder = 0;
 		gui.Parent = player.WaitForChild("PlayerGui");
 		const panel = createRareFeedPanel(gui, net.click);
 		net.onUpdate((allowed, lines) => panel.set(allowed, lines));
