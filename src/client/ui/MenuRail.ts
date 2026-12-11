@@ -137,10 +137,12 @@ function viewport(): { w: number; h: number } {
 
 /**
  * Roblox's chat window, in the HUD's space (ChatWindowConfiguration reports its absolute rect in
- * the same space as a ScreenGui under the top bar). None when the chat is off or not laid out yet.
+ * the same space as a ScreenGui under the top bar). None when the chat is off or has not been
+ * shown yet (it reads 0 x 0 until the window first opens; after that it keeps its rect).
+ * TextChatService.ChatVersion is not read: on the client it reports LegacyChatService even when
+ * the TextChatService window is up (seen in a Studio play test).
  */
 function chatRect(): Rect | undefined {
-	if (TextChatService.ChatVersion !== Enum.ChatVersion.TextChatService) return undefined;
 	const cfg = TextChatService.FindFirstChildOfClass("ChatWindowConfiguration");
 	if (cfg === undefined || !cfg.Enabled) return undefined;
 	const [ok, rect] = pcall(() => {
