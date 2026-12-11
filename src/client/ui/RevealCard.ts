@@ -4,24 +4,27 @@
 // Look per bible 6.5: 3 px stroke in the rarity colour, 12% tint fading up from the bottom, a
 // corner tab with the tier letter, brackets and glow by tier. Motion per bible 6.6: the card
 // slides up 220 ms after the bot's eyes light (the caller decides when to mount it).
-import { TweenService } from "@rbxts/services";
+// Sized to read on a phone (shared/fleet/rebootLook REVEAL_CARD): 420 x 168 with a 30 px name,
+// scaled down only on a viewport too narrow for it, and held 5 s.
+import { TweenService, Workspace } from "@rbxts/services";
 import type { RevealCardView } from "shared/collection/reveal";
+import { REBOOT_TIMELINE, REVEAL_CARD, revealCardScale } from "shared/fleet/rebootLook";
 import { CardTheme, DEFAULT_CARD_THEME } from "./collectionTheme";
 
-const WIDTH = 300;
-const HEIGHT = 132;
+const WIDTH = REVEAL_CARD.width;
+const HEIGHT = REVEAL_CARD.height;
 const STROKE = 3;
-const BRACKET = 14;
-const RISE_PX = 24;
+const BRACKET = 16;
+const RISE_PX = 28;
 /** How long the card stays before it fades, unless dismissed sooner. */
-const HOLD_SECONDS = 3.5;
+const HOLD_SECONDS = REBOOT_TIMELINE.cardHold;
 
 export interface RevealCardProps {
 	readonly view: RevealCardView;
 	readonly theme?: CardTheme;
 	/** Optional slot for a bot portrait (a ViewportFrame from slice 7's Registry cache). */
 	readonly portrait?: (slot: Frame) => void;
-	/** Seconds on screen; defaults to 3.5. 0 keeps it until destroy(). */
+	/** Seconds on screen; defaults to REBOOT_TIMELINE.cardHold. 0 keeps it until destroy(). */
 	readonly holdSeconds?: number;
 	readonly onClosed?: () => void;
 }
@@ -78,8 +81,16 @@ export function createRevealCard(parent: Instance, props: RevealCardProps): Reve
 	frame.BackgroundTransparency = 1;
 	frame.BorderSizePixel = 0;
 
+	// Full size wherever it fits; smaller only on a narrow viewport (kept up to date on resize).
+	const scale = new Instance("UIScale");
+	const camera = Workspace.CurrentCamera;
+	const fit = () => (scale.Scale = revealCardScale(camera?.ViewportSize.X ?? 1280));
+	fit();
+	scale.Parent = frame;
+	const resize = camera?.GetPropertyChangedSignal("ViewportSize").Connect(fit);
+
 	const corner = new Instance("UICorner");
-	corner.CornerRadius = new UDim(0, 10);
+	corner.CornerRadius = new UDim(0, 12);
 	corner.Parent = frame;
 
 	const stroke = new Instance("UIStroke");
@@ -111,13 +122,13 @@ export function createRevealCard(parent: Instance, props: RevealCardProps): Reve
 	tab.Name = "TierTab";
 	tab.AnchorPoint = new Vector2(1, 0);
 	tab.Position = new UDim2(1, -8, 0, 8);
-	tab.Size = UDim2.fromOffset(28, 28);
+	tab.Size = UDim2.fromOffset(34, 34);
 	tab.BackgroundColor3 = rarity;
 	tab.BorderSizePixel = 0;
 	tab.Text = view.rarityLetter;
 	tab.TextColor3 = theme.textOnAccent;
 	tab.FontFace = theme.font(Enum.FontWeight.Heavy);
-	tab.TextSize = 18;
+	tab.TextSize = 22;
 	tab.Parent = frame;
 	const tabCorner = new Instance("UICorner");
 	tabCorner.CornerRadius = new UDim(0, 6);
@@ -132,36 +143,36 @@ export function createRevealCard(parent: Instance, props: RevealCardProps): Reve
 	props.portrait?.(portrait);
 
 	const textLeft = HEIGHT - 4;
-	const title = label(frame, view.title, theme, 24, Enum.FontWeight.Bold);
+	const title = label(frame, view.title, theme, 30, Enum.FontWeight.Bold);
 	title.Name = "Title";
-	title.Position = UDim2.fromOffset(textLeft, 14);
-	title.Size = new UDim2(1, -textLeft - 44, 0, 28);
+	title.Position = UDim2.fromOffset(textLeft, 16);
+	title.Size = new UDim2(1, -textLeft - 52, 0, 36);
 	title.TextTruncate = Enum.TextTruncate.AtEnd;
 
-	const subtitle = label(frame, view.subtitle, theme, 16, Enum.FontWeight.SemiBold);
+	const subtitle = label(frame, view.subtitle, theme, 20, Enum.FontWeight.SemiBold);
 	subtitle.Name = "Subtitle";
-	subtitle.Position = UDim2.fromOffset(textLeft, 46);
-	subtitle.Size = new UDim2(1, -textLeft - 12, 0, 20);
+	subtitle.Position = UDim2.fromOffset(textLeft, 56);
+	subtitle.Size = new UDim2(1, -textLeft - 12, 0, 24);
 	subtitle.TextColor3 = rarity;
 
-	const family = label(frame, view.familyName, theme, 14, Enum.FontWeight.Regular);
+	const family = label(frame, view.familyName, theme, 17, Enum.FontWeight.Regular);
 	family.Name = "Family";
-	family.Position = UDim2.fromOffset(textLeft, 68);
-	family.Size = new UDim2(1, -textLeft - 12, 0, 18);
-	family.TextTransparency = 0.3;
+	family.Position = UDim2.fromOffset(textLeft, 84);
+	family.Size = new UDim2(1, -textLeft - 12, 0, 22);
+	family.TextTransparency = 0.25;
 
-	const rate = label(frame, view.rateText, theme, 18, Enum.FontWeight.Bold);
+	const rate = label(frame, view.rateText, theme, 22, Enum.FontWeight.Bold);
 	rate.Name = "Rate";
-	rate.Position = UDim2.fromOffset(textLeft, 94);
-	rate.Size = new UDim2(1, -textLeft - 12, 0, 22);
+	rate.Position = UDim2.fromOffset(textLeft, 116);
+	rate.Size = new UDim2(1, -textLeft - 12, 0, 28);
 	rate.TextColor3 = theme.scrap;
 
 	if (view.isNew) {
-		const badge = label(frame, "NEW", theme, 14, Enum.FontWeight.Heavy);
+		const badge = label(frame, "NEW", theme, 17, Enum.FontWeight.Heavy);
 		badge.Name = "NewBadge";
 		badge.AnchorPoint = new Vector2(1, 1);
-		badge.Position = new UDim2(1, -12, 1, -10);
-		badge.Size = UDim2.fromOffset(48, 18);
+		badge.Position = new UDim2(1, -12, 1, -12);
+		badge.Size = UDim2.fromOffset(56, 22);
 		badge.TextXAlignment = Enum.TextXAlignment.Right;
 		badge.TextColor3 = theme.accent;
 	}
@@ -180,6 +191,7 @@ export function createRevealCard(parent: Instance, props: RevealCardProps): Reve
 	const destroy = () => {
 		if (closed) return;
 		closed = true;
+		resize?.Disconnect();
 		frame.Destroy();
 		props.onClosed?.();
 	};

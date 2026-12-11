@@ -22,6 +22,7 @@ import { TRAINING } from "shared/content/generated";
 import { RebootResult } from "shared/fleet/fleet";
 import { plotOrigin } from "shared/fleet/layout";
 import { claimBayFor, homeBayAt } from "shared/tow/bay";
+import { DOCK_FLIGHT_LIFT } from "shared/tow/contract";
 import { SERVER_TOW_RULES } from "shared/towserver/rules";
 import { beamPowerGain } from "shared/training/weight";
 import { DockClaim } from "shared/net/remotes";
@@ -49,8 +50,6 @@ interface CheckedClaim {
 
 /** Seconds the server keeps checking a softly refused claim before it gives up. */
 const PENDING_SECONDS = 1.5;
-/** Studs above the pad top the docked wreck flies to (about a bot's middle). */
-const FLIGHT_LIFT = 1.5;
 
 /** Runs the home dock check, or the relay check when the wreck is at a Relay Pad. */
 function checkClaim(player: Player, tow: ActiveTow): CheckedClaim {
@@ -84,9 +83,9 @@ const pending = new Map<number, { readonly wreckId: string; readonly until: numb
 function flightTarget(player: Player, result: RebootResult | undefined): CFrame | undefined {
 	const plot = Fleet.plotOf(player);
 	if (plot === undefined || result === undefined || !result.ok) return undefined;
-	if (result.pad !== undefined) return padPivot(plot, result.pad).mul(new CFrame(0, FLIGHT_LIFT, 0));
+	if (result.pad !== undefined) return padPivot(plot, result.pad).mul(new CFrame(0, DOCK_FLIGHT_LIFT, 0));
 	const o = plotOrigin(plot);
-	return new CFrame(o.x, o.y + FLIGHT_LIFT, o.z);
+	return new CFrame(o.x, o.y + DOCK_FLIGHT_LIFT, o.z);
 }
 
 /** Lands an accepted claim: the bot reboots, then the wreck flies to its pad and leaves. */

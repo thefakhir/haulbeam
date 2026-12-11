@@ -10,6 +10,7 @@
 
 import { DriftSpec } from "./drift";
 import { Vec3 } from "./vec";
+import { dockFlightSeconds } from "shared/fleet/rebootLook";
 
 /** ReplicatedStorage folder of logical wreck entries (one Configuration per wreck). */
 export const WRECK_FEED_FOLDER = "WreckFeed";
@@ -63,8 +64,13 @@ export const TOW_ATTR = {
 	dockTarget: "DockTarget",
 } as const;
 
-/** Seconds a docked wreck takes to fly to its pad on the client. */
-export const DOCK_FLIGHT_SECONDS = 0.35;
+/**
+ * Seconds a docked wreck stays on screen on the client: it flies over its pad, settles onto it and
+ * fades as the bot assembles (shared/fleet/rebootLook).
+ */
+export const DOCK_FLIGHT_SECONDS = dockFlightSeconds();
+/** Studs above the pad top the server's dock target sits (about a bot's middle). */
+export const DOCK_FLIGHT_LIFT = 1.5;
 
 /** ReplicatedStorage folder holding the tow remotes. */
 export const REMOTES_FOLDER = "Remotes";

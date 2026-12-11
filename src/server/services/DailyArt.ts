@@ -11,11 +11,15 @@ import { DERELICT_PAINT } from "shared/daily/lighting";
 import { spawnArt, template } from "./AssetLoader";
 
 // The visibility pass lifted the wall and floor (once #2B3644 and #3B4859, which read as
-// navy-black on a phone) toward the Derelict Hull key, the floor lighter than the walls so the
-// walkable cells read first. The walls cast no shadow: 12-stud walls shaded most of the floor.
+// navy-black on a phone) toward the Derelict Hull key. The legibility pass split them apart: blue
+// walls on a blue floor read as one flat blue at small size, so the walls are a dark slate
+// (#3A4152, near the bible's dark metal) and the floor a light, near-neutral steel (#868A90), a
+// luminance ratio of about 2.9 (was 1.75); the client adds each room's accent on the walls
+// (shared/daily/lighting ROOM_ACCENTS). The walls cast no shadow: 12-stud walls shaded most of
+// the floor.
 const HULL = {
-	wall: Color3.fromHex("#4E5D72"),
-	floor: Color3.fromHex("#73849C"),
+	wall: Color3.fromHex(DERELICT_PAINT.wallHex),
+	floor: Color3.fromHex(DERELICT_PAINT.floorHex),
 	plate: Color3.fromHex("#FF6B3D"),
 	socket: Color3.fromHex("#3FF0FF"),
 	// Steel blue: the pale hull key as Neon read as a white blob (shared/daily/lighting).

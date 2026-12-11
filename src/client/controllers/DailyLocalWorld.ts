@@ -8,8 +8,10 @@
 // The visibility pass: while a run is on, this client lifts the light (ZoneLook setInterior),
 // draws a lit strip along the top of every wall (the maze reads at a glance from the camera
 // above) and hangs one light over the current room. Lite keeps the lift and drops the strips
-// and the light, also when Lite switches on (or off) in the middle of a run. The strip and light
-// maths are in shared/daily/lighting.ts. The art crate's body is painted the cargo tan
+// and the light, also when Lite switches on (or off) in the middle of a run. Each room has its
+// own accent colour: its wall strips glow in it, its light leans toward it, and (in Lite too:
+// plain painted parts, no Neon) its wall tops are tinted toward it and a band of it runs round its
+// walls under the top. The strip, accent and light maths are in shared/daily/lighting.ts. The art crate's body is painted the cargo tan
 // (DERELICT_PAINT): its near-white paint clipped to white on the lit top.
 // A resting towable gets an invisible cell-sized collider, so the character is stopped where the
 // rules stop it (a held one collides with nothing).
@@ -17,7 +19,18 @@ import { Players, ReplicatedStorage, RunService, Workspace } from "@rbxts/servic
 import { Board, COURSE_WIDTH, CourseSpec, HELD, RuleOptions, STEP_SECONDS, channelOpen, chunkGrid, laserOn, makeBoard } from "@haulbeam/seeded-chunk-grid";
 import { BARRIER_HEIGHT, RunSnapshot, WALL_HEIGHT, cellCentre } from "shared/daily/contract";
 import { courseGrid, staticBlocks } from "shared/daily/layout";
-import { DERELICT_PAINT, ROOM_LIGHT, WALL_STRIP, roomLightAt, wallStrip } from "shared/daily/lighting";
+import {
+	DERELICT_PAINT,
+	ROOM_LIGHT,
+	ROOM_LIGHT_TINT,
+	WALL_BAND,
+	WALL_STRIP,
+	accentForRoom,
+	mixHex,
+	roomLightAt,
+	wallRunsByRoom,
+	wallStrip,
+} from "shared/daily/lighting";
 import { isLite, onLiteChanged } from "client/settings/lite";
 import { setInterior } from "./ZoneLook";
 
@@ -111,15 +124,20 @@ export function createDailyLocalWorld(): DailyLocalWorld {
 		setInterior(false);
 	}
 
-	/** Lit strips along the wall tops, from the same layout the server builds the walls from. */
+	/** The course's wall blocks, cut at room boundaries so each piece takes its room's accent. */
+	function wallRuns(s: CourseSpec) {
+		return wallRunsByRoom(staticBlocks(courseGrid(s, COURSE_WIDTH)).wall, s.chunks);
+	}
+
+	/** Lit strips along the wall tops, in each room's accent glow. */
 	function drawWallStrips(s: CourseSpec, parent: Instance) {
 		const strips = new Instance("Folder");
 		strips.Name = "WallStrips";
-		const color = Color3.fromHex(WALL_STRIP.colorHex);
-		for (const r of staticBlocks(courseGrid(s, COURSE_WIDTH)).wall) {
+		for (const r of wallRuns(s)) {
 			const a = cellCentre(slot, r.x, r.y);
 			const b = cellCentre(slot, r.x + r.w - 1, r.y + r.h - 1);
 			const strip = wallStrip(r.w, r.h);
+			const color = Color3.fromHex(accentForRoom(r.room).glowHex);
 			const p = part("WallStrip", new Vector3(strip.sizeX, WALL_STRIP.thickness, strip.sizeZ), new Vector3((a.x + b.x) / 2, a.y + WALL_HEIGHT + WALL_STRIP.thickness / 2, (a.z + b.z) / 2), color, strips);
 			p.Material = Enum.Material.Neon;
 			p.Transparency = WALL_STRIP.transparency;
@@ -131,8 +149,37 @@ export function createDailyLocalWorld(): DailyLocalWorld {
 		strips.Parent = parent;
 	}
 
+	/**
+	 * Each room's painted accents (in Lite too): its wall tops tinted toward the accent and a band
+	 * round its walls just under the top. Plain painted parts, no Neon, no shadows.
+	 */
+	function drawWallAccents(s: CourseSpec, parent: Instance) {
+		const accents = new Instance("Folder");
+		accents.Name = "WallAccents";
+		const wb = WALL_BAND;
+		for (const r of wallRuns(s)) {
+			const a = cellCentre(slot, r.x, r.y);
+			const b = cellCentre(slot, r.x + r.w - 1, r.y + r.h - 1);
+			const accent = accentForRoom(r.room);
+			const cx = (a.x + b.x) / 2;
+			const cz = (a.z + b.z) / 2;
+			const sx = r.w * 4;
+			const sz = r.h * 4;
+			const cap = part("WallCap", new Vector3(sx, wb.capThickness, sz), new Vector3(cx, a.y + WALL_HEIGHT + wb.capThickness / 2, cz), Color3.fromHex(mixHex(DERELICT_PAINT.wallHex, accent.paintHex, wb.capTint)), accents);
+			const band = part("WallBand", new Vector3(sx + wb.inset * 2, wb.height, sz + wb.inset * 2), new Vector3(cx, a.y + WALL_HEIGHT - wb.fromTop - wb.height / 2, cz), Color3.fromHex(accent.paintHex), accents);
+			for (const p of [cap, band]) {
+				p.Material = Enum.Material.SmoothPlastic;
+				p.CanCollide = false;
+				p.CanQuery = false;
+				p.CanTouch = false;
+				p.CastShadow = false;
+			}
+		}
+		accents.Parent = parent;
+	}
+
 	/** One light over the current room, above the walls so it never blinds the camera. */
-	function drawRoomLight(c: CourseSpec["chunks"][number], parent: Instance) {
+	function drawRoomLight(c: CourseSpec["chunks"][number], room: number, parent: Instance) {
 		const at = roomLightAt(c.x0, c.y0, c.w, c.h, (x, y) => cellCentre(slot, x, y), WALL_HEIGHT);
 		const holder = part("RoomLight", new Vector3(1, 1, 1), new Vector3(at.x, at.y, at.z), COLORS.bridge, parent);
 		holder.Transparency = 1;
@@ -141,7 +188,7 @@ export function createDailyLocalWorld(): DailyLocalWorld {
 		holder.CanTouch = false;
 		holder.CastShadow = false;
 		const light = new Instance("PointLight");
-		light.Color = Color3.fromHex(ROOM_LIGHT.colorHex);
+		light.Color = Color3.fromHex(mixHex(ROOM_LIGHT.colorHex, accentForRoom(room).glowHex, ROOM_LIGHT_TINT));
 		light.Brightness = ROOM_LIGHT.brightness;
 		light.Range = ROOM_LIGHT.range;
 		light.Shadows = false;
@@ -157,7 +204,7 @@ export function createDailyLocalWorld(): DailyLocalWorld {
 		roomFolder?.FindFirstChild("RoomLight")?.Destroy();
 		if (lite) return;
 		drawWallStrips(spec, folder);
-		if (snapshot && roomFolder) drawRoomLight(spec.chunks[snapshot.chunk], roomFolder);
+		if (snapshot && roomFolder) drawRoomLight(spec.chunks[snapshot.chunk], snapshot.chunk, roomFolder);
 	});
 
 	function load(s: CourseSpec, courseSlot: number) {
@@ -168,6 +215,7 @@ export function createDailyLocalWorld(): DailyLocalWorld {
 		folder.Name = "DailyLocalWorld";
 		folder.Parent = Workspace;
 		setInterior(true);
+		drawWallAccents(s, folder);
 		if (!isLite()) drawWallStrips(s, folder);
 		boards = s.chunks.map((c) => makeBoard(chunkGrid(c)));
 		s.chunks.forEach((c, k) => {
@@ -234,7 +282,7 @@ export function createDailyLocalWorld(): DailyLocalWorld {
 		roomFolder.Name = "Room";
 		roomFolder.Parent = folder;
 		heldModel = undefined;
-		if (!isLite()) drawRoomLight(c, roomFolder);
+		if (!isLite()) drawRoomLight(c, s.chunk, roomFolder);
 		// Gates and gap barriers of this room follow the snapshot; other rooms stay closed.
 		spec.chunks.forEach((ch, k) => {
 			const b = boards[k];

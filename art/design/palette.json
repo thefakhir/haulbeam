@@ -152,5 +152,16 @@
     "rimDefault": "#3FF0FF",
     "fillDefault": "#2A1D5E",
     "bloomTint": "#FFFFFF"
+  },
+  "derelict": {
+    "_note": "Daily Derelict paint in Roblox (src/shared/daily/lighting.ts): hull walls and floor, and the per-room accents (glow for the wall-top Neon strips, paint for the bands and the wall-top tint).",
+    "wall": "#3A4152",
+    "floor": "#868A90",
+    "roomAccents": {
+      "amber": { "glow": "#C8841C", "paint": "#B7801E" },
+      "magenta": { "glow": "#B8369A", "paint": "#AD3A92" },
+      "rust": { "glow": "#C4562C", "paint": "#B5532E" },
+      "cyan": { "glow": "#2FA9B8", "paint": "#2A8E9C" }
+    }
   }
 }

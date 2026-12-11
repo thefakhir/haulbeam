@@ -1,6 +1,8 @@
 // Client-side look of the docks:
-// - the reboot reveal (bible 6.6): parts snap in over 1.2 s in reveal order, the eyes flick on at
-//   1.4 s, the name card slides up at 1.6 s in the rarity colour;
+// - the reboot reveal (bible 6.6, timeline in shared/fleet/rebootLook): the wreck settles onto the
+//   pad (DockFlight), then the bot's parts fly in from above and around and click together, the
+//   eyes light with a burst of the rarity colour, and the name card comes up and holds; the bot
+//   is hidden from the moment it appears until its parts fly in;
 // - idle breathing (±0.15 stud bob, 2-3 s period, offset per bot) for docks within
 //   dock.idleRadiusStuds of the camera, moved with Workspace:BulkMoveTo; dock.liteIdleHz in Lite;
 // - beyond that radius the dock's bots stay as they are, standing still, with no rarity extras
@@ -26,17 +28,13 @@ import {
 	PLOT_ATTR,
 } from "shared/fleet/contract";
 import { DIM_EYE_HEX } from "@haulbeam/primitive-bot-grammar";
+import { glowSafeHex } from "shared/art/style";
+import { REBOOT_TIMELINE, REVEAL_FRESH_SECONDS, partStartAt } from "shared/fleet/rebootLook";
 import { COLORS, uiFont } from "../ui/theme";
 import { LiteMode } from "./LiteMode";
 import { applyMutationLook } from "./MutationLook";
 import { AppliedLook, applyRarityLook } from "./RarityLook";
 
-const SNAP_SECONDS = 1.2;
-const EYES_AT = 1.4;
-const CARD_AT = 1.6;
-const CARD_SECONDS = 2.6;
-/** A reboot older than this when the client first sees the bot is not replayed. */
-const REVEAL_FRESH_SECONDS = 3;
 const BOB_STUDS = 0.15;
 const NEAR_CHECK_SECONDS = 0.5;
 
@@ -92,8 +90,8 @@ function nameCard(model: Model): void {
 	const row = modelOf(modelId);
 	const gui = new Instance("BillboardGui");
 	gui.Name = "RebootCard";
-	gui.Size = UDim2.fromOffset(220, 40);
-	gui.StudsOffsetWorldSpace = new Vector3(0, 3.2, 0);
+	gui.Size = UDim2.fromOffset(320, 52);
+	gui.StudsOffsetWorldSpace = new Vector3(0, 3.6, 0);
 	gui.AlwaysOnTop = true;
 	gui.LightInfluence = 0;
 	const label = new Instance("TextLabel");
@@ -103,18 +101,18 @@ function nameCard(model: Model): void {
 	label.Text = `${row.displayName} · ${r.displayName}`;
 	label.TextColor3 = Color3.fromHex(r.colorHex);
 	label.FontFace = uiFont(Enum.FontWeight.Bold);
-	label.TextSize = 20;
+	label.TextSize = 28;
 	label.TextTransparency = 1;
 	const stroke = new Instance("UIStroke");
 	stroke.Color = COLORS.textOnAccent;
-	stroke.Thickness = 1.5;
+	stroke.Thickness = 2;
 	stroke.Parent = label;
 	label.Parent = gui;
 	gui.Adornee = model.PrimaryPart;
 	gui.Parent = model.PrimaryPart;
 	const info = new TweenInfo(0.22, Enum.EasingStyle.Quart, Enum.EasingDirection.Out);
 	TweenService.Create(label, info, { Position: UDim2.fromScale(0, 0), TextTransparency: 0 }).Play();
-	task.delay(CARD_SECONDS, () => gui.Destroy());
+	task.delay(REBOOT_TIMELINE.cardHold, () => gui.Destroy());
 }
 
 /** True when the bot sits on the local player's own dock (they get the reveal card instead). */
@@ -154,9 +152,58 @@ function redoLook(bot: IdleBot, lite: boolean, budget: PulseBudget): void {
 	}
 }
 
-/** The reboot reveal for a bot that just docked. */
-function reveal(bot: IdleBot, onDone: () => void): void {
+/** The server time of the bot's reboot when that was moments ago (its reveal is still to play). */
+function freshReboot(model: Model): number | undefined {
+	const at = model.GetAttribute(BOT_ATTR.rebootAt);
+	if (!typeIs(at, "number") || at <= 0) return undefined;
+	return Workspace.GetServerTimeNow() - at < REVEAL_FRESH_SECONDS ? at : undefined;
+}
+
+/** The burst when the eyes light: a sphere of the rarity colour that swells and fades, and a light flash. */
+function burst(model: Model, lite: boolean): void {
+	const rarity = model.GetAttribute(BOT_ATTR.rarity);
+	const hex = isRarityId(rarity) ? glowSafeHex(rarityOf(rarity).colorHex) : "#3FF0FF";
+	const colour = Color3.fromHex(hex);
+	const [cf, size] = model.GetBoundingBox();
+	const reach = math.max(size.X, size.Y, size.Z);
+	const t = REBOOT_TIMELINE;
+	const info = new TweenInfo(t.burst, Enum.EasingStyle.Quad, Enum.EasingDirection.Out);
+	const ball = new Instance("Part");
+	ball.Name = "RebootBurst";
+	ball.Shape = Enum.PartType.Ball;
+	ball.Anchored = true;
+	ball.CanCollide = false;
+	ball.CanQuery = false;
+	ball.CanTouch = false;
+	ball.CastShadow = false;
+	ball.Material = Enum.Material.Neon;
+	ball.Color = colour;
+	ball.Transparency = 0.45;
+	ball.Size = Vector3.one.mul(reach * 0.6);
+	ball.CFrame = cf;
+	ball.Parent = Workspace;
+	TweenService.Create(ball, info, { Size: Vector3.one.mul(reach * 2.4), Transparency: 1 }).Play();
+	task.delay(t.burst + 0.05, () => ball.Destroy());
+	if (lite || !model.PrimaryPart) return;
+	const light = new Instance("PointLight");
+	light.Name = "RebootFlash";
+	light.Color = colour;
+	light.Brightness = 3;
+	light.Range = math.max(10, reach * 3);
+	light.Shadows = false;
+	light.Parent = model.PrimaryPart;
+	TweenService.Create(light, info, { Brightness: 0 }).Play();
+	task.delay(t.burst + 0.05, () => light.Destroy());
+}
+
+/**
+ * The reboot reveal for a bot that just docked, timed from its reboot (server time `at`): hidden
+ * while the wreck settles, then each part flies in from above and out from the bot's middle and
+ * clicks into place in reveal order, the eyes light with a burst, and the name card comes up.
+ */
+function reveal(bot: IdleBot, at: number, lite: boolean, onDone: () => void): void {
 	bot.revealing = true;
+	const t = REBOOT_TIMELINE;
 	const parts = bot.parts;
 	const orders = parts.map((p) => {
 		const o = p.GetAttribute(PART_REVEAL_ATTR);
@@ -170,34 +217,41 @@ function reveal(bot: IdleBot, onDone: () => void): void {
 	setHidden(parts, true);
 	const eyeColors = eyes.map((e) => e.Color);
 	for (const e of eyes) e.Color = Color3.fromHex(DIM_EYE_HEX);
+	// Seconds from now until a moment of the timeline (now if it has passed).
+	const after = (moment: number) => math.max(0, at + moment - Workspace.GetServerTimeNow());
+	const middle = bot.model.GetBoundingBox()[0].Position;
 
 	parts.forEach((p, i) => {
 		if (p.GetAttribute(PART_SLOT_ATTR) === "glow") return;
-		const at = maxOrder > 0 ? (orders[i] / maxOrder) * SNAP_SECONDS : 0;
-		task.delay(at, () => {
+		task.delay(after(partStartAt(orders[i], maxOrder)), () => {
 			if (!p.Parent) return;
 			const target = bot.base[i];
-			p.CFrame = target.add(new Vector3(0, 0.6, 0));
+			const out = target.Position.sub(middle).mul(new Vector3(1, 0, 1));
+			const spread = out.Magnitude > 0.05 ? out.Unit.mul(t.partSpread) : Vector3.zero;
+			p.CFrame = target.add(spread).add(new Vector3(0, t.partRise, 0));
 			p.LocalTransparencyModifier = 0;
-			TweenService.Create(p, new TweenInfo(0.12, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+			TweenService.Create(p, new TweenInfo(t.partMove, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
 				CFrame: target,
 			}).Play();
 		});
 	});
-	// The eyes show dim with the body, then flick on at 1.4 s.
-	task.delay(SNAP_SECONDS, () => setHidden(eyes, false));
-	task.delay(EYES_AT, () => {
+	// The eyes show dim once the body is together, then light with the burst.
+	task.delay(after(t.assembleAt + t.assembleSpan + t.partMove), () => setHidden(eyes, false));
+	task.delay(after(t.eyesAt), () => {
+		setHidden(eyes, false);
 		eyes.forEach((e, i) => {
 			if (!e.Parent) return;
 			e.Color = eyeColors[i];
-			e.Size = e.Size.mul(1.3);
-			TweenService.Create(e, new TweenInfo(0.18), { Size: e.Size.div(1.3) }).Play();
+			const size = e.Size;
+			e.Size = size.mul(t.eyePop);
+			TweenService.Create(e, new TweenInfo(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Size: size }).Play();
 		});
+		if (bot.model.Parent) burst(bot.model, lite);
 	});
-	task.delay(CARD_AT, () => {
+	task.delay(after(t.cardAt), () => {
 		if (!onOwnDock(bot.model)) nameCard(bot.model);
 	});
-	task.delay(CARD_AT + 0.2, () => {
+	task.delay(after(t.cardAt + 0.2), () => {
 		bot.revealing = false;
 		onDone();
 	});
@@ -229,13 +283,15 @@ export function startFleetView(lite: LiteMode): void {
 			far: false,
 		};
 		bots.set(model, bot);
-		const at = model.GetAttribute(BOT_ATTR.rebootAt);
-		if (typeIs(at, "number") && at > 0 && Workspace.GetServerTimeNow() - at < REVEAL_FRESH_SECONDS) {
+		const at = freshReboot(model);
+		if (at !== undefined) {
 			// The rarity look (shell, pulse, light) comes on once the bot has rebooted.
-			reveal(bot, () => {
+			reveal(bot, at, lite.isLite(), () => {
 				if (bots.get(model) === bot) redoLook(bot, lite.isLite(), budget);
 			});
 		} else {
+			// Shown as it is; undo the hiding of a reboot that went stale while its parts streamed in.
+			for (const p of parts) if (p.LocalTransparencyModifier === 1) p.LocalTransparencyModifier = 0;
 			redoLook(bot, lite.isLite(), budget);
 		}
 	};
@@ -248,10 +304,20 @@ export function startFleetView(lite: LiteMode): void {
 		const add = (child: Instance) => {
 			if (!child.IsA("Model")) return;
 			// Parts stream in with the model; wait for the first one, then for all of them (the
-			// server's PartCount), before reading the part list the looks, reveal and bob use.
+			// server's PartCount), before reading the part list the looks, reveal and bob use. A bot
+			// that just rebooted stays hidden meanwhile, so it never shows before the wreck settles.
+			const hiding = freshReboot(child) !== undefined;
+			let hide: RBXScriptConnection | undefined;
+			if (hiding) {
+				for (const d of child.GetDescendants()) if (d.IsA("BasePart")) d.LocalTransparencyModifier = 1;
+				hide = child.DescendantAdded.Connect((d) => {
+					if (d.IsA("BasePart")) d.LocalTransparencyModifier = 1;
+				});
+			}
 			task.spawn(() => {
 				if (child.PrimaryPart === undefined) child.GetPropertyChangedSignal("PrimaryPart").Wait();
 				waitForParts(child);
+				hide?.Disconnect();
 				if (child.Parent === folder) track(child);
 			});
 		};

@@ -16,11 +16,13 @@ const BAY_COLOR = Color3.fromRGB(0, 200, 255);
 
 /**
  * The shared central dock bay (slice 1). Each plot also has its own bay (shared/tow/bay); the
- * server and client check the boxes from there. The DockBay parts only show where they are.
+ * server and client check the boxes from there. The DockBay parts only mark where they are: they
+ * are invisible, because a see-through box around the bay read as a debug volume around the wreck
+ * (the bay's pad, gate and deck lines show players where to dock).
  */
 export const DOCK_BAY: BayVolume = CENTRAL_BAY;
 
-/** A see-through marker part for a dock bay box. Never collides, never queried. */
+/** An invisible marker part for a dock bay box. Never collides, never queried. */
 export function bayMarker(bay: BayVolume, parent: Instance): Part {
 	const c = bay.centre;
 	const h = bay.halfSize;
@@ -29,7 +31,7 @@ export function bayMarker(bay: BayVolume, parent: Instance): Part {
 	marker.CanQuery = false;
 	marker.CanTouch = false;
 	marker.CastShadow = false;
-	marker.Transparency = 0.88;
+	marker.Transparency = 1;
 	return marker;
 }
 

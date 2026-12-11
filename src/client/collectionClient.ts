@@ -11,6 +11,7 @@ import { weatherRollTableSource } from "shared/weather/rollSource";
 import { activeWeatherAt } from "shared/weather/schedule";
 import { ART_IMAGES, ArtImageKey } from "shared/generated/art";
 import { ATTR_READY, REMOTES_FOLDER } from "shared/tow/contract";
+import { REBOOT_TIMELINE } from "shared/fleet/rebootLook";
 import type { ModelId } from "shared/content/generatedCollection";
 import { buildPortrait, canPortrait } from "./registry/viewports";
 import { isLite } from "./settings/lite";
@@ -22,8 +23,6 @@ import { registerMenu } from "./ui/MenuRail";
 import { createOddsViewer } from "./ui/OddsViewer";
 import { RevealCard, createRevealCard } from "./ui/RevealCard";
 
-/** The card slides up with the bot's name, 1.6 s into the reboot (bible 6.6). */
-const CARD_AT = 1.6;
 
 /** How often an open odds viewer checks whether the weather or the zone changed under it. */
 const ODDS_WATCH_SECONDS = 1;
@@ -115,7 +114,8 @@ export function startCollectionClient(): void {
 			const payload = parseRevealPayload(raw);
 			if (!payload) return;
 			const view = revealCardView(payload);
-			task.delay(CARD_AT, () => {
+			// The card slides up just after the eyes light (bible 6.6, shared/fleet/rebootLook).
+			task.delay(REBOOT_TIMELINE.cardAt, () => {
 				card?.destroy();
 				card = createRevealCard(gui, { view, portrait: portrait(payload.model) });
 			});
