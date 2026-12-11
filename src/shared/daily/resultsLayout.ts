@@ -4,7 +4,10 @@
 // fit, and kept clear of the Leave button. With today's board on it, the board goes under the
 // results, or beside them when that fits and keeps the text bigger (a phone held sideways), and
 // its scrolling list shrinks (to three rows at least) before the text or the card would scroll.
+// A wide card on a small screen reaches under the menu rail on the left (a phone held sideways):
+// `overRail` says so, and DailyHud then hides the rail while the card is up (through the rail).
 // Pure: no Roblox services.
+import { RAIL } from "shared/ui/menuRail";
 
 export const RESULTS_LAYOUT = {
 	/** The results column's width, and the board column's width beside it. */
@@ -22,6 +25,8 @@ export const RESULTS_LAYOUT = {
 	/** One board row, and the fewest rows the board list keeps. */
 	rowH: 22,
 	minRows: 3,
+	/** The menu rail's right edge, its open tab included (the rail is in the same HUD coordinates). */
+	railRight: RAIL.leftPx + RAIL.widthPx + RAIL.tabRoomPx,
 } as const;
 
 export interface ResultsLayoutInput {
@@ -48,6 +53,10 @@ export interface ResultsLayout {
 	readonly shownH: number;
 	/** True when even this layout does not fit and the card scrolls. */
 	readonly scroll: boolean;
+	/** The card's left edge on screen (it is centred across the view). */
+	readonly left: number;
+	/** True when the card reaches under the menu rail, so the rail must be hidden while it is up. */
+	readonly overRail: boolean;
 }
 
 interface Trial {
@@ -107,14 +116,18 @@ export function resultsLayout(i: ResultsLayoutInput): ResultsLayout {
 		}
 	}
 	const shownH = math.min(pick.cardH * pick.scale, pick.avail);
+	const cardW = columns === 1 ? L.cardW : L.cardW + L.gap + L.boardW;
+	const left = i.viewW / 2 - (cardW * pick.scale) / 2;
 	return {
 		columns,
 		scale: pick.scale,
-		cardW: columns === 1 ? L.cardW : L.cardW + L.gap + L.boardW,
+		cardW,
 		cardH: pick.cardH,
 		listH: pick.listH,
 		top: L.edge + math.max(0, (pick.avail - shownH) / 2),
 		shownH,
 		scroll: !pick.fits,
+		left,
+		overRail: left < L.railRight,
 	};
 }

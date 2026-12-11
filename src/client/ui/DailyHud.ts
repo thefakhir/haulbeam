@@ -13,13 +13,15 @@
 // meter and the first-session guide step aside while DailyRunning is set). The menu rail keeps the
 // left edge, so the debug overlay goes bottom right, above Reset and Leave. A menu panel opened
 // during the run covers the top centre, so the run panel (with the race standing), BOLT-9's line
-// and the debug overlay step aside while a menu is open (as the Drive meter does); the results
-// card is narrow enough to clear the rail.
+// and the debug overlay step aside while a menu is open (as the Drive meter does).
 // The results card (the legibility pass): when it comes up, the run panel, BOLT-9's line, the
 // debug overlay, the refusal line and the Reset button go away, a dim covers the whole view (the
 // top bar inset too, darker at the top where the course ends in the void) and the 3D view behind
 // it blurs (not in Lite), so nothing shows through or around the card. The card is centred and
 // scaled by shared/daily/resultsLayout, with today's board under the results or beside them.
+// When the card is wide enough to reach under the menu rail (a phone held sideways), the rail
+// hides while the card is up (MenuRail.setRailHidden) and comes back when the HUD goes. The
+// rare-catch feed steps aside while the dim is up (ui/RareFeed looks for ResultsScrim).
 import { GuiService, Players, RunService, Workspace } from "@rbxts/services";
 import { isLite } from "client/settings/lite";
 import { CourseSpec } from "@haulbeam/seeded-chunk-grid";
@@ -29,7 +31,7 @@ import { resultDetailLines, resultHeadline } from "shared/daily/results";
 import { BoardPayload, boardHeadLines, boardRowText } from "shared/daily/board";
 import { ShareButton, ShareKind } from "shared/daily/share";
 import { RESULTS_LAYOUT, resultsLayout } from "shared/daily/resultsLayout";
-import { onMenuChange } from "./MenuRail";
+import { onMenuChange, setRailHidden } from "./MenuRail";
 import { COLORS, uiFont } from "./theme";
 
 /** Top of the run panel: under the Scrap counter (y 8, 64 tall) with a gap. */
@@ -54,7 +56,7 @@ export interface DailyHud {
 }
 
 const LINE_SECONDS = 5;
-/** The results card's width: narrow enough to clear the menu rail on a small screen. */
+/** The results column's width (the card is wider with today's board beside it). */
 const RESULTS_W = RESULTS_LAYOUT.cardW;
 /** Where the results card's lines start (under the title, the large time and BOLT-9's time), and their step. */
 const CARD_LINES_TOP = 154;
@@ -167,6 +169,8 @@ export function createDailyHud(onReset: () => void, onLeave: () => void, onShare
 	let boardListH = 0;
 	/** True once the run has finished: the run HUD has gone and the results card is up. */
 	let finished = false;
+	/** True while this HUD has hidden the menu rail for a wide results card. */
+	let railHidden = false;
 	let resetButton: TextButton | undefined;
 	let blur: BlurEffect | undefined;
 	let resizeConn: RBXScriptConnection | undefined;
@@ -237,6 +241,11 @@ export function createDailyHud(onReset: () => void, onLeave: () => void, onShare
 		if (!gui || !card) return;
 		const size = hudSize();
 		const lay = resultsLayout({ viewW: size.X, viewH: size.Y, resultsH, boardHeadsH, boardListH });
+		// Again on every layout, so turning the phone or resizing the window brings the rail back.
+		if (lay.overRail !== railHidden) {
+			railHidden = lay.overRail;
+			setRailHidden(railHidden);
+		}
 		const c = card;
 		c.Size = UDim2.fromOffset(lay.cardW, lay.cardH);
 		if (boardSection) {
@@ -286,6 +295,10 @@ export function createDailyHud(onReset: () => void, onLeave: () => void, onShare
 		boardHeadsH = 0;
 		boardListH = 0;
 		finished = false;
+		if (railHidden) {
+			railHidden = false;
+			setRailHidden(false);
+		}
 		resetButton = undefined;
 		blur?.Destroy();
 		blur = undefined;

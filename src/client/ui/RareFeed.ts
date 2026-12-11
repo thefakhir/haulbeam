@@ -5,7 +5,8 @@
 // feed_click. Lines are plain text (RichText off): they come from preset templates.
 // The menu panels (ui/MenuRail) and the first-time guide (ui/TutorialGuide) reach the top right on
 // most screens, so the feed steps aside while a menu is open or the guide shows, like the Drive
-// meter does.
+// meter does. It also steps aside while the Daily Derelict results card is up (its dim,
+// ResultsScrim in ui/DailyHud), where it would cover today's board.
 import { Players, RunService } from "@rbxts/services";
 import { FeedLine } from "shared/feed/feed";
 import { rarityOf } from "shared/collection/catalog";
@@ -17,6 +18,9 @@ const LINE_HEIGHT = 22;
 const PAD = 8;
 /** Name of the first-time guide's panel (ui/TutorialGuide), in another ScreenGui. */
 const GUIDE_PANEL_NAME = "TutorialGuide";
+/** The dim under the Daily Derelict results card (ui/DailyHud), in another ScreenGui. */
+const RESULTS_GUI_NAME = "DailyHud";
+const RESULTS_DIM_NAME = "ResultsScrim";
 
 export interface RareFeedPanel {
 	set(allowed: boolean, lines: ReadonlyArray<FeedLine>): void;
@@ -70,8 +74,12 @@ export function createRareFeedPanel(gui: ScreenGui, onClick: () => void): RareFe
 		}
 		return guide !== undefined && guide.Visible;
 	};
+	const resultsUp = (): boolean => {
+		const playerGui = Players.LocalPlayer.FindFirstChildOfClass("PlayerGui");
+		return playerGui?.FindFirstChild(RESULTS_GUI_NAME)?.FindFirstChild(RESULTS_DIM_NAME) !== undefined;
+	};
 	const updateVisible = () => {
-		panel.Visible = shown && current.size() > 0 && !menuOpen && !guideShowing();
+		panel.Visible = shown && current.size() > 0 && !menuOpen && !guideShowing() && !resultsUp();
 	};
 
 	function draw(): void {
@@ -112,6 +120,15 @@ export function createRareFeedPanel(gui: ScreenGui, onClick: () => void): RareFe
 		menuOpen = id !== undefined;
 		updateVisible();
 	});
+	// The results dim comes and goes with the Daily HUD: step aside the moment it does.
+	const playerGui = Players.LocalPlayer.FindFirstChildOfClass("PlayerGui");
+	if (playerGui) {
+		const onDim = (d: Instance) => {
+			if (d.Name === RESULTS_DIM_NAME) task.defer(updateVisible);
+		};
+		playerGui.DescendantAdded.Connect(onDim);
+		playerGui.DescendantRemoving.Connect(onDim);
+	}
 	// The guide shows and hides on its own; check it a few times a second.
 	let acc = 0;
 	RunService.Heartbeat.Connect((dt) => {

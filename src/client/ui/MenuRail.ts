@@ -21,6 +21,9 @@
 //   ("right"); "none" leaves it where it is. A placed panel is parented to a ScreenGui (or a
 //   full-screen frame) with IgnoreGuiInset off, and the rail scales it down to clear the Scrap
 //   counter and the tension bar on small screens.
+// - setRailHidden(true) closes the open menu and hides the rail, for a full-screen moment that
+//   needs the left edge (the Daily Derelict results card on a phone held sideways); false brings
+//   it back.
 import { ContextActionService, GuiService, Players, TweenService, UserInputService } from "@rbxts/services";
 import {
 	closeHint,
@@ -425,6 +428,16 @@ export function onMenuChange(fn: (open: string | undefined) => void): void {
 /** The rail button of a registered menu, if it has one (the first-time guide points at it). */
 export function menuButton(id: string): TextButton | undefined {
 	return menus.get(id)?.button;
+}
+
+/**
+ * Hides the rail (and closes the open menu) while a full-screen card needs the left edge, or
+ * shows it again. Safe to call repeatedly; only the rail writes its own Visible.
+ */
+export function setRailHidden(hidden: boolean): void {
+	const frame = ensureRail();
+	if (hidden) apply(closeMenu(current));
+	frame.Visible = !hidden;
 }
 
 /** The id of the open menu, if any (for tests and the play test). */

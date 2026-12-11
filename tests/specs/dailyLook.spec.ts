@@ -181,6 +181,33 @@ describe("results card layout", (it) => {
 			if (right > w - L.leaveW) expect(lay.top + lay.cardH * lay.scale <= h - L.leaveH + 0.5).toBe(true);
 		}
 	});
+	it("says when the card reaches under the menu rail, and never says so when it is clear", () => {
+		// The rail's buttons and open tab run from x 5 to x 178, in the same HUD coordinates.
+		expect(L.railRight).toBe(178);
+		// An iPhone 17 Pro held sideways: a 750x381 viewport, 323 px under the top bar inset.
+		const phone = resultsLayout({ viewW: 750, viewH: 381 - 58, resultsH, boardHeadsH, boardListH });
+		expect(phone.columns).toBe(2);
+		expect(fitsIn(phone, 381 - 58)).toBe(true);
+		expect(phone.left < L.railRight).toBe(true);
+		expect(phone.overRail).toBe(true);
+		// The card is centred across the view, so its left edge is what the rail would cover.
+		expect(phone.left).toBe(750 / 2 - (phone.cardW * phone.scale) / 2);
+		for (const [w, h] of [
+			[667, 375 - 36],
+			[750, 381 - 58],
+			[844, 390 - 36],
+			[915, 412 - 36],
+			[1280, 684],
+			[1920, 1020],
+		]) {
+			const lay = resultsLayout({ viewW: w, viewH: h, resultsH, boardHeadsH, boardListH });
+			// Either the card stays right of the rail, or the layout asks for the rail to go.
+			expect(lay.overRail).toBe(lay.left < L.railRight);
+			if (!lay.overRail) expect(lay.left >= L.railRight).toBe(true);
+		}
+		// A desktop screen keeps the rail: the card is clear of it.
+		expect(resultsLayout({ viewW: 1280, viewH: 684, resultsH, boardHeadsH, boardListH }).overRail).toBe(false);
+	});
 	it("puts the whole card on a phone held upright, in one column", () => {
 		const lay = resultsLayout({ viewW: 375, viewH: 667 - 48, resultsH, boardHeadsH, boardListH });
 		expect(lay.columns).toBe(1);
