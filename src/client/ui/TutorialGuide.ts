@@ -12,7 +12,9 @@
 //   tows:        how many tows are left, and a beacon over the airlock.
 //   done:        right after the airlock unseals, a short "unsealed" message; then nothing, ever.
 // Glass panel and type from the UI theme; the text scales down on small screens but never
-// below the phone minimum.
+// below the phone minimum. On short screens (shared/ui/touchLayout) the panel is a compact strip
+// under the tension bar, kept off the top-left MENU corner; it drops its hint line while the
+// CAPACITOR prompt is up and steps aside while the reveal card is up, so it covers neither.
 
 import { Players, RunService, TweenService, UserInputService, Workspace } from "@rbxts/services";
 import { LOOK_NAME } from "shared/art/attach";
@@ -34,19 +36,22 @@ import {
 	tutorialPrompt,
 	wantsRare,
 } from "shared/tutorial/steps";
+import { GUIDE, GuideMode, guideMode, guideRect, isShort } from "shared/ui/touchLayout";
+import { touchScreen } from "./BeamButton";
 import { menuButton, onMenuChange } from "./MenuRail";
-import { COLORS, MIN_TEXT_PX, TYPE_SIZE, glassPanel, uiFont } from "./theme";
+import { COLORS, MIN_TEXT_PX, SPACE, TYPE_SIZE, glassPanel, uiFont } from "./theme";
 
 /** Seconds the "unsealed" message stays. */
 const UNSEALED_SECONDS = 6;
 /** Seconds between target refreshes for the highlight. */
 const TARGET_REFRESH_SECONDS = 0.2;
-const PANEL_MAX_WIDTH = 620;
-/** Below the tension bar (TensionBar sits at 80 px, 30 px tall). */
-const PANEL_TOP_PX = 120;
-const PANEL_HEIGHT_PX = 100;
 /** Bottom edge of the guide panel; the retire banner sits below it so the two never overlap. */
-export const GUIDE_PANEL_BOTTOM_PX = PANEL_TOP_PX + PANEL_HEIGHT_PX;
+export const GUIDE_PANEL_BOTTOM_PX = GUIDE.topPx + GUIDE.heightPx;
+/** The CAPACITOR prompt (ui/CapacitorPrompt) and the reveal card (ui/RevealCard), in other ScreenGuis. */
+const CAPACITOR_GUI_NAME = "HaulbeamTrainingHud";
+const CAPACITOR_PANEL_NAME = "CapacitorPrompt";
+const REVEAL_GUI_NAME = "HaulbeamCollectionHud";
+const REVEAL_CARD_NAME = "RevealCard";
 const BEACON_HEIGHT = 60;
 /** Gap between the UPGRADES rail button's right edge and the arrow. */
 const ARROW_GAP_PX = 14;
@@ -138,19 +143,36 @@ export function startTutorialGuide(gui: ScreenGui, deps: TutorialGuideDeps): voi
 
 	const panel = glassPanel("TutorialGuide", gui);
 	// Top centre, under the Scrap counter and the tension bar: clear of the touch thumbstick
-	// (bottom left), the jump and BEAM buttons (bottom right) and the "+1" toast.
-	panel.AnchorPoint = new Vector2(0.5, 0);
-	panel.Position = new UDim2(0.5, 0, 0, PANEL_TOP_PX);
-	panel.Size = new UDim2(0.9, 0, 0, PANEL_HEIGHT_PX);
+	// (bottom left), the jump and BEAM buttons (bottom right) and the "+1" toast. Placed by layout().
 	panel.Visible = false;
-	const widthLimit = new Instance("UISizeConstraint");
-	widthLimit.MaxSize = new Vector2(PANEL_MAX_WIDTH, math.huge);
-	widthLimit.Parent = panel;
+	const padding = panel.FindFirstChildOfClass("UIPadding");
 	const title = label("Title", panel, TYPE_SIZE.cardTitle + 4, Enum.FontWeight.Heavy, COLORS.textPrimary);
-	title.Size = new UDim2(1, 0, 0.55, 0);
 	const hint = label("Hint", panel, TYPE_SIZE.body, Enum.FontWeight.SemiBold, COLORS.textSecondary);
-	hint.Size = new UDim2(1, 0, 0.45, 0);
-	hint.Position = UDim2.fromScale(0, 0.55);
+	const touch = UserInputService.TouchEnabled;
+	let mode: GuideMode = "full";
+
+	/** Places the panel for the screen and the mode (shared/ui/touchLayout). */
+	function layout() {
+		const screen = touchScreen(gui, touch);
+		const r = guideRect(screen, mode === "hidden" ? "full" : mode);
+		if (r === undefined) return;
+		panel.Position = UDim2.fromOffset(r.x, r.y);
+		panel.Size = UDim2.fromOffset(r.w, r.h);
+		const short = isShort(screen);
+		if (padding !== undefined) {
+			const p = new UDim(0, short ? GUIDE.shortPadPx : SPACE.panelPadding);
+			padding.PaddingTop = p;
+			padding.PaddingBottom = p;
+			padding.PaddingLeft = new UDim(0, short ? GUIDE.shortPadPx * 2 : SPACE.panelPadding);
+			padding.PaddingRight = padding.PaddingLeft;
+		}
+		// Title over hint; the compact strip gives the hint more room, the title-only strip none.
+		const split = mode === "titleOnly" ? 1 : short ? 0.45 : 0.55;
+		title.Size = new UDim2(1, 0, split, 0);
+		hint.Size = new UDim2(1, 0, 1 - split, 0);
+		hint.Position = UDim2.fromScale(0, split);
+	}
+	layout();
 
 	// The arrow at the UPGRADES button in the upgrade step: a glyph only (the price is in the
 	// hint), so it stays clear of the guide panel, which sits at the same height as the button.
@@ -205,11 +227,30 @@ export function startTutorialGuide(gui: ScreenGui, deps: TutorialGuideDeps): voi
 	let menuOpen = false;
 	const inDaily = (): boolean => player.GetAttribute(DAILY_ATTR.running) === true;
 	function show(prompt: TutorialPrompt | undefined) {
-		panel.Visible = prompt !== undefined && !menuOpen && !inDaily();
+		panel.Visible = prompt !== undefined && !menuOpen && !inDaily() && mode !== "hidden";
 		if (prompt === undefined) return;
 		title.Text = prompt.title;
 		hint.Text = prompt.hint;
-		hint.Visible = prompt.hint !== "";
+		hint.Visible = prompt.hint !== "" && mode === "full";
+	}
+
+	/** The CAPACITOR prompt and the reveal card, which the guide must not cover on short screens. */
+	function othersUp(): [boolean, boolean] {
+		const playerGui = player.FindFirstChildOfClass("PlayerGui");
+		const prompt = playerGui?.FindFirstChild(CAPACITOR_GUI_NAME)?.FindFirstChild(CAPACITOR_PANEL_NAME);
+		const capacitorUp = prompt !== undefined && prompt.IsA("GuiObject") && prompt.Visible;
+		const revealUp = playerGui?.FindFirstChild(REVEAL_GUI_NAME)?.FindFirstChild(REVEAL_CARD_NAME) !== undefined;
+		return [capacitorUp, revealUp];
+	}
+
+	/** Picks the mode for the screen and what else is up; re-places and redraws on a change. */
+	function updateMode(force = false) {
+		const [capacitorUp, revealUp] = othersUp();
+		const want = guideMode(touchScreen(gui, touch), capacitorUp, revealUp);
+		if (want === mode && !force) return;
+		mode = want;
+		layout();
+		render();
 	}
 
 	/** Shows one beacon (or none); a new key replaces the old one. */
@@ -298,7 +339,17 @@ export function startTutorialGuide(gui: ScreenGui, deps: TutorialGuideDeps): voi
 	player.GetAttributeChangedSignal(FIRST_SESSION_ATTR.upgradeCost).Connect(render);
 	player.GetAttributeChangedSignal(FIRST_SESSION_ATTR.airlock).Connect(render);
 	UserInputService.LastInputTypeChanged.Connect(render);
+	gui.GetPropertyChangedSignal("AbsoluteSize").Connect(() => updateMode(true));
 	read();
+
+	// The prompt and the card come and go in other ScreenGuis; check a few times a second.
+	let nextModeCheck = 0;
+	RunService.Heartbeat.Connect(() => {
+		const now = os.clock();
+		if (now < nextModeCheck) return;
+		nextModeCheck = now + TARGET_REFRESH_SECONDS;
+		updateMode();
+	});
 
 	let nextRefresh = 0;
 	let wasTowing = false;

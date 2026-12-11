@@ -170,6 +170,17 @@ describe("tutorialPrompt", (it) => {
 		expect(tutorialPrompt("rare", "keyboard", { towing: true, beamPower: 1, towsDocked: 1 })?.title).toBe("Heavy! Walk slowly");
 		expect(has(tutorialPrompt("rare", "touch")?.hint, "Tap BEAM")).toBe(true);
 	});
+	it("points at the highlighted wreck, never at a colour the Rare's body does not have", () => {
+		const idle = { towing: false, beamPower: WALL, towsDocked: 1 };
+		for (const step of ["rare", "rare_tow"] as TutorialStep[]) {
+			for (const input of ["keyboard", "touch"] as const) {
+				const hint = tutorialPrompt(step, input, idle)?.hint;
+				expect(has(hint, "near the glowing wreck")).toBe(true);
+				expect(has(hint, "purple")).toBe(false);
+				expect(has(hint, input === "touch" ? "Tap BEAM" : "Press E or click")).toBe(true);
+			}
+		}
+	});
 	it("shows the Beam Power toward the wall at the Capacitor", () => {
 		const p = tutorialPrompt("capacitor", "keyboard", { towing: false, beamPower: 3, towsDocked: 1 });
 		expect(has(p?.hint, `Beam Power 3/${WALL}`)).toBe(true);
