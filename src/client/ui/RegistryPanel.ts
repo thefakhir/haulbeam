@@ -9,7 +9,9 @@
 // Everything shown comes from shared/registry/view; this file lays it out. Portraits come from
 // the cache (client/registry/viewports), built for the visible page only; in Lite mode, or before
 // a mesh loads, a card shows the family emblem instead. The menu rail (MenuRail.ts) shows and
-// hides the panel, places and scales it, and adds its X.
+// hides the panel, places and scales it, and adds its X. On a short screen the rail cuts the
+// panel short instead of shrinking it past reading: the header stays, and the tabs, the cards
+// and the footer with the wear buttons scroll under it.
 import { familyOf } from "shared/collection/catalog";
 import { imageUri } from "shared/art/loadPlan";
 import { COSMETICS, CosmeticId, CosmeticSlot, REGISTRY_PAGES } from "shared/content/generatedRegistry";
@@ -25,6 +27,7 @@ import {
 	stretchPage,
 } from "shared/registry/view";
 import { PortraitCache, emblemImage } from "../registry/viewports";
+import { setScrollFit } from "./MenuRail";
 import { COLORS, GLASS_TRANSPARENCY, RADIUS, SPACE, TYPE_SIZE, button, corner, stroke, titleFont, uiFont } from "./theme";
 
 /** Panel size at the 1080 px reference height; a UIScale fits it to small screens. */
@@ -36,9 +39,17 @@ const NOTCH_PX = 14;
 const CARD_SCALE = 0.625;
 const CARD_W = 192 * CARD_SCALE;
 const CARD_H = 240 * CARD_SCALE;
-const TAB_H = 40;
+/** Tabs and wear buttons are tall enough to land at about 44 px on a phone held sideways. */
+const TAB_H = 52;
+const WEAR_H = 52;
 const HEADER_H = 64;
 const FOOTER_H = 72;
+/** Everything under the header scrolls; this tall at full size. */
+const SCROLL_H = HEIGHT - HEADER_H;
+const BODY_Y = TAB_H + 12;
+const BODY_H = SCROLL_H - BODY_Y - FOOTER_H;
+/** The least height worth drawing: the header, the tabs and part of the cards. */
+const MIN_H = HEADER_H + TAB_H + 100;
 /** Behind an unseen model's black silhouette: the disabled-text tone, about 4:1 against black. */
 const SILHOUETTE_PLATE = COLORS.textDisabled;
 
@@ -83,17 +94,23 @@ function text(parent: Instance, value: string, size: number, weight: Enum.FontWe
 }
 
 /** The 45-degree cut of the top-right corner: a gradient that turns fully transparent there. */
-function notch(target: Instance, width: number, height: number): void {
-	const t = notchGradientPoint(width, height, NOTCH_PX);
+function notch(target: Instance, width: number, height: number): UIGradient {
 	const g = new Instance("UIGradient");
 	g.Rotation = -45;
+	setNotch(g, width, height);
+	g.Parent = target;
+	return g;
+}
+
+/** Points the cut at the rect's size; the panel's height changes when the rail cuts it short. */
+function setNotch(g: UIGradient, width: number, height: number): void {
+	const t = notchGradientPoint(width, height, NOTCH_PX);
 	g.Transparency = new NumberSequence([
 		new NumberSequenceKeypoint(0, 0),
 		new NumberSequenceKeypoint(math.max(0, t - 0.001), 0),
 		new NumberSequenceKeypoint(t, 1),
 		new NumberSequenceKeypoint(1, 1),
 	]);
-	g.Parent = target;
 }
 
 function frameImage(key: string | undefined): string {
@@ -121,8 +138,7 @@ export function createRegistryPanel(parent: Instance, props: RegistryPanelProps)
 	frame.BorderSizePixel = 0;
 	corner(RADIUS.panel, frame);
 	const edge = stroke(COLORS.stroke, frame);
-	notch(frame, WIDTH, HEIGHT);
-	notch(edge, WIDTH, HEIGHT);
+	const cuts = [notch(frame, WIDTH, HEIGHT), notch(edge, WIDTH, HEIGHT)];
 	// The menu rail places the panel, scales it to fit the screen and adds its X (top right).
 
 	// Header: title and overall progress.
@@ -135,13 +151,34 @@ export function createRegistryPanel(parent: Instance, props: RegistryPanelProps)
 	overall.Position = UDim2.fromOffset(SPACE.panelPadding, 40);
 	overall.Size = new UDim2(1, -120, 0, 20);
 
+	// Under the header everything scrolls when the rail cuts the panel short.
+	const scroll = new Instance("ScrollingFrame");
+	scroll.Name = "Scroll";
+	scroll.BackgroundTransparency = 1;
+	scroll.BorderSizePixel = 0;
+	scroll.Position = UDim2.fromOffset(0, HEADER_H);
+	scroll.Size = new UDim2(1, 0, 1, -HEADER_H);
+	scroll.CanvasSize = UDim2.fromOffset(0, SCROLL_H);
+	scroll.ScrollingDirection = Enum.ScrollingDirection.Y;
+	scroll.ScrollBarThickness = 6;
+	scroll.ScrollBarImageColor3 = COLORS.strokeHi;
+	scroll.Parent = frame;
+	setScrollFit(frame, {
+		natural: () => new Vector2(WIDTH, HEIGHT),
+		minHeight: MIN_H,
+		onFit: (h) => {
+			frame.Size = UDim2.fromOffset(WIDTH, h);
+			for (const g of cuts) setNotch(g, WIDTH, h);
+		},
+	});
+
 	// Tabs: one per family page (emblem and count), then the stretch pages.
 	const tabs = new Instance("Frame");
 	tabs.Name = "Tabs";
 	tabs.BackgroundTransparency = 1;
-	tabs.Position = UDim2.fromOffset(SPACE.panelPadding, HEADER_H);
+	tabs.Position = UDim2.fromOffset(SPACE.panelPadding, 0);
 	tabs.Size = new UDim2(1, -2 * SPACE.panelPadding, 0, TAB_H);
-	tabs.Parent = frame;
+	tabs.Parent = scroll;
 	const tabLayout = new Instance("UIListLayout");
 	tabLayout.FillDirection = Enum.FillDirection.Horizontal;
 	tabLayout.SortOrder = Enum.SortOrder.LayoutOrder;
@@ -151,17 +188,16 @@ export function createRegistryPanel(parent: Instance, props: RegistryPanelProps)
 	const body = new Instance("Frame");
 	body.Name = "Body";
 	body.BackgroundTransparency = 1;
-	body.Position = UDim2.fromOffset(SPACE.panelPadding, HEADER_H + TAB_H + 12);
-	body.Size = new UDim2(1, -2 * SPACE.panelPadding, 1, -(HEADER_H + TAB_H + 12 + FOOTER_H));
-	body.Parent = frame;
+	body.Position = UDim2.fromOffset(SPACE.panelPadding, BODY_Y);
+	body.Size = new UDim2(1, -2 * SPACE.panelPadding, 0, BODY_H);
+	body.Parent = scroll;
 
 	const footer = new Instance("Frame");
 	footer.Name = "Footer";
 	footer.BackgroundTransparency = 1;
-	footer.AnchorPoint = new Vector2(0, 1);
-	footer.Position = new UDim2(0, SPACE.panelPadding, 1, -12);
+	footer.Position = UDim2.fromOffset(SPACE.panelPadding, SCROLL_H - FOOTER_H);
 	footer.Size = new UDim2(1, -2 * SPACE.panelPadding, 0, FOOTER_H - 12);
-	footer.Parent = frame;
+	footer.Parent = scroll;
 
 	function releasePortraits(): void {
 		for (const vf of inUse) vf.Parent = undefined;
@@ -197,7 +233,7 @@ export function createRegistryPanel(parent: Instance, props: RegistryPanelProps)
 				const icon = emblemImage(p.family, false);
 				if (icon) {
 					icon.Size = UDim2.fromOffset(26, 26);
-					icon.Position = UDim2.fromOffset(6, 7);
+					icon.Position = UDim2.fromOffset(6, (TAB_H - 26) / 2);
 					icon.Parent = tab;
 				}
 				if (p.rewarded) tab.TextColor3 = COLORS.success;
@@ -283,7 +319,7 @@ export function createRegistryPanel(parent: Instance, props: RegistryPanelProps)
 		const c = cosmeticOf(id);
 		const b = button(`Wear_${id}`, "", owned ? (worn ? "secondary" : "primary") : "secondary", parentFrame);
 		b.Position = UDim2.fromOffset(x, 4);
-		b.Size = UDim2.fromOffset(200, 48);
+		b.Size = UDim2.fromOffset(200, WEAR_H);
 		b.TextSize = TYPE_SIZE.label + 2;
 		if (!owned) {
 			b.Text = lockedText;
