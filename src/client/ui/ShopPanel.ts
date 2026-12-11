@@ -5,18 +5,24 @@
 // - A beam swatch is its main colour edged in its halo; a dock swatch is the deck colour with a
 //   ring in the ring colour.
 // Everything shown comes from shared/shop/view; this file lays it out. The menu rail
-// (MenuRail.ts) shows and hides the panel, adds its X and scales it to fit the screen.
+// (MenuRail.ts) shows and hides the panel, adds its X and scales it to fit the screen. On a short
+// screen it cuts the panel short instead of shrinking it past reading: the title stays and the
+// rows scroll.
 import { PassKey, ShopCosmeticId } from "shared/content/generatedShop";
 import { PRIVATE_SERVER_TEXT, PassRowView, PriceInfo, SwatchView, WornLooks, shopRows } from "shared/shop/view";
+import { setScrollFit } from "./MenuRail";
 import { COLORS, GLASS_TRANSPARENCY, RADIUS, SPACE, TYPE_SIZE, button, corner, stroke, titleFont, uiFont } from "./theme";
 
 /** Panel size at the 1080 px reference height; the menu rail scales it down on small screens. */
 const WIDTH = 720;
 const HEIGHT = 500;
 const HEADER_H = 56;
+/** The least height worth drawing: the title and most of a row. */
+const MIN_H = 210;
 const ROW_H = 176;
 const SWATCH_W = 150;
-const SWATCH_H = 92;
+/** Tall enough for a 50 px WEAR button, about 44 px on a phone held sideways. */
+const SWATCH_H = 100;
 
 export interface ShopState {
 	readonly owned: ReadonlyArray<string>;
@@ -73,12 +79,26 @@ export function createShopPanel(parent: Instance, props: ShopPanelProps): ShopPa
 	// The top-right 48 px stay free for the rail's X.
 	title.Size = new UDim2(1, -120, 0, 32);
 
-	const body = new Instance("Frame");
+	// The rows scroll under the title when the rail cuts the panel short.
+	const body = new Instance("ScrollingFrame");
 	body.Name = "Body";
 	body.BackgroundTransparency = 1;
+	body.BorderSizePixel = 0;
 	body.Position = UDim2.fromOffset(SPACE.panelPadding, HEADER_H);
-	body.Size = new UDim2(1, -2 * SPACE.panelPadding, 1, -HEADER_H - SPACE.panelPadding);
+	body.Size = new UDim2(1, -2 * SPACE.panelPadding + 10, 1, -HEADER_H - SPACE.panelPadding);
+	body.CanvasSize = new UDim2();
+	body.ScrollingDirection = Enum.ScrollingDirection.Y;
+	body.ScrollBarThickness = 6;
+	body.ScrollBarImageColor3 = COLORS.strokeHi;
+	body.VerticalScrollBarInset = Enum.ScrollBarInset.ScrollBar;
 	body.Parent = frame;
+	setScrollFit(frame, {
+		natural: () => new Vector2(WIDTH, HEIGHT),
+		minHeight: MIN_H,
+		onFit: (h) => {
+			frame.Size = UDim2.fromOffset(WIDTH, h);
+		},
+	});
 
 	function swatch(parentFrame: Instance, view: SwatchView, x: number): void {
 		const card = new Instance("Frame");
@@ -130,7 +150,7 @@ export function createShopPanel(parent: Instance, props: ShopPanelProps): ShopPa
 		}
 		const b = button(`Wear_${view.id}`, view.actionText, view.worn ? "secondary" : "primary", card);
 		b.Position = UDim2.fromOffset(8, 44);
-		b.Size = new UDim2(1, -16, 0, 40);
+		b.Size = new UDim2(1, -16, 0, 50);
 		b.TextSize = TYPE_SIZE.label + 2;
 		b.Activated.Connect(() => props.onWear(view.slot, view.worn ? "" : view.id));
 	}
@@ -153,8 +173,8 @@ export function createShopPanel(parent: Instance, props: ShopPanelProps): ShopPa
 
 		const buy = button(`Buy_${view.key}`, view.buyText, view.canPrompt ? "primary" : "secondary", r);
 		buy.AnchorPoint = new Vector2(1, 0);
-		buy.Position = new UDim2(1, 0, 0, 4);
-		buy.Size = UDim2.fromOffset(180, 52);
+		buy.Position = new UDim2(1, -4, 0, 4);
+		buy.Size = UDim2.fromOffset(180, 56);
 		if (view.canPrompt) {
 			buy.Activated.Connect(() => props.onBuy(view.key));
 		} else {
@@ -175,8 +195,10 @@ export function createShopPanel(parent: Instance, props: ShopPanelProps): ShopPa
 		const rows = shopRows(state.owned, state.worn, state.prices);
 		rows.forEach((v, i) => row(v, i * (ROW_H + SPACE.cardGap)));
 		const note = text(body, PRIVATE_SERVER_TEXT, TYPE_SIZE.label + 1, Enum.FontWeight.SemiBold, COLORS.textSecondary);
-		note.Position = UDim2.fromOffset(0, rows.size() * (ROW_H + SPACE.cardGap));
+		const noteY = rows.size() * (ROW_H + SPACE.cardGap);
+		note.Position = UDim2.fromOffset(0, noteY);
 		note.Size = new UDim2(1, 0, 0, 22);
+		body.CanvasSize = UDim2.fromOffset(0, noteY + 22 + 4);
 	}
 
 	render();

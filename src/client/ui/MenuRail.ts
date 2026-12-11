@@ -24,21 +24,33 @@
 // - setRailHidden(true) closes the open menu and hides the rail, for a full-screen moment that
 //   needs the left edge (the Daily Derelict results card on a phone held sideways); false brings
 //   it back.
-import { ContextActionService, GuiService, Players, TweenService, UserInputService } from "@rbxts/services";
+// - A panel whose body scrolls calls setScrollFit(panel, ...) once: the rail then keeps it at a
+//   readable scale on a short screen and cuts it to the screen's height instead of shrinking it,
+//   and tells it how tall to draw itself.
+//
+// Layout (shared/ui/menuRail.ts railLayout): on a tall screen the buttons stand in a column at the
+// left edge, below Roblox's chat window and the weather bar (the chat window takes every click in
+// its rect). On a short screen (a phone held sideways) the column folds into one MENU button at
+// the top left; tapping it drops the column as a scrolling list, and opening a menu folds it.
+import { ContextActionService, GuiService, Players, TextChatService, TweenService, UserInputService } from "@rbxts/services";
 import {
 	closeHint,
 	closeMenu,
 	fitPanel,
+	HudObstacles,
+	MENU_TOGGLE,
 	MenuChange,
 	MenuInputKind,
 	openMenu,
 	PanelPlace,
 	pressMenu,
 	RAIL,
+	railLayout,
 	railSizes,
-	railViewHeight,
+	Rect,
 	showHint,
 } from "shared/ui/menuRail";
+import { weatherBarLayout } from "shared/weather/bar";
 import { isLite } from "../settings/lite";
 import { COLORS, GLASS_TRANSPARENCY, MOTION, RADIUS, TYPE_SIZE, uiFont } from "./theme";
 
@@ -83,12 +95,31 @@ interface Menu {
 	hovering: boolean;
 }
 
+/** How a panel with a scrolling body is fitted (setScrollFit). */
+export interface ScrollFitSpec {
+	/** The panel's full unscaled size now. When it changes while open, call the refit setScrollFit returned. */
+	readonly natural: () => Vector2;
+	/** The least unscaled height worth drawing it at (its header and about a row). */
+	readonly minHeight: number;
+	/** Draw yourself this tall (unscaled, at most the full height) and scroll the rest; `scale` is the rail's UIScale. */
+	readonly onFit: (height: number, scale: number) => void;
+}
+
 const CLOSE_ACTION = "HaulbeamMenuClose";
 const listeners = new Array<(open: string | undefined) => void>();
 const menus = new Map<string, Menu>();
+const scrollFits = new Map<GuiObject, ScrollFitSpec>();
 let current: string | undefined;
 let rail: ScrollingFrame | undefined;
 let railGui: ScreenGui | undefined;
+let toggle: TextButton | undefined;
+let toggleTitle: TextLabel | undefined;
+let toggleStroke: UIStroke | undefined;
+/** Short screens: whether the MENU button has dropped the list. */
+let expanded = false;
+let railHidden = false;
+/** The last layout drawn, to tell HUD that points at a rail button (the guide's arrow) when it moves. */
+let lastLayoutKey = "";
 let inputKind: MenuInputKind = "keyboard";
 
 function readInputKind(): MenuInputKind {
@@ -104,6 +135,76 @@ function viewport(): { w: number; h: number } {
 	return { w: size.X, h: size.Y };
 }
 
+/**
+ * Roblox's chat window, in the HUD's space (ChatWindowConfiguration reports its absolute rect in
+ * the same space as a ScreenGui under the top bar). None when the chat is off or not laid out yet.
+ */
+function chatRect(): Rect | undefined {
+	if (TextChatService.ChatVersion !== Enum.ChatVersion.TextChatService) return undefined;
+	const cfg = TextChatService.FindFirstChildOfClass("ChatWindowConfiguration");
+	if (cfg === undefined || !cfg.Enabled) return undefined;
+	const [ok, rect] = pcall(() => {
+		const p = cfg.AbsolutePosition;
+		const s = cfg.AbsoluteSize;
+		return { x: p.X, y: p.Y, w: s.X, h: s.Y };
+	});
+	if (!ok || rect.w <= 0 || rect.h <= 0) return undefined;
+	return rect;
+}
+
+function obstacles(): HudObstacles {
+	const w = weatherBarLayout(viewport().w);
+	return { chat: chatRect(), weather: { x: w.x, y: w.y, w: w.width, h: w.height } };
+}
+
+/** The rail's own buttons (not adopted ones), and whether the open one shows its hint line. */
+function railCount(): { count: number; withHint: boolean } {
+	let count = 0;
+	let withHint = false;
+	for (const [, m] of menus) {
+		if (m.button === undefined || m.entry.button !== undefined) continue;
+		count += 1;
+		if (current === m.entry.id && m.hint?.Visible === true) withHint = true;
+	}
+	return { count, withHint };
+}
+
+/** Places the rail (or the MENU button and its list) for the screen, the chat window and the weather bar. */
+function layoutRail(): void {
+	const frame = rail;
+	if (!frame || !toggle) return;
+	const n = railCount();
+	const lay = railLayout(viewport(), n.count, obstacles(), n.withHint);
+	if (!lay.collapsed) expanded = false;
+	frame.Position = UDim2.fromOffset(lay.view.x, lay.view.y);
+	frame.Size = UDim2.fromOffset(lay.view.w, lay.view.h);
+	frame.Visible = !railHidden && (!lay.collapsed || expanded);
+	const t = lay.toggle;
+	toggle.Visible = !railHidden && t !== undefined;
+	if (t !== undefined) {
+		toggle.Position = UDim2.fromOffset(t.x, t.y);
+		toggle.Size = UDim2.fromOffset(t.w, t.h);
+	}
+	if (toggleTitle && toggleStroke) {
+		toggle.BackgroundColor3 = expanded ? COLORS.accent : COLORS.glassTint;
+		toggle.BackgroundTransparency = expanded ? 0 : GLASS_TRANSPARENCY;
+		toggleTitle.TextColor3 = expanded ? COLORS.textOnAccent : COLORS.accent;
+		toggleStroke.Color = expanded ? COLORS.beamCore : COLORS.stroke;
+	}
+	const key = `${lay.collapsed}|${expanded}|${railHidden}|${lay.view.x},${lay.view.y}|${t ? `${t.x},${t.y}` : ""}`;
+	if (key !== lastLayoutKey) {
+		lastLayoutKey = key;
+		// The guide's arrow points at the UPGRADES button (or MENU): let it look again.
+		for (const fn of listeners) fn(current);
+	}
+}
+
+function setExpanded(on: boolean): void {
+	if (expanded === on) return;
+	expanded = on;
+	layoutRail();
+}
+
 function ensureRail(): ScrollingFrame {
 	if (rail) return rail;
 	const gui = new Instance("ScreenGui");
@@ -116,19 +217,50 @@ function ensureRail(): ScrollingFrame {
 	gui.Parent = Players.LocalPlayer.WaitForChild("PlayerGui");
 	railGui = gui;
 
+	// The MENU button that stands for the folded column on a short screen.
+	const t = new Instance("TextButton");
+	t.Name = "MenuToggle";
+	t.AutoButtonColor = false;
+	t.BackgroundColor3 = COLORS.glassTint;
+	t.BackgroundTransparency = GLASS_TRANSPARENCY;
+	t.Size = UDim2.fromOffset(MENU_TOGGLE.widthPx, MENU_TOGGLE.heightPx);
+	t.Text = "";
+	t.Visible = false;
+	const tc = new Instance("UICorner");
+	tc.CornerRadius = new UDim(0, RADIUS.chip);
+	tc.Parent = t;
+	const ts = new Instance("UIStroke");
+	ts.ApplyStrokeMode = Enum.ApplyStrokeMode.Border;
+	ts.Thickness = 1.5;
+	ts.Color = COLORS.stroke;
+	ts.Parent = t;
+	const tt = new Instance("TextLabel");
+	tt.Name = "Title";
+	tt.BackgroundTransparency = 1;
+	tt.Size = UDim2.fromScale(1, 1);
+	tt.FontFace = uiFont(Enum.FontWeight.Bold);
+	tt.TextSize = 17;
+	tt.Text = MENU_TOGGLE.label;
+	tt.TextColor3 = COLORS.accent;
+	tt.Parent = t;
+	t.Parent = gui;
+	t.Activated.Connect(() => setExpanded(!expanded));
+	toggle = t;
+	toggleTitle = tt;
+	toggleStroke = ts;
+
 	// A scrolling column, so a long rail on a short phone screen scrolls instead of running off it.
 	// The padding leaves room for the open button's stroke and its tab, which sit outside the button.
+	// layoutRail places and sizes it.
 	const frame = new Instance("ScrollingFrame");
 	frame.Name = "Rail";
 	frame.BackgroundTransparency = 1;
 	frame.BorderSizePixel = 0;
-	frame.AnchorPoint = new Vector2(0, 0.5);
-	frame.Position = new UDim2(0, RAIL.leftPx - RAIL.padPx, 0.5, 0);
 	frame.Size = UDim2.fromOffset(RAIL.widthPx + RAIL.padPx + RAIL.tabRoomPx, 0);
 	frame.AutomaticCanvasSize = Enum.AutomaticSize.Y;
 	frame.CanvasSize = new UDim2(0, 0, 0, 0);
 	frame.ScrollingDirection = Enum.ScrollingDirection.Y;
-	frame.ScrollBarThickness = 4;
+	frame.ScrollBarThickness = 6;
 	frame.ScrollBarImageColor3 = COLORS.strokeHi;
 	frame.Parent = gui;
 	const pad = new Instance("UIPadding");
@@ -142,11 +274,7 @@ function ensureRail(): ScrollingFrame {
 	layout.Parent = frame;
 	rail = frame;
 
-	const fitHeight = () => {
-		const h = railViewHeight(viewport().h, layout.AbsoluteContentSize.Y + 2 * RAIL.padPx);
-		frame.Size = UDim2.fromOffset(frame.Size.X.Offset, h);
-	};
-	layout.GetPropertyChangedSignal("AbsoluteContentSize").Connect(fitHeight);
+	layout.GetPropertyChangedSignal("AbsoluteContentSize").Connect(layoutRail);
 	const resize = () => {
 		const s = railSizes(viewport().h);
 		layout.Padding = new UDim(0, s.gapPx);
@@ -154,10 +282,34 @@ function ensureRail(): ScrollingFrame {
 			drawButton(m);
 			if (current === m.entry.id) place(m);
 		}
-		fitHeight();
+		layoutRail();
 	};
 	gui.GetPropertyChangedSignal("AbsoluteSize").Connect(resize);
 	resize();
+
+	// The chat window can appear, move or change size (a player drags or resizes it, or its
+	// layout arrives after join). Its property signals are not documented to fire, so check its
+	// rect once a second as well; resize only when it changed.
+	let chatKey = "";
+	const watchChat = () => {
+		const c = chatRect();
+		const key = c ? `${c.x},${c.y},${c.w},${c.h}` : "";
+		if (key === chatKey) return;
+		chatKey = key;
+		resize();
+	};
+	task.spawn(() => {
+		const cfg = TextChatService.FindFirstChildOfClass("ChatWindowConfiguration");
+		if (cfg !== undefined) {
+			for (const prop of ["AbsolutePosition", "AbsoluteSize", "Enabled"] as const) {
+				pcall(() => cfg.GetPropertyChangedSignal(prop).Connect(watchChat));
+			}
+		}
+		for (;;) {
+			watchChat();
+			task.wait(1);
+		}
+	});
 
 	inputKind = readInputKind();
 	UserInputService.LastInputTypeChanged.Connect(() => {
@@ -170,7 +322,9 @@ function ensureRail(): ScrollingFrame {
 	// places where Roblox passes it on.
 	GuiService.MenuOpened.Connect(() => apply(closeMenu(current)));
 	UserInputService.InputBegan.Connect((input) => {
-		if (input.KeyCode === Enum.KeyCode.Escape) apply(closeMenu(current));
+		if (input.KeyCode !== Enum.KeyCode.Escape) return;
+		apply(closeMenu(current));
+		setExpanded(false);
 	});
 	return frame;
 }
@@ -317,9 +471,18 @@ function place(m: Menu): void {
 	const where = m.entry.place ?? "center";
 	if (where === "none") return;
 	const panel = m.entry.panel;
-	const scaleNow = math.max(0.01, m.scale.Scale);
-	const size = { w: panel.AbsoluteSize.X / scaleNow, h: panel.AbsoluteSize.Y / scaleNow };
-	const fit = fitPanel(viewport(), size, where);
+	const spec = scrollFits.get(panel);
+	let size: { w: number; h: number };
+	if (spec) {
+		const n = spec.natural();
+		size = { w: n.X, h: n.Y };
+	} else {
+		const scaleNow = math.max(0.01, m.scale.Scale);
+		size = { w: panel.AbsoluteSize.X / scaleNow, h: panel.AbsoluteSize.Y / scaleNow };
+	}
+	const fit = fitPanel(viewport(), size, where, obstacles(), spec ? { minHeight: spec.minHeight } : undefined);
+	// A scrolling panel draws itself this tall (unscaled) and scrolls the rest.
+	spec?.onFit(fit.rect.h / fit.scale, fit.scale);
 	panel.AnchorPoint = new Vector2(0.5, 0.5);
 	panel.Position = UDim2.fromOffset(fit.rect.x + fit.rect.w / 2, fit.rect.y + fit.rect.h / 2);
 	m.scale.Scale = fit.scale;
@@ -370,6 +533,8 @@ function bindClose(on: boolean): void {
 function apply(c: MenuChange): void {
 	const was = current;
 	current = c.open;
+	// Opening or closing a menu folds the MENU list on a short screen.
+	if (was !== current) expanded = false;
 	const hidden = c.hide !== undefined ? menus.get(c.hide) : undefined;
 	const shown = c.show !== undefined ? menus.get(c.show) : undefined;
 	if (hidden) {
@@ -381,7 +546,10 @@ function apply(c: MenuChange): void {
 		drawButton(shown);
 	}
 	if ((was === undefined) !== (current === undefined)) bindClose(current !== undefined);
-	if (was !== current) for (const fn of listeners) fn(current);
+	if (was !== current) {
+		layoutRail();
+		for (const fn of listeners) fn(current);
+	}
 }
 
 /** Registers a menu panel with the rail. See the top of this file. */
@@ -408,6 +576,7 @@ export function registerMenu(entry: MenuEntry): MenuHandle {
 	};
 	menus.set(entry.id, m);
 	button?.Activated.Connect(() => apply(pressMenu(current, entry.id)));
+	layoutRail();
 	m.closeButton.Activated.Connect(() => apply(closeMenu(current, entry.id)));
 	drawButton(m);
 	return {
@@ -425,9 +594,27 @@ export function onMenuChange(fn: (open: string | undefined) => void): void {
 	listeners.push(fn);
 }
 
-/** The rail button of a registered menu, if it has one (the first-time guide points at it). */
+/**
+ * The button to press for a registered menu, if it has one (the first-time guide points at it):
+ * its rail button, or the MENU button while the rail is folded on a short screen.
+ */
 export function menuButton(id: string): TextButton | undefined {
-	return menus.get(id)?.button;
+	const m = menus.get(id);
+	if (m?.button === undefined) return undefined;
+	const onRail = m.entry.button === undefined;
+	if (onRail && toggle?.Visible === true && !expanded) return toggle;
+	return m.button;
+}
+
+/**
+ * Marks a panel whose body scrolls (call it once, before or after registerMenu). Returns a function
+ * to call when the panel's full size changed while it is open, so the rail fits it again.
+ */
+export function setScrollFit(panel: GuiObject, spec: ScrollFitSpec): () => void {
+	scrollFits.set(panel, spec);
+	return () => {
+		for (const [, m] of menus) if (m.entry.panel === panel && current === m.entry.id) place(m);
+	};
 }
 
 /**
@@ -435,9 +622,11 @@ export function menuButton(id: string): TextButton | undefined {
  * shows it again. Safe to call repeatedly; only the rail writes its own Visible.
  */
 export function setRailHidden(hidden: boolean): void {
-	const frame = ensureRail();
+	ensureRail();
 	if (hidden) apply(closeMenu(current));
-	frame.Visible = !hidden;
+	railHidden = hidden;
+	expanded = false;
+	layoutRail();
 }
 
 /** The id of the open menu, if any (for tests and the play test). */

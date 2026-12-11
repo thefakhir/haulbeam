@@ -5,12 +5,15 @@
 //   ODDS    the true odds of every order slot (shared/exchange/view orderOdds).
 // It only draws an ExchangeView from the server and sends ids back; the server decides every sale.
 // The menu rail (MenuRail.ts) shows, hides and places the panel and adds its X; the board never
-// writes its own Visible.
+// writes its own Visible. The title and the result line stay put; the status, the tabs and the
+// rows scroll between them, so on a short screen the rail cuts the board short instead of
+// shrinking it past reading.
 import { Workspace } from "@rbxts/services";
 import { EXCHANGE } from "shared/content/generatedExchange";
 import { slotStart, versionAt } from "shared/exchange/board";
 import { BotOffer, ExchangeView, OrderView, VIEW_CANDIDATES } from "shared/exchange/service";
 import { botLabel, clockText, orderOdds, premiumText, wantTitle } from "shared/exchange/view";
+import { setScrollFit } from "./MenuRail";
 import { COLORS, GLASS_TRANSPARENCY, corner, stroke, titleFont, uiFont } from "./theme";
 
 /** KZ-4's one accent colour (bible 6.2: KZ-4 panels use mint). */
@@ -18,7 +21,16 @@ export const KZ4_MINT = Color3.fromHex("#46E6A1");
 const NOTCH_PX = 14;
 const PANEL_W = 560;
 const PANEL_H = 540;
-const ROW_H = 40;
+/** Rows and tabs are tall enough for buttons of about 44 px on a phone held sideways. */
+const ROW_H = 52;
+const TAB_H = 46;
+/** Inside the panel's 18/14 px inset: the title on top, the result line at the bottom. */
+const INSET_X = 18;
+const INSET_Y = 14;
+const TITLE_H = 36;
+const RESULT_H = 30;
+/** The least height worth drawing: the title, the result line and about a row between. */
+const MIN_H = 2 * INSET_Y + TITLE_H + RESULT_H + 110;
 /** A sale's buttons stay off at least this long (the Sell remote takes 1 a second). */
 const SEND_GAP_SECONDS = 1;
 /** With no answer by then (a dropped or refused request), the buttons come back on. */
@@ -99,17 +111,15 @@ function botRow(parent: Instance, offer: BotOffer, order: number, button: (row: 
 	row.Parent = parent;
 }
 
-function list(parent: Instance): ScrollingFrame {
-	const s = new Instance("ScrollingFrame");
+/** The rows of the open tab: grows with its content inside the board's scrolling frame. */
+function list(parent: Instance): Frame {
+	const s = new Instance("Frame");
 	s.Name = "Body";
+	s.LayoutOrder = 2;
 	s.BackgroundTransparency = 1;
 	s.BorderSizePixel = 0;
-	s.Position = UDim2.fromOffset(0, 112);
-	s.Size = new UDim2(1, 0, 1, -150);
-	s.CanvasSize = new UDim2();
-	s.AutomaticCanvasSize = Enum.AutomaticSize.Y;
-	s.ScrollBarThickness = 6;
-	s.ScrollBarImageColor3 = KZ4_MINT;
+	s.Size = new UDim2(1, 0, 0, 0);
+	s.AutomaticSize = Enum.AutomaticSize.Y;
 	const layout = new Instance("UIListLayout");
 	layout.Padding = new UDim(0, 6);
 	layout.SortOrder = Enum.SortOrder.LayoutOrder;
@@ -148,9 +158,43 @@ export function createExchangeBoard(gui: ScreenGui, actions: BoardActions): Exch
 	const inner = new Instance("Frame");
 	inner.Name = "Inner";
 	inner.BackgroundTransparency = 1;
-	inner.Position = UDim2.fromOffset(18, 14);
-	inner.Size = new UDim2(1, -36, 1, -28);
+	inner.Position = UDim2.fromOffset(INSET_X, INSET_Y);
+	inner.Size = new UDim2(1, -2 * INSET_X, 1, -2 * INSET_Y);
 	inner.Parent = panel;
+
+	// Between the title and the result line: the status, the tabs and the rows, scrolling.
+	const scroll = new Instance("ScrollingFrame");
+	scroll.Name = "Scroll";
+	scroll.BackgroundTransparency = 1;
+	scroll.BorderSizePixel = 0;
+	scroll.Position = UDim2.fromOffset(0, TITLE_H);
+	scroll.Size = new UDim2(1, 8, 1, -(TITLE_H + RESULT_H));
+	scroll.CanvasSize = new UDim2();
+	scroll.ScrollingDirection = Enum.ScrollingDirection.Y;
+	scroll.ScrollBarThickness = 6;
+	scroll.ScrollBarImageColor3 = KZ4_MINT;
+	scroll.VerticalScrollBarInset = Enum.ScrollBarInset.ScrollBar;
+	scroll.Parent = inner;
+	const scrollLayout = new Instance("UIListLayout");
+	scrollLayout.Padding = new UDim(0, 8);
+	scrollLayout.SortOrder = Enum.SortOrder.LayoutOrder;
+	scrollLayout.Parent = scroll;
+	// The canvas follows the content. AbsoluteContentSize is in screen pixels, after the rail's
+	// UIScale; the canvas is in the panel's own pixels, so divide by the drawn scale.
+	const fitCanvas = () => {
+		const drawn = panel.AbsoluteSize.X / PANEL_W;
+		const scale = drawn > 0 ? drawn : 1;
+		scroll.CanvasSize = UDim2.fromOffset(0, math.ceil(scrollLayout.AbsoluteContentSize.Y / scale) + 4);
+	};
+	scrollLayout.GetPropertyChangedSignal("AbsoluteContentSize").Connect(fitCanvas);
+	panel.GetPropertyChangedSignal("AbsoluteSize").Connect(fitCanvas);
+	setScrollFit(panel, {
+		natural: () => new Vector2(PANEL_W, PANEL_H),
+		minHeight: MIN_H,
+		onFit: (h) => {
+			panel.Size = UDim2.fromOffset(PANEL_W, h);
+		},
+	});
 
 	const title = new Instance("TextLabel");
 	title.Name = "Title";
@@ -164,21 +208,22 @@ export function createExchangeBoard(gui: ScreenGui, actions: BoardActions): Exch
 	title.Parent = inner;
 
 
-	const status = text(inner, "Status", "", 15, COLORS.textSecondary);
-	status.Position = UDim2.fromOffset(0, 36);
+	const status = text(scroll, "Status", "", 15, COLORS.textSecondary);
+	status.LayoutOrder = 0;
+	status.AutomaticSize = Enum.AutomaticSize.Y;
 
 	const tabs = new Instance("Frame");
 	tabs.Name = "Tabs";
+	tabs.LayoutOrder = 1;
 	tabs.BackgroundTransparency = 1;
-	tabs.Position = UDim2.fromOffset(0, 68);
-	tabs.Size = new UDim2(1, 0, 0, 36);
+	tabs.Size = new UDim2(1, 0, 0, TAB_H);
 	const tabLayout = new Instance("UIListLayout");
 	tabLayout.FillDirection = Enum.FillDirection.Horizontal;
 	tabLayout.Padding = new UDim(0, 8);
 	tabLayout.Parent = tabs;
-	tabs.Parent = inner;
+	tabs.Parent = scroll;
 
-	let body = list(inner);
+	let body = list(scroll);
 	const result = text(inner, "Result", "", 16, COLORS.textPrimary, Enum.FontWeight.Bold);
 	result.AnchorPoint = new Vector2(0, 1);
 	result.Position = new UDim2(0, 0, 1, 0);
@@ -260,7 +305,7 @@ export function createExchangeBoard(gui: ScreenGui, actions: BoardActions): Exch
 
 	const redraw = () => {
 		body.Destroy();
-		body = list(inner);
+		body = list(scroll);
 		status.Text = statusText(Workspace.GetServerTimeNow());
 		paintTabs();
 		if (view === undefined) return;
@@ -320,7 +365,7 @@ export function createExchangeBoard(gui: ScreenGui, actions: BoardActions): Exch
 	] as const) {
 		const b = new Instance("TextButton");
 		b.Name = `Tab_${id}`;
-		b.Size = UDim2.fromOffset(120, 34);
+		b.Size = UDim2.fromOffset(120, TAB_H);
 		b.FontFace = uiFont(Enum.FontWeight.Bold);
 		b.TextSize = 16;
 		b.Text = label;

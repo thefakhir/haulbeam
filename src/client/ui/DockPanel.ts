@@ -8,7 +8,8 @@
 // economy is frozen.
 // The rail (MenuRail.ts) opens and closes the panel; closing it by any route cancels an open
 // confirm. The confirm dialog is a modal over the HUD, not a menu, so this file shows and hides it
-// itself (tests/node/menuRail.test.ts lists it).
+// itself (tests/node/menuRail.test.ts lists it). On a short screen the rail cuts the panel
+// short: the title stays and the rows scroll under it.
 import { Players, Workspace } from "@rbxts/services";
 import { isModelId, isRarityId, modelOf, rarityOf, rarityRank } from "shared/collection/catalog";
 import { formatRate } from "shared/collection/reveal";
@@ -21,13 +22,19 @@ import {
 	needsSecondConfirm,
 } from "shared/fleet/evict";
 import { FleetNet } from "../net/fleetNet";
-import { registerMenu } from "./MenuRail";
+import { registerMenu, setScrollFit } from "./MenuRail";
 import { button, COLORS, glassPanel, TYPE_SIZE, uiFont } from "./theme";
 
 const ROW_HEIGHT = 52;
+/** EVICT fills its row (46 px), for touch. */
+const EVICT_H = 44;
 /** The first row's top: under the title, and clear of the rail's X in the top-right corner. */
 const TOP = 52;
 const PANEL_WIDTH = 420;
+/** The glass panel's padding, top and bottom (theme glassPanel). */
+const PAD = 20;
+/** The least height worth drawing: the top padding, the title and two rows. */
+const MIN_H = PAD + TOP + 2 * ROW_HEIGHT;
 /** Seconds to wait for EvictResult before the buttons come back (the answer may be lost). */
 const ANSWER_TIMEOUT = 4;
 
@@ -95,14 +102,35 @@ export function createDockPanel(gui: ScreenGui, net: FleetNet): void {
 	panel.ZIndex = 5;
 	// The title leaves the top-right corner to the rail's X.
 	text(panel, "MY DOCK", TYPE_SIZE.body, true, COLORS.textPrimary).Size = new UDim2(1, -56, 0, 24);
+	// Under the title the rows and the status line scroll when the rail cuts the panel short.
+	const scroll = new Instance("ScrollingFrame");
+	scroll.Name = "Scroll";
+	scroll.BackgroundTransparency = 1;
+	scroll.BorderSizePixel = 0;
+	scroll.Position = UDim2.fromOffset(0, TOP);
+	scroll.Size = new UDim2(1, 10, 1, -TOP);
+	scroll.CanvasSize = new UDim2();
+	scroll.ScrollingDirection = Enum.ScrollingDirection.Y;
+	scroll.ScrollBarThickness = 6;
+	scroll.ScrollBarImageColor3 = COLORS.strokeHi;
+	scroll.VerticalScrollBarInset = Enum.ScrollBarInset.ScrollBar;
+	scroll.Parent = panel;
 	const list = new Instance("Frame");
 	list.Name = "Rows";
 	list.BackgroundTransparency = 1;
-	list.Position = UDim2.fromOffset(0, TOP);
 	list.Size = new UDim2(1, 0, 0, 0);
-	list.Parent = panel;
-	const status = text(panel, "", TYPE_SIZE.label, false, COLORS.textSecondary);
+	list.Parent = scroll;
+	const status = text(scroll, "", TYPE_SIZE.label, false, COLORS.textSecondary);
 	status.Name = "Status";
+	/** The panel's full height for the rows drawn last (the rail may draw it shorter). */
+	let naturalHeight = 120;
+	const refit = setScrollFit(panel, {
+		natural: () => new Vector2(PANEL_WIDTH, naturalHeight),
+		minHeight: MIN_H,
+		onFit: (h) => {
+			panel.Size = UDim2.fromOffset(PANEL_WIDTH, h);
+		},
+	});
 
 	// The confirm dialog, over everything.
 	const dialog = glassPanel("EvictConfirm", gui);
@@ -194,7 +222,7 @@ export function createDockPanel(gui: ScreenGui, net: FleetNet): void {
 			const evict = button("Evict", "EVICT", "danger", f);
 			evict.AnchorPoint = new Vector2(1, 0.5);
 			evict.Position = new UDim2(1, -8, 0.5, -2);
-			evict.Size = UDim2.fromOffset(100, 36);
+			evict.Size = UDim2.fromOffset(100, EVICT_H);
 			evict.TextSize = TYPE_SIZE.label;
 			const usable = inFlight === undefined && !frozen();
 			evict.Active = usable;
@@ -207,9 +235,13 @@ export function createDockPanel(gui: ScreenGui, net: FleetNet): void {
 		if (rows.size() === 0 && status.Text === "") {
 			status.Text = "No bots on your pads yet. Tow a wreck into your dock bay to land one.";
 		}
-		status.Position = UDim2.fromOffset(0, TOP + 4 + listHeight);
+		status.Position = UDim2.fromOffset(0, 4 + listHeight);
 		status.Size = new UDim2(1, 0, 0, 40);
-		panel.Size = UDim2.fromOffset(PANEL_WIDTH, TOP + 4 + listHeight + 40 + 40);
+		scroll.CanvasSize = UDim2.fromOffset(0, 4 + listHeight + 40);
+		naturalHeight = TOP + 4 + listHeight + 40 + 2 * PAD;
+		panel.Size = UDim2.fromOffset(PANEL_WIDTH, naturalHeight);
+		// The rail fits it to the screen again (it may cut it short; the rows then scroll).
+		refit();
 	}
 
 	net.onEvictResult((ok, uid, reason) => {
