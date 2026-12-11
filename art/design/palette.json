@@ -155,8 +155,8 @@
   },
   "derelict": {
     "_note": "Daily Derelict paint in Roblox (src/shared/daily/lighting.ts): hull walls and floor, and the per-room accents (glow for the wall-top Neon strips, paint for the bands).",
-    "wall": "#3A4152",
-    "floor": "#868A90",
+    "wall": "#5A6070",
+    "floor": "#A2A6AC",
     "roomAccents": {
       "amber": { "glow": "#C8841C", "paint": "#B7801E" },
       "magenta": { "glow": "#B8369A", "paint": "#AD3A92" },

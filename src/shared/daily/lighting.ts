@@ -41,10 +41,10 @@ export const ROOM_LIGHT = {
  */
 export const DERELICT_PAINT = {
 	checkpointHex: "#4A8FB0",
-	// The hull: dark slate walls on a light steel floor, so the walkable cells stand out by value
+	// The hull: slate walls on a light steel floor, so the walkable cells stand out by value
 	// (the server's course parts, DailyArt).
-	wallHex: "#3A4152",
-	floorHex: "#868A90",
+	wallHex: "#5A6070",
+	floorHex: "#A2A6AC",
 	// Cargo tan (the primitive crate's #C9A36B) at the paint ceiling.
 	crateHex: "#B7945E",
 } as const;

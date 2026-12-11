@@ -12,9 +12,10 @@ import { spawnArt, template } from "./AssetLoader";
 
 // The visibility pass lifted the wall and floor (once #2B3644 and #3B4859, which read as
 // navy-black on a phone) toward the Derelict Hull key. The legibility pass split them apart: blue
-// walls on a blue floor read as one flat blue at small size, so the walls are a dark slate
-// (#3A4152, near the bible's dark metal) and the floor a light, near-neutral steel (#868A90), a
-// luminance ratio of about 2.9 (was 1.75); the client adds each room's accent on the walls
+// walls on a blue floor read as one flat blue at small size, so the walls are a near-neutral slate
+// (#5A6070, as light as before but less blue) and the floor a light steel (#A2A6AC), a luminance
+// ratio of about 2.6 (was 1.75). A darker #3A4152 wall halved the overhead frame's mean luma (the
+// wall tops fill most of it). The client adds each room's accent on the walls
 // (shared/daily/lighting ROOM_ACCENTS). The walls cast no shadow: 12-stud walls shaded most of
 // the floor.
 const HULL = {
