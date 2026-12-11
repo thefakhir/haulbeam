@@ -22,10 +22,18 @@
 // When the card is wide enough to reach under the menu rail (a phone held sideways), the rail
 // hides while the card is up (MenuRail.setRailHidden) and comes back when the HUD goes. The
 // rare-catch feed steps aside while the dim is up (ui/RareFeed looks for ResultsScrim).
-import { GuiService, Players, RunService, Workspace } from "@rbxts/services";
+// First run (shared/daily/controlsHint): the run panel has a one-line controls hint for the
+// runner's input in the first room until the first grab, and the "way on is sealed" refusal ends
+// with it. Reset and Leave are 44 px tall and kept clear of the touch jump and Grab buttons. On a
+// run that gets today's board, the board's place on the results card is kept from the start
+// ("Loading today's board...") and filled when the board comes, so the share row never moves
+// under a finger. The airlock notice ("Opening the airlock...", or why it was refused) is a
+// toast of its own, shown with no run too.
+import { GuiService, Players, RunService, UserInputService, Workspace } from "@rbxts/services";
 import { isLite } from "client/settings/lite";
 import { CourseSpec } from "@haulbeam/seeded-chunk-grid";
-import { DAILY_ATTR, REFUSAL_TEXT, RunResult, RunSnapshot } from "shared/daily/contract";
+import { DAILY_ATTR, RunResult, RunSnapshot } from "shared/daily/contract";
+import { HintInput, controlsHint, hintShown, refusalLine, runButtons } from "shared/daily/controlsHint";
 import { formatRunTime } from "shared/daily/format";
 import { resultDetailLines, resultHeadline } from "shared/daily/results";
 import { BoardPayload, boardHeadLines, boardRowText } from "shared/daily/board";
@@ -48,6 +56,10 @@ export interface DailyHud {
 	shares(buttons: ReadonlyArray<ShareButton>): void;
 	/** The last pressed share button says this until its wait ends (the server refused, or no prompt opened). */
 	shareRefused(text: string): void;
+	/** A short notice at the top centre, with or without a run (the airlock); replaces the last one. */
+	notice(text: string, seconds: number): void;
+	/** Takes the notice down, if it still says this (the run started). */
+	clearNotice(text: string): void;
 	/** BOLT-9 says a line (shown under the timer for a few seconds). */
 	say(line: string): void;
 	/** The race standing: -1 behind BOLT-9, 0 level, 1 ahead. */
@@ -68,6 +80,23 @@ function fitText(l: TextLabel, maxSize: number) {
 	c.MaxTextSize = maxSize;
 	c.MinTextSize = 10;
 	c.Parent = l;
+}
+
+/** The run panel's height, with the controls hint line and without it. */
+const PANEL_H = 96;
+const PANEL_HINT_H = 118;
+/** The refusal line and BOLT-9's line under the run panel (its height with the hint). */
+const MESSAGE_Y = TOP_Y + PANEL_HINT_H + 4;
+const BOLT_LINE_Y = MESSAGE_Y + 44;
+/** The board's heading lines at most (a "not posted" line and the rank band). */
+const BOARD_MAX_HEADS = 2;
+
+/** The runner's input, for the controls hint and the touch layout (UserInputService.PreferredInput). */
+function inputKind(): HintInput {
+	const p = UserInputService.PreferredInput;
+	if (p === Enum.PreferredInput.Touch) return "touch";
+	if (p === Enum.PreferredInput.Gamepad) return "gamepad";
+	return "keyboard";
 }
 
 /** Height of the board's scrolling list and of one row. */
@@ -126,11 +155,10 @@ function label(name: string, parent: Instance, size: UDim2, pos: UDim2, textSize
 	return l;
 }
 
-function button(name: string, text: string, parent: Instance, pos: UDim2, onClick: () => void): TextButton {
+function button(name: string, text: string, parent: Instance, onClick: () => void): TextButton {
 	const b = new Instance("TextButton");
 	b.Name = name;
-	b.Size = UDim2.fromOffset(120, 40);
-	b.Position = pos;
+	b.Size = UDim2.fromOffset(120, 44);
 	b.BackgroundColor3 = COLORS.surface2;
 	b.TextColor3 = COLORS.textPrimary;
 	b.FontFace = uiFont(Enum.FontWeight.Bold);
@@ -176,6 +204,59 @@ export function createDailyHud(onReset: () => void, onLeave: () => void, onShare
 	let resizeConn: RBXScriptConnection | undefined;
 	/** The share button pressed last, while it waits. */
 	let pressed: TextButton | undefined;
+	let leaveButton: TextButton | undefined;
+	let hintLabel: TextLabel | undefined;
+	/** True once the runner has grabbed something this run (the controls hint goes). */
+	let grabbed = false;
+	let kind: HintInput = inputKind();
+	let layoutConn: RBXScriptConnection | undefined;
+	/** True while the board's place on the results card waits for today's board. */
+	let boardPending = false;
+	let noticeGui: ScreenGui | undefined;
+	let noticeSeq = 0;
+
+	/** Reset and Leave clear of the touch controls (shared/daily/controlsHint runButtons). */
+	function placeButtons() {
+		const size = hudSize();
+		const touch = kind === "touch";
+		const lay = runButtons(size.X, size.Y, touch);
+		if (resetButton) resetButton.Position = UDim2.fromOffset(lay.reset.x, lay.reset.y);
+		if (leaveButton) {
+			const at = finished ? lay.leaveResults : lay.leave;
+			leaveButton.Position = UDim2.fromOffset(at.x, at.y);
+		}
+		// The refusal line and BOLT-9's line keep clear of the buttons beside them.
+		const left = math.min(lay.reset.x, lay.leave.x);
+		const w = touch && left > size.X / 2 ? math.min(600, 2 * (left - size.X / 2) - 16) : math.min(600, size.X - 24);
+		if (message) {
+			message.Size = UDim2.fromOffset(w, 40);
+			message.Position = new UDim2(0.5, -w / 2, 0, MESSAGE_Y);
+		}
+		if (boltLine) {
+			boltLine.Size = UDim2.fromOffset(w, 28);
+			boltLine.Position = new UDim2(0.5, -w / 2, 0, BOLT_LINE_Y);
+		}
+	}
+
+	/** The controls hint on the run panel, and the panel's height with or without it. */
+	function showHint() {
+		if (!top || !hintLabel) return;
+		const on = snap !== undefined && hintShown(snap.chunk, grabbed) && !finished;
+		hintLabel.Text = on ? controlsHint(kind) : "";
+		top.Size = UDim2.fromOffset(340, on ? PANEL_HINT_H : PANEL_H);
+	}
+
+	function showMessage() {
+		if (!message) return;
+		message.Text = snap !== undefined && !finished ? refusalLine(snap.last, kind) : "";
+	}
+
+	UserInputService.GetPropertyChangedSignal("PreferredInput").Connect(() => {
+		kind = inputKind();
+		placeButtons();
+		showHint();
+		showMessage();
+	});
 
 	/** Fills the share row with these buttons (it is emptied first). */
 	function fillShares(buttons: ReadonlyArray<ShareButton>) {
@@ -300,6 +381,13 @@ export function createDailyHud(onReset: () => void, onLeave: () => void, onShare
 			setRailHidden(false);
 		}
 		resetButton = undefined;
+		leaveButton = undefined;
+		hintLabel = undefined;
+		grabbed = false;
+		boardPending = false;
+		layoutConn?.Disconnect();
+		layoutConn = undefined;
+		message = undefined;
 		blur?.Destroy();
 		blur = undefined;
 		resizeConn?.Disconnect();
@@ -329,7 +417,7 @@ export function createDailyHud(onReset: () => void, onLeave: () => void, onShare
 			top.Name = "Top";
 			top.AnchorPoint = new Vector2(0.5, 0);
 			top.Position = new UDim2(0.5, 0, 0, TOP_Y);
-			top.Size = UDim2.fromOffset(340, 96);
+			top.Size = UDim2.fromOffset(340, PANEL_H);
 			top.BackgroundColor3 = COLORS.surface1;
 			top.BackgroundTransparency = 0.2;
 			const corner = new Instance("UICorner");
@@ -343,16 +431,28 @@ export function createDailyHud(onReset: () => void, onLeave: () => void, onShare
 			const tag = label("Tag", top, new UDim2(1, 0, 0, 20), UDim2.fromOffset(0, 70), 14);
 			tag.Text = practice ? "PRACTICE DAY: no leaderboard today" : `DAILY DERELICT #${s.date}`;
 			tag.TextColor3 = practice ? COLORS.warn : COLORS.textSecondary;
-			message = label("Message", gui, UDim2.fromOffset(600, 28), new UDim2(0.5, -300, 0, TOP_Y + 100), 18);
+			hintLabel = label("Hint", top, new UDim2(1, -16, 0, 20), UDim2.fromOffset(8, 94), 15);
+			hintLabel.TextColor3 = COLORS.accent;
+			hintLabel.TextScaled = true;
+			fitText(hintLabel, 15);
+			// Placed by placeButtons (kept clear of Reset and Leave); two lines when the hint is on it.
+			message = label("Message", gui, UDim2.fromOffset(600, 40), UDim2.fromOffset(0, MESSAGE_Y), 18);
 			message.TextColor3 = COLORS.warn;
+			message.TextWrapped = true;
+			message.TextScaled = true;
+			fitText(message, 18);
 			race = label("Race", top, new UDim2(1, -16, 0, 18), UDim2.fromOffset(8, 4), 14);
 			race.TextXAlignment = Enum.TextXAlignment.Right;
 			race.TextColor3 = COLORS.textSecondary;
-			boltLine = label("BoltLine", gui, UDim2.fromOffset(600, 28), new UDim2(0.5, -300, 0, TOP_Y + 130), 18);
+			boltLine = label("BoltLine", gui, UDim2.fromOffset(600, 28), UDim2.fromOffset(0, BOLT_LINE_Y), 18);
 			boltLine.TextColor3 = Color3.fromHex("#FF6B2C");
 			boltLine.TextWrapped = true;
-			resetButton = button("Reset", "Reset room", gui, new UDim2(1, -264, 1, -56), onReset);
-			button("Leave", "Leave", gui, new UDim2(1, -136, 1, -56), onLeave);
+			resetButton = button("Reset", "Reset room", gui, onReset);
+			leaveButton = button("Leave", "Leave", gui, onLeave);
+			kind = inputKind();
+			placeButtons();
+			const camera = Workspace.CurrentCamera;
+			if (camera) layoutConn = camera.GetPropertyChangedSignal("ViewportSize").Connect(placeButtons);
 			if (Players.LocalPlayer.GetAttribute(DAILY_ATTR.debug) === true) {
 				debugText = label("Debug", gui, UDim2.fromOffset(420, 110), new UDim2(1, -12, 1, -68), 12);
 				debugText.AnchorPoint = new Vector2(1, 1);
@@ -373,7 +473,9 @@ export function createDailyHud(onReset: () => void, onLeave: () => void, onShare
 			if (!spec || !room || !message) return;
 			const c = spec.chunks[s.chunk];
 			room.Text = `Room ${s.chunk + 1}/${spec.chunks.size()}  -  Stage ${c.stage}/4`;
-			message.Text = s.last !== "" && !finished ? (REFUSAL_TEXT[s.last] ?? "") : "";
+			if (s.objects.some((o) => o.held)) grabbed = true;
+			showMessage();
+			showHint();
 			if (debugText) {
 				const objects = s.objects.map((o) => `${o.kind}@${o.x},${o.y}${o.held ? " held" : ""}${o.fixed ? " fixed" : ""}`).join("; ");
 				debugText.Text =
@@ -397,6 +499,9 @@ export function createDailyHud(onReset: () => void, onLeave: () => void, onShare
 			if (message) message.Text = "";
 			resetButton?.Destroy();
 			resetButton = undefined;
+			// Leave goes to the bottom band the results card keeps free, drawn above the card.
+			if (leaveButton) leaveButton.ZIndex = 3;
+			placeButtons();
 			if (!gui.FindFirstChild("ResultsScrim")) scrim(gui);
 			const camera = Workspace.CurrentCamera;
 			if (!isLite() && camera && !blur) {
@@ -411,6 +516,7 @@ export function createDailyHud(onReset: () => void, onLeave: () => void, onShare
 			boardList = undefined;
 			boardHeadsH = 0;
 			boardListH = 0;
+			boardPending = false;
 			const c = new Instance("Frame");
 			card = c;
 			c.Name = "Results";
@@ -465,20 +571,43 @@ export function createDailyHud(onReset: () => void, onLeave: () => void, onShare
 				fillShares(shareButtons);
 			}
 			resultsH = c.Size.Y.Offset;
+			// Today's board follows a moment later (not on a Practice Day). Its place is kept now, at
+			// its largest (two heading lines and the full list), so laying it out when it comes does
+			// not move the card or the share row under a finger that is reaching for it.
+			if (!result.practice) {
+				const section = new Instance("Frame");
+				section.Name = "Board";
+				section.BackgroundTransparency = 1;
+				section.Parent = c;
+				boardSection = section;
+				boardHeadsH = BOARD_MAX_HEADS * 24 + 4;
+				boardListH = BOARD_LIST_HEIGHT + 4;
+				const waiting = label("Loading", section, new UDim2(1, 0, 0, 22), UDim2.fromOffset(0, 0), 18);
+				waiting.Text = "Loading today's board...";
+				waiting.TextColor3 = COLORS.textSecondary;
+				const list = new Instance("ScrollingFrame");
+				list.Name = "Top";
+				list.Position = UDim2.fromOffset(0, boardHeadsH);
+				list.Size = new UDim2(1, 0, 0, BOARD_LIST_HEIGHT);
+				list.BackgroundColor3 = COLORS.surface1;
+				list.BackgroundTransparency = 1;
+				list.BorderSizePixel = 0;
+				list.ScrollBarThickness = 6;
+				list.CanvasSize = UDim2.fromOffset(0, 0);
+				list.Parent = section;
+				boardList = list;
+				boardPending = true;
+			}
 			layoutCard();
 		},
 		board(p) {
-			if (!card || card.FindFirstChild("Board")) return;
+			// Fills the place kept for it at the finish; a second board for the same card is dropped.
+			if (!card || !boardSection || !boardList || !boardPending) return;
+			boardPending = false;
+			const section = boardSection;
+			const list = boardList;
+			section.FindFirstChild("Loading")?.Destroy();
 			const heads = boardHeadLines(p);
-			const section = new Instance("Frame");
-			section.Name = "Board";
-			section.BackgroundTransparency = 1;
-			const listHeight = p.top.size() > 0 ? BOARD_LIST_HEIGHT : 0;
-			// Placed and sized by layoutCard: under the results or beside them, the list cut to fit.
-			boardHeadsH = heads.size() * 24 + 4;
-			boardListH = listHeight > 0 ? listHeight + 4 : 0;
-			section.Parent = card;
-			boardSection = section;
 			heads.forEach((text, i) => {
 				const l = label(`Head${i}`, section, new UDim2(1, 0, 0, 22), UDim2.fromOffset(0, i * 24), 18);
 				l.Text = text;
@@ -486,29 +615,19 @@ export function createDailyHud(onReset: () => void, onLeave: () => void, onShare
 				fitText(l, 18);
 				l.TextColor3 = i === heads.size() - 1 ? COLORS.accent : COLORS.textSecondary;
 			});
-			if (listHeight > 0) {
-				const list = new Instance("ScrollingFrame");
-				list.Name = "Top";
-				list.Position = UDim2.fromOffset(0, heads.size() * 24 + 4);
-				list.Size = new UDim2(1, 0, 0, listHeight);
-				list.BackgroundColor3 = COLORS.surface1;
-				list.BackgroundTransparency = 0.3;
-				list.BorderSizePixel = 0;
-				list.ScrollBarThickness = 6;
-				list.CanvasSize = UDim2.fromOffset(0, p.top.size() * BOARD_ROW_HEIGHT + 4);
-				list.Parent = section;
-				boardList = list;
-				const me = Players.LocalPlayer.UserId;
-				p.top.forEach((row, i) => {
-					const l = label(`Row${i + 1}`, list, new UDim2(1, -16, 0, BOARD_ROW_HEIGHT), UDim2.fromOffset(8, 2 + i * BOARD_ROW_HEIGHT), 16);
-					l.TextXAlignment = Enum.TextXAlignment.Left;
-					l.FontFace = uiFont(row.u === me ? Enum.FontWeight.Bold : Enum.FontWeight.Regular);
-					l.TextColor3 = row.u === me ? COLORS.accent : COLORS.textPrimary;
-					l.Text = boardRowText(i + 1, row.n, row.t);
-					l.TextScaled = true;
-					fitText(l, 16);
-				});
-			}
+			list.CanvasSize = UDim2.fromOffset(0, p.top.size() * BOARD_ROW_HEIGHT + 4);
+			list.BackgroundTransparency = p.top.size() > 0 ? 0.3 : 1;
+			const me = Players.LocalPlayer.UserId;
+			p.top.forEach((row, i) => {
+				const l = label(`Row${i + 1}`, list, new UDim2(1, -16, 0, BOARD_ROW_HEIGHT), UDim2.fromOffset(8, 2 + i * BOARD_ROW_HEIGHT), 16);
+				l.TextXAlignment = Enum.TextXAlignment.Left;
+				l.FontFace = uiFont(row.u === me ? Enum.FontWeight.Bold : Enum.FontWeight.Regular);
+				l.TextColor3 = row.u === me ? COLORS.accent : COLORS.textPrimary;
+				l.Text = boardRowText(i + 1, row.n, row.t);
+				l.TextScaled = true;
+				fitText(l, 16);
+			});
+			// The sizes were kept at the finish, so the card (and its share row) stays where it is.
 			layoutCard();
 		},
 		shares(buttons) {
@@ -516,6 +635,47 @@ export function createDailyHud(onReset: () => void, onLeave: () => void, onShare
 		},
 		shareRefused(text) {
 			if (pressed !== undefined && pressed.Parent !== undefined) pressed.Text = text;
+		},
+		notice(text, seconds) {
+			noticeSeq++;
+			const mine = noticeSeq;
+			noticeGui?.Destroy();
+			// Its own ScreenGui: the airlock notice shows before a run (and after a refusal, with none).
+			const g = new Instance("ScreenGui");
+			g.Name = "DailyNotice";
+			g.ResetOnSpawn = false;
+			g.IgnoreGuiInset = false;
+			g.DisplayOrder = 5;
+			const f = new Instance("TextLabel");
+			f.Name = "Notice";
+			f.AnchorPoint = new Vector2(0.5, 0);
+			f.Position = new UDim2(0.5, 0, 0, 72);
+			f.Size = UDim2.fromOffset(math.min(420, hudSize().X - 24), 44);
+			f.BackgroundColor3 = COLORS.surface1;
+			f.BackgroundTransparency = 0.15;
+			f.TextColor3 = COLORS.warn;
+			f.FontFace = uiFont(Enum.FontWeight.Bold);
+			f.TextSize = 18;
+			f.TextWrapped = true;
+			f.Text = text;
+			const corner = new Instance("UICorner");
+			corner.CornerRadius = new UDim(0, 10);
+			corner.Parent = f;
+			f.Parent = g;
+			g.Parent = Players.LocalPlayer.WaitForChild("PlayerGui");
+			noticeGui = g;
+			task.delay(seconds, () => {
+				if (noticeSeq !== mine) return;
+				g.Destroy();
+				if (noticeGui === g) noticeGui = undefined;
+			});
+		},
+		clearNotice(text) {
+			const l = noticeGui?.FindFirstChild("Notice");
+			if (!noticeGui || !l || !l.IsA("TextLabel") || l.Text !== text) return;
+			noticeSeq++;
+			noticeGui.Destroy();
+			noticeGui = undefined;
 		},
 		say(line) {
 			if (!boltLine) return;

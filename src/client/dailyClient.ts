@@ -8,11 +8,14 @@
 // server (DailyShare), which opens the share-link sheet. If the server could not, it sends the
 // launch data back ("share") and this opens the friend-invite prompt; if it refused
 // ("shareRefused"), or no invite prompt opened, the pressed button says so.
+// The airlock: "Opening the airlock..." from the server's "entering" until the run starts, and a
+// toast with the reason when it refuses ("refused", shared/daily/controlsHint airlockRefusalText).
 import { HttpService, Players, ReplicatedStorage, RunService, SocialService, TweenService, Workspace } from "@rbxts/services";
 import { CourseSpec, decodeCourseSpec } from "@haulbeam/seeded-chunk-grid";
 import { RaceTracker, boltLine, standing, streakLine } from "shared/daily/bolt9";
 import { RunResult, RunSnapshot, StartPayload } from "shared/daily/contract";
 import { isBoardPayload } from "shared/daily/board";
+import { AIRLOCK_OPENING_SECONDS, AIRLOCK_OPENING_TEXT, AIRLOCK_TOAST_SECONDS, airlockRefusalText } from "shared/daily/controlsHint";
 import { MAX_LAUNCH_DATA, SHARE_ATTR, shareButtons, shareRefusalText } from "shared/daily/share";
 
 /** The friend-invite prompt with the server's launch data (the share-link sheet's fallback). */
@@ -122,6 +125,7 @@ export function startDailyClient(): void {
 	};
 	net.onEvent((kind, payload) => {
 		if (kind === "start") {
+			hud.clearNotice(AIRLOCK_OPENING_TEXT);
 			const p = payload as StartPayload;
 			if (!typeIs(p, "table") || !typeIs(p.json, "string") || !typeIs(p.slot, "number")) return;
 			const [ok, raw] = pcall(() => HttpService.JSONDecode(p.json));
@@ -188,6 +192,12 @@ export function startDailyClient(): void {
 		} else if (kind === "shareRefused") {
 			// The server refused the request: the pressed button says why.
 			hud.shareRefused(shareRefusalText(payload));
+		} else if (kind === "entering") {
+			hud.notice(AIRLOCK_OPENING_TEXT, AIRLOCK_OPENING_SECONDS);
+		} else if (kind === "refused") {
+			const text = airlockRefusalText(payload);
+			if (text !== undefined) hud.notice(text, AIRLOCK_TOAST_SECONDS);
+			else hud.clearNotice(AIRLOCK_OPENING_TEXT);
 		} else if (kind === "ended") {
 			shown = undefined;
 			input.end();
