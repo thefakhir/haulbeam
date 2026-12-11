@@ -31,7 +31,9 @@ const ALLOWED: Record<string, Record<string, string>> = {
 		boltLine: "BOLT-9's line during a Daily Derelict run, HUD that steps aside while a menu is open",
 	},
 	"src/client/ui/DriveMeter.ts": { panel: "the Salvage Drive meter, HUD that steps aside while a menu or the guide shows" },
-	"src/client/ui/RareFeed.ts": { panel: "the rare-catch feed, HUD that steps aside while a menu or the guide shows" },
+	"src/client/ui/RareFeed.ts": {
+		panel: "the rare-catch feed, HUD that steps aside while a menu, the guide or the Daily results card shows",
+	},
 	"src/client/ui/WeatherBar.ts": {
 		rows: "the weather bar's full rows, shown in the full layout mode",
 		compact: "the weather bar's compact line, shown in the compact layout mode",

@@ -13,16 +13,25 @@
 // meter and the first-session guide step aside while DailyRunning is set). The menu rail keeps the
 // left edge, so the debug overlay goes bottom right, above Reset and Leave. A menu panel opened
 // during the run covers the top centre, so the run panel (with the race standing), BOLT-9's line
-// and the debug overlay step aside while a menu is open (as the Drive meter does); the results
-// card is narrow enough to clear the rail.
+// and the debug overlay step aside while a menu is open (as the Drive meter does).
+// The results card (the legibility pass): when it comes up, the run panel, BOLT-9's line, the
+// debug overlay, the refusal line and the Reset button go away, a dim covers the whole view (the
+// top bar inset too, darker at the top where the course ends in the void) and the 3D view behind
+// it blurs (not in Lite), so nothing shows through or around the card. The card is centred and
+// scaled by shared/daily/resultsLayout, with today's board under the results or beside them.
+// When the card is wide enough to reach under the menu rail (a phone held sideways), the rail
+// hides while the card is up (MenuRail.setRailHidden) and comes back when the HUD goes. The
+// rare-catch feed steps aside while the dim is up (ui/RareFeed looks for ResultsScrim).
 import { GuiService, Players, RunService, Workspace } from "@rbxts/services";
+import { isLite } from "client/settings/lite";
 import { CourseSpec } from "@haulbeam/seeded-chunk-grid";
 import { DAILY_ATTR, REFUSAL_TEXT, RunResult, RunSnapshot } from "shared/daily/contract";
 import { formatRunTime } from "shared/daily/format";
 import { resultDetailLines, resultHeadline } from "shared/daily/results";
 import { BoardPayload, boardHeadLines, boardRowText } from "shared/daily/board";
 import { ShareButton, ShareKind } from "shared/daily/share";
-import { onMenuChange } from "./MenuRail";
+import { RESULTS_LAYOUT, resultsLayout } from "shared/daily/resultsLayout";
+import { onMenuChange, setRailHidden } from "./MenuRail";
 import { COLORS, uiFont } from "./theme";
 
 /** Top of the run panel: under the Scrap counter (y 8, 64 tall) with a gap. */
@@ -47,8 +56,8 @@ export interface DailyHud {
 }
 
 const LINE_SECONDS = 5;
-/** The results card's width: narrow enough to clear the menu rail on a small screen. */
-const RESULTS_W = 400;
+/** The results column's width (the card is wider with today's board beside it). */
+const RESULTS_W = RESULTS_LAYOUT.cardW;
 /** Where the results card's lines start (under the title, the large time and BOLT-9's time), and their step. */
 const CARD_LINES_TOP = 154;
 const CARD_LINE_STEP = 28;
@@ -63,70 +72,44 @@ function fitText(l: TextLabel, maxSize: number) {
 
 /** Height of the board's scrolling list and of one row. */
 const BOARD_LIST_HEIGHT = 156;
-const BOARD_ROW_HEIGHT = 22;
-/** The smallest scale the results card shrinks to; below it the card scrolls instead. */
-const CARD_MIN_SCALE = 0.75;
-/** The card's top edge when a short screen moves it up over the finished run's panel. */
-const CARD_TOP_SHORT = 8;
-/** The results card's top edge (below BOLT-9's line), and the room kept for the buttons below it. */
-const CARD_TOP = TOP_Y + 160;
-const CARD_BOTTOM_ROOM = 64;
+const BOARD_ROW_HEIGHT = RESULTS_LAYOUT.rowH;
 /** The share row on the results card: its height, and how long a pressed button waits. */
 const SHARE_ROW_HEIGHT = 48;
 const SHARE_COOLDOWN_SECONDS = 5;
 
+/** The dim behind the results card: the page background, darker at the top than at the bottom. */
+const SCRIM_TOP = 0.12;
+const SCRIM_BOTTOM = 0.4;
+/** The blur on the 3D view behind the results card (none in Lite). */
+const RESULTS_BLUR = 12;
+
+/** The HUD's size in pixels: the viewport under the top bar inset (IgnoreGuiInset is off). */
+function hudSize(): Vector2 {
+	const viewport = Workspace.CurrentCamera?.ViewportSize ?? new Vector2(1280, 720);
+	return new Vector2(viewport.X, viewport.Y - GuiService.GetGuiInset()[0].Y);
+}
+
 /**
- * Fits the results card between its top edge and the Reset and Leave buttons. The card (its Size is
- * its full content) sits in a scrolling view: it scales down to CARD_MIN_SCALE, and on a short
- * screen the view moves up over the finished run's panel; what still does not fit scrolls, so the
- * text never shrinks below readable. Refits when the viewport changes (a phone turned, a resize).
+ * The dim over the whole view while the results card is up: a frame from the very top of the
+ * screen (it reaches up over the top bar inset) under every other piece of this HUD.
  */
-function fitCard(card: Frame): void {
-	const gui = card.FindFirstAncestorOfClass("ScreenGui");
-	if (!gui) return;
-	const found = gui.FindFirstChild("ResultsView");
-	let view = found !== undefined && found.IsA("ScrollingFrame") ? found : undefined;
-	if (!view) {
-		const v = new Instance("ScrollingFrame");
-		v.Name = "ResultsView";
-		v.AnchorPoint = new Vector2(0.5, 0);
-		v.BackgroundTransparency = 1;
-		v.BorderSizePixel = 0;
-		v.ScrollBarThickness = 6;
-		v.ScrollingDirection = Enum.ScrollingDirection.Y;
-		// Over the run panel and BOLT-9's line when a short screen moves it up.
-		v.ZIndex = 2;
-		v.Parent = gui;
-		const camera = Workspace.CurrentCamera;
-		if (camera) {
-			const conn = camera.GetPropertyChangedSignal("ViewportSize").Connect(() => {
-				const c = v.FindFirstChild("Results");
-				if (c && c.IsA("Frame")) fitCard(c);
-			});
-			v.Destroying.Connect(() => conn.Disconnect());
-		}
-		view = v;
-	}
-	card.AnchorPoint = new Vector2(0, 0);
-	card.Position = UDim2.fromOffset(0, 0);
-	card.Parent = view;
-	// The HUD sits under the top bar inset (IgnoreGuiInset off), so the inset is not room for the card.
-	const viewport = (Workspace.CurrentCamera?.ViewportSize.Y ?? 720) - GuiService.GetGuiInset()[0].Y;
-	const height = math.max(1, card.Size.Y.Offset);
-	const bottom = viewport - CARD_BOTTOM_ROOM;
-	// Under BOLT-9's line while the card fits there at CARD_MIN_SCALE; otherwise only as high as needed.
-	const top = math.clamp(bottom - height * CARD_MIN_SCALE, CARD_TOP_SHORT, CARD_TOP);
-	const room = math.max(bottom - top, 40);
-	const scale = math.clamp(room / height, CARD_MIN_SCALE, 1);
-	let ui = card.FindFirstChildOfClass("UIScale");
-	if (!ui) {
-		ui = new Instance("UIScale");
-		ui.Parent = card;
-	}
-	ui.Scale = scale;
-	view.Position = new UDim2(0.5, 0, 0, top);
-	view.Size = UDim2.fromOffset(card.Size.X.Offset * scale, math.min(height * scale, room));
-	view.CanvasSize = UDim2.fromOffset(0, height * scale);
+function scrim(gui: ScreenGui): Frame {
+	const inset = GuiService.GetGuiInset()[0].Y;
+	const f = new Instance("Frame");
+	f.Name = "ResultsScrim";
+	f.Position = UDim2.fromOffset(0, -inset);
+	f.Size = new UDim2(1, 0, 1, inset);
+	f.BackgroundColor3 = COLORS.bg;
+	f.BackgroundTransparency = 0;
+	f.BorderSizePixel = 0;
+	f.ZIndex = 0;
+	f.Active = false;
+	const fade = new Instance("UIGradient");
+	fade.Rotation = 90;
+	fade.Transparency = new NumberSequence(SCRIM_TOP, SCRIM_BOTTOM);
+	fade.Parent = f;
+	f.Parent = gui;
+	return f;
 }
 
 function label(name: string, parent: Instance, size: UDim2, pos: UDim2, textSize: number): TextLabel {
@@ -178,6 +161,19 @@ export function createDailyHud(onReset: () => void, onLeave: () => void, onShare
 	let lineSeq = 0;
 	let card: Frame | undefined;
 	let shareRow: Frame | undefined;
+	/** The results card's own height (title to share row), and its board pieces once they come. */
+	let resultsH = 0;
+	let boardSection: Frame | undefined;
+	let boardList: ScrollingFrame | undefined;
+	let boardHeadsH = 0;
+	let boardListH = 0;
+	/** True once the run has finished: the run HUD has gone and the results card is up. */
+	let finished = false;
+	/** True while this HUD has hidden the menu rail for a wide results card. */
+	let railHidden = false;
+	let resetButton: TextButton | undefined;
+	let blur: BlurEffect | undefined;
+	let resizeConn: RBXScriptConnection | undefined;
 	/** The share button pressed last, while it waits. */
 	let pressed: TextButton | undefined;
 
@@ -230,9 +226,60 @@ export function createDailyHud(onReset: () => void, onLeave: () => void, onShare
 	}
 
 	function stepAside() {
-		if (top) top.Visible = !menuOpen;
-		if (debugText) debugText.Visible = !menuOpen;
-		if (boltLine) boltLine.Visible = !menuOpen;
+		// Out of the way while a menu is open, and for good once the results card is up.
+		if (top) top.Visible = !menuOpen && !finished;
+		if (debugText) debugText.Visible = !menuOpen && !finished;
+		if (boltLine) boltLine.Visible = !menuOpen && !finished;
+	}
+
+	/**
+	 * Places the results card (shared/daily/resultsLayout): its size and scale, the board under the
+	 * results or beside them with its list cut to fit, centred in a scrolling view that scrolls
+	 * only when even that does not fit. Again whenever the viewport changes.
+	 */
+	function layoutCard() {
+		if (!gui || !card) return;
+		const size = hudSize();
+		const lay = resultsLayout({ viewW: size.X, viewH: size.Y, resultsH, boardHeadsH, boardListH });
+		// Again on every layout, so turning the phone or resizing the window brings the rail back.
+		if (lay.overRail !== railHidden) {
+			railHidden = lay.overRail;
+			setRailHidden(railHidden);
+		}
+		const c = card;
+		c.Size = UDim2.fromOffset(lay.cardW, lay.cardH);
+		if (boardSection) {
+			const twoCols = lay.columns === 2;
+			boardSection.Position = twoCols ? UDim2.fromOffset(RESULTS_W + RESULTS_LAYOUT.gap, 12) : UDim2.fromOffset(12, resultsH);
+			boardSection.Size = UDim2.fromOffset(twoCols ? RESULTS_LAYOUT.boardW - 12 : RESULTS_W - 24, boardHeadsH + lay.listH);
+		}
+		if (boardList) boardList.Size = new UDim2(1, 0, 0, math.max(0, lay.listH - 4));
+		const found = gui.FindFirstChild("ResultsView");
+		let view = found !== undefined && found.IsA("ScrollingFrame") ? found : undefined;
+		if (!view) {
+			const v = new Instance("ScrollingFrame");
+			v.Name = "ResultsView";
+			v.AnchorPoint = new Vector2(0.5, 0);
+			v.BackgroundTransparency = 1;
+			v.BorderSizePixel = 0;
+			v.ScrollBarThickness = 6;
+			v.ScrollingDirection = Enum.ScrollingDirection.Y;
+			v.ZIndex = 2;
+			v.Parent = gui;
+			view = v;
+		}
+		c.AnchorPoint = new Vector2(0, 0);
+		c.Position = UDim2.fromOffset(0, 0);
+		c.Parent = view;
+		let ui = c.FindFirstChildOfClass("UIScale");
+		if (!ui) {
+			ui = new Instance("UIScale");
+			ui.Parent = c;
+		}
+		ui.Scale = lay.scale;
+		view.Position = new UDim2(0.5, 0, 0, lay.top);
+		view.Size = UDim2.fromOffset(lay.cardW * lay.scale, lay.shownH);
+		view.CanvasSize = UDim2.fromOffset(0, lay.cardH * lay.scale);
 	}
 	onMenuChange((id) => {
 		menuOpen = id !== undefined;
@@ -242,6 +289,21 @@ export function createDailyHud(onReset: () => void, onLeave: () => void, onShare
 	function teardown() {
 		card = undefined;
 		shareRow = undefined;
+		boardSection = undefined;
+		boardList = undefined;
+		resultsH = 0;
+		boardHeadsH = 0;
+		boardListH = 0;
+		finished = false;
+		if (railHidden) {
+			railHidden = false;
+			setRailHidden(false);
+		}
+		resetButton = undefined;
+		blur?.Destroy();
+		blur = undefined;
+		resizeConn?.Disconnect();
+		resizeConn = undefined;
 		pressed = undefined;
 		conn?.Disconnect();
 		conn = undefined;
@@ -289,7 +351,7 @@ export function createDailyHud(onReset: () => void, onLeave: () => void, onShare
 			boltLine = label("BoltLine", gui, UDim2.fromOffset(600, 28), new UDim2(0.5, -300, 0, TOP_Y + 130), 18);
 			boltLine.TextColor3 = Color3.fromHex("#FF6B2C");
 			boltLine.TextWrapped = true;
-			button("Reset", "Reset room", gui, new UDim2(1, -264, 1, -56), onReset);
+			resetButton = button("Reset", "Reset room", gui, new UDim2(1, -264, 1, -56), onReset);
 			button("Leave", "Leave", gui, new UDim2(1, -136, 1, -56), onLeave);
 			if (Players.LocalPlayer.GetAttribute(DAILY_ATTR.debug) === true) {
 				debugText = label("Debug", gui, UDim2.fromOffset(420, 110), new UDim2(1, -12, 1, -68), 12);
@@ -311,7 +373,7 @@ export function createDailyHud(onReset: () => void, onLeave: () => void, onShare
 			if (!spec || !room || !message) return;
 			const c = spec.chunks[s.chunk];
 			room.Text = `Room ${s.chunk + 1}/${spec.chunks.size()}  -  Stage ${c.stage}/4`;
-			message.Text = s.last !== "" ? (REFUSAL_TEXT[s.last] ?? "") : "";
+			message.Text = s.last !== "" && !finished ? (REFUSAL_TEXT[s.last] ?? "") : "";
 			if (debugText) {
 				const objects = s.objects.map((o) => `${o.kind}@${o.x},${o.y}${o.held ? " held" : ""}${o.fixed ? " fixed" : ""}`).join("; ");
 				debugText.Text =
@@ -328,12 +390,31 @@ export function createDailyHud(onReset: () => void, onLeave: () => void, onShare
 			// colour, on an opaque card with an accent edge.
 			const head = resultHeadline(result);
 			const lines = resultDetailLines(result);
+			// The run HUD goes: the panel, BOLT-9's line and the debug overlay step aside for good,
+			// the refusal line empties and Reset (nothing left to reset) is removed; Leave stays.
+			finished = true;
+			stepAside();
+			if (message) message.Text = "";
+			resetButton?.Destroy();
+			resetButton = undefined;
+			if (!gui.FindFirstChild("ResultsScrim")) scrim(gui);
+			const camera = Workspace.CurrentCamera;
+			if (!isLite() && camera && !blur) {
+				blur = new Instance("BlurEffect");
+				blur.Name = "DailyResultsBlur";
+				blur.Size = RESULTS_BLUR;
+				blur.Parent = camera;
+			}
+			if (camera && !resizeConn) resizeConn = camera.GetPropertyChangedSignal("ViewportSize").Connect(layoutCard);
 			card?.Destroy();
+			boardSection = undefined;
+			boardList = undefined;
+			boardHeadsH = 0;
+			boardListH = 0;
 			const c = new Instance("Frame");
 			card = c;
 			c.Name = "Results";
 			c.AnchorPoint = new Vector2(0.5, 0);
-			c.Position = new UDim2(0.5, 0, 0, CARD_TOP);
 			c.Size = UDim2.fromOffset(RESULTS_W, CARD_LINES_TOP + lines.size() * CARD_LINE_STEP + 10);
 			c.BackgroundColor3 = COLORS.surface1;
 			c.BackgroundTransparency = 0.02;
@@ -347,22 +428,22 @@ export function createDailyHud(onReset: () => void, onLeave: () => void, onShare
 			edge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border;
 			edge.Parent = c;
 			c.Parent = gui;
-			const title = label("Title", c, new UDim2(1, -24, 0, 40), UDim2.fromOffset(12, 8), 28);
+			const title = label("Title", c, UDim2.fromOffset(RESULTS_W - 24, 40), UDim2.fromOffset(12, 8), 28);
 			title.TextScaled = true;
 			fitText(title, 28);
 			title.Text = result.beatBolt ? "YOU OUTCALCULATED BOLT-9" : "BOLT-9 WINS THIS ONE";
 			title.TextColor3 = result.beatBolt ? COLORS.success : Color3.fromHex("#FF8A4C");
-			const time = label("Time", c, new UDim2(1, -24, 0, 64), UDim2.fromOffset(12, 50), 60);
+			const time = label("Time", c, UDim2.fromOffset(RESULTS_W - 24, 64), UDim2.fromOffset(12, 50), 60);
 			time.FontFace = uiFont(Enum.FontWeight.Heavy);
 			time.Text = head.time;
 			time.TextColor3 = COLORS.accent;
-			const versus = label("Versus", c, new UDim2(1, -24, 0, 30), UDim2.fromOffset(12, 116), 24);
+			const versus = label("Versus", c, UDim2.fromOffset(RESULTS_W - 24, 30), UDim2.fromOffset(12, 116), 24);
 			versus.TextScaled = true;
 			fitText(versus, 24);
 			versus.Text = head.versus;
 			versus.TextColor3 = head.ahead ? COLORS.success : Color3.fromHex("#FFB088");
 			lines.forEach((text, i) => {
-				const l = label(`Line${i}`, c, new UDim2(1, -24, 0, CARD_LINE_STEP - 2), UDim2.fromOffset(12, CARD_LINES_TOP + i * CARD_LINE_STEP), 20);
+				const l = label(`Line${i}`, c, UDim2.fromOffset(RESULTS_W - 24, CARD_LINE_STEP - 2), UDim2.fromOffset(12, CARD_LINES_TOP + i * CARD_LINE_STEP), 20);
 				l.Text = text;
 				l.TextScaled = true;
 				fitText(l, 20);
@@ -377,25 +458,27 @@ export function createDailyHud(onReset: () => void, onLeave: () => void, onShare
 				row.Name = "Share";
 				row.BackgroundTransparency = 1;
 				row.Position = UDim2.fromOffset(12, c.Size.Y.Offset);
-				row.Size = new UDim2(1, -24, 0, SHARE_ROW_HEIGHT);
+				row.Size = UDim2.fromOffset(RESULTS_W - 24, SHARE_ROW_HEIGHT);
 				row.Parent = c;
 				shareRow = row;
 				c.Size = UDim2.fromOffset(c.Size.X.Offset, c.Size.Y.Offset + SHARE_ROW_HEIGHT);
 				fillShares(shareButtons);
 			}
-			fitCard(c);
+			resultsH = c.Size.Y.Offset;
+			layoutCard();
 		},
 		board(p) {
 			if (!card || card.FindFirstChild("Board")) return;
 			const heads = boardHeadLines(p);
-			const top = card.Size.Y.Offset;
 			const section = new Instance("Frame");
 			section.Name = "Board";
 			section.BackgroundTransparency = 1;
-			section.Position = UDim2.fromOffset(12, top);
 			const listHeight = p.top.size() > 0 ? BOARD_LIST_HEIGHT : 0;
-			section.Size = new UDim2(1, -24, 0, heads.size() * 24 + listHeight + 8);
+			// Placed and sized by layoutCard: under the results or beside them, the list cut to fit.
+			boardHeadsH = heads.size() * 24 + 4;
+			boardListH = listHeight > 0 ? listHeight + 4 : 0;
 			section.Parent = card;
+			boardSection = section;
 			heads.forEach((text, i) => {
 				const l = label(`Head${i}`, section, new UDim2(1, 0, 0, 22), UDim2.fromOffset(0, i * 24), 18);
 				l.Text = text;
@@ -414,6 +497,7 @@ export function createDailyHud(onReset: () => void, onLeave: () => void, onShare
 				list.ScrollBarThickness = 6;
 				list.CanvasSize = UDim2.fromOffset(0, p.top.size() * BOARD_ROW_HEIGHT + 4);
 				list.Parent = section;
+				boardList = list;
 				const me = Players.LocalPlayer.UserId;
 				p.top.forEach((row, i) => {
 					const l = label(`Row${i + 1}`, list, new UDim2(1, -16, 0, BOARD_ROW_HEIGHT), UDim2.fromOffset(8, 2 + i * BOARD_ROW_HEIGHT), 16);
@@ -425,8 +509,7 @@ export function createDailyHud(onReset: () => void, onLeave: () => void, onShare
 					fitText(l, 16);
 				});
 			}
-			card.Size = UDim2.fromOffset(card.Size.X.Offset, top + section.Size.Y.Offset);
-			fitCard(card);
+			layoutCard();
 		},
 		shares(buttons) {
 			fillShares(buttons);
