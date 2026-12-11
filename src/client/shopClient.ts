@@ -3,11 +3,14 @@
 // Registry publishes (shared/registry/contract); wearing goes through EquipCosmetic like the
 // Registry's rewards. The purchase prompt is Roblox's own (MarketplaceService), so there is no
 // remote of ours for it, and it is never shown for a pass whose id is 0.
+// A price read that fails is tried again with back-off and again whenever the shop opens; until a
+// read succeeds the button shows "..." (never OFF SALE, which only Roblox's own answer sets).
 import { MarketplaceService, Players, ReplicatedStorage } from "@rbxts/services";
 import { PassKey, ShopCosmeticId } from "shared/content/generatedShop";
 import { decodeOwned, isWearableId } from "shared/registry/book";
 import { REGISTRY_ATTR, REGISTRY_REMOTES } from "shared/registry/contract";
-import { isPassLive, livePasses, passById, passOf } from "shared/shop/passes";
+import { isPassLive, livePasses, ownsPassCosmetics, passById, passOf } from "shared/shop/passes";
+import { readPriceWithRetry } from "shared/shop/retry";
 import { PriceInfo, priceFromInfo } from "shared/shop/view";
 import { ATTR_READY, REMOTES_FOLDER } from "shared/tow/contract";
 import { registerMenu } from "./ui/MenuRail";
@@ -78,14 +81,35 @@ export function startShopClient(): void {
 		}
 		update();
 
-		// Live prices, read once per session for the passes that exist.
-		for (const pass of livePasses()) {
-			task.spawn(() => {
-				const [ok, info] = pcall(() => MarketplaceService.GetProductInfoAsync(pass.passId, Enum.InfoType.GamePass));
-				prices.set(pass.key, ok ? priceFromInfo(info) : "offsale");
-				update();
-			});
-		}
+		// Live prices for the passes that exist. A failed read leaves the price unknown ("...") and
+		// is tried again with back-off; opening the shop starts a new read for any price still
+		// unknown. One read runs per pass at a time.
+		const reading = new Set<PassKey>();
+		const readPrices = () => {
+			for (const pass of livePasses()) {
+				if (prices.get(pass.key) !== undefined || reading.has(pass.key)) continue;
+				reading.add(pass.key);
+				task.spawn(() => {
+					const price = readPriceWithRetry({
+						read: () => {
+							const [ok, info] = pcall(() =>
+								MarketplaceService.GetProductInfoAsync(pass.passId, Enum.InfoType.GamePass),
+							);
+							if (!ok) warn(`[Haulbeam] price read failed for ${pass.key}: ${tostring(info)}`);
+							return ok ? priceFromInfo(info) : undefined;
+						},
+						wait: (seconds) => task.wait(seconds),
+						known: () => prices.get(pass.key) !== undefined,
+					});
+					reading.delete(pass.key);
+					if (price !== undefined) {
+						prices.set(pass.key, price);
+						update();
+					}
+				});
+			}
+		};
+		readPrices();
 
 		// Under REGISTRY (40), above SETTINGS (90).
 		registerMenu({
@@ -93,15 +117,34 @@ export function startShopClient(): void {
 			order: 50,
 			label: "SHOP",
 			panel: panel.frame,
-			onOpen: () => panel.shown(),
+			onOpen: () => {
+				readPrices();
+				panel.shown();
+			},
 			onClose: () => panel.hidden(),
 		});
 
-		// The server grants on its own copy of this event; the client only says thanks.
+		// The server grants once Roblox confirms the purchase, which can take a little while. The
+		// client says thanks at once and says "unlocked" when the pass's cosmetics arrive.
+		const pending = new Set<PassKey>();
+		player.GetAttributeChangedSignal(REGISTRY_ATTR.owned).Connect(() => {
+			const owned = decodeOwned(player.GetAttribute(REGISTRY_ATTR.owned));
+			for (const key of pending) {
+				if (!ownsPassCosmetics(owned, key)) continue;
+				pending.delete(key);
+				toast(gui, `${passOf(key).displayName} unlocked. Wear it from the shop.`);
+			}
+		});
 		MarketplaceService.PromptGamePassPurchaseFinished.Connect((buyer, passId, purchased) => {
 			if (buyer !== player || !purchased) return;
 			const pass = passById(passId);
-			if (pass !== undefined) toast(gui, `${pass.displayName} unlocked. Wear it from the shop.`);
+			if (pass === undefined) return;
+			if (ownsPassCosmetics(decodeOwned(player.GetAttribute(REGISTRY_ATTR.owned)), pass.key)) {
+				toast(gui, `${pass.displayName} unlocked. Wear it from the shop.`);
+				return;
+			}
+			pending.add(pass.key);
+			toast(gui, `Thanks! ${pass.displayName} unlocks in a moment.`);
 		});
 	});
 }

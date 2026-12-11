@@ -2,7 +2,9 @@
 // (nothing for a pass that does not exist yet), equipping them through the Registry's equip path,
 // the dock slot, the shop screen's view and price parsing, the debug command, and that a pass
 // never touches anything but the cosmetics: Scrap, the ledger, Beam Power, upgrades, bots, rolls
-// and the Registry book stay exactly as they were.
+// and the Registry book stay exactly as they were. Also the purchase confirmation (a grant only
+// once Roblox confirms, re-checked on a schedule, never taken back) and the price read retry
+// (shared/shop/retry).
 import { REGISTRY_PAGES } from "shared/content/generatedRegistry";
 import { GamePass, PASSES, PassKey, SHOP_COSMETICS } from "shared/content/generatedShop";
 import { UPGRADE_IDS } from "shared/content/generated";
@@ -32,6 +34,13 @@ import {
 	passById,
 	passOf,
 } from "shared/shop/passes";
+import {
+	PRICE_RETRY_WAITS,
+	PURCHASE_RECHECK_WAITS,
+	PurchaseConfirmDeps,
+	confirmPurchase,
+	readPriceWithRetry,
+} from "shared/shop/retry";
 import { PriceInfo, buyStateOf, priceFromInfo, robuxText, shopRows } from "shared/shop/view";
 import { describe, expect } from "./harness";
 
@@ -351,5 +360,126 @@ describe("debug pass grant", (it) => {
 		expect(parsePassGrant("/passgrant scrap") === undefined).toBe(true);
 		expect(parsePassGrant("/passgrant") === undefined).toBe(true);
 		expect(parsePassGrant("/grant 5") === undefined).toBe(true);
+	});
+});
+
+/** A scripted purchase confirmation: Roblox's answers in order, and what happened. */
+function scriptedConfirm(answers: ReadonlyArray<boolean | undefined>, opts?: { leaveAfterWaits?: number; joinConfirmsAfterWaits?: number }) {
+	const log = { asks: 0, waits: new Array<number>(), grants: 0 };
+	const deps: PurchaseConfirmDeps = {
+		owns: () => {
+			const a = answers[log.asks];
+			log.asks++;
+			return a;
+		},
+		wait: (seconds) => {
+			log.waits.push(seconds);
+		},
+		present: () => opts?.leaveAfterWaits === undefined || log.waits.size() < opts.leaveAfterWaits,
+		alreadyConfirmed: () => opts?.joinConfirmsAfterWaits !== undefined && log.waits.size() >= opts.joinConfirmsAfterWaits,
+		grant: () => {
+			log.grants++;
+		},
+	};
+	return { deps, log };
+}
+
+describe("purchase confirmation", (it) => {
+	it("grants at once when Roblox confirms on the first check", () => {
+		const { deps, log } = scriptedConfirm([true]);
+		expect(confirmPurchase(deps)).toBe("granted");
+		expect(log.grants).toBe(1);
+		expect(log.waits.size()).toBe(0);
+	});
+	it("re-checks on the schedule after false or no answer and grants once confirmed", () => {
+		const { deps, log } = scriptedConfirm([false, undefined, true]);
+		expect(confirmPurchase(deps)).toBe("granted");
+		expect(log.grants).toBe(1);
+		expect(log.asks).toBe(3);
+		expect(log.waits.size()).toBe(2);
+		expect(log.waits[0]).toBe(PURCHASE_RECHECK_WAITS[0]);
+		expect(log.waits[1]).toBe(PURCHASE_RECHECK_WAITS[1]);
+	});
+	it("waits 5, 15, 30 and 60 seconds and grants nothing when Roblox never confirms", () => {
+		const { deps, log } = scriptedConfirm([false, false, false, false, false, true]);
+		expect(confirmPurchase(deps)).toBe("unconfirmed");
+		expect(log.grants).toBe(0);
+		expect(log.asks).toBe(5);
+		expect(log.waits.join(",")).toBe("5,15,30,60");
+	});
+	it("a purchase event alone grants nothing", () => {
+		const { deps, log } = scriptedConfirm([undefined, undefined, undefined, undefined, undefined]);
+		expect(confirmPurchase(deps)).toBe("unconfirmed");
+		expect(log.grants).toBe(0);
+	});
+	it("stops without a grant when the player leaves", () => {
+		const { deps, log } = scriptedConfirm([false, true], { leaveAfterWaits: 1 });
+		expect(confirmPurchase(deps)).toBe("left");
+		expect(log.grants).toBe(0);
+		expect(log.asks).toBe(1);
+	});
+	it("stops without a second grant when the join check confirmed the pass meanwhile", () => {
+		const { deps, log } = scriptedConfirm([false, true], { joinConfirmsAfterWaits: 1 });
+		expect(confirmPurchase(deps)).toBe("already");
+		expect(log.grants).toBe(0);
+	});
+	it("has nothing that takes a pass away", () => {
+		// The deps have no revoke: a false answer after a grant can only stop the asking.
+		const { deps, log } = scriptedConfirm([true, false]);
+		confirmPurchase(deps);
+		expect(log.grants).toBe(1);
+		expect(log.asks).toBe(1);
+	});
+});
+
+describe("price read retry", (it) => {
+	it("returns the first price read", () => {
+		const waits = new Array<number>();
+		const price = readPriceWithRetry({ read: () => 99, wait: (s) => waits.push(s), known: () => false });
+		expect(price).toBe(99);
+		expect(waits.size()).toBe(0);
+	});
+	it("tries again with back-off after failed reads", () => {
+		const waits = new Array<number>();
+		let reads = 0;
+		const price = readPriceWithRetry({
+			read: () => {
+				reads++;
+				return reads < 3 ? undefined : "offsale";
+			},
+			wait: (s) => waits.push(s),
+			known: () => false,
+		});
+		expect(price).toBe("offsale");
+		expect(waits.join(",")).toBe(`${PRICE_RETRY_WAITS[0]},${PRICE_RETRY_WAITS[1]}`);
+	});
+	it("gives up with no price (the button keeps showing ...) when every read fails", () => {
+		let reads = 0;
+		const price = readPriceWithRetry({
+			read: () => {
+				reads++;
+				return undefined;
+			},
+			wait: () => undefined,
+			known: () => false,
+		});
+		expect(price).toBe(undefined);
+		expect(reads).toBe(PRICE_RETRY_WAITS.size() + 1);
+		const row = shopRows([], { beam: "", dock: "" }, new Map(), FIXTURE).find((r) => r.key === DOCK)!;
+		expect(row.buyText).toBe("...");
+		expect(row.canPrompt).toBe(false);
+	});
+	it("stops when another read already got the price", () => {
+		let reads = 0;
+		const price = readPriceWithRetry({
+			read: () => {
+				reads++;
+				return undefined;
+			},
+			wait: () => undefined,
+			known: () => reads >= 1,
+		});
+		expect(price).toBe(undefined);
+		expect(reads).toBe(1);
 	});
 });

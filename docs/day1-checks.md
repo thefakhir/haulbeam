@@ -1,20 +1,21 @@
 # Day-1 checks
 
-Facts the first slices depend on, checked on 7 Dec 2026 on Linux (x86_64).
-Status is one of **verified**, **pending keys** (needs the Roblox experiences or Open Cloud
-API keys, which do not exist yet) or **failed**.
+Facts the first slices depend on, checked on 7 Dec 2026 on Linux (x86_64); items 4-9 updated on
+12 Dec 2026 from what the later slices did on the TEST experience.
+Status is one of **verified**, **verified on TEST** (shown working on the TEST experience; PROD
+is set up at launch with `docs/launch-runbook.md`), **open** (not shown either way) or **failed**.
 
 | # | Fact | Status |
 |---|---|---|
 | 1 | Rojo 7.7.1 and the latest Lune install through Rokit on Linux | verified |
 | 2 | `@rbxts/types` and `@rbxts/compiler-types` versions that work with roblox-ts 3.0.0 | verified, with a caveat |
 | 3 | Lune runs rbxtsc output through an import shim | verified (hard gate passed) |
-| 4 | `bit32` gives the same results in Lune and on Roblox | Lune side verified; Roblox side pending keys |
-| 5 | The two experiences can be created on the Creator Hub website | pending (a manual step for the owner) |
-| 6 | Publishing with `universe:publish` to a place in a private experience, and limiting the key to one experience | pending keys |
-| 7 | Whether server scripts run during a Luau Execution task | pending keys |
-| 8 | Open Cloud DataStore scope names, per-datastore restriction, and a create-if-absent write | pending keys |
-| 9 | An uploaded image returns an id usable as a texture, and how long moderation takes | pending keys |
+| 4 | `bit32` gives the same results in Lune and on Roblox | verified (Lune and TEST) |
+| 5 | The two experiences can be created on the Creator Hub website | verified (both exist; their ids are in `.envrc`) |
+| 6 | Publishing with `universe:publish` to a place in a private experience, and limiting the key to one experience | publishing verified on TEST; the key limit is set at key creation, not tested by a refused call |
+| 7 | Whether server scripts run during a Luau Execution task | verified on TEST |
+| 8 | Open Cloud DataStore scope names, per-datastore restriction, and a create-if-absent write | scope names and create-if-absent verified on TEST; per-store restriction open |
+| 9 | An uploaded image returns an id usable as a texture, and how long moderation takes | id and texture use verified on TEST; moderation time not measured |
 
 ## 1. Rojo and Lune through Rokit
 
@@ -88,29 +89,31 @@ inputs at or above 2^32, shifts of 32 or more, negative shift amounts, `arshift`
 rotates, a 32x32 multiply split into 16-bit halves, and FNV-1a over three strings.
 
 Lune 0.11.2: 23 passed, 0 failed (`scripts/test-file.sh tests/lune/bit32-golden.luau`).
-Roblox: pending keys. Once the TEST experience and its key exist, the slice-1 smoke runner sends
-this file as a Luau Execution task. The file prints a "SMOKE FAIL: ..." line for each wrong
+Roblox: the same file passes as a Luau Execution task on TEST (`smoke-test.sh smoke/bit32-golden.luau`,
+part of every release smoke run). The file prints a "SMOKE FAIL: ..." line for each wrong
 vector and "SMOKE PASS" when all match, and returns true only then; the runner passes the task
 only if it sees "SMOKE PASS", no "SMOKE FAIL" and a return value of true.
 
-## 5–9. Pending
+## 5–9. On the TEST experience
 
-These need the experiences and keys, which the owner has not created yet. The Roblox
-documentation was not checked for them in this pass; each one is settled by trying it with the
-real account and keys.
-
-- **5.** Create `Haulbeam-TEST` (private) and `Haulbeam` on the Creator Hub website; if that
-  fails, publish once from Studio on Windows. Then fill the IDs into `.envrc`.
-- **6.** First real publish to TEST with a user-owned key scoped to `universe:publish` and
-  restricted to the TEST experience.
-- **7.** Run a Luau Execution task that checks for a marker a server script would set.
-- **8.** Read the DataStore scope list in the key creation page, and try a create-if-absent
-  write on a scratch entry in TEST.
-- **9.** Upload one test image, record the returned id, whether it loads as a texture, and the
-  time to approval. This is also the first step of slice 1b.
+- **5.** Both experiences exist, created on the Creator Hub website; their universe and place ids
+  are in `.envrc`.
+- **6.** `publish-test.sh` publishes to the private TEST experience with a `universe:publish` key
+  (every slice since slice 1). The key was created for the TEST experience only; no call was made
+  to show that it is refused elsewhere. The PROD key is a separate one (`docs/launch-runbook.md`).
+- **7.** Server scripts run during a Luau Execution task: `smoke/slice1.luau` checks the boot
+  order the server scripts set up, and every slice smoke since depends on it.
+- **8.** The scope names are in `.envrc.secrets.example`. `ops-config.sh` writes `Config_v1` on
+  TEST; the first write to an experience also needs `universe-datastores.control:create`.
+  `daily-publish.sh` is create-only by design (a published date never changes). Whether Creator Hub can restrict a key to one
+  data store is still open.
+- **9.** Images and models uploaded with `assets-sync.sh` return ids that load in the game (the
+  ids are in `art/ids/`; `smoke/slice1b.luau` checks the art loaded). Moderation time was not
+  measured; `assets-sync.sh --poll` reads each asset's state.
 
 Also checked:
 
 - **Max players** cannot be set in the Rojo project: `Players.MaxPlayers` is read-only and is
-  not saved in place files. Set the server size to 8 in the experience settings (pending keys).
+  not saved in place files. Set the server size to 8 in the experience settings (a launch step in
+  `docs/launch-runbook.md`).
 - `Lighting.Technology = Future` builds into the place (checked in an `.rbxlx` build).

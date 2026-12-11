@@ -5,8 +5,9 @@ import { GamePass, PASSES, PassKey, ShopCosmeticId } from "shared/content/genera
 import { isPassLive, ownsPassCosmetics, shopCosmeticOf } from "./passes";
 
 /**
- * The live price of a pass as the client read it: undefined while it is loading, "offsale" when
- * Roblox reports no price (or the read failed), else the price in Robux.
+ * The live price of a pass as the client read it: undefined until a read succeeds (the button
+ * shows "..."; a failed read is tried again), "offsale" when Roblox reports the pass is not for
+ * sale or its answer is malformed, else the price in Robux.
  */
 export type PriceInfo = number | "offsale" | undefined;
 
