@@ -49,6 +49,9 @@ describe("reboot timeline", (it) => {
 		expect(partStartAt(4, 4)).toBe(T.assembleAt + T.assembleSpan);
 		expect(partStartAt(2, 4) > partStartAt(1, 4)).toBe(true);
 		expect(partStartAt(3, 0)).toBe(T.assembleAt);
+		// FleetView counts from the lowest body order (trim is 1): orders 1..4 become 0..3.
+		expect(partStartAt(1 - 1, 4 - 1)).toBe(T.assembleAt);
+		expect(partStartAt(4 - 1, 4 - 1)).toBe(T.assembleAt + T.assembleSpan);
 	});
 });
 

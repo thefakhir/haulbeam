@@ -210,10 +210,16 @@ function reveal(bot: IdleBot, at: number, lite: boolean, onDone: () => void): vo
 		return typeIs(o, "number") ? o : 0;
 	});
 	const eyes = parts.filter((p) => p.GetAttribute(PART_SLOT_ATTR) === "glow");
+	// Orders are counted from the lowest body part's (trim is 1, not 0), so the first part moves
+	// at assembleAt, as the wreck starts to fade.
+	let minOrder = math.huge;
 	let maxOrder = 0;
 	parts.forEach((p, i) => {
-		if (p.GetAttribute(PART_SLOT_ATTR) !== "glow") maxOrder = math.max(maxOrder, orders[i]);
+		if (p.GetAttribute(PART_SLOT_ATTR) === "glow") return;
+		minOrder = math.min(minOrder, orders[i]);
+		maxOrder = math.max(maxOrder, orders[i]);
 	});
+	if (minOrder === math.huge) minOrder = 0;
 	setHidden(parts, true);
 	const eyeColors = eyes.map((e) => e.Color);
 	for (const e of eyes) e.Color = Color3.fromHex(DIM_EYE_HEX);
@@ -223,7 +229,7 @@ function reveal(bot: IdleBot, at: number, lite: boolean, onDone: () => void): vo
 
 	parts.forEach((p, i) => {
 		if (p.GetAttribute(PART_SLOT_ATTR) === "glow") return;
-		task.delay(after(partStartAt(orders[i], maxOrder)), () => {
+		task.delay(after(partStartAt(orders[i] - minOrder, maxOrder - minOrder)), () => {
 			if (!p.Parent) return;
 			const target = bot.base[i];
 			const out = target.Position.sub(middle).mul(new Vector3(1, 0, 1));
