@@ -27,7 +27,9 @@
 // with it. Reset and Leave are 44 px tall and kept clear of the touch jump and Grab buttons. On a
 // run that gets today's board, the board's place on the results card is kept from the start
 // ("Loading today's board...") and filled when the board comes, so the share row never moves
-// under a finger. The airlock notice ("Opening the airlock...", or why it was refused) is a
+// under a finger. On touch the share buttons are tall enough to stay 44 px on screen at the card's
+// smallest scale, and the results view scrolls only when the card does not fit (a scrolling frame
+// can take a tap as the start of a scroll). The airlock notice ("Opening the airlock...", or why it was refused) is a
 // toast of its own, shown with no run too.
 import { GuiService, Players, RunService, UserInputService, Workspace } from "@rbxts/services";
 import { isLite } from "client/settings/lite";
@@ -101,9 +103,25 @@ function inputKind(): HintInput {
 
 /** Height of the board's scrolling list and of one row. */
 const BOARD_LIST_HEIGHT = 156;
+/** The board's place kept at the finish: its heading lines and its list at their largest. */
+const BOARD_KEPT_HEADS_H = BOARD_MAX_HEADS * 24 + 4;
+const BOARD_KEPT_LIST_H = BOARD_LIST_HEIGHT + 4;
 const BOARD_ROW_HEIGHT = RESULTS_LAYOUT.rowH;
-/** The share row on the results card: its height, and how long a pressed button waits. */
+/** The share row on the results card: its height and its buttons' height, and how long a pressed button waits. */
 const SHARE_ROW_HEIGHT = 48;
+const SHARE_BUTTON_HEIGHT = 38;
+/**
+ * On touch the card can be scaled down to RESULTS_LAYOUT.minScale (0.7), so the share buttons are
+ * made tall enough to stay at least 44 px on screen there (63 x 0.7 = 44.1), in a row to match.
+ */
+const SHARE_TOUCH_MIN_PX = 44;
+const SHARE_TOUCH_BUTTON_HEIGHT = math.ceil(SHARE_TOUCH_MIN_PX / RESULTS_LAYOUT.minScale);
+const SHARE_TOUCH_ROW_HEIGHT = SHARE_TOUCH_BUTTON_HEIGHT + 1;
+/**
+ * The gap between the last line and the share row is 10 px; on touch it is cut to 1 px when the
+ * taller row would otherwise make the card scroll (a phone held sideways, above the Leave band).
+ */
+const SHARE_TOUCH_TRIM = 9;
 const SHARE_COOLDOWN_SECONDS = 5;
 
 /** The dim behind the results card: the page background, darker at the top than at the bottom. */
@@ -214,6 +232,8 @@ export function createDailyHud(onReset: () => void, onLeave: () => void, onShare
 	let boardPending = false;
 	let noticeGui: ScreenGui | undefined;
 	let noticeSeq = 0;
+	/** The share buttons' height, fixed when the share row is built (refills keep it). */
+	let shareButtonH = SHARE_BUTTON_HEIGHT;
 
 	/** Reset and Leave clear of the touch controls (shared/daily/controlsHint runButtons). */
 	function placeButtons() {
@@ -269,7 +289,7 @@ export function createDailyHud(onReset: () => void, onLeave: () => void, onShare
 			const b = new Instance("TextButton");
 			b.Name = spec.kind === "time" ? "ShareTime" : "ShareToday";
 			b.AnchorPoint = new Vector2(0, 0.5);
-			b.Size = new UDim2(1 / n, -gap, 0, 38);
+			b.Size = new UDim2(1 / n, -gap, 0, shareButtonH);
 			b.Position = new UDim2(i / n, gap / 2, 0.5, 0);
 			b.BackgroundColor3 = spec.kind === "time" ? COLORS.accent : COLORS.surface1;
 			b.TextColor3 = spec.kind === "time" ? COLORS.surface1 : COLORS.textPrimary;
@@ -358,6 +378,9 @@ export function createDailyHud(onReset: () => void, onLeave: () => void, onShare
 			ui.Parent = c;
 		}
 		ui.Scale = lay.scale;
+		// A touch on a scrolling frame can be taken as the start of a scroll instead of a tap on the
+		// button under it, so the view only scrolls when the card does not fit.
+		view.ScrollingEnabled = lay.scroll;
 		view.Position = new UDim2(0.5, 0, 0, lay.top);
 		view.Size = UDim2.fromOffset(lay.cardW * lay.scale, lay.shownH);
 		view.CanvasSize = UDim2.fromOffset(0, lay.cardH * lay.scale);
@@ -370,6 +393,7 @@ export function createDailyHud(onReset: () => void, onLeave: () => void, onShare
 	function teardown() {
 		card = undefined;
 		shareRow = undefined;
+		shareButtonH = SHARE_BUTTON_HEIGHT;
 		boardSection = undefined;
 		boardList = undefined;
 		resultsH = 0;
@@ -413,6 +437,10 @@ export function createDailyHud(onReset: () => void, onLeave: () => void, onShare
 			gui.Name = "DailyHud";
 			gui.ResetOnSpawn = false;
 			gui.IgnoreGuiInset = false;
+			// Like every other HUD gui: ZIndex orders siblings, and children draw (and take input)
+			// above their parent. Under Global the results view (ZIndex 2) sat above the card's
+			// ZIndex 1 buttons and could take a tap meant for them.
+			gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling;
 			top = new Instance("Frame");
 			top.Name = "Top";
 			top.AnchorPoint = new Vector2(0.5, 0);
@@ -560,14 +588,31 @@ export function createDailyHud(onReset: () => void, onLeave: () => void, onShare
 			// settled long before a run ends, so it does not appear later on.
 			shareRow = undefined;
 			if (shareButtons.size() > 0) {
+				// Taller on touch (fixed here, before resultsH is read, so the card and the board's
+				// place do not move later). Touch hardware counts too: a phone with a keyboard is still tapped.
+				const touch = kind === "touch" || UserInputService.TouchEnabled;
+				const rowH = touch ? SHARE_TOUCH_ROW_HEIGHT : SHARE_ROW_HEIGHT;
+				shareButtonH = touch ? SHARE_TOUCH_BUTTON_HEIGHT : SHARE_BUTTON_HEIGHT;
+				let rowTop = c.Size.Y.Offset;
+				if (touch) {
+					const size = hudSize();
+					const roomy = resultsLayout({
+						viewW: size.X,
+						viewH: size.Y,
+						resultsH: rowTop + rowH,
+						boardHeadsH: result.practice ? 0 : BOARD_KEPT_HEADS_H,
+						boardListH: result.practice ? 0 : BOARD_KEPT_LIST_H,
+					});
+					if (roomy.scroll) rowTop -= SHARE_TOUCH_TRIM;
+				}
 				const row = new Instance("Frame");
 				row.Name = "Share";
 				row.BackgroundTransparency = 1;
-				row.Position = UDim2.fromOffset(12, c.Size.Y.Offset);
-				row.Size = UDim2.fromOffset(RESULTS_W - 24, SHARE_ROW_HEIGHT);
+				row.Position = UDim2.fromOffset(12, rowTop);
+				row.Size = UDim2.fromOffset(RESULTS_W - 24, rowH);
 				row.Parent = c;
 				shareRow = row;
-				c.Size = UDim2.fromOffset(c.Size.X.Offset, c.Size.Y.Offset + SHARE_ROW_HEIGHT);
+				c.Size = UDim2.fromOffset(c.Size.X.Offset, rowTop + rowH);
 				fillShares(shareButtons);
 			}
 			resultsH = c.Size.Y.Offset;
@@ -580,8 +625,8 @@ export function createDailyHud(onReset: () => void, onLeave: () => void, onShare
 				section.BackgroundTransparency = 1;
 				section.Parent = c;
 				boardSection = section;
-				boardHeadsH = BOARD_MAX_HEADS * 24 + 4;
-				boardListH = BOARD_LIST_HEIGHT + 4;
+				boardHeadsH = BOARD_KEPT_HEADS_H;
+				boardListH = BOARD_KEPT_LIST_H;
 				const waiting = label("Loading", section, new UDim2(1, 0, 0, 22), UDim2.fromOffset(0, 0), 18);
 				waiting.Text = "Loading today's board...";
 				waiting.TextColor3 = COLORS.textSecondary;
