@@ -1,16 +1,18 @@
 // Zone gate panel: one card per gated zone with its requirements (zone before it, Beam Power,
 // Scrap fee), a progress bar and an Unlock button. It only draws shared/zones/view gateViews;
-// every rule and string is there. zoneClient mounts it behind the ZONES button.
+// every rule and string is there. zoneClient mounts it behind the ZONES button. The cards sit in a
+// scrolling list, so on a short screen (a phone held sideways) the last card's Unlock is reachable;
+// the sizes are in shared/zones/panelLayout.
 
 import { ZoneId } from "shared/content/generatedZones";
 import { ZoneStateSource } from "shared/zones/seams";
+import { GATE_CARD, gateCardHeight, gateListHeight } from "shared/zones/panelLayout";
 import { GateView, gateViews } from "shared/zones/view";
 import { DEFAULT_ZONE_UI_THEME, ZoneUiTheme } from "./zoneUiTheme";
 
 /** A zone card's width; zoneClient sizes the menu panel around it. */
-export const ZONE_CARD_WIDTH = 300;
-const CARD_WIDTH = ZONE_CARD_WIDTH;
-const LINE_HEIGHT = 22;
+export const ZONE_CARD_WIDTH = GATE_CARD.widthPx;
+const LINE_HEIGHT = GATE_CARD.linePx;
 
 export interface ZoneGatePanel {
 	/** Stops listening and removes the panel. */
@@ -52,15 +54,15 @@ function drawCard(
 	card.LayoutOrder = order;
 	card.BackgroundColor3 = theme.panel;
 	card.BackgroundTransparency = theme.panelTransparency;
-	const height = 12 + LINE_HEIGHT + 4 + view.lines.size() * LINE_HEIGHT + 14 + 40 + 12;
-	card.Size = UDim2.fromOffset(CARD_WIDTH, height);
+	// As wide as the list, which leaves room for its scroll bar.
+	card.Size = new UDim2(1, 0, 0, gateCardHeight(view.lines.size()));
 	const stroke = new Instance("UIStroke");
 	stroke.Color = theme.stroke;
 	stroke.Parent = card;
 
-	let y = 12;
+	let y = GATE_CARD.padPx;
 	label(theme, card, "Title", view.title, y, theme.text, 20);
-	y += LINE_HEIGHT + 4;
+	y += LINE_HEIGHT + GATE_CARD.titleGapPx;
 	for (const line of view.lines) {
 		label(theme, card, `Req_${line.kind}`, `${line.met ? "✓" : "✗"} ${line.text}`, y, line.met ? theme.met : theme.unmet);
 		y += LINE_HEIGHT;
@@ -78,12 +80,12 @@ function drawCard(
 	fill.BackgroundColor3 = theme.progress;
 	fill.BorderSizePixel = 0;
 	fill.Parent = track;
-	y += 14;
+	y += GATE_CARD.progressPx;
 
 	const button = new Instance("TextButton");
 	button.Name = "Unlock";
 	button.Position = UDim2.fromOffset(12, y);
-	button.Size = new UDim2(1, -24, 0, 40);
+	button.Size = new UDim2(1, -24, 0, GATE_CARD.buttonPx);
 	button.AutoButtonColor = view.buttonEnabled;
 	button.BackgroundColor3 = view.buttonEnabled ? theme.accent : theme.stroke;
 	button.TextColor3 = view.buttonEnabled ? theme.textOnAccent : theme.text;
@@ -106,14 +108,22 @@ export function mountZoneGatePanel(
 	onUnlock: (zone: ZoneId) => void,
 	theme: ZoneUiTheme = DEFAULT_ZONE_UI_THEME,
 ): ZoneGatePanel {
-	const root = new Instance("Frame");
+	// A scrolling list of cards. The canvas height is set from the cards drawn (not
+	// AutomaticCanvasSize), so it stays right under the menu rail's UIScale.
+	const root = new Instance("ScrollingFrame");
 	root.Name = "ZoneGatePanel";
 	root.BackgroundTransparency = 1;
+	root.BorderSizePixel = 0;
 	root.AnchorPoint = new Vector2(1, 0.5);
 	root.Position = new UDim2(1, -16, 0.5, 0);
-	root.Size = new UDim2(0, CARD_WIDTH, 0.8, 0);
+	root.Size = new UDim2(0, ZONE_CARD_WIDTH, 0.8, 0);
+	root.ScrollingDirection = Enum.ScrollingDirection.Y;
+	root.CanvasSize = new UDim2();
+	root.ScrollBarThickness = 6;
+	root.ScrollBarImageColor3 = theme.accent;
+	root.VerticalScrollBarInset = Enum.ScrollBarInset.ScrollBar;
 	const list = new Instance("UIListLayout");
-	list.Padding = new UDim(0, 8);
+	list.Padding = new UDim(0, GATE_CARD.gapPx);
 	list.SortOrder = Enum.SortOrder.LayoutOrder;
 	list.Parent = root;
 	root.Parent = parent;
@@ -122,7 +132,9 @@ export function mountZoneGatePanel(
 		for (const child of root.GetChildren()) {
 			if (child.IsA("Frame")) child.Destroy();
 		}
-		gateViews(source.current()).forEach((view, i) => drawCard(theme, root, view, i, onUnlock));
+		const views = gateViews(source.current());
+		views.forEach((view, i) => drawCard(theme, root, view, i, onUnlock));
+		root.CanvasSize = UDim2.fromOffset(0, gateListHeight(views.map((v) => v.lines.size())));
 	};
 	redraw();
 	const stop = source.subscribe(redraw);

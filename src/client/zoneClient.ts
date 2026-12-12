@@ -7,12 +7,13 @@ import { PLAYER_ATTR } from "shared/fleet/contract";
 import { ATTR_READY, REMOTES_FOLDER } from "shared/tow/contract";
 import { ZONE_ATTR, ZONE_REMOTES, ZONE_RESULT_EVENT, ZoneRequestKind, decodeRelayList, decodeZoneList } from "shared/zones/contract";
 import { gateVolume } from "shared/zones/layout";
+import { ZONE_PANEL, zonePanelHeight, zonePanelMinHeight, zonePanelWidth } from "shared/zones/panelLayout";
 import { StaticZoneStateSource, ZoneStateSource } from "shared/zones/seams";
 import { ZonePlayerState, hasZone, isZoneId } from "shared/zones/state";
 import { gateViews, relayPadViews } from "shared/zones/view";
-import { registerMenu } from "./ui/MenuRail";
+import { registerMenu, setScrollFit } from "./ui/MenuRail";
 import { RELAY_CARDS_FOLDER, mountRelayPadMarkers } from "./ui/RelayPadMarkers";
-import { ZONE_CARD_WIDTH, mountZoneGatePanel } from "./ui/ZoneGatePanel";
+import { mountZoneGatePanel } from "./ui/ZoneGatePanel";
 import { COLORS, GLASS_TRANSPARENCY, uiFont } from "./ui/theme";
 
 /** Client-only Workspace folder for the barriers and pad markers. */
@@ -146,6 +147,8 @@ export function startZoneClient(): void {
 		gui.Name = "HaulbeamZonesHud";
 		gui.ResetOnSpawn = false;
 		gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling;
+		// With the other menu panels (5), over the HUD (HaulbeamHud is 1).
+		gui.DisplayOrder = 5;
 		gui.Parent = player.WaitForChild("PlayerGui");
 		const showResult = resultLine(gui);
 
@@ -153,11 +156,13 @@ export function startZoneClient(): void {
 		const folder = ReplicatedStorage.WaitForChild(REMOTES_FOLDER, 30);
 		const send = (name: string, zone: ZoneId) => remotes.get(name)?.FireServer(zone);
 
-		// The zone cards under a title band that leaves room for the menu rail's X.
+		// The zone cards under a title band that leaves room for the menu rail's X. The panel's full
+		// size fits every card; on a short screen the rail draws it shorter and the cards scroll.
+		const naturalHeight = () => zonePanelHeight(gateViews(source.current()).map((v) => v.lines.size()));
 		const zonesPanel = new Instance("Frame");
 		zonesPanel.Name = "ZoneGateHolder";
 		zonesPanel.BackgroundTransparency = 1;
-		zonesPanel.Size = new UDim2(0, ZONE_CARD_WIDTH, 0.8, 0);
+		zonesPanel.Size = UDim2.fromOffset(zonePanelWidth(), naturalHeight());
 		zonesPanel.Parent = gui;
 		const title = new Instance("TextLabel");
 		title.Name = "Title";
@@ -171,11 +176,20 @@ export function startZoneClient(): void {
 		title.Parent = zonesPanel;
 		mountZoneGatePanel(zonesPanel, source, (zone) => send(ZONE_REMOTES.unlockZone, zone));
 		const cards = zonesPanel.FindFirstChild("ZoneGatePanel");
-		if (cards && cards.IsA("Frame")) {
+		if (cards && cards.IsA("GuiObject")) {
 			cards.AnchorPoint = new Vector2(0, 0);
-			cards.Position = UDim2.fromOffset(0, 52);
-			cards.Size = new UDim2(1, 0, 1, -52);
+			cards.Position = UDim2.fromOffset(0, ZONE_PANEL.titlePx);
+			cards.Size = new UDim2(1, 0, 1, -ZONE_PANEL.titlePx);
 		}
+		const refit = setScrollFit(zonesPanel, {
+			natural: () => new Vector2(zonePanelWidth(), naturalHeight()),
+			minHeight: zonePanelMinHeight(),
+			onFit: (h) => {
+				zonesPanel.Size = UDim2.fromOffset(zonePanelWidth(), h);
+			},
+		});
+		// A card can gain or lose a line when a zone opens: fit the open panel again.
+		source.subscribe(() => refit());
 		registerMenu({ id: "zones", order: 30, label: "ZONES", panel: zonesPanel, place: "right", onOpen: refresh });
 		// The Buy cards are BillboardGuis: they go straight under PlayerGui so their buttons get input.
 		// They are set not to reset on spawn; if a respawn clears them anyway, mount them again.

@@ -1,8 +1,19 @@
 // What the zone gate panel and Relay Pad markers show, from content and player state; and the
-// zone remotes' payload checks and rate limits.
+// zone remotes' payload checks and rate limits; and the ZONES panel's sizes (it scrolls on a phone).
 import { ZONES } from "shared/content/generatedZones";
 import { RemoteGuardState } from "shared/net/guard";
 import { BuyRelayPad, UnlockZone } from "shared/zones/remotes";
+import { fitPanel } from "shared/ui/menuRail";
+import { weatherBarLayout } from "shared/weather/bar";
+import {
+	GATE_CARD,
+	ZONE_PANEL,
+	gateCardHeight,
+	gateListHeight,
+	zonePanelHeight,
+	zonePanelMinHeight,
+	zonePanelWidth,
+} from "shared/zones/panelLayout";
 import { StaticZoneStateSource } from "shared/zones/seams";
 import { ZonePlayerState } from "shared/zones/state";
 import { formatWhole, gateView, gateViews, relayPadView, relayPadViews } from "shared/zones/view";
@@ -146,5 +157,64 @@ describe("zone remotes", (it) => {
 		clock.advance(10);
 		expect(guard.check(1, BuyRelayPad, ["nope"]).verdict).toBe("reject");
 		expect(guard.strikeCount(1)).toBe(1);
+	});
+});
+
+describe("ZONES panel sizes", (it) => {
+	const lineCounts = (state: ZonePlayerState) => gateViews(state).map((v) => v.lines.size());
+
+	it("sizes a card from its lines: title, requirements, progress and a 40 px Unlock", () => {
+		expect(gateCardHeight(0)).toBe(12 + 22 + 4 + 14 + 40 + 12);
+		expect(gateCardHeight(3)).toBe(gateCardHeight(0) + 3 * GATE_CARD.linePx);
+		expect(gateCardHeight(-1)).toBe(gateCardHeight(0));
+		expect(GATE_CARD.buttonPx >= 40).toBe(true);
+	});
+
+	it("adds the gaps between cards and the title band above them", () => {
+		expect(gateListHeight([])).toBe(0);
+		expect(gateListHeight([3])).toBe(gateCardHeight(3));
+		expect(gateListHeight([3, 3])).toBe(2 * gateCardHeight(3) + GATE_CARD.gapPx);
+		expect(zonePanelHeight([3, 3])).toBe(ZONE_PANEL.titlePx + gateListHeight([3, 3]));
+		expect(zonePanelMinHeight()).toBe(ZONE_PANEL.titlePx + gateCardHeight(0));
+		expect(zonePanelWidth()).toBe(GATE_CARD.widthPx + ZONE_PANEL.scrollBarPx);
+	});
+
+	it("is cut short and scrolls on a phone held sideways, so Rust Moon's Unlock is reachable", () => {
+		// A fresh profile: both gates locked, every requirement line shown.
+		const counts = lineCounts(FRESH);
+		expect(counts.size()).toBe(2);
+		const natural = zonePanelHeight(counts);
+		for (const v of [
+			{ w: 667, h: 317 },
+			{ w: 666, h: 316 },
+			{ w: 844, h: 332 },
+		]) {
+			const l = weatherBarLayout(v.w);
+			const fit = fitPanel(
+				v,
+				{ w: zonePanelWidth(), h: natural },
+				"right",
+				{ weather: { x: l.x, y: l.y, w: l.width, h: l.height } },
+				{ minHeight: zonePanelMinHeight() },
+			);
+			const drawn = fit.rect.h / fit.scale;
+			// Taller than the screen allows, so the rail cuts it: the list scrolls.
+			expect(drawn < natural).toBe(true);
+			expect(drawn >= zonePanelMinHeight() - 1e-6).toBe(true);
+			// The scroll window is at least one card's title and button tall.
+			expect(drawn - ZONE_PANEL.titlePx >= gateCardHeight(0) - 1e-6).toBe(true);
+			// The canvas reaches the bottom of the last card (its Unlock button).
+			expect(gateListHeight(counts) > drawn - ZONE_PANEL.titlePx).toBe(true);
+			expect(fit.rect.x + fit.rect.w <= v.w).toBe(true);
+			expect(fit.rect.y + fit.rect.h <= v.h).toBe(true);
+		}
+	});
+
+	it("shows every card without scrolling on a tall screen", () => {
+		const counts = lineCounts(FRESH);
+		const natural = zonePanelHeight(counts);
+		const fit = fitPanel({ w: 1920, h: 1020 }, { w: zonePanelWidth(), h: natural }, "right", {}, { minHeight: zonePanelMinHeight() });
+		expect(fit.scale).toBe(1);
+		expect(fit.rect.h).toBe(natural);
 	});
 });

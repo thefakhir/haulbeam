@@ -9,12 +9,14 @@ import { TOW } from "shared/content/generated";
 import { DAILY_ATTR } from "shared/daily/contract";
 import { ATTR_READY, TOW_ATTR } from "shared/tow/contract";
 import { OverloadLatch, ReelRope, shownTension, tensionOf } from "shared/tow/tension";
+import { beamWanted } from "shared/ui/beamWanted";
 import { createBeamFx } from "./controllers/BeamFx";
 import { characterRoot, startTowInput } from "./controllers/TowInput";
 import { startWreckDrift } from "./controllers/WreckDrift";
 import { createTowNet } from "./net/towNet";
 import { BeamButton, createBeamButton } from "./ui/BeamButton";
 import { createDockToast } from "./ui/DockToast";
+import { onMenuChange, openMenuId } from "./ui/MenuRail";
 import { createSettings } from "./ui/Settings";
 import { startTutorialGuide } from "./ui/TutorialGuide";
 
@@ -47,7 +49,8 @@ export function startTowClient(hooks?: TowHooks): void {
 		gui.IgnoreGuiInset = false;
 		gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling;
 		// Above the rare-catch feed (HaulbeamFeed, 0), so BEAM draws and takes taps over it; below
-		// the menu panels (5).
+		// the menu panels (5). BEAM also steps aside while any menu is open (syncButton), since
+		// not every menu panel's ScreenGui sits above this one.
 		gui.DisplayOrder = 1;
 		gui.Parent = player.WaitForChild("PlayerGui");
 
@@ -94,9 +97,16 @@ export function startTowClient(hooks?: TowHooks): void {
 		});
 
 		// BEAM is off during a Daily Derelict run (no wrecks there, and its Reset and Leave buttons
-		// sit bottom right). It comes back, showing the current tow state, when the run ends.
+		// sit bottom right) and while a menu is open (the ZONES and MY DOCK panels reach under it
+		// on a phone). It comes back, showing the current tow state, when the run ends or the menu
+		// closes. While a menu is open a touch player cannot drop a tow; closing it brings DROP back.
+		let menuOpen = openMenuId() !== undefined;
 		const syncButton = () => {
-			const want = UserInputService.TouchEnabled && player.GetAttribute(DAILY_ATTR.running) !== true;
+			const want = beamWanted({
+				touch: UserInputService.TouchEnabled,
+				dailyRunning: player.GetAttribute(DAILY_ATTR.running) === true,
+				menuOpen,
+			});
 			if (want && button === undefined) {
 				button = createBeamButton(gui, input.press);
 				button.setTowing(towing);
@@ -107,6 +117,10 @@ export function startTowClient(hooks?: TowHooks): void {
 		};
 		syncButton();
 		player.GetAttributeChangedSignal(DAILY_ATTR.running).Connect(syncButton);
+		onMenuChange((open) => {
+			menuOpen = open !== undefined;
+			syncButton();
+		});
 		startTutorialGuide(gui, {
 			target: input.target,
 			localPart: (id) => drift.getLocalPart(id),
